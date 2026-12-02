@@ -127,6 +127,8 @@ def _bands(bands, width, *, draft=False):
             return False
         if not _number(band.get("width"), 0.1, 100):
             return False
+        if "finish" in band and band["finish"] not in ("asphalt", "concrete", "clay_pavers", "stone_pavers"):
+            return False
         if "direction" in band and (
             band["type"]
             not in ("cycle_track", "travel_lane", "transit_lane", "multi_use_pathway")

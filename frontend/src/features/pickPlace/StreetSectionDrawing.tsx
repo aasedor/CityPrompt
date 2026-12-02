@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { aspenStages, type AspenStage, type sectionFrame } from './calgaryPlanting';
-import { fixtureOffset, fixtureSizes, sectionParts, type Part, type SectionBand } from './customStreetSection';
+import { fixtureOffset, fixtureSizes, bandColor, isPaver, type Part, type SectionBand } from './customStreetSection';
 
 // The image box is measured in metres. Bottom alignment keeps feet and wheels
 // on the section datum, even when an illustration has a wider aspect ratio.
@@ -33,8 +33,12 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
   // Canopies may overhang adjacent pavements. Draw them behind street users.
   const illustrated = [...layout].sort((a,b) => Number(b.type === 'boulevard') - Number(a.type === 'boulevard'));
   return <svg aria-hidden="true" viewBox={`${frame.left} ${-frame.top} ${frame.span} ${frame.height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
-    {layout.map(({type, width, index, start}) => <g key={index} transform={`translate(${start} 0)`}>
-      <rect width={width} height=".7" fill={sectionParts[type].color}/>
+    <defs><pattern id={clipId+'pavers'} width=".20" height=".1" patternUnits="userSpaceOnUse">
+      <path d="M0,0 V.1" stroke="#484039" strokeWidth=".014"/>
+    </pattern></defs>
+    {layout.map(({width, index, start}) => <g key={index} transform={`translate(${start} 0)`}>
+      <rect width={width} height=".7" fill={bandColor(bands[index])}/>
+      {isPaver(bands[index].finish) && <rect width={width} height=".12" fill={`url(#${clipId}pavers)`}/>}
       <path d={`M0,0 H${width}`} stroke="#415454" strokeWidth=".065"/>
       {index === active && <rect y=".53" width={width} height=".17" fill="#bbed65"/>}
     </g>)}
@@ -60,7 +64,7 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
       const f=b.fixture && fixtureSizes[b.fixture];
       const z=b.raised ? .15 : 0;
       return <g key={'details'+b.index}>
-        {b.raised && <rect x={b.start} y={-.15} width={b.width} height={.15} fill={sectionParts[b.type].color}/>}
+        {b.raised && <rect x={b.start} y={-.15} width={b.width} height={.15} fill={bandColor(b)}/>}
         {(b.direction || b.turn) && <text x={b.start+b.width/2} y=".42" fontSize=".35" textAnchor="middle" fill="white">{b.turn?'↱':b.direction==='both'?'↑↓':b.direction==='forward'?'↑':'↓'}</text>}
         {f && <g transform={`translate(${fx} ${-z})`}>
           {b.fixture==='bench' ? <g fill="#795542"><rect x="-.325" y="-.50" width=".65" height=".10"/><rect x=".22" y="-.85" width=".09" height=".85"/><rect x="-.26" y="-.44" width=".07" height=".44"/></g> :

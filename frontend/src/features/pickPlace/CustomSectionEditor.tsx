@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Bike, Bus, Car, Footprints, ParkingSquare, Trees, Shrub, Fence, Route } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useStreetComponentDrag } from './streetComponentDrag';
 import { sectionFrame, type AspenStage } from './calgaryPlanting';
 import { ProjectStreetDesigns } from './ProjectStreetDesigns';
 import { BlockStationPicker } from './BlockStationPicker';
@@ -8,6 +9,7 @@ import { streetWidthAdvice } from './streetWidthAdvice';
 import { StreetSectionDrawing } from './StreetSectionDrawing';
 import { StudioDialog } from '@/features/projects/StudioControls';
 import {
+  finishes, isPaver, type Finish,
   partTypes,
   sectionParts,
   sectionWidth,
@@ -23,18 +25,12 @@ import {
   respectsLocks,
 } from './customStreetSection';
 
-const icons = {
-  setback: Fence,
-  sidewalk: Footprints,
-  boulevard: Trees,
-  travel_lane: Car,
-  cycle_track: Bike,
-  parking: ParkingSquare,
-  buffer: Fence,
-  median: Shrub,
-  transit_lane: Bus,
-  multi_use_pathway: Route,
+const componentArt:Record<Part,string>={
+  sidewalk:'pedestrian', cycle_track:'cyclist', travel_lane:'sedan', parking:'hatchback',
+  transit_lane:'bus', boulevard:'aspen-young', median:'blue-grama', setback:'bearberry',
+  buffer:'bollard', multi_use_pathway:'wheelchair',
 };
+const paletteOrder:Part[]=['sidewalk','cycle_track','travel_lane','parking','transit_lane','boulevard','median','multi_use_pathway','buffer','setback'];
 const control =
   'min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 hover:border-slate-700';
 const blankSection: CustomSection = { version: 1, name: 'My street', rightOfWay: 20, bands: [] };
@@ -171,12 +167,21 @@ export function CustomSectionEditor({
     next.splice(to, 0, next.splice(from, 1)[0]);
     if (setSection({ ...section, bands: next })) select(to);
   }
+  const drag=useStreetComponentDrag((source,gap)=>{
+    if(source.index===undefined){append(source.type,gap);return;}
+    const target=gap>source.index?gap-1:gap;
+    if(target!==source.index)move(source.index,target);
+  });
+  const gap=drag.preview?.gap;
+  const adding=drag.preview && drag.preview.source.index===undefined;
+  const projectedRoom=adding ? Number((room-sectionParts[drag.preview!.source.type].width).toFixed(2)) : room;
   return (
     <StudioDialog title="Custom cross-section" onClose={onClose}>
       <div className="space-y-5 p-4 text-slate-900 sm:p-6">
         {projectId && (
           <ProjectStreetDesigns key={documentKey} project={projectId} design={design} onOpen={openDesign} />
         )}
+        {!editing && <button type="button" className={control} onClick={() => load({...blankSection, bands: []})}>＋ New street</button>}
         {!editing && presets.length > 0 && (
           <label className="block text-sm">
             Start from a street
@@ -333,8 +338,10 @@ export function CustomSectionEditor({
             <strong>
               {total} m used of {section.rightOfWay} m
             </strong>
-            <span aria-live="polite" className={room < 0 ? 'font-semibold text-red-700' : 'text-slate-700'}>
-              {room === 0
+            <span aria-live="polite" className={(gap!=null && adding ? projectedRoom : room) < 0 ? 'font-semibold text-red-700' : 'text-slate-700'}>
+              {gap!=null && adding
+                ? projectedRoom===0 ? 'Drop to fill the right-of-way' : 'After drop · '+Math.abs(projectedRoom)+' m '+(projectedRoom>0?'remaining':'over width')
+                : room === 0
                 ? 'Right-of-way filled'
                 : Math.abs(room) + ' m ' + (room > 0 ? 'remaining' : 'over width')}
             </span>
@@ -374,21 +381,13 @@ export function CustomSectionEditor({
                 <div
                   className="absolute inset-0 flex"
                   aria-label="Street bands"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    const type = e.dataTransfer.getData('application/x-cityprompt-part') as Part;
-                    if (partTypes.includes(type)) {
-                      e.preventDefault();
-                      append(type);
-                    }
-                  }}
+                  ref={drag.surface}
                 >
                   {margin}
                   {bands.map((b, i) => (
                     <button
                       key={i}
                       type="button"
-                      draggable
                       aria-pressed={i === active}
                       aria-label={
                         sectionParts[b.type].label +
@@ -400,27 +399,18 @@ export function CustomSectionEditor({
                         (advice[i] ? ', ' + advice[i]?.label : '')
                       }
                       title={sectionParts[b.type].label + ' · ' + b.width + ' m'}
-                      onClick={() => select(i)}
-                      onDragStart={(e) => e.dataTransfer.setData('application/x-cityprompt-band', String(i))}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const type = e.dataTransfer.getData('application/x-cityprompt-part') as Part;
-                        const from = e.dataTransfer.getData('application/x-cityprompt-band');
-                        if (partTypes.includes(type)) {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          append(type, i + Number(e.clientX > rect.left + rect.width / 2));
-                        } else if (from !== '') move(Number(from), i);
-                      }}
+                      {...drag.bind({type:b.type,index:i},()=>select(i))}
                       style={{ width: (100 * b.width) / span + '%' }}
                       className={
-                        'min-w-0 border-x border-dashed hover:bg-sky-900/10 focus-visible:outline-offset-[-3px] ' +
+                        'min-w-0 touch-none cursor-grab active:cursor-grabbing border-x border-dashed hover:bg-sky-900/10 focus-visible:outline-offset-[-3px] ' +
                         (active === i ? 'border-slate-600 bg-sky-900/5' : 'border-transparent')
                       }
                     />
                   ))}
                 </div>
+                {gap!=null && <div aria-label="Insertion point" className="pointer-events-none absolute inset-y-0 z-10 border-l-[3px] border-teal-700" style={{left:(sectionWidth(bands.slice(0,gap))-frame.left)*100/span+'%'}}>
+                  <span className="absolute -left-[7px] top-1 h-3 w-3 rotate-45 rounded-sm bg-teal-700"/>
+                </div>}
                 {!bands.length && (
                   <p className="pointer-events-none absolute inset-x-4 top-1/3 text-center text-sm text-slate-700">
                     Choose a component below or drag it into the street.
@@ -439,7 +429,7 @@ export function CustomSectionEditor({
                       (advice[i] ? 'bg-amber-100 text-amber-950' : 'text-slate-700')
                     }
                   >
-                    {b.width >= 1 ? b.width + ' m' : ''}
+                    {b.width>=2 && <span className="block truncate text-[10px] font-medium">{sectionParts[b.type].label}</span>}{b.width >= 1 ? b.width + ' m' : ''}
                     {advice[i] ? ' ⚠' : ''}
                   </span>
                 ))}
@@ -478,32 +468,49 @@ export function CustomSectionEditor({
               )}
             </ul>
           )}
-          <p className="px-3 py-2 text-xs text-slate-600">
-            Select part of the street to edit it. Drag to rearrange.
-          </p>
+          <section aria-label="Add components" className="border-t border-slate-200 bg-stone-50 px-3 pb-3 pt-2">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+              <h2 className="text-sm font-bold text-slate-900">Street components</h2>
+              <p className="text-xs text-slate-600">Drag into place or tap to add at the end.</p>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5 lg:grid-cols-10">
+              {paletteOrder.map(type=><button type="button" key={type} aria-label={'+ '+sectionParts[type].label}
+                disabled={bands.length>=40} {...drag.bind({type},()=>append(type))}
+                className="group flex min-w-0 touch-none select-none flex-col items-stretch overflow-hidden rounded-md border border-stone-300 bg-white text-center cursor-grab hover:border-teal-700 focus-visible:outline-teal-700 active:cursor-grabbing disabled:opacity-40">
+                <span className="relative flex h-14 items-end justify-center bg-gradient-to-b from-stone-50 to-stone-100 sm:h-16">
+                  <img alt="" draggable={false} className="pointer-events-none relative z-[1] mb-[5px] h-[78%] w-[80%] object-contain object-bottom motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5" src={'/street-section-art/'+componentArt[type]+'.webp'}/>
+                  <span className="absolute inset-x-0 bottom-0 h-[5px]" style={{backgroundColor:sectionParts[type].color}}/>
+                </span>
+                <span className="px-0.5 pt-1.5 text-[11px] font-semibold leading-tight">{sectionParts[type].label}</span>
+                <span className="mb-1 mt-auto text-[10px] tabular-nums text-slate-600">{sectionParts[type].width} m</span>
+              </button>)}
+            </div>
+          </section>
         </div>
-        <div className="flex flex-wrap gap-2" aria-label="Add components">
-          {partTypes.map((type) => {
-            const Icon = icons[type];
-            return (
-              <button
-                key={type}
-                className={control + ' inline-flex items-center gap-1.5'}
-                draggable
-                aria-label={'+ ' + sectionParts[type].label}
-                onDragStart={(e) => e.dataTransfer.setData('application/x-cityprompt-part', type)}
-                disabled={bands.length >= 40}
-                onClick={() => append(type)}
-              >
-                <Icon size={16} />
-                {sectionParts[type].label}
-              </button>
-            );
-          })}
-        </div>
+        {drag.preview && createPortal(<div aria-hidden="true" style={{left:drag.preview.x+10,top:drag.preview.y-55}}
+          className="pointer-events-none fixed z-[10000] flex items-center gap-2 rounded-lg border border-teal-700 bg-white px-2 py-1 text-xs font-semibold text-slate-900 shadow-lg">
+          <img className="h-9 w-10 object-contain" alt="" src={'/street-section-art/'+componentArt[drag.preview.source.type]+'.webp'}/>{sectionParts[drag.preview.source.type].label}
+        </div>,document.body)}
         {band && (
           <fieldset className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-300 p-3">
             <legend className="px-1 text-sm font-semibold">Selected component</legend>
+            <div role="group" aria-label="Surface catalogue" className="w-full">
+              <p className="mb-2 text-sm font-semibold">Surface for {sectionParts[band.type].label.toLowerCase()} {active + 1}</p>
+              <div className="flex flex-wrap gap-2">
+                {([undefined, ...Object.keys(finishes) as Finish[]]).map(finish => (
+                  <button key={finish ?? 'default'} type="button" aria-pressed={band.finish === finish}
+                    onClick={() => patchBand({finish})}
+                    className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-2 text-xs aria-pressed:border-teal-700 aria-pressed:bg-teal-50">
+                    <span aria-hidden="true" className="h-6 w-8 rounded border border-black/10" style={{
+                      backgroundColor: finish ? finishes[finish].color : sectionParts[band.type].color,
+                      backgroundImage: isPaver(finish) ? 'url(/street-section-art/paver-joints.svg)' : undefined,
+                      backgroundSize: '22px 14px',
+                    }}/>
+                    {finish ? finishes[finish].label : 'Original surface'}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="grid gap-1 text-xs">
               Component
               <select aria-label="Component" className={control} value={active} onChange={(e) => select(Number(e.target.value))}>

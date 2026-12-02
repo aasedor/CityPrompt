@@ -15,6 +15,19 @@ export const sectionParts = {
   multi_use_pathway: { label: 'Shared path', width: 3, surface: 'asphalt', color: '#a8a69e' },
 } as const;
 
+export const finishes = {
+  asphalt: {label: 'Asphalt', color: '#505456'},
+  concrete: {label: 'Cast concrete', color: '#bcb9ae'},
+  clay_pavers: {label: 'Clay brick pavers', color: '#b27258'},
+  stone_pavers: {label: 'Stone pavers', color: '#96938a'},
+} as const;
+export type Finish = keyof typeof finishes;
+export function isPaver(finish?: Finish) {
+  return finish === 'clay_pavers' || finish === 'stone_pavers';
+}
+export function bandColor(b: Pick<SectionBand, 'type' | 'finish'>) {
+  return b.finish ? finishes[b.finish].color : sectionParts[b.type].color;
+}
 export type Part = keyof typeof sectionParts;
 export const fixtureSizes = {
   bench: { label: 'Bench', width: 0.65, height: 0.85, length: 1.8 },
@@ -27,6 +40,7 @@ export type Fixture = keyof typeof fixtureSizes;
 export type Direction = 'forward' | 'reverse' | 'both';
 export interface SectionBand {
   type: Part;
+  finish?: Finish;
   width: number;
   direction?: Direction;
   raised?: boolean;
@@ -60,6 +74,7 @@ export function directionAllowed(type: Part) {
 export function bandLabel(b: SectionBand) {
   return [
     b.turn ? 'Turn lane' : sectionParts[b.type].label,
+    b.finish && finishes[b.finish].label,
     b.raised ? 'raised' : '',
     b.direction && { forward: 'forward', reverse: 'reverse', both: 'two-way' }[b.direction],
     b.fixture && fixtureSizes[b.fixture].label,
@@ -84,6 +99,7 @@ export function validBands(value: unknown): value is SectionBand[] {
       (b) =>
         b &&
         partTypes.includes(b.type) &&
+        (b.finish === undefined || (typeof b.finish === 'string' && Object.prototype.hasOwnProperty.call(finishes, b.finish))) &&
         Number.isFinite(b.width) &&
         b.width >= 0.1 &&
         b.width <= 100 &&

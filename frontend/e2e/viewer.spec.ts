@@ -235,9 +235,10 @@ test.describe('Integrated project workspace', () => {
     await page.getByRole('button',{name:'Streets',exact:true}).click();
     await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'Custom cross-section'});
-    await dialog.getByLabel('Start from a street').selectOption('blank');
+    await dialog.getByRole('button',{name:/New street/}).click();
     await dialog.getByLabel('Right-of-way (m)').fill('6');
     for(let i=0;i<2;i++)await dialog.getByRole('button',{name:'+ Travel lane'}).click();
+    await dialog.getByRole('button',{name:'Clay brick pavers'}).click();
     await dialog.getByText('Comparison and export',{exact:true}).click();
     await dialog.getByRole('button',{name:'Capture existing baseline'}).click();
     await dialog.getByText('Along the block and fixed boundaries',{exact:true}).click();
@@ -267,6 +268,7 @@ test.describe('Integrated project workspace', () => {
         expect(bytes.toString('ascii',0,4)).toBe('glTF');
         const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
         expect(json.meshes.length).toBeGreaterThan(1);
+        expect(json.materials.find((m:{name:string})=>m.name==='Clay brick pavers').pbrMetallicRoughness.baseColorTexture).toBeDefined();
       }else if(label.includes('PDF'))expect(bytes.toString('ascii',0,4)).toBe('%PDF');
       else expect(bytes.toString('ascii',1,4)).toBe('PNG');
     }
@@ -286,13 +288,39 @@ test.describe('Integrated project workspace', () => {
     await editor.getByLabel('Start from a street').selectOption('blank');
     await editor.getByLabel('Street name').fill('Studio draft');
     await editor.getByRole('button',{name:'+ Sidewalk'}).click();
+    await editor.getByRole('button',{name:'Stone pavers'}).click();
     await editor.getByRole('button',{name:'Save design',exact:true}).click();
     await expect(editor.getByText('Saved to this project.')).toBeVisible();
     await page.reload();await open();
     await editor.getByLabel('Saved project designs').selectOption({label:'Studio draft'});
     await expect(editor.getByLabel('Street name')).toHaveValue('Studio draft');
+    await expect(editor.getByRole('button',{name:'Stone pavers'})).toHaveAttribute('aria-pressed','true');
     await expect(editor.getByText('18 m remaining')).toBeVisible();
     await expect(editor.getByRole('button',{name:'Draw this street'})).toBeDisabled();
+  });
+
+  test('inserts illustrated components at the marked gap and reorders them', async ({page})=>{
+    await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await page.goto('/projects/proj-1');await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    await editor.getByLabel('Start from a street').selectOption('blank');
+    await editor.getByRole('button',{name:'+ Sidewalk'}).click();
+    await editor.getByRole('button',{name:'+ Travel lane'}).click();
+    const bands=editor.getByLabel('Street bands',{exact:true}).getByRole('button');
+    const drag=async(source:typeof bands,target:typeof bands,side:number)=>{
+      const a=(await source.boundingBox())!,b=(await target.boundingBox())!;
+      await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+      await page.mouse.move(b.x+b.width*side,b.y+b.height*.6,{steps:12});
+      await expect(editor.getByLabel('Insertion point')).toBeVisible();
+      await page.mouse.up();
+    };
+    await drag(editor.getByRole('button',{name:'+ Cycle track'}),bands.nth(1),.2);
+    await expect(bands.nth(1)).toHaveAccessibleName(/Cycle track 2/);
+    await drag(bands.nth(2),bands.nth(0),.1);
+    await expect(bands.nth(0)).toHaveAccessibleName(/Travel lane 1/);
+    await expect(bands).toHaveCount(3);
   });
 
   test('opens the simple GLB uploader and closes it without a file', async ({ page }) => {

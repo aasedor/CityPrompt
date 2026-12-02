@@ -8,7 +8,7 @@ import {
 import {
   fixtureOffset,
   fixtureSizes,
-  sectionParts,
+  bandColor, finishes, isPaver, type Finish,
   type CustomSection,
   type Fixture,
   type SectionBand,
@@ -108,6 +108,27 @@ async function model(type: Fixture) {
   }
   return cached;
 }
+// One running-bond tile covers 200 × 200 mm (two staggered 100 mm courses).
+function paverTexture(color: string) {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  const rgb = Number.parseInt(color.slice(1), 16);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const joint = y % 32 === 0 || (x + (y < 32 ? 0 : 32)) % size === 0;
+      const tone = joint ? 0.56 : y < 32 ? 1 : 0.96;
+      data.set([((rgb >> 16) & 255) * tone, ((rgb >> 8) & 255) * tone, (rgb & 255) * tone, 255], (y * size + x) * 4);
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
 export function buildBlock(
   s: CustomSection,
   points: LocalPt[],
@@ -119,7 +140,7 @@ export function buildBlock(
 ) {
   const group = new THREE.Group();
   group.name = s.name;
-  const owned: Array<THREE.BufferGeometry | THREE.Material> = [];
+  const owned: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
   const placements: Array<{ type: Fixture; at: THREE.Group }> = [];
   const normals = stationNormals(points),
     dist = [0];
@@ -176,7 +197,7 @@ export function buildBlock(
         bb = sample(to, y, z),
         c = sample(to, ny, z),
         d = sample(from, nx, z);
-      quad(sectionParts[b.type].color, a, bb, c, d);
+      quad(isPaver(b.finish) ? b.finish! : bandColor(b), a, bb, c, d);
       if (z) {
         quad('#898d8a', a, bb, sample(to, y, 0), sample(from, x, 0));
         quad('#898d8a', d, c, sample(to, ny, 0), sample(from, nx, 0));
@@ -267,8 +288,22 @@ export function buildBlock(
       if (!trimmed) continue;
       geo = trimmed;
     }
+    const paver = isPaver(color as Finish) ? finishes[color as Finish] : undefined;
+    const texture = paver && paverTexture(paver.color);
+    if (texture) {
+      const position = geo.getAttribute('position');
+      const uv = new Float32Array(position.count * 2);
+      for (let i = 0; i < position.count; i++) {
+        uv[i * 2] = position.getX(i) / 0.2;
+        uv[i * 2 + 1] = position.getY(i) / 0.2;
+      }
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      owned.push(texture);
+    }
     const mat = new THREE.MeshStandardMaterial({
-      color,
+      name: paver?.label ?? color,
+      color: texture ? '#ffffff' : color,
+      map: texture ?? null,
       side: THREE.DoubleSide,
       roughness: 0.91,
       polygonOffset: true,
