@@ -223,6 +223,16 @@ export function CustomSectionEditor({
   const gap=drag.preview?.gap;
   const adding=drag.preview && drag.preview.source.index===undefined;
   const projectedRoom=adding ? Number((room-sectionParts[drag.preview!.source.type].width).toFixed(2)) : room;
+  const laneDirections=band && directionAllowed(band.type) && (
+    <div role="group" aria-label="Lane direction" className="flex gap-1">
+      {(['forward','reverse'] as const).map(direction=><button key={direction} type="button"
+        aria-pressed={band.direction===direction} title={direction==='forward'?'Along the drawn route':'Against the drawn route'}
+        className={control+' aria-pressed:border-teal-700 aria-pressed:bg-teal-100'}
+        onClick={()=>{patchBand({direction});inspect(true);}}>
+        {direction==='forward'?'↑ Forward':'↓ Reverse'}
+      </button>)}
+    </div>
+  );
   return (
     <StudioDialog title="Custom cross-section" onClose={onClose}>
       <div className="space-y-5 p-4 text-slate-900 sm:p-6">
@@ -512,7 +522,8 @@ export function CustomSectionEditor({
           </div>
           {picked && picked.band===active && band && <section aria-label="Object replacements" className="space-y-2 border-y border-teal-200 bg-teal-50 p-3">
             <div className="flex items-center justify-between gap-2"><strong>Swap {picked.label.toLowerCase()}</strong>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {laneDirections}
                 {picked.slot==='figure' && band.figureId && <button type="button" className={control} onClick={()=>patchBand({figureId:undefined})}>Restore original</button>}
                 <button type="button" className={control} onClick={()=>pick(undefined)}>Done</button>
               </div></div>
@@ -521,6 +532,7 @@ export function CustomSectionEditor({
           {inspecting && band && <section aria-label="Component quick edit" className="border-y border-teal-200 bg-teal-50 px-3 py-2">
             <div className="flex flex-wrap items-center gap-3">
               <strong className="text-sm">{sectionParts[band.type].label} · {band.width} m</strong>
+              {laneDirections}
               <button type="button" aria-expanded={showSwaps} className={control} onClick={()=>setShowSwaps(!showSwaps)}>Swap component</button>
               <button type="button" className={control} onClick={()=>{inspect(false);setShowSwaps(false);}}>Done</button>
             </div>

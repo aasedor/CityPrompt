@@ -21,21 +21,22 @@ const figures: Record<Part, { asset: string; width: number; height: number }> = 
   multi_use_pathway: { asset: 'wheelchair', width: .73, height: 1.35 },
 };
 
-export function useDetailImage(id: string, elevation=false) {
-  const [image,setImage]=useState<{id:string;url:string}>();
+export function useDetailImage(id: string, elevation=false, reverse=false) {
+  const key=JSON.stringify([id,elevation,reverse]);
+  const [image,setImage]=useState<{key:string;url:string}>();
   useEffect(()=>{
     let current=true;
     const asset=sectionDetails.get(id)!;
-    import('../parks/detailThumbnail').then(m=>m.detailThumbnail(id,asset.url,elevation))
-      .then(url=>{if(current)setImage({id,url});}).catch(()=>{});
+    import('../parks/detailThumbnail').then(m=>m.detailThumbnail(id,asset.url,elevation,reverse))
+      .then(url=>{if(current)setImage({key,url});}).catch(()=>{});
     return ()=>{current=false;};
-  },[id,elevation]);
-  return image?.id===id ? image.url : undefined;
+  },[id,elevation,reverse,key]);
+  return image?.key===key ? image.url : undefined;
 }
 
-function DetailElevation({item,width}:{item:PlacedDetail;width:number}) {
+function DetailElevation({item,width,reverse=false}:{item:PlacedDetail;width:number;reverse?:boolean}) {
   const asset=sectionDetails.get(item.id)!;
-  const image=useDetailImage(item.id,true);
+  const image=useDetailImage(item.id,true,reverse && asset.category==='Vehicles');
   const depth=crossWidth(item.id), height=asset.dimensions[2];
   const x=detailCentre(item,width)-depth/2;
   return <g data-section-detail={item.id}><title>{asset.label}</title>
@@ -85,10 +86,16 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage, 
       if(id) {
         const asset=sectionDetails.get(id)!;
         return <g key={index} {...hit(index,'figure',asset.label,swapFamily(asset))} transform={`translate(${start} ${bands[index].raised?-.15:0})`}>
-          <DetailElevation item={{id,position:.5}} width={width}/>
+          <DetailElevation item={{id,position:.5}} width={width} reverse={bands[index].direction==='reverse'}/>
         </g>;
       }
-      const figure = type === 'boulevard' ? aspenStages[stage] : figures[type];
+      const direction=bands[index].direction;
+      const directional=(direction==='forward' || direction==='reverse') && (type==='travel_lane' || type==='transit_lane');
+      const figure = directional
+        ? type==='travel_lane'
+          ? {asset:'sedan-'+direction,width:1.970,height:1.467}
+          : {asset:'bus-'+direction,width:3.09,height:3.26}
+        : type === 'boulevard' ? aspenStages[stage] : figures[type];
       if (type === 'median' || type === 'setback') {
         // Repeat at fixed scale; trim the planted bed at pavement edges.
         const count = Math.max(1, Math.ceil(width / (figure.width * .93)));
@@ -100,7 +107,7 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage, 
               width={figure.width} height={figure.height} preserveAspectRatio="none"/>)}</g>
         </g>;
       }
-      return <image {...target} data-section-figure={type} key={index} transform={bands[index].raised ? 'translate(0 -.15)' : undefined} href={`/street-section-art/${(type==='travel_lane' && bands[index].direction==='reverse' ? 'hatchback' : figure.asset)}.webp`}
+      return <image {...target} data-section-figure={type} key={index} transform={bands[index].raised ? 'translate(0 -.15)' : undefined} href={`/street-section-art/${figure.asset}.webp`}
         x={start + (width - figure.width) / 2} y={-figure.height + (type === 'transit_lane' || type === 'travel_lane' || type === 'parking' ? .025 : 0)} width={figure.width}
         height={figure.height} preserveAspectRatio="none"/>;
     })}
@@ -111,7 +118,7 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage, 
       return <g key={'details'+b.index}>
         {b.raised && <rect x={b.start} y={-.15} width={b.width} height={.15} fill={bandColor(b)}/>}
         {(b.direction || b.turn) && <text x={b.start+b.width/2} y=".42" fontSize=".35" textAnchor="middle" fill="white">{b.turn?'↱':b.direction==='both'?'↑↓':b.direction==='forward'?'↑':'↓'}</text>}
-        {(b.details??[]).map((item,i)=><g key={i} {...hit(b.index,i,sectionDetails.get(item.id)!.label,swapFamily(sectionDetails.get(item.id)!))} transform={`translate(${b.start} ${-z})`}><DetailElevation item={item} width={b.width}/></g>)}
+        {(b.details??[]).map((item,i)=><g key={i} {...hit(b.index,i,sectionDetails.get(item.id)!.label,swapFamily(sectionDetails.get(item.id)!))} transform={`translate(${b.start} ${-z})`}><DetailElevation item={item} width={b.width} reverse={b.direction==='reverse'}/></g>)}
         {f && <g {...hit(b.index,'fixture',f.label,b.fixture==='bench'?'Seating':b.fixture==='shelter'?'Shelters':'Vegetation')} transform={`translate(${fx} ${-z})`}>
           {b.fixture==='bench' ? <g fill="#795542"><rect x="-.325" y="-.50" width=".65" height=".10"/><rect x=".22" y="-.85" width=".09" height=".85"/><rect x="-.26" y="-.44" width=".07" height=".44"/></g> :
            b.fixture==='shelter' ? <g><rect x="-.75" y="-2.5" width="1.5" height=".12" fill="#34494e"/><rect x="-.66" y="-2.38" width=".09" height="2.38" fill="#516870"/><rect x=".55" y="-2.38" width=".07" height="2.38" fill="#516870"/><rect x="-.56" y="-2.35" width="1.1" height="2.2" fill="#99c7cf" opacity=".3"/></g> :

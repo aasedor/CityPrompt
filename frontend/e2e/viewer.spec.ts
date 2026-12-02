@@ -299,6 +299,44 @@ test.describe('Integrated project workspace', () => {
     await expect(editor.getByRole('button',{name:'Draw this street'})).toBeDisabled();
   });
 
+  test('reverses one selected SUV and restores its forward elevation',async({page})=>{
+    await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await page.goto('/projects/proj-1');await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    const lanes=editor.getByLabel('Street bands',{exact:true}).getByRole('button',{name:/^Travel lane/});
+    const other=await lanes.nth(1).getAttribute('aria-label');
+    await editor.getByRole('button',{name:/Swap Car in Travel lane/i}).first().click();
+    const picker=editor.getByRole('region',{name:'Object replacements'});
+    await picker.getByLabel('Search furnishings').fill('Family SUV');
+    await picker.getByRole('button',{name:'Replace with Family SUV'}).click();
+    const suv=editor.getByRole('button',{name:/Swap Family SUV in Travel lane/});
+    const image=suv.locator('image');
+    await suv.click();
+    await editor.getByRole('button',{name:'↑ Forward',exact:true}).click();
+    await expect(image).toHaveAttribute('href',/^data:image/);
+    const front=await image.getAttribute('href');
+    await editor.getByRole('button',{name:'↓ Reverse',exact:true}).click();
+    await expect(image).toHaveAttribute('href',/^data:image/);
+    expect(await image.getAttribute('href')).not.toBe(front);
+    await expect(editor.getByLabel('Direction',{exact:true})).toHaveValue('reverse');
+    await editor.getByRole('button',{name:'↑ Forward',exact:true}).click();
+    await expect(image).toHaveAttribute('href',front!);
+    await expect(lanes.nth(1)).toHaveAttribute('aria-label',other!);
+    await editor.getByRole('button',{name:/Swap Car in Travel lane/i}).click();
+    await editor.getByRole('button',{name:'↓ Reverse',exact:true}).click();
+    await expect(editor.locator('image[role="button"][href$="sedan-reverse.webp"]')).toHaveCount(1);
+    await expect(image).toHaveAttribute('href',front!);
+    await editor.getByText('Comparison and export',{exact:true}).click();
+    const pending=page.waitForEvent('download');
+    await editor.getByRole('button',{name:'Save editable file'}).click();
+    const path=(await (await pending).path())!;
+    const saved=JSON.parse(await (await import('node:fs/promises')).readFile(path,'utf8'));
+    expect(saved.bands.filter((b:{type:string})=>b.type==='travel_lane').map((b:{direction:string})=>b.direction)).toEqual(['forward','reverse']);
+    await expect(editor.getByText('Right-of-way filled')).toBeVisible();
+  });
+
   test('replaces street illustrations in place with related catalogue objects',async({page})=>{
     await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');await revealPlanningTools(page);

@@ -7,11 +7,11 @@ let renderer: WebGLRenderer | undefined;
 let release: ReturnType<typeof setTimeout> | undefined;
 let queue: Promise<unknown> = Promise.resolve();
 const images = new Map<string, Promise<string>>();
-export function detailThumbnail(id: string, modelUrl?: string, elevation = false): Promise<string> {
+export function detailThumbnail(id: string, modelUrl?: string, elevation = false, reverse = false): Promise<string> {
   const asset = detailAsset(id);
   const preview = asset?.appearancePreview?.url ?? asset?.thumbnailUrl;
   if (preview && !elevation) return Promise.resolve(preview);
-  const key = elevation ? id + ":elevation" : id;
+  const key = elevation ? id + (reverse ? ':reverse-elevation' : ':elevation') : id;
   const cached = images.get(key);
   if (cached) return cached;
   const task = queue.then(async () => {
@@ -31,7 +31,7 @@ export function detailThumbnail(id: string, modelUrl?: string, elevation = false
         const vehicle=asset?.category==='Vehicles';
         camera.left=-Math.max(.001,vehicle?size.x:size.z)/2; camera.right=-camera.left;
         camera.top=Math.max(.001,size.y)/2; camera.bottom=-camera.top;
-        camera.position.copy(center).add(vehicle?new Vector3(0,0,radius*4):new Vector3(radius*4,0,0));
+        camera.position.copy(center).add(vehicle?new Vector3(0,0,(reverse?-1:1)*radius*4):new Vector3(radius*4,0,0));
       }
       camera.lookAt(center); camera.updateProjectionMatrix();
       renderer.render(scene, camera);
