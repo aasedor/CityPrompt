@@ -1,3 +1,6 @@
+import { junctionFurniture } from './junctionFurniture';
+import { clearFailedNativeStreetLoads } from '@/components/viewer/globe/nativeStreetAssets';
+import { disposeStreetInstances } from '@/components/viewer/globe/nativeStreetInstances';
 import { cornersFor, sweptPreview, type CornerSettings, type CornerVehicle } from '@/components/viewer/globe/streetCornerReturn';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -9,8 +12,8 @@ const arms=select('arms');
 const first = select('first'), second = select('second'), angle = document.querySelector<HTMLInputElement>('#angle')!;
 for (const field of [first, second]) for (const p of profiles)
   field.add(new Option(p.title + ' · ' + p.widthM + ' m', p.id));
-first.value = 'calgary_arterial_4lane_50_manual_v1';
-second.value = 'calgary_collector_manual_v1';
+first.value = 'student_school_street_v1';
+second.value = 'student_quiet_residential_street_v1';
 const savedKey = 'cityprompt-four-way-study-v1';
 const status = document.querySelector<HTMLElement>('#status')!;
 const save = document.querySelector<HTMLButtonElement>('#save')!;
@@ -33,8 +36,12 @@ let edits:Record<string,CornerSettings>={};
 const pairing=()=>[first.value,second.value,angle.value,...(arms.value==='3'?['T']:[])].join('/');
 let overlay=new T.Group();
 let selectable:Array<{key:string;x:number;y:number}>=[];
-function update() {
+let furniture = new T.Group();
+let revision = 0;
+async function update() {
   const a = profiles.find(p => p.id === first.value)!, b = profiles.find(p => p.id === second.value)!;
+  const currentRevision = ++revision;
+  download.disabled = true;
   if(!angle.reportValidity() || angle.value==='')return;
   const result = classify(a,b,Number(angle.value),arms.value==='3'?3:4);
   const layout=result.layout, design=layout?.cornerDesign;
@@ -65,13 +72,30 @@ function update() {
     if(sweep.checked)for(const [x,y] of preview.hits)line([world(x-.12,y-.12),world(x+.12,y+.12)],'#f63921');
     scene.add(overlay);
   }
+  scene.remove(furniture);
+  disposeStreetInstances(furniture);
+  furniture = new T.Group();
   scene.remove(model);
   model.traverse(obj => { if (obj instanceof T.Mesh) { obj.geometry.dispose(); obj.material.dispose(); } });
   model = fourWayModel(result); scene.add(model);
   status.textContent = result.layout ? message || result.status
     : result.status + '. This combination has no joined surface in the native section renderer.';
-  download.disabled = !result.layout;
   render();
+  if (!result.layout) return;
+  const surfaceMessage = status.textContent;
+  status.textContent += ' Loading street details…';
+  try {
+    const details = await junctionFurniture(result);
+    if (currentRevision !== revision) { disposeStreetInstances(details); return; }
+    furniture = details;
+    scene.add(details);
+    status.textContent = surfaceMessage + (details.children.length ? '' : ' No authored furniture placed on these approaches.');
+    download.disabled = false;
+    render();
+  } catch {
+    clearFailedNativeStreetLoads();
+    if (currentRevision === revision) status.textContent = 'Street details could not be loaded. Reselect the street to retry.';
+  }
 }
 for (const field of [first,second,angle,arms]) field.onchange = update;
 for(const input of [cornerSelect,sweep])input.onchange=update;
@@ -99,7 +123,7 @@ try {
   }
 } catch { /* Start with the default pair when storage is unavailable. */ }
 download.onclick = async () => {
-  const group = new T.Group(); group.rotation.x = -Math.PI / 2; group.add(model.clone());
+  const group = new T.Group(); group.rotation.x = -Math.PI / 2; group.add(model.clone(), furniture.clone());
   try {
     const bytes = await new GLTFExporter().parseAsync(group, {binary:true});
     const link = document.createElement('a'); link.download = arms.value==='3'?'t-junction.glb':'four-way-junction.glb';
