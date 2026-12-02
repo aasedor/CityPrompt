@@ -39,7 +39,7 @@
       "Scale comes from a joint camera fit of the street view and oblique with the front door frame taken as 2.1 m; the catalogue suggests 10 by 12 m. The images govern.",
       "The back and west faces are inferred; interiors are schematic.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_vancouver_special_pilot/integration/runtime-review.md.",
-      "Independent review: v004 was refused with one P1 (evidence/independent-review-v004.json); v006 answers it and its repeat review is pending."
+      "Independent review: v004 was refused with one P1 (evidence/independent-review-v004.json); v006 answers it and passed on 2026-12-02 with zero P0, zero P1 and two P2 (evidence/independent-review-v006.json): faint far-range lines on the east stucco where hidden partitions show through, and hidden coplanar inner faces."
     ],
     "picker": {
       "id": "vancouver_special_original_1970s",

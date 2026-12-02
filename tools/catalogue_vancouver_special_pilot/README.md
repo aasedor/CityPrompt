@@ -47,9 +47,9 @@ pilot: not in the catalogue, not runtime-tested and not approved for publication
 
 The three images show one building, so Gate A passes. Conflicts, settled as follows:
 
-1. **Proportion.** The roof outline in the roof view is wider than deep. The two fitted
-   cameras give a house slightly deeper than wide, and the roof view is tilted toward the
-   street, which shortens depth. Built from the fit.
+1. **Proportion.** The roof view dissents: on its own it fits a house about 10.2 m deep, wider
+   than deep. The street view, scaled by the front door, fits best at about 12.35 m and the
+   oblique agrees; built 12.5 m deep from those two views.
 2. **Size.** The catalogue suggests 10 by 12 m (and allows up to 13 by 15 m). The fit holds
    the width to depth ratio closely but the overall size only loosely; at 10 m wide the upper
    storey comes out 2.2 m tall. Built 11.5 by 12.5 m, where both storeys have ordinary
@@ -100,7 +100,9 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/vancouver-s
 - Builder review: pass (`evidence/builder-pixel-review.json`).
 - Independent architectural-clay review: v004 was refused with one P1 (`evidence/independent-review-v004.json`):
   the upper front was one flat plane, where only the west bay stands forward. v006 answers it
-  and the P2 notes; its repeat review is pending.
+  and the P2 notes, and passed on 2026-12-02 with zero P0, zero P1 and two P2
+  (`evidence/independent-review-v006.json`): faint far-range lines on the east stucco where
+  hidden partitions show through in the renderer, and hidden coplanar inner faces.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.

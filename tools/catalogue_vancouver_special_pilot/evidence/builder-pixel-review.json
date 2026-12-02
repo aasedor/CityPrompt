@@ -3,7 +3,7 @@
   "model_sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
-  "independent_approval": "pending repeat review of v006; v004 was refused with one P1 (evidence/independent-review-v004.json)",
+  "independent_approval": "architectural_clay_pass for v006 (evidence/independent-review-v006.json), after v004 was refused with one P1; not keeper, runtime or publication approval",
   "views_inspected": {
     "v004": [
       "boards/phone-construction.png",
@@ -54,6 +54,7 @@
     "The scale is set by the fitted cameras and the door frame; the fit constrains the width to depth ratio closely and the overall size loosely."
   ],
   "corrections": [
-    "The v004 record said the whole upper storey stands 0.3 m forward of the brick and the roof is 3 in 12. The v004 independent review measured a projecting west bay only and a 2.2 in 12 roof; both are corrected from v005."
+    "The v004 record said the whole upper storey stands 0.3 m forward of the brick and the roof is 3 in 12. The v004 independent review measured a projecting west bay only and a 2.2 in 12 roof; both are corrected from v005.",
+    "The prework and README first put the roof view's wider-than-deep outline down to its tilt; the v006 review found the roof view alone fits a house about 10.2 m deep. The wording now says the roof view dissents. The model is unchanged."
   ]
 }
