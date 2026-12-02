@@ -1,6 +1,5 @@
 import { it, expect } from 'vitest';
 import { writeFileSync } from 'node:fs';
-import { Mesh } from 'three';
 import { classify, profiles, fourWayModel } from './fourWay';
 
 it('classifies every native street pairing and verifies the generated mesh coordinates', () => {
@@ -11,7 +10,7 @@ it('classifies every native street pairing and verifies the generated mesh coord
         const result = classify(first, second, angle);
         const group = fourWayModel(result);
         expect(group.children.length > 0).toBe(Boolean(result.layout));
-        for (const mesh of group.children as Mesh[]) {
+        for (const mesh of group.children) {
           expect(Array.from(mesh.geometry.getAttribute('position').array).every(Number.isFinite)).toBe(true);
           mesh.geometry.dispose();
           if (!Array.isArray(mesh.material)) mesh.material.dispose();
