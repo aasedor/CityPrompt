@@ -18,7 +18,10 @@ def custom_properties():
             "version": 1,
             "name": "Studio street",
             "rightOfWay": 5,
-            "bands": [{"type": "cycle_track", "width": 2}, {"type": "sidewalk", "width": 3}],
+            "bands": [
+                {"type": "cycle_track", "width": 2},
+                {"type": "sidewalk", "width": 3},
+            ],
         },
     }
 
@@ -31,7 +34,9 @@ def test_same_width_edit_changes_compiled_identity():
     changed = deepcopy(props)
     changed["custom_street_section"]["bands"].reverse()
     shape = box(-114.1, 51, -114.09, 51.0001)
-    assert community_3d_source_hash("road", shape, props) != community_3d_source_hash("road", shape, changed)
+    assert community_3d_source_hash("road", shape, props) != community_3d_source_hash(
+        "road", shape, changed
+    )
 
 
 @pytest.mark.parametrize("width", [True, 0, 6, float("nan")])
@@ -41,3 +46,45 @@ def test_malformed_section_cannot_claim_a_compiled_street(width):
     assert public_realm_fallback_marker("road", props) is None
     with pytest.raises(ValueError):
         validate_custom_street("road", props)
+
+
+def test_station_fit_and_locked_curb_checked_on_save():
+    props = custom_properties()
+    section = props["custom_street_section"]
+    section["locks"] = [{"kind": "curb", "metres": 2}]
+    section["stations"] = [{"at": 40, "bands": deepcopy(section["bands"])}]
+    section["stations"][0]["bands"][1].update(fixture="shelter", fixtureOffset=0.3)
+    validate_custom_street("road", props)
+    section["stations"][0]["bands"][0]["width"] = 2.5
+    section["stations"][0]["bands"][1]["width"] = 2.5
+    with pytest.raises(ValueError):
+        validate_custom_street("road", props)
+
+
+def test_draft_can_be_reopened_before_the_width_is_allocated():
+    from app.services.custom_street_section import valid_section_document
+
+    section = custom_properties()["custom_street_section"]
+    section["bands"].pop()
+    assert valid_section_document(section, draft=True)
+    assert not valid_section_document(section)
+    section["bands"] = []
+    assert valid_section_document(section, draft=True)
+    section["bands"] = [{"type": "sidewalk", "width": -1}]
+    assert not valid_section_document(section, draft=True)
+
+
+def test_project_design_save_retry_and_edit_conflict():
+    from app.services.custom_street_section import (
+        save_design_revision,
+        StreetDesignConflict,
+    )
+
+    design = custom_properties()["custom_street_section"]
+    first = save_design_revision({}, "a", 0, design)
+    assert first["revision"] == 1
+    assert save_design_revision({"a": first}, "a", 0, design) is first
+    modified = {**design, "name": "Revised"}
+    assert save_design_revision({"a": first}, "a", 1, modified)["revision"] == 2
+    with pytest.raises(StreetDesignConflict):
+        save_design_revision({"a": first}, "a", 0, modified)

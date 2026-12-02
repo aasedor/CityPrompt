@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { aspenStages, type AspenStage, type sectionFrame } from './calgaryPlanting';
-import { sectionParts, type Part, type SectionBand } from './customStreetSection';
+import { fixtureOffset, fixtureSizes, sectionParts, type Part, type SectionBand } from './customStreetSection';
 
 // The image box is measured in metres. Bottom alignment keeps feet and wheels
 // on the section datum, even when an illustration has a wider aspect ratio.
@@ -51,9 +51,23 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
               width={figure.width} height={figure.height} preserveAspectRatio="none"/>)}</g>
         </g>;
       }
-      return <image data-section-figure={type} key={index} href={`/street-section-art/${figure.asset}.webp`}
+      return <image data-section-figure={type} key={index} transform={bands[index].raised ? 'translate(0 -.15)' : undefined} href={`/street-section-art/${(type==='travel_lane' && bands[index].direction==='reverse' ? 'hatchback' : figure.asset)}.webp`}
         x={start + (width - figure.width) / 2} y={-figure.height + (type === 'transit_lane' || type === 'travel_lane' || type === 'parking' ? .025 : 0)} width={figure.width}
         height={figure.height} preserveAspectRatio="none"/>;
+    })}
+    {layout.map(b=>{
+      const fx=b.start+b.width/2+fixtureOffset(b);
+      const f=b.fixture && fixtureSizes[b.fixture];
+      const z=b.raised ? .15 : 0;
+      return <g key={'details'+b.index}>
+        {b.raised && <rect x={b.start} y={-.15} width={b.width} height={.15} fill={sectionParts[b.type].color}/>}
+        {(b.direction || b.turn) && <text x={b.start+b.width/2} y=".42" fontSize=".35" textAnchor="middle" fill="white">{b.turn?'↱':b.direction==='both'?'↑↓':b.direction==='forward'?'↑':'↓'}</text>}
+        {f && <g transform={`translate(${fx} ${-z})`}>
+          {b.fixture==='bench' ? <g fill="#795542"><rect x="-.325" y="-.50" width=".65" height=".10"/><rect x=".22" y="-.85" width=".09" height=".85"/><rect x="-.26" y="-.44" width=".07" height=".44"/></g> :
+           b.fixture==='shelter' ? <g><rect x="-.75" y="-2.5" width="1.5" height=".12" fill="#34494e"/><rect x="-.66" y="-2.38" width=".09" height="2.38" fill="#516870"/><rect x=".55" y="-2.38" width=".07" height="2.38" fill="#516870"/><rect x="-.56" y="-2.35" width="1.1" height="2.2" fill="#99c7cf" opacity=".3"/></g> :
+           <image href={`/street-section-art/${b.fixture==='aspen'?'aspen-young':b.fixture==='grass'?'blue-grama':'bearberry'}.webp`} x={b.fixture==='aspen'?-1:-f.width/2} y={-f.height} width={b.fixture==='aspen'?2:f.width} height={f.height} preserveAspectRatio="none"/>}
+        </g>}
+      </g>;
     })}
     {offset > rightOfWay + .005 && rightOfWay > 0 && <g>
       <rect x={rightOfWay} y={-frame.top} width={offset-rightOfWay} height={frame.height} fill="#be123c" opacity=".10"/>

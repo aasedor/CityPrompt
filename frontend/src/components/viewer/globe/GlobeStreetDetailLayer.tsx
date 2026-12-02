@@ -1,3 +1,5 @@
+import { AuthoredBlock } from './AuthoredBlock';
+import { readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { GlobeTreeWells } from './GlobeTreeWells';
 import { registerSafetySurface } from '@/features/parks/safetySupport';
 /**
@@ -690,6 +692,20 @@ function StreetRibbonDetail({
     node.zoneIds.includes(zone.id) && node.surfaceLayout && streetJunctionContainsPoint(node.surfaceLayout,
       point.x - (node.longitude - centroid.lng) * metersPerDegLon(centroid.lat),
       point.y - (node.latitude - centroid.lat) * METERS_PER_DEG_LAT, 2)), [centroid, intersectionNodes, zone.id]);
+  const authoredOptions=useMemo(()=>({
+    fixtureAllowed:clearOfJunction,
+    trim(source:THREE.BufferGeometry){
+      let result:THREE.BufferGeometry|null=source;
+      if(!centroid)return result;
+      for(const node of intersectionNodes){
+        if(!result || !node.surfaceLayout || !node.zoneIds.includes(zone.id))continue;
+        const next=clipStreetGeometryOutsideJunction(result,node.surfaceLayout,
+          (node.longitude-centroid.lng)*metersPerDegLon(centroid.lat),(node.latitude-centroid.lat)*METERS_PER_DEG_LAT);
+        if(result!==source && result!==next)result.dispose();result=next;
+      }
+      return result;
+    }
+  }),[clearOfJunction,centroid,intersectionNodes,zone.id]);
   const woonerfPlanters = useMemo(() => {
     if (
       !centerLngLat
@@ -819,6 +835,12 @@ function StreetRibbonDetail({
   const seat = <T extends { x: number; y: number; z: number }>(poses: T[]) => sharedGround.offsetAt
     ? poses.flatMap((pose) => { const seated = seatStreetFixture(pose, sharedGround.offsetAt!); return seated ? [seated] : []; }) : poses;
 
+  const authored=readCustomSection(zone.properties);
+  if(authored && (authored.stations?.length || authored.bands.some(b=>b.fixture || b.direction || b.turn || b.raised))) {
+    return <EastNorthUpFrame lat={centroid.lat*DEG_TO_RAD} lon={centroid.lng*DEG_TO_RAD} height={frameElevation}>
+      <group userData={alignmentData}><AuthoredBlock section={authored} options={authoredOptions} points={centerLngLat.local} terrain={placementTerrain??undefined}/></group>
+    </EastNorthUpFrame>;
+  }
   return (
     <EastNorthUpFrame
       lat={centroid.lat * DEG_TO_RAD}

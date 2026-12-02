@@ -53,7 +53,7 @@ export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete,
     <p className="mb-3 text-xs text-slate-600">This section stays {width} m wide. {modularBridge ? 'Its two endpoints must stay within the supported span below.' : isSurfacePath(zone) ? 'Tight bends and switchbacks are supported.' : <>Keep route points at least {width} m apart.</>} Choose another street type for a different width.</p>
     {program && !canal && <p className="mb-3 text-xs text-slate-600">Keep the complete route between {Math.ceil(program.minLengthM)} and {Math.floor(program.maxLengthM)} m on a prepared level site. {sourceBridge ? 'The structural span adapts within this range. Complete end structures and planted assemblies keep their sizes.' : modularBridge ? 'The bridge repeats its middle bays to fill the span. Width, height and compact end stairs stay fixed.' : 'The original structures and furniture retain their sizes as you extend it.'}</p>}
     {editableSection && onUpdateDesign && <button className={button} disabled={disabled} onClick={() => setEditingSection(true)}>Edit cross-section</button>}
-    {editableSection && editingSection && onUpdateDesign && <CustomSectionEditor key={zone.id} editing initial={editableSection}
+    {editableSection && editingSection && onUpdateDesign && <CustomSectionEditor projectId={zone.project_id} key={zone.id} editing initial={editableSection} route={zone.properties?.plan_centerline as number[][] | undefined}
       onClose={() => setEditingSection(false)} onApply={section => {
         const result = onUpdateDesign(streetDesignUpdate(zone, { sectionWidth: section.rightOfWay, properties: customStreetProperties(section) }));
         if (result !== false) setEditingSection(false);

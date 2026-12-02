@@ -108,7 +108,7 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
       {status === 'error' && <button onClick={onRetry} className="mt-1 min-h-11 underline">Retry 3D update</button>}
       {status === 'ready' && canRefreshDetail && <button onClick={onRetry} className="mt-1 min-h-11 underline">Refresh detailed models</button>}
     </div>
-    {customOpen && onCustomStreet && <CustomSectionEditor presets={[...projectSections, ...customStreetPresets]}
+    {customOpen && onCustomStreet && <CustomSectionEditor projectId={projectId} presets={[...projectSections, ...customStreetPresets]}
       onClose={() => { setCustomOpen(false); setOpen(true); }}
       onApply={section => { setCustomOpen(false); close(); onCustomStreet(section); }} />}
     {open && <StudioDialog title="Community catalogue" onClose={close} layout="catalogue" expanded={expanded} onToggleExpand={() => setExpanded(value => !value)}>
