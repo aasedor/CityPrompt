@@ -37,3 +37,20 @@ it('measures the widest continuous clear strip beside an offset fixture', () => 
   expect(clearWidth({ type: 'sidewalk', width: 3, fixture: 'shelter', fixtureOffset: 0.75 })).toBe(1.5);
   expect(clearWidth({ type: 'sidewalk', width: 3, fixture: 'shelter', fixtureOffset: 0 })).toBe(0.75);
 });
+
+it('uses the same spruce base when swapped or added, independently of its canopy',()=>{
+  const id='detail-prairie-white-spruce';
+  const added=clearWidth({type:'sidewalk',width:3,details:[{id,position:.5}]});
+  expect(added).toBeCloseTo(1.327,2);
+  expect(clearWidth({type:'boulevard',width:3,figureId:id})).toBe(added);
+});
+
+it('places one shelter through copied stations and repeats at physical metre intervals',()=>{
+  for(const [spacing,distances] of [[0,[25]],[10,[5,15,25,35,45]]] as const){
+    const bands:CustomSection['bands']=[{type:'sidewalk',width:4,details:[{id:'detail-bus-shelter',position:.7,placement:{key:'stop',spacing}}]}];
+    const section:CustomSection={version:1,name:'Test stop',rightOfWay:4,bands,stations:[{at:40,bands:structuredClone(bands)}]};
+    const block=buildBlock(section,[{x:0,y:0},{x:50,y:0}]);
+    expect(block.group.children.filter(o=>o.name==='furnishing-stop').map(o=>o.position.x)).toEqual(distances);
+    block.dispose();
+  }
+});

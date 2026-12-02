@@ -1,3 +1,4 @@
+import {blockPoints,furnishingLayout} from './furnishingLayout';
 import { sectionDetails, detailCentre } from './sectionDetailCatalogue';
 import * as THREE from 'three';
 import {
@@ -287,7 +288,7 @@ export function buildBlock(
           }
         }
         const figure=band.figureId ? [{id:band.figureId,position:.5}] : [];
-        for(const detail of [...figure,...(band.details ?? [])]) {
+        for(const detail of [...figure,...(band.details ?? []).filter(item=>!item.placement)]) {
           const at=new THREE.Group();
           at.position.copy(sample(d,x+detailCentre(detail,band.width),z));
           at.rotation.z=angle+(sectionDetails.get(detail.id)!.category==='Vehicles' ? Math.PI/2+(band.direction==='reverse'?Math.PI:0) : 0);
@@ -296,7 +297,7 @@ export function buildBlock(
             details.push({id:detail.id,at});
           }
         }
-        if (band.fixture) {
+        if (band.fixture && !band.fixturePlacement) {
           const at = new THREE.Group();
           at.position.copy(sample(d, middle + fixtureOffset(band), z));
           at.rotation.z = angle;
@@ -308,6 +309,21 @@ export function buildBlock(
         x += band.width;
       }
     }
+  }
+  for(const item of furnishingLayout(s,length)) {
+    const bands=bandsAt(s,item.distance*100/length),band=bands[item.band];
+    const left=bands.slice(0,item.band).reduce((x,b)=>x+b.width,-s.rightOfWay/2);
+    const detail=item.slot<0?undefined:band.details![item.slot];
+    const offset=left+(detail?detailCentre(detail,band.width):band.width/2+fixtureOffset(band));
+    const at=new THREE.Group();
+    at.position.copy(sample(item.distance,offset,surfaceHeight(band)));
+    if(options && !options.fixtureAllowed(at.position))continue;
+    const ahead=sample(Math.min(length,item.distance+.05),offset,surfaceHeight(band));
+    at.rotation.z=Math.atan2(ahead.y-at.position.y,ahead.x-at.position.x);
+    if(detail && sectionDetails.get(detail.id)!.category==='Vehicles')at.rotation.z+=Math.PI/2+(band.direction==='reverse'?Math.PI:0);
+    at.name='furnishing-'+item.key;
+    group.add(at);
+    if(detail)details.push({id:detail.id,at});else placements.push({type:band.fixture!,at});
   }
   for (const [color, vertices] of surfaces) {
     let geo = new THREE.BufferGeometry();
@@ -376,19 +392,7 @@ export function buildBlock(
   };
 }
 export async function exportSectionGLB(section: CustomSection, route?: number[][]) {
-  const coords = route?.filter((p) => p.length >= 2 && p.every(Number.isFinite));
-  const base = coords?.[0];
-  const points =
-    base && coords!.length >= 2
-      ? coords!.map((p) => ({
-          x: (p[0] - base[0]) * 111320 * Math.cos((base[1] * Math.PI) / 180),
-          y: (p[1] - base[1]) * 111320,
-        }))
-      : [
-          { x: 0, y: 0 },
-          { x: 0, y: 50 },
-        ];
-  const block = buildBlock(section, points);
+  const block = buildBlock(section, blockPoints(route));
   try {
     await block.load();
     block.group.rotation.x = -Math.PI / 2;

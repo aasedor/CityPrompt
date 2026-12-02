@@ -1,6 +1,7 @@
-import { sectionDetails, crossWidth, swapFamily } from './sectionDetailCatalogue';
+import { blockPoints, furnishingLayout } from './furnishingLayout';
+import { sectionDetails, groundWidth, detailCentre, type Placement, swapFamily } from './sectionDetailCatalogue';
 import { SectionDetailTray } from './SectionDetailTray';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useMemo, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useStreetComponentDrag } from './streetComponentDrag';
 import { sectionFrame, type AspenStage } from './calgaryPlanting';
@@ -204,14 +205,14 @@ export function CustomSectionEditor({
     if(picked.slot==='figure')patchBand({figureId:id});
     else if(picked.slot==='fixture') {
       if((band.details?.length??0)>=12){setNotice('Remove a furnishing before replacing this fixture.');return;}
-      patchBand({fixture:undefined,fixtureOffset:undefined,details:[...(band.details??[]),{id,position:.5+fixtureOffset(band)/band.width}]});
+      patchBand({fixture:undefined,fixtureOffset:undefined,fixturePlacement:undefined,details:[...(band.details??[]),{id,position:.5+fixtureOffset(band)/band.width,placement:band.fixturePlacement}]});
     } else patchBand({details:band.details?.map((d,i)=>i===picked.slot?{...d,id}:d)});
   }
   function furnish(id:string,index:number,position:number) {
     const target=bands[index];
     if(!target)return;
     if((target.details?.length??0)>=12){setNotice('This component already has 12 details. Remove one to add another.');return;}
-    const details=[...(target.details??[]),{id,position}];
+    const details=[...(target.details??[]),{id,position,placement:{key:crypto.randomUUID(),spacing:0}}];
     if(setSection({...section,bands:bands.map((b,i)=>i===index?{...b,details}:b)}))select(index);
   }
   const furnishings=useStreetComponentDrag<string>(furnish,true);
@@ -223,6 +224,43 @@ export function CustomSectionEditor({
   const gap=drag.preview?.gap;
   const adding=drag.preview && drag.preview.source.index===undefined;
   const projectedRoom=adding ? Number((room-sectionParts[drag.preview!.source.type].width).toFixed(2)) : room;
+  const points=blockPoints(route);
+  const blockLength=points.reduce((sum,p,i)=>i?sum+Math.hypot(p.x-points[i-1].x,p.y-points[i-1].y):0,0);
+  const placementCounts=useMemo(()=>{
+    const counts=new Map<string,number>();
+    for(const item of furnishingLayout(design,blockLength))counts.set(item.key,(counts.get(item.key)??0)+1);
+    return counts;
+  },[design,blockLength]);
+  const selectedSlot=picked?.band===active ? picked.slot : undefined;
+  const movingDetail=typeof selectedSlot==='number'?band?.details?.[selectedSlot]:undefined;
+  const movable=!!movingDetail || (selectedSlot==='fixture' && !!band?.fixture);
+  const lateral=movable ? movingDetail?detailCentre(movingDetail,band.width):band.width/2+fixtureOffset(band) : 0;
+  const draggingItem=useRef<{id:number;x:number;centre:number;scale:number}>();
+  function movedBands(centre:number) {
+    const half=band.fixture?Math.min(fixtureSizes[band.fixture].width,band.width)/2:0;
+    const position=movingDetail?detailCentre({...movingDetail,position:centre/band.width},band.width):Math.min(band.width-half,Math.max(half,centre));
+    return section.bands.map((b,i)=>i!==active?b:movingDetail?
+      {...b,details:b.details!.map((d,j)=>j===selectedSlot?{...d,position:Math.min(1,Math.max(0,position/b.width))}:d)}:
+      {...b,fixtureOffset:position-b.width/2});
+  }
+  function finishMove(next:SectionBand[]) {
+    if(setSection({...section,bands:next}))pick(picked);
+  }
+  function placementControls(layout:Placement|undefined,apply:(p:Placement)=>void) {
+    const set=(spacing:number)=>apply({key:layout?.key??crypto.randomUUID(),spacing});
+    const count=layout?(placementCounts.get(layout.key)??0):undefined;
+    return <div className="flex flex-wrap items-center gap-2 text-xs">
+      <select className={control} aria-label="Placement along block" value={!layout?'legacy':layout.spacing?'repeat':'once'}
+        onChange={e=>set(e.target.value==='once'?0:18)}>
+        {!layout && <option value="legacy">Existing automatic spacing</option>}
+        <option value="once">Place once at midpoint</option><option value="repeat">Repeat at spacing</option>
+      </select>
+      {!!layout?.spacing && <label>Spacing (m) <input key={layout.key+':'+layout.spacing} type="number" min="1" max="500" step=".1" className={control+' w-20'} defaultValue={layout.spacing}
+        onBlur={e=>{const n=e.target.valueAsNumber;if(n>=1 && n<=500 && n!==layout.spacing)set(n);else e.target.value=String(layout.spacing);}}
+        onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label>}
+      {count!==undefined && <span>{count} {count===1?'placement':'placements'} on {Math.round(blockLength*10)/10} m {route?.length?'route':'sample'}</span>}
+    </div>;
+  }
   const laneDirections=band && directionAllowed(band.type) && (
     <div role="group" aria-label="Lane direction" className="flex gap-1">
       {(['forward','reverse'] as const).map(direction=><button key={direction} type="button"
@@ -468,6 +506,20 @@ export function CustomSectionEditor({
                     />
                   ))}
                 </div>
+                {movable && <button type="button" role="slider" aria-label="Move furnishing across component"
+                  aria-valuemin={0} aria-valuemax={band.width} aria-valuenow={Number(lateral.toFixed(2))}
+                  aria-valuetext={lateral.toFixed(2)+' metres from left edge'}
+                  className="absolute bottom-1 z-10 min-h-10 -translate-x-1/2 touch-none cursor-ew-resize rounded-full border-2 border-teal-800 bg-white px-2 font-bold text-teal-900"
+                  style={{left:(sectionWidth(bands.slice(0,active))+lateral-frame.left)*100/span+'%'}}
+                  onPointerDown={e=>{if(!e.isPrimary||e.button!==0)return;
+                    draggingItem.current={id:e.pointerId,x:e.clientX,centre:lateral,scale:span/drag.surface.current!.getBoundingClientRect().width};
+                    e.currentTarget.setPointerCapture(e.pointerId);}}
+                  onPointerMove={e=>{const g=draggingItem.current;if(g?.id===e.pointerId)previewResize(movedBands(g.centre+(e.clientX-g.x)*g.scale));}}
+                  onPointerUp={e=>{const g=draggingItem.current;if(g?.id!==e.pointerId)return;
+                    draggingItem.current=undefined;previewResize(undefined);
+                    if(g.x!==e.clientX)finishMove(movedBands(g.centre+(e.clientX-g.x)*g.scale));}}
+                  onLostPointerCapture={()=>{draggingItem.current=undefined;previewResize(undefined);}}
+                  onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();finishMove(movedBands(lateral+(e.key==='ArrowRight'?.05:-.05)));}}}>↔</button>}
                 {inspecting && band && !drag.preview && !furnishings.preview && <button type="button"
                   role="slider" aria-label="Stretch selected component" aria-valuemin={0.1} aria-valuemax={100}
                   aria-valuenow={band.width} aria-valuetext={band.width + ' metres'}
@@ -527,6 +579,7 @@ export function CustomSectionEditor({
                 {picked.slot==='figure' && band.figureId && <button type="button" className={control} onClick={()=>patchBand({figureId:undefined})}>Restore original</button>}
                 <button type="button" className={control} onClick={()=>pick(undefined)}>Done</button>
               </div></div>
+            {movable && <p className="text-sm">Drag ↔ to move · Ground-level clear strip {clearWidth(band).toFixed(2)} m</p>}
             <SectionDetailTray key={picked.band+':'+picked.slot} family={picked.family} hasBand bind={id=>({onClick:()=>replaceObject(id)})}/>
           </section>}
           {inspecting && band && <section aria-label="Component quick edit" className="border-y border-teal-200 bg-teal-50 px-3 py-2">
@@ -604,10 +657,13 @@ export function CustomSectionEditor({
         {band && (
           <fieldset className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-300 p-3">
             <legend className="px-1 text-sm font-semibold">Selected component</legend>
+            {!band.fixture && !band.details?.length && band.figureId && <p className="text-xs">Widest clear strip · {clearWidth(band).toFixed(2)} m</p>}
             {!!band.details?.length && <div className="w-full space-y-1" aria-label="Placed furnishings">
-              {band.details.map((d,i)=><div key={i} className="flex items-center gap-3 text-sm">
+              {band.details.map((d,i)=><div key={i} className="flex flex-wrap items-center gap-3 text-sm">
                 <strong>{sectionDetails.get(d.id)!.label}</strong>
-                {crossWidth(d.id)>band.width && <span>Wider than component</span>}
+                {placementControls(d.placement,placement=>patchBand({details:band.details!.map((item,j)=>i===j?{...item,placement}:item)}))}
+                <button type="button" className={control} aria-label={'Move '+sectionDetails.get(d.id)!.label} onClick={()=>{pick({band:active,slot:i,label:sectionDetails.get(d.id)!.label,family:swapFamily(sectionDetails.get(d.id)!)});drag.surface.current?.scrollIntoView({block:'center'});}}>Move</button>
+                {groundWidth(d.id)>band.width && <span>Wider than component</span>}
                 <button type="button" aria-label={'Remove '+sectionDetails.get(d.id)!.label} className="min-h-9 underline" onClick={()=>patchBand({details:band.details!.filter((_,j)=>j!==i)})}>Remove</button>
               </div>)}
               {!band.fixture && <p className="text-xs">Widest clear strip · {clearWidth(band).toFixed(2)} m</p>}
@@ -725,7 +781,7 @@ export function CustomSectionEditor({
                 className={control}
                 value={band.fixture ?? ''}
                 onChange={(e) =>
-                  patchBand({ fixture: (e.target.value as Fixture) || undefined, fixtureOffset: 0 })
+                  patchBand({ fixture: (e.target.value as Fixture) || undefined, fixtureOffset: 0, fixturePlacement:e.target.value?{key:crypto.randomUUID(),spacing:0}:undefined })
                 }
               >
                 <option value="">None</option>
@@ -736,6 +792,7 @@ export function CustomSectionEditor({
                 ))}
               </select>
             </label>
+            {band.fixture && placementControls(band.fixturePlacement,fixturePlacement=>patchBand({fixturePlacement}))}
             {band.fixture && (
               <>
                 <label>

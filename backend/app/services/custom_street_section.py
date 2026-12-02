@@ -129,6 +129,11 @@ def _name(value):
     return isinstance(value, str) and bool(value.strip()) and len(value) <= 80
 
 
+def _valid_placement(value):
+    return (isinstance(value, dict) and _name(value.get("key"))
+            and (_number(value.get("spacing"), 0, 0) or _number(value.get("spacing"), 1, 500)))
+
+
 def _bands(bands, width, *, draft=False):
     if not isinstance(bands, list) or not (0 if draft else 1) <= len(bands) <= 40:
         return False
@@ -143,10 +148,13 @@ def _bands(bands, width, *, draft=False):
             return False
         if "figureId" in band and (not isinstance(band["figureId"], str) or band["figureId"] not in _detail_ids()):
             return False
+        if "fixturePlacement" in band and not _valid_placement(band["fixturePlacement"]):
+            return False
         details = band.get("details", [])
         if not isinstance(details, list) or len(details) > 12 or any(
             not isinstance(item, dict) or not isinstance(item.get("id"), str)
             or item["id"] not in _detail_ids() or not _number(item.get("position"), 0, 1)
+            or ("placement" in item and not _valid_placement(item["placement"]))
             for item in details
         ):
             return False

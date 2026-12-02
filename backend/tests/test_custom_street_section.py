@@ -103,3 +103,16 @@ def test_catalogue_furnishings_use_known_ids_and_normalized_drop_positions():
         band["details"] = invalid
         with pytest.raises(ValueError):
             validate_custom_street("road", section)
+
+
+@pytest.mark.parametrize("spacing, valid", [(0, True), (10, True), (-1, False), (0.5, False), (501, False)])
+def test_furnishing_spacing_survives_project_validation(spacing, valid):
+    props = custom_properties()
+    band = props["custom_street_section"]["bands"][1]
+    band["details"] = [{"id": "detail-bus-shelter", "position": 0.7,
+                        "placement": {"key": "stop", "spacing": spacing}}]
+    if valid:
+        validate_custom_street("road", props)
+    else:
+        with pytest.raises(ValueError):
+            validate_custom_street("road", props)

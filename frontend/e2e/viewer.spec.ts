@@ -299,6 +299,47 @@ test.describe('Integrated project workspace', () => {
     await expect(editor.getByRole('button',{name:'Draw this street'})).toBeDisabled();
   });
 
+  test('moves one sidewalk shelter and exports its selected placement count',async({page})=>{
+    // Catalogue thumbnails are served separately from this offline editor test.
+    await page.route('**/park-kits/**/*.webp', route => route.fulfill({
+      contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+    }));
+    await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await page.goto('/projects/proj-1');await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    await editor.getByRole('button',{name:/New street/}).click();
+    await editor.getByLabel('Right-of-way (m)').fill('4');
+    await editor.getByRole('button',{name:'+ Sidewalk'}).click();
+    await editor.getByLabel('Component width (m)').fill('4');
+    await editor.getByRole('button',{name:'Add details',exact:true}).click();
+    await editor.getByLabel('Search furnishings').fill('bus shelter');
+    await editor.getByRole('button',{name:'Place Neighbourhood bus shelter',exact:true}).click();
+    await expect(editor.getByText('1 placement on 50 m sample')).toBeVisible();
+    await editor.getByRole('button',{name:'Move Neighbourhood bus shelter',exact:true}).click();
+    const handle=editor.getByRole('slider',{name:'Move furnishing across component'});
+    const strip=editor.getByText(/Ground-level clear strip/);
+    const before=await strip.textContent();
+    const box=(await handle.boundingBox())!;
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+    await page.mouse.move(box.x+box.width/2+45,box.y+box.height/2,{steps:12});await page.mouse.up();
+    await expect(strip).not.toHaveText(before!);
+    await editor.getByText('Comparison and export',{exact:true}).click();
+    async function countInGlb(){
+      const pending=page.waitForEvent('download');
+      await editor.getByRole('button',{name:'Export 50 m sample GLB'}).click();
+      const bytes=await (await import('node:fs/promises')).readFile((await (await pending).path())!);
+      const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+      return doc.nodes.filter((n:{name?:string})=>n.name?.startsWith('furnishing-')).length;
+    }
+    expect(await countInGlb()).toBe(1);
+    await editor.getByLabel('Placement along block').selectOption('repeat');
+    await editor.getByLabel('Spacing (m)').fill('10');await editor.getByLabel('Spacing (m)').press('Enter');
+    await expect(editor.getByText('5 placements on 50 m sample')).toBeVisible();
+    expect(await countInGlb()).toBe(5);
+  });
+
   test('reverses one selected SUV and restores its forward elevation',async({page})=>{
     await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');await revealPlanningTools(page);

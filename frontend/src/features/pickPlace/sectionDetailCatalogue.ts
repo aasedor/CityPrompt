@@ -1,3 +1,4 @@
+import measured from './detailGroundBounds.json';
 import { DETAIL_CATALOGUE } from '../parks/detailCatalogue';
 import kits from './sectionStreetKitDetails.json';
 
@@ -43,8 +44,24 @@ export function crossWidth(id:string) {
   const asset=sectionDetails.get(id)!;
   return asset.dimensions[asset.category==='Vehicles'?0:1];
 }
-export interface PlacedDetail { id: string; position: number }
+// Lateral limits of the lowest 0.15 m of each measured GLB, relative to
+// the same centred model origin used by the block mesh and elevation.
+const measuredBases:Record<string,readonly number[]>=measured;
+export function groundBounds(id:string):readonly number[] {
+  const half=crossWidth(id)/2;
+  return measuredBases[id] ?? [-half,half];
+}
+export function groundWidth(id:string) {
+  const [left,right]=groundBounds(id);
+  return right-left;
+}
+export interface Placement { key:string; spacing:number }
+export function validPlacement(value:Placement|undefined) {
+  return value===undefined || (!!value && typeof value.key==='string' && value.key.length>0 && value.key.length<=80 &&
+    Number.isFinite(value.spacing) && (value.spacing===0 || (value.spacing>=1 && value.spacing<=500)));
+}
+export interface PlacedDetail { id: string; position: number; placement?: Placement }
 export function detailCentre(item: PlacedDetail, width: number) {
-  const depth = crossWidth(item.id);
-  return depth >= width ? width / 2 : Math.min(width-depth/2, Math.max(depth/2, item.position*width));
+  const [left,right]=groundBounds(item.id);
+  return right-left >= width ? width/2 : Math.min(width-right, Math.max(-left,item.position*width));
 }

@@ -1,4 +1,4 @@
-import {sectionDetails, crossWidth, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
+import {sectionDetails, groundBounds, validPlacement, type Placement, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
 import type { SiteZoneProperties } from '@/types';
 
 export const CUSTOM_STREET_ID = 'custom_street_section_v1';
@@ -49,6 +49,7 @@ export interface SectionBand {
   figureId?: string;
   details?: PlacedDetail[];
   fixture?: Fixture;
+  fixturePlacement?: Placement;
   fixtureOffset?: number;
 }
 export interface SectionSnapshot {
@@ -94,9 +95,18 @@ export function fixtureOffset(b: SectionBand) {
 export function clearWidth(b: SectionBand) {
   const occupied = (b.details ?? []).map(d => {
     const centre = detailCentre(d,b.width);
-    const half = crossWidth(d.id)/2;
-    return [centre-half, centre+half];
+    const [left,right]=groundBounds(d.id);
+    return [centre+left,centre+right];
   });
+  const defaultPlant=b.type==='boulevard'?'aspen':b.type==='median'?'grass':b.type==='setback'?'bearberry':undefined;
+  if(b.figureId){
+    const [left,right]=groundBounds(b.figureId);
+    const centre=detailCentre({id:b.figureId,position:.5},b.width);
+    occupied.push([centre+left,centre+right]);
+  } else if(defaultPlant){
+    const base=fixtureSizes[defaultPlant].width;
+    occupied.push([(b.width-base)/2,(b.width+base)/2]);
+  }
   if (b.fixture) {
     const x=b.width/2+fixtureOffset(b), half=fixtureSizes[b.fixture].width/2;
     occupied.push([x-half,x+half]);
@@ -127,7 +137,8 @@ export function validBands(value: unknown): value is SectionBand[] {
         (b.raised === undefined || typeof b.raised === 'boolean') &&
         (b.figureId === undefined || sectionDetails.has(b.figureId)) &&
         (b.details === undefined || (Array.isArray(b.details) && b.details.length <= 12 &&
-          b.details.every((d: PlacedDetail) => d && sectionDetails.has(d.id) && Number.isFinite(d.position) && d.position >= 0 && d.position <= 1))) &&
+          b.details.every((d: PlacedDetail) => d && sectionDetails.has(d.id) && Number.isFinite(d.position) && d.position >= 0 && d.position <= 1 && validPlacement(d.placement)))) &&
+        validPlacement(b.fixturePlacement) &&
         (b.fixture === undefined || Object.prototype.hasOwnProperty.call(fixtureSizes, b.fixture)) &&
         (b.fixtureOffset === undefined ||
           (Number.isFinite(b.fixtureOffset) && Math.abs(b.fixtureOffset) <= 120)),
