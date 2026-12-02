@@ -1,3 +1,4 @@
+import {sectionDetails, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
 import type { SiteZoneProperties } from '@/types';
 
 export const CUSTOM_STREET_ID = 'custom_street_section_v1';
@@ -45,6 +46,7 @@ export interface SectionBand {
   direction?: Direction;
   raised?: boolean;
   turn?: boolean;
+  details?: PlacedDetail[];
   fixture?: Fixture;
   fixtureOffset?: number;
 }
@@ -78,6 +80,7 @@ export function bandLabel(b: SectionBand) {
     b.raised ? 'raised' : '',
     b.direction && { forward: 'forward', reverse: 'reverse', both: 'two-way' }[b.direction],
     b.fixture && fixtureSizes[b.fixture].label,
+    ...(b.details ?? []).map(d=>sectionDetails.get(d.id)?.label),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -87,8 +90,21 @@ export function fixtureOffset(b: SectionBand) {
   return Math.max(-space, Math.min(space, b.fixtureOffset ?? 0));
 }
 export function clearWidth(b: SectionBand) {
-  if (!b.fixture) return b.width;
-  return Math.max(0, (b.width - fixtureSizes[b.fixture].width) / 2 + Math.abs(fixtureOffset(b)));
+  const occupied = (b.details ?? []).map(d => {
+    const centre = detailCentre(d,b.width);
+    const half = sectionDetails.get(d.id)!.dimensions[1]/2;
+    return [centre-half, centre+half];
+  });
+  if (b.fixture) {
+    const x=b.width/2+fixtureOffset(b), half=fixtureSizes[b.fixture].width/2;
+    occupied.push([x-half,x+half]);
+  }
+  let end=0, widest=0;
+  for(const [left,right] of occupied.sort((a,b)=>a[0]-b[0])) {
+    widest=Math.max(widest,left-end);
+    end=Math.max(end,right);
+  }
+  return Math.max(widest,b.width-end);
 }
 export function validBands(value: unknown): value is SectionBand[] {
   return (
@@ -107,6 +123,8 @@ export function validBands(value: unknown): value is SectionBand[] {
           (directionAllowed(b.type) && ['forward', 'reverse', 'both'].includes(b.direction))) &&
         (b.turn === undefined || (b.type === 'travel_lane' && typeof b.turn === 'boolean')) &&
         (b.raised === undefined || typeof b.raised === 'boolean') &&
+        (b.details === undefined || (Array.isArray(b.details) && b.details.length <= 12 &&
+          b.details.every((d: PlacedDetail) => d && sectionDetails.has(d.id) && Number.isFinite(d.position) && d.position >= 0 && d.position <= 1))) &&
         (b.fixture === undefined || Object.prototype.hasOwnProperty.call(fixtureSizes, b.fixture)) &&
         (b.fixtureOffset === undefined ||
           (Number.isFinite(b.fixtureOffset) && Math.abs(b.fixtureOffset) <= 120)),

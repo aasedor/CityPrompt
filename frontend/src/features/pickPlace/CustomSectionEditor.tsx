@@ -1,3 +1,5 @@
+import { sectionDetails } from './sectionDetailCatalogue';
+import { SectionDetailTray } from './SectionDetailTray';
 import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useStreetComponentDrag } from './streetComponentDrag';
@@ -193,7 +195,16 @@ export function CustomSectionEditor({
     next.splice(to, 0, next.splice(from, 1)[0]);
     if (setSection({ ...section, bands: next })) select(to);
   }
-  const drag=useStreetComponentDrag((source,gap)=>{
+  const [furnishing, openFurnishings]=useState(false);
+  function furnish(id:string,index:number,position:number) {
+    const target=bands[index];
+    if(!target)return;
+    if((target.details?.length??0)>=12){setNotice('This component already has 12 details. Remove one to add another.');return;}
+    const details=[...(target.details??[]),{id,position}];
+    if(setSection({...section,bands:bands.map((b,i)=>i===index?{...b,details}:b)}))select(index);
+  }
+  const furnishings=useStreetComponentDrag<string>(furnish,true);
+  const drag=useStreetComponentDrag<{type:Part;index?:number}>((source,gap)=>{
     if(source.index===undefined){append(source.type,gap);return;}
     const target=gap>source.index?gap-1:gap;
     if(target!==source.index)move(source.index,target);
@@ -407,7 +418,7 @@ export function CustomSectionEditor({
                 <div
                   className="absolute inset-0 flex"
                   aria-label="Street bands"
-                  ref={drag.surface}
+                  ref={el=>{drag.surface.current=el;furnishings.surface.current=el;}}
                 >
                   {margin}
                   {bands.map((b, i) => (
@@ -429,12 +440,12 @@ export function CustomSectionEditor({
                       style={{ width: (100 * b.width) / span + '%' }}
                       className={
                         'min-w-0 touch-none cursor-grab active:cursor-grabbing border-x border-dashed hover:bg-sky-900/10 focus-visible:outline-offset-[-3px] ' +
-                        (active === i ? 'border-slate-600 bg-sky-900/5' : 'border-transparent')
+                        (furnishings.preview?.gap === i ? 'border-teal-800 bg-teal-500/30' : active === i ? 'border-slate-600 bg-sky-900/5' : 'border-transparent')
                       }
                     />
                   ))}
                 </div>
-                {inspecting && band && !drag.preview && <button type="button"
+                {inspecting && band && !drag.preview && !furnishings.preview && <button type="button"
                   role="slider" aria-label="Stretch selected component" aria-valuemin={0.1} aria-valuemax={100}
                   aria-valuenow={band.width} aria-valuetext={band.width + ' metres'}
                   title="Drag to stretch, or use the arrow keys"
@@ -532,10 +543,13 @@ export function CustomSectionEditor({
           )}
           <section aria-label="Add components" className="border-t border-slate-200 bg-stone-50 px-3 pb-3 pt-2">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-              <h2 className="text-sm font-bold text-slate-900">Street components</h2>
-              <p className="text-xs text-slate-600">Drag into place or tap to add at the end.</p>
+              <div className="flex gap-2 text-sm font-bold">
+                <button type="button" aria-pressed={!furnishing} onClick={()=>openFurnishings(false)} className="min-h-10 rounded px-2 aria-pressed:bg-teal-100">Street components</button>
+                <button type="button" aria-pressed={furnishing} onClick={()=>openFurnishings(true)} className="min-h-10 rounded px-2 aria-pressed:bg-teal-100">Add details</button>
+              </div>
+              {!furnishing && <p className="text-xs text-slate-600">Drag into place or tap to add at the end.</p>}
             </div>
-            <div className="grid grid-cols-5 gap-1.5 lg:grid-cols-10">
+            {furnishing ? <SectionDetailTray hasBand={!!band} bind={id=>furnishings.bind(id,()=>furnish(id,active,.5))}/> : <div className="grid grid-cols-5 gap-1.5 lg:grid-cols-10">
               {paletteOrder.map(type=><button type="button" key={type} aria-label={'+ '+sectionParts[type].label}
                 disabled={bands.length>=40} {...drag.bind({type},()=>append(type))}
                 className="group flex min-w-0 touch-none select-none flex-col items-stretch overflow-hidden rounded-md border border-stone-300 bg-white text-center cursor-grab hover:border-teal-700 focus-visible:outline-teal-700 active:cursor-grabbing disabled:opacity-40">
@@ -546,9 +560,10 @@ export function CustomSectionEditor({
                 <span className="px-0.5 pt-1.5 text-[11px] font-semibold leading-tight">{sectionParts[type].label}</span>
                 <span className="mb-1 mt-auto text-[10px] tabular-nums text-slate-600">{sectionParts[type].width} m</span>
               </button>)}
-            </div>
+            </div>}
           </section>
         </div>
+        {furnishings.preview && createPortal(<span aria-hidden="true" className="pointer-events-none fixed z-[10000] rounded-md bg-teal-900 px-3 py-2 text-sm text-white" style={{left:furnishings.preview.x+8,top:furnishings.preview.y-45}}>{sectionDetails.get(furnishings.preview.source)?.label}</span>,document.body)}
         {drag.preview && createPortal(<div aria-hidden="true" style={{left:drag.preview.x+10,top:drag.preview.y-55}}
           className="pointer-events-none fixed z-[10000] flex items-center gap-2 rounded-lg border border-teal-700 bg-white px-2 py-1 text-xs font-semibold text-slate-900 shadow-lg">
           <img className="h-9 w-10 object-contain" alt="" src={'/street-section-art/'+componentArt[drag.preview.source.type]+'.webp'}/>{sectionParts[drag.preview.source.type].label}
@@ -556,6 +571,14 @@ export function CustomSectionEditor({
         {band && (
           <fieldset className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-300 p-3">
             <legend className="px-1 text-sm font-semibold">Selected component</legend>
+            {!!band.details?.length && <div className="w-full space-y-1" aria-label="Placed furnishings">
+              {band.details.map((d,i)=><div key={i} className="flex items-center gap-3 text-sm">
+                <strong>{sectionDetails.get(d.id)!.label}</strong>
+                {sectionDetails.get(d.id)!.dimensions[1]>band.width && <span>Wider than component</span>}
+                <button type="button" aria-label={'Remove '+sectionDetails.get(d.id)!.label} className="min-h-9 underline" onClick={()=>patchBand({details:band.details!.filter((_,j)=>j!==i)})}>Remove</button>
+              </div>)}
+              {!band.fixture && <p className="text-xs">Widest clear strip · {clearWidth(band).toFixed(2)} m</p>}
+            </div>}
             <div role="group" aria-label="Surface catalogue" className="w-full">
               <p className="mb-2 text-sm font-semibold">Surface for {sectionParts[band.type].label.toLowerCase()} {active + 1}</p>
               <div className="flex flex-wrap gap-2">

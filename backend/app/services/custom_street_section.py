@@ -1,6 +1,20 @@
 """Source definition for a project-authored, fixed-width mid-block section."""
 
 import math
+import json
+from functools import lru_cache
+from pathlib import Path
+
+@lru_cache(maxsize=1)
+def _detail_ids():
+    data = Path(__file__).resolve().parents[1] / "data"
+    models = json.loads((data / "project_detail_models.json").read_text())
+    ids = {"timber-bench", *models["trees"], *models["props"]}
+    ids = {key for key in ids if not key.startswith("curb_bulb_")}
+    for street in json.loads((data / "nativeStreetPilots.json").read_text()):
+        ids.update("kit:" + model["sha256"] for model in street["modules"].values())
+    return ids
+
 
 CUSTOM_STREET_ID = "custom_street_section_v1"
 BAND_TYPES = {
@@ -126,6 +140,13 @@ def _bands(bands, width, *, draft=False):
         ):
             return False
         if not _number(band.get("width"), 0.1, 100):
+            return False
+        details = band.get("details", [])
+        if not isinstance(details, list) or len(details) > 12 or any(
+            not isinstance(item, dict) or not isinstance(item.get("id"), str)
+            or item["id"] not in _detail_ids() or not _number(item.get("position"), 0, 1)
+            for item in details
+        ):
             return False
         if "finish" in band and band["finish"] not in ("asphalt", "concrete", "clay_pavers", "stone_pavers"):
             return False

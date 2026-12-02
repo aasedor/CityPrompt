@@ -1,9 +1,9 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import type { Part } from './customStreetSection';
 
-type Source = { type: Part; index?: number };
-export function useStreetComponentDrag(onDrop: (source: Source, gap: number) => void) {
-  const surface = useRef<HTMLDivElement>(null);
+
+
+export function useStreetComponentDrag<Source>(onDrop: (source: Source, gap: number, fraction: number) => void, targetBand = false) {
+  const surface = useRef<HTMLDivElement | null>(null);
   const gesture = useRef<{ id: number; x: number; y: number; source: Source; moving: boolean }>();
   const blockClick = useRef(false);
   const [preview, setPreview] = useState<{ source: Source; x: number; y: number; gap: number | null }>();
@@ -11,6 +11,7 @@ export function useStreetComponentDrag(onDrop: (source: Source, gap: number) => 
     const el = surface.current;
     if (!el || !el.contains(document.elementFromPoint(x, y))) return null;
     const buttons = Array.from(el.querySelectorAll('button'));
+    if (targetBand) return buttons.findIndex(b => {const r=b.getBoundingClientRect(); return x>=r.left && x<r.right;});
     const gap = buttons.findIndex(b => { const box=b.getBoundingClientRect();return x < box.left + box.width / 2; });
     return gap < 0 ? buttons.length : gap;
   }
@@ -51,7 +52,10 @@ export function useStreetComponentDrag(onDrop: (source: Source, gap: number) => 
         if(g.moving) {
           blockClick.current=true;
           const gap=gapAt(e.clientX,e.clientY);
-          if(gap!==null)onDrop(g.source,gap);
+          if(gap!==null && gap>=0){
+            const box=surface.current?.querySelectorAll('button')[gap]?.getBoundingClientRect();
+            onDrop(g.source,gap,box ? Math.max(0,Math.min(1,(e.clientX-box.left)/box.width)) : .5);
+          }
         }
         stop();
       },

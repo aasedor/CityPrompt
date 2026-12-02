@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import {sectionDetails, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
+import { useId, useEffect, useState } from 'react';
 import { aspenStages, type AspenStage, type sectionFrame } from './calgaryPlanting';
 import { fixtureOffset, fixtureSizes, bandColor, isPaver, type Part, type SectionBand } from './customStreetSection';
 
@@ -19,6 +20,29 @@ const figures: Record<Part, { asset: string; width: number; height: number }> = 
   buffer: { asset: 'bollard', width: .23, height: .92 },
   multi_use_pathway: { asset: 'wheelchair', width: .73, height: 1.35 },
 };
+
+export function useDetailImage(id: string, elevation=false) {
+  const [image,setImage]=useState<{id:string;url:string}>();
+  useEffect(()=>{
+    let current=true;
+    const asset=sectionDetails.get(id)!;
+    import('../parks/detailThumbnail').then(m=>m.detailThumbnail(id,asset.url,elevation))
+      .then(url=>{if(current)setImage({id,url});}).catch(()=>{});
+    return ()=>{current=false;};
+  },[id,elevation]);
+  return image?.id===id ? image.url : undefined;
+}
+
+function DetailElevation({item,width}:{item:PlacedDetail;width:number}) {
+  const asset=sectionDetails.get(item.id)!;
+  const image=useDetailImage(item.id,true);
+  const [,depth,height]=asset.dimensions;
+  const x=detailCentre(item,width)-depth/2;
+  return <g data-section-detail={item.id}><title>{asset.label}</title>
+    {image ? <image href={image} x={x} y={-height} width={depth} height={height} preserveAspectRatio="none"/> :
+      <rect x={x} y={-height} width={depth} height={height} fill={asset.color} fillOpacity=".45" stroke={asset.color} strokeWidth=".025"/>}
+  </g>;
+}
 
 export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }: {
   bands: SectionBand[]; frame: ReturnType<typeof sectionFrame>; active: number; rightOfWay: number; stage: AspenStage;
@@ -66,6 +90,7 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
       return <g key={'details'+b.index}>
         {b.raised && <rect x={b.start} y={-.15} width={b.width} height={.15} fill={bandColor(b)}/>}
         {(b.direction || b.turn) && <text x={b.start+b.width/2} y=".42" fontSize=".35" textAnchor="middle" fill="white">{b.turn?'↱':b.direction==='both'?'↑↓':b.direction==='forward'?'↑':'↓'}</text>}
+        {(b.details??[]).map((item,i)=><g key={i} transform={`translate(${b.start} ${-z})`}><DetailElevation item={item} width={b.width}/></g>)}
         {f && <g transform={`translate(${fx} ${-z})`}>
           {b.fixture==='bench' ? <g fill="#795542"><rect x="-.325" y="-.50" width=".65" height=".10"/><rect x=".22" y="-.85" width=".09" height=".85"/><rect x="-.26" y="-.44" width=".07" height=".44"/></g> :
            b.fixture==='shelter' ? <g><rect x="-.75" y="-2.5" width="1.5" height=".12" fill="#34494e"/><rect x="-.66" y="-2.38" width=".09" height="2.38" fill="#516870"/><rect x=".55" y="-2.38" width=".07" height="2.38" fill="#516870"/><rect x="-.56" y="-2.35" width="1.1" height="2.2" fill="#99c7cf" opacity=".3"/></g> :

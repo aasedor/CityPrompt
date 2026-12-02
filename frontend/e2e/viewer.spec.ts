@@ -299,6 +299,42 @@ test.describe('Integrated project workspace', () => {
     await expect(editor.getByRole('button',{name:'Draw this street'})).toBeDisabled();
   });
 
+  test('drops a catalogue furnishing on the targeted component and round-trips it', async ({page})=>{
+    await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await page.goto('/projects/proj-1');await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    await editor.getByRole('button',{name:/New street/}).click();
+    await editor.getByLabel('Right-of-way (m)').fill('5');
+    await editor.getByRole('button',{name:'+ Sidewalk'}).click();
+    await editor.getByRole('button',{name:'+ Travel lane'}).click();
+    await editor.getByRole('button',{name:'Add details',exact:true}).click();
+    await editor.getByLabel('Search furnishings').fill('Three-space bicycle rack');
+    const card=editor.getByRole('button',{name:'Place Three-space bicycle rack'});
+    const band=editor.getByLabel('Street bands',{exact:true}).getByRole('button').first();
+    const a=(await card.boundingBox())!, b=(await band.boundingBox())!;
+    await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
+    await page.mouse.move(b.x+b.width*.75,b.y+b.height*.6,{steps:12});await page.mouse.up();
+    await expect(editor.getByRole('button',{name:'Remove Three-space bicycle rack'})).toBeVisible();
+    await expect(editor.getByText('Right-of-way filled')).toBeVisible();
+    await editor.getByText('Comparison and export',{exact:true}).click();
+    const pending=page.waitForEvent('download');
+    await editor.getByRole('button',{name:'Save editable file'}).click();
+    const path=(await (await pending).path())!;
+    const design=JSON.parse(await (await import('node:fs/promises')).readFile(path,'utf8'));
+    expect(design.bands[0].details[0].id).toBe('bike-rack-three-stall');
+    expect(design.bands[0].details[0].position).toBeCloseTo(.75,1);
+    expect(design.bands[1].details).toBeUndefined();
+    await editor.getByRole('button',{name:'Remove Three-space bicycle rack'}).click();
+    await editor.locator('input[type=file]').setInputFiles(path);
+    await expect(editor.getByRole('button',{name:'Remove Three-space bicycle rack'})).toBeVisible();
+    const glb=page.waitForEvent('download');
+    await editor.getByRole('button',{name:'Export 50 m sample GLB'}).click();
+    const bytes=await (await import('node:fs/promises')).readFile((await (await glb).path())!);
+    expect(JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12))).meshes.length).toBeGreaterThan(2);
+  });
+
   test('swaps and stretches a selected street component in place', async ({page})=>{
     await page.route('https://fonts.googleapis.com/**', r=>r.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');await revealPlanningTools(page);

@@ -1,3 +1,4 @@
+import { sectionDetails } from './sectionDetailCatalogue';
 import type { SectionBand } from './customStreetSection';
 
 export const aspenStages = {
@@ -20,6 +21,7 @@ export function sectionFrame(bands: SectionBand[], rightOfWay: number, stage: As
       right = Math.max(right, centre + tree.width / 2 + .15);
       top = Math.max(top, tree.height + .4);
     }
+    for (const detail of band.details ?? []) top=Math.max(top,sectionDetails.get(detail.id)!.dimensions[2]+.55);
     station += band.width;
   }
   const span = Math.max(8, Math.max(station, right) - left);

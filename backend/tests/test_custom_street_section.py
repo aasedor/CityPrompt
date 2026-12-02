@@ -88,3 +88,18 @@ def test_project_design_save_retry_and_edit_conflict():
     assert save_design_revision({"a": first}, "a", 1, modified)["revision"] == 2
     with pytest.raises(StreetDesignConflict):
         save_design_revision({"a": first}, "a", 0, modified)
+
+
+def test_catalogue_furnishings_use_known_ids_and_normalized_drop_positions():
+    section = custom_properties()
+    band = section["custom_street_section"]["bands"][1]
+    band["details"] = [{"id": "bike-rack-three-stall", "position": 0.75}]
+    validate_custom_street("road", section)
+    for invalid in [
+        [{"id": "/unregistered.glb", "position": 0.5}],
+        [{"id": "bike-rack-three-stall", "position": 1.1}],
+        [{"id": "bike-rack-three-stall", "position": 0.5}] * 13,
+    ]:
+        band["details"] = invalid
+        with pytest.raises(ValueError):
+            validate_custom_street("road", section)

@@ -1,3 +1,4 @@
+import { sectionDetails, detailCentre } from './sectionDetailCatalogue';
 import * as THREE from 'three';
 import {
   stationNormals,
@@ -129,6 +130,23 @@ function paverTexture(color: string) {
   texture.needsUpdate = true;
   return texture;
 }
+function loadDetail(id:string, detailModels:Map<string,Promise<THREE.Group>>) {
+  let task=detailModels.get(id);
+  if (!task) {
+    task=import('three/examples/jsm/loaders/GLTFLoader.js').then(async ({GLTFLoader})=>{
+      const {scene}=await new GLTFLoader().loadAsync(sectionDetails.get(id)!.url);
+      const bounds=new THREE.Box3().setFromObject(scene);
+      const centre=bounds.getCenter(new THREE.Vector3());
+      const grounded=new THREE.Group();
+      grounded.add(scene);
+      scene.position.sub(new THREE.Vector3(centre.x,bounds.min.y,centre.z));
+      grounded.rotation.x=Math.PI/2;
+      return grounded;
+    }).catch(error=>{detailModels.delete(id);throw error;});
+    detailModels.set(id,task);
+  }
+  return task;
+}
 export function buildBlock(
   s: CustomSection,
   points: LocalPt[],
@@ -141,6 +159,9 @@ export function buildBlock(
   const group = new THREE.Group();
   group.name = s.name;
   const owned: Array<THREE.BufferGeometry | THREE.Material | THREE.Texture> = [];
+  const detailModels = new Map<string, Promise<THREE.Group>>();
+  let disposed=false;
+  const details: Array<{id:string;at:THREE.Group}> = [];
   const placements: Array<{ type: Fixture; at: THREE.Group }> = [];
   const normals = stationNormals(points),
     dist = [0];
@@ -265,6 +286,15 @@ export function buildBlock(
             placements.push({ type: planting, at });
           }
         }
+        for(const detail of band.details ?? []) {
+          const at=new THREE.Group();
+          at.position.copy(sample(d,x+detailCentre(detail,band.width),z));
+          at.rotation.z=angle;
+          if(!options || options.fixtureAllowed(at.position)) {
+            group.add(at);
+            details.push({id:detail.id,at});
+          }
+        }
         if (band.fixture) {
           const at = new THREE.Group();
           at.position.copy(sample(d, middle + fixtureOffset(band), z));
@@ -316,8 +346,32 @@ export function buildBlock(
   }
   return {
     group,
-    load: () => Promise.all(placements.map(async (p) => p.at.add((await model(p.type)).clone(true)))),
-    dispose: () => owned.forEach((o) => o.dispose()),
+    load: () => Promise.all([
+      ...placements.map(async p=>p.at.add((await model(p.type)).clone(true))),
+      ...details.map(async p=>{
+        const {clone}=await import('three/examples/jsm/utils/SkeletonUtils.js');
+        if(disposed)return;
+        const model=await loadDetail(p.id,detailModels);
+        if(!disposed)p.at.add(clone(model));
+      }),
+    ]),
+    dispose: () => {
+      disposed=true;
+      owned.forEach(o=>o.dispose());
+      for(const task of detailModels.values()) void task.then(root=>{
+        const resources=new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
+        root.traverse(node=>{
+          if(!(node instanceof THREE.Mesh))return;
+          resources.add(node.geometry);
+          for(const mat of Array.isArray(node.material)?node.material:[node.material]) {
+            resources.add(mat);
+            for(const value of Object.values(mat))if(value instanceof THREE.Texture)resources.add(value);
+          }
+        });
+        resources.forEach(r=>r.dispose());
+      }).catch(()=>{});
+      detailModels.clear();
+    },
   };
 }
 export async function exportSectionGLB(section: CustomSection, route?: number[][]) {
