@@ -26,6 +26,7 @@ from geoalchemy2.shape import to_shape
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.custom_street_section import valid_custom_street
 from app.api.v1.render import (
     _WEEKLY_TOKEN_ALLOWANCE,
     _enforce_global_daily_render_cap,
@@ -686,6 +687,8 @@ def _collapse_straight_street_stations(
 
 def _effective_street_width(zone: SiteZone) -> float:
     properties = zone.properties or {}
+    if valid_custom_street(properties):
+        return float(properties["width"])
     native_width = _local_trial_street_width(zone)
     if native_width is not None:
         return native_width
@@ -766,7 +769,7 @@ def _street_supports_v1_four_way_junction(zone: SiteZone) -> bool:
             return False
         if "_plan_snapshot_id" in properties or "_imported_from" in properties:
             return False
-    if _local_trial_street_width(zone) is not None:
+    if valid_custom_street(properties) or _local_trial_street_width(zone) is not None:
         return True
     raw_recipe = properties.get(PUBLIC_REALM_RECIPE_PROPERTY)
     # The fixed 20 m catalogue collector has a metric section but no promoted
@@ -1157,8 +1160,9 @@ def _street_sources_form_junction(
             end = points[segment_index + 1]  # type: ignore[index]
             bearing = math.atan2(end[1] - start[1], end[0] - start[0])
             length = math.hypot(end[0] - start[0], end[1] - start[1])
-            at_first_end = segment_index == 0 and (best[2] * length < 2 if topology else best[2] < 0.08)
-            at_last_end = segment_index == len(points) - 2 and ((1 - best[2]) * length < 2 if topology else best[2] > 0.92)  # type: ignore[arg-type]
+            endpoint_tolerance = 2 if topology else min(2, length * 0.08)
+            at_first_end = segment_index == 0 and best[2] * length < endpoint_tolerance
+            at_last_end = segment_index == len(points) - 2 and (1 - best[2]) * length < endpoint_tolerance  # type: ignore[arg-type]
             if not at_last_end:
                 arms.append(
                     {

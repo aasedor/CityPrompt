@@ -1,3 +1,4 @@
+import { PUBLIC_REALM_STREET_ROAD_SURFACE_LIFT_METERS } from '@/components/viewer/globe/publicRealmDepthPolicy';
 import {blockPoints,furnishingLayout} from './furnishingLayout';
 import { sectionDetails, detailCentre } from './sectionDetailCatalogue';
 import * as THREE from 'three';
@@ -194,7 +195,7 @@ export function buildBlock(
     return new THREE.Vector3(
       a.x + (b.x - a.x) * t + (nx / norm) * offset,
       a.y + (b.y - a.y) * t + (ny / norm) * offset,
-      z + lift + 0.055,
+      z + lift + PUBLIC_REALM_STREET_ROAD_SURFACE_LIFT_METERS,
     );
   }
   const surfaces = new Map<string, number[]>();

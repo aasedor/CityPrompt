@@ -1,3 +1,5 @@
+import { customStreetProperties, type CustomSection } from '@/features/pickPlace/customStreetSection';
+import { streetConnectionProblem } from '@/features/pickPlace/streetConnectionProblem';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 
@@ -374,4 +376,32 @@ it('does not extend a tiny T stem beyond its authored footprint to fit a junctio
   const [node] = detectConnectedStreetIntersections(zones);
   expect(node?.armCount).toBe(3);
   expect(resolveStreetJunctionLayout(node, zones)).toBeNull();
+});
+
+describe('project-authored corridors', () => {
+  it.each([220, 2000, 5000])('joins a %i m route with bends, a T and a four-way crossing', length => {
+    const point = (x: number, y: number) => [-114 + x / (111320 * Math.cos(51 * Math.PI / 180)), 51 + y / 111320];
+    const section: CustomSection = {version:1, name:'Studio corridor', rightOfWay:14, bands:[
+      {type:'sidewalk',width:4,raised:true}, {type:'travel_lane',width:3,direction:'forward'},
+      {type:'travel_lane',width:3,direction:'reverse'}, {type:'sidewalk',width:4,raised:true},
+    ]};
+    const lines = [
+      roundStreetCenterline([point(0,0),point(65,0),point(110,30),point(length,30)], 21),
+      [point(30,-60),point(30,0)], [point(length-40,-30),point(length-40,90)],
+    ];
+    const zones = lines.map((line,i) => ({
+      ...street('custom-'+i,line,14), properties:{...customStreetProperties(section),plan_centerline:line},
+    }));
+    expect(streetConnectionProblem(zones[1], [zones[0]])).toBeNull();
+    expect(streetConnectionProblem(zones[2], zones.slice(0,2))).toBeNull();
+    const nodes = detectConnectedStreetIntersections(zones);
+    expect(nodes.map(n=>n.armCount).sort()).toEqual([3,4]);
+    for(const node of nodes) {
+      const layout=resolveStreetJunctionLayout(node,zones);
+      expect(layout?.sections).toHaveLength(2);
+      const geometry=buildSectionJunctionGeometry(layout!);
+      expect(geometry.crosswalks.getAttribute('position').count).toBe(node.armCount*7*6);
+      Object.values(geometry).forEach(g=>g.dispose());
+    }
+  });
 });

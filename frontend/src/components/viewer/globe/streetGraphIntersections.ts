@@ -1,3 +1,4 @@
+import { readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
 import type { SiteZone } from '@/types';
 import { collapseStraightStreetStations, effectiveRoadWidth, extractZoneCenterline, parsePersistedCenterline } from '@/utils/roadGeometry';
@@ -242,7 +243,7 @@ function detectStreetIntersections(
       zoneId: zone.id,
       widthM: native?.dimensions[0] ?? effectiveRoadWidth(zone.properties),
       flushPedestrian: isFlushPedestrianStreet(zone, preview),
-      supportedV1: centerlineAnchorsJunction && (native?.kind === 'street' || nativePilot !== undefined || manualDraft || ((props?.road_archetype_id === 'calgary_collector'
+      supportedV1: centerlineAnchorsJunction && (readCustomSection(zone.properties) !== undefined || native?.kind === 'street' || nativePilot !== undefined || manualDraft || ((props?.road_archetype_id === 'calgary_collector'
         && props.road_selected_variant_id === 'calgary_collector_v0'
         && effectiveRoadWidth(zone.properties) === 20
         && (props.public_realm_fallback as Record<string, unknown> | undefined)?.state === 'family_pending') || (validation.valid
@@ -352,8 +353,10 @@ function detectStreetIntersections(
       const end = axis.points[best.segmentIndex + 1];
       const bearing = Math.atan2(end.y - start.y, end.x - start.x);
       const length = Math.hypot(end.x - start.x, end.y - start.y);
-      const atFirstEnd = best.segmentIndex === 0 && (includeThreeArm ? best.t * length < 2 : best.t < 0.08);
-      const atLastEnd = best.segmentIndex === axis.points.length - 2 && (includeThreeArm ? (1 - best.t) * length < 2 : best.t > 0.92);
+      // A long approach can still have a crossing close to its end.
+      const endpointTolerance = includeThreeArm ? 2 : Math.min(2, length * 0.08);
+      const atFirstEnd = best.segmentIndex === 0 && best.t * length < endpointTolerance;
+      const atLastEnd = best.segmentIndex === axis.points.length - 2 && (1 - best.t) * length < endpointTolerance;
       if (!atLastEnd) arms.push({ bearing, widthM: axis.widthM, zoneId: axis.zoneId });
       if (!atFirstEnd) arms.push({ bearing: normalizeAngle(bearing + Math.PI), widthM: axis.widthM, zoneId: axis.zoneId });
     }

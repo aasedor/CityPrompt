@@ -836,7 +836,7 @@ function StreetRibbonDetail({
     ? poses.flatMap((pose) => { const seated = seatStreetFixture(pose, sharedGround.offsetAt!); return seated ? [seated] : []; }) : poses;
 
   const authored=readCustomSection(zone.properties);
-  if(authored && (authored.stations?.length || authored.bands.some(b=>b.fixture || b.direction || b.turn || b.raised))) {
+  if (authored) {
     return <EastNorthUpFrame lat={centroid.lat*DEG_TO_RAD} lon={centroid.lng*DEG_TO_RAD} height={frameElevation}>
       <group userData={alignmentData}><AuthoredBlock section={authored} options={authoredOptions} points={centerLngLat.local} terrain={placementTerrain??undefined}/></group>
     </EastNorthUpFrame>;

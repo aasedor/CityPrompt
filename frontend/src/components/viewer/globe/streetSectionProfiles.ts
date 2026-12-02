@@ -767,6 +767,7 @@ export function resolvePilotStreetSectionProfile(
       centerM: (startM + endM) / 2,
       widthM,
       ...bandStyle(kind, zone.surface ?? ''),
+      ...(custom && { liftM: PUBLIC_REALM_STREET_ROAD_SURFACE_LIFT_METERS + (custom.bands[index].raised ? 0.15 : 0) }),
       ...(manual && sourceType === 'ditch' ? { color: '#73845e', liftM: PUBLIC_REALM_GROUND_SURFACE_LIFT_METERS + .01 } : {}),
       ...(manual && (kind === 'path' || kind === 'cycle') ? {
         color: kind === 'cycle' ? '#606768' : '#666a67', liftM: PUBLIC_REALM_STREET_SIDEWALK_SURFACE_LIFT_METERS,
@@ -782,7 +783,7 @@ export function resolvePilotStreetSectionProfile(
     ? []
     : bands.slice(0, -1).flatMap((band, index) => {
       const next = bands[index + 1];
-      return (manual ? Math.abs(band.liftM - next.liftM) > .04 : drivableKinds.has(band.kind) !== drivableKinds.has(next.kind))
+      return (manual || custom ? Math.abs(band.liftM - next.liftM) > .04 : drivableKinds.has(band.kind) !== drivableKinds.has(next.kind))
         ? [band.endM]
         : [];
     });
