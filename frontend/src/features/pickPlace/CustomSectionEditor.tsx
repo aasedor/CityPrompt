@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useStreetComponentDrag } from './streetComponentDrag';
 import { sectionFrame, type AspenStage } from './calgaryPlanting';
@@ -104,7 +104,11 @@ export function CustomSectionEditor({
     setNotice('');
     setHistory(history.slice(0, -1));
   }
-  const { bands } = section;
+  const [inspecting, inspect] = useState(false);
+  const [showSwaps, setShowSwaps] = useState(false);
+  const resize = useRef<{ pointer: number; startX: number; startWidth: number; metresPerPixel: number }>();
+  const [previewBands, previewResize] = useState<SectionBand[]>();
+  const bands = previewBands ?? section.bands;
   const total = sectionWidth(bands);
   const [stage, setStage] = useState<AspenStage>('young');
   const frame = sectionFrame(bands, section.rightOfWay, stage);
@@ -130,13 +134,35 @@ export function CustomSectionEditor({
     if (setSection({ ...section, bands: next })) select(at);
   }
   function changeWidth(width: number) {
-    const next = bands.map((b, i) => (i === active ? { ...b, width } : b));
+    setSection({ ...section, bands: resizedBands(width) });
+  }
+  function resizedBands(width: number) {
+    const next = section.bands.map((b, i) => (i === active ? { ...b, width } : b));
     const locks = design.locks ?? [];
     if (width > 0 && !respectsLocks(next, section.rightOfWay, locks) && active + 1 < next.length) {
-      const adjusted = Math.round((next[active + 1].width + band.width - width) * 100) / 100;
+      const adjusted = Math.round((next[active + 1].width + section.bands[active].width - width) * 100) / 100;
       if (adjusted >= 0.1 && adjusted <= 100) next[active + 1] = { ...next[active + 1], width: adjusted };
     }
-    setSection({ ...section, bands: next });
+    return next;
+  }
+  function widthAt(clientX: number) {
+    const r = resize.current!;
+    return Math.max(.1, Math.min(100, Math.round((r.startWidth + (clientX - r.startX) * r.metresPerPixel) * 10) / 10));
+  }
+  function endResize() {
+    resize.current = undefined;
+    previewResize(undefined);
+  }
+  function beginResize(e: PointerEvent<HTMLButtonElement>) {
+    if (!e.isPrimary || e.button !== 0 || !drag.surface.current) return;
+    const metresPerPixel = span / drag.surface.current.getBoundingClientRect().width;
+    resize.current = {pointer: e.pointerId, startX: e.clientX, startWidth: band.width, metresPerPixel};
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function swap(type: Part) {
+    patchBand({type, direction: directionAllowed(type) ? band.direction : undefined,
+      turn: type === 'travel_lane' ? band.turn : undefined});
+    setShowSwaps(false);
   }
   function patchBand(patch: Partial<SectionBand>) {
     setSection({ ...section, bands: bands.map((b, i) => (i === active ? { ...b, ...patch } : b)) });
@@ -399,7 +425,7 @@ export function CustomSectionEditor({
                         (advice[i] ? ', ' + advice[i]?.label : '')
                       }
                       title={sectionParts[b.type].label + ' · ' + b.width + ' m'}
-                      {...drag.bind({type:b.type,index:i},()=>select(i))}
+                      {...drag.bind({type:b.type,index:i},()=>{select(i); inspect(true); setShowSwaps(false);})}
                       style={{ width: (100 * b.width) / span + '%' }}
                       className={
                         'min-w-0 touch-none cursor-grab active:cursor-grabbing border-x border-dashed hover:bg-sky-900/10 focus-visible:outline-offset-[-3px] ' +
@@ -408,6 +434,30 @@ export function CustomSectionEditor({
                     />
                   ))}
                 </div>
+                {inspecting && band && !drag.preview && <button type="button"
+                  role="slider" aria-label="Stretch selected component" aria-valuemin={0.1} aria-valuemax={100}
+                  aria-valuenow={band.width} aria-valuetext={band.width + ' metres'}
+                  title="Drag to stretch, or use the arrow keys"
+                  className="absolute top-1/2 z-10 grid h-11 w-9 -translate-y-1/2 touch-none cursor-ew-resize place-items-center rounded-full border-2 border-teal-800 bg-white font-bold text-teal-900 shadow"
+                  style={{left: `clamp(0px, calc(${(sectionWidth(bands.slice(0,active+1))-frame.left)*100/span}% - 18px), calc(100% - 36px))`}}
+                  onPointerDown={beginResize}
+                  onPointerMove={e=>{
+                    if(resize.current?.pointer!==e.pointerId)return;
+                    const next=resizedBands(widthAt(e.clientX));
+                    if(respectsLocks(next,section.rightOfWay,design.locks??[]))previewResize(next);
+                  }}
+                  onPointerUp={e=>{
+                    if(resize.current?.pointer!==e.pointerId)return;
+                    if(Math.abs(e.clientX-resize.current.startX)>1)changeWidth(widthAt(e.clientX));
+                    endResize();
+                  }}
+                  onLostPointerCapture={endResize} onPointerCancel={endResize}
+                  onKeyDown={e=>{
+                    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+                      e.preventDefault();
+                      changeWidth(Math.max(.1,Math.min(100,Math.round((band.width+(e.key==='ArrowLeft'?-.1:.1))*100)/100)));
+                    }
+                  }}>↔</button>}
                 {gap!=null && <div aria-label="Insertion point" className="pointer-events-none absolute inset-y-0 z-10 border-l-[3px] border-teal-700" style={{left:(sectionWidth(bands.slice(0,gap))-frame.left)*100/span+'%'}}>
                   <span className="absolute -left-[7px] top-1 h-3 w-3 rotate-45 rounded-sm bg-teal-700"/>
                 </div>}
@@ -436,6 +486,18 @@ export function CustomSectionEditor({
               </div>
             </div>
           </div>
+          {inspecting && band && <section aria-label="Component quick edit" className="border-y border-teal-200 bg-teal-50 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <strong className="text-sm">{sectionParts[band.type].label} · {band.width} m</strong>
+              <button type="button" aria-expanded={showSwaps} className={control} onClick={()=>setShowSwaps(!showSwaps)}>Swap component</button>
+              <button type="button" className={control} onClick={()=>{inspect(false);setShowSwaps(false);}}>Done</button>
+            </div>
+            {showSwaps && <div className="mt-2 flex flex-wrap gap-1.5">
+              {paletteOrder.map(type=><button key={type} type="button" aria-pressed={band.type===type}
+                className="grid min-w-16 justify-items-center rounded-lg border bg-white px-2 py-1 text-xs aria-pressed:border-teal-700"
+                onClick={()=>swap(type)}><img alt="" className="h-8 w-12 object-contain" src={'/street-section-art/'+componentArt[type]+'.webp'}/>{sectionParts[type].label}</button>)}
+            </div>}
+          </section>}
           {bands.some((b) => b.type === 'median' || b.type === 'setback') && (
             <p className="px-3 pt-2 text-xs text-slate-700">
               {[
@@ -555,14 +617,7 @@ export function CustomSectionEditor({
                 aria-label="Facility"
                 className={control}
                 value={band.type}
-                onChange={(e) => {
-                  const type = e.target.value as Part;
-                  patchBand({
-                    type,
-                    direction: directionAllowed(type) ? band.direction : undefined,
-                    turn: type === 'travel_lane' ? band.turn : undefined,
-                  });
-                }}
+                onChange={(e) => swap(e.target.value as Part)}
               >
                 {partTypes.map((t) => (
                   <option key={t} value={t}>

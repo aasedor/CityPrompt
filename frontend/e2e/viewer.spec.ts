@@ -299,6 +299,36 @@ test.describe('Integrated project workspace', () => {
     await expect(editor.getByRole('button',{name:'Draw this street'})).toBeDisabled();
   });
 
+  test('swaps and stretches a selected street component in place', async ({page})=>{
+    await page.route('https://fonts.googleapis.com/**', r=>r.fulfill({contentType:'text/css',body:''}));
+    await page.goto('/projects/proj-1');await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    await editor.getByRole('button',{name:/New street/}).click();
+    for(const name of ['+ Sidewalk','+ Travel lane'])await editor.getByRole('button',{name}).click();
+    const bands=editor.getByLabel('Street bands',{exact:true}).getByRole('button');
+    await bands.nth(1).click();
+    const quick=editor.getByRole('region',{name:'Component quick edit'});
+    await quick.getByRole('button',{name:'Swap component'}).click();
+    await quick.getByRole('button',{name:'Cycle track'}).click();
+    await expect(bands.nth(1)).toHaveAccessibleName(/Cycle track 2, 3 m/);
+    const handle=editor.getByRole('slider',{name:'Stretch selected component'});
+    await handle.scrollIntoViewIfNeeded();
+    const box=(await handle.boundingBox())!, lane=(await bands.nth(1).boundingBox())!;
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();
+    await page.mouse.move(x+lane.width/3,y,{steps:6});
+    await expect(handle).toHaveAttribute('aria-valuenow','4');
+    await page.mouse.up();
+    await expect(editor.getByText('14 m remaining')).toBeVisible();
+    await editor.getByRole('button',{name:'Undo',exact:true}).click();
+    await expect(handle).toHaveAttribute('aria-valuenow','3');
+    await handle.press('ArrowLeft');
+    await expect(bands.nth(1)).toHaveAccessibleName(/Cycle track 2, 2.9 m/);
+    await expect(bands.nth(0)).toHaveAccessibleName(/Sidewalk 1, 2 m/);
+  });
+
   test('inserts illustrated components at the marked gap and reorders them', async ({page})=>{
     await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');await revealPlanningTools(page);
