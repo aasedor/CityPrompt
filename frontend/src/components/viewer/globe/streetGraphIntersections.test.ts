@@ -90,7 +90,7 @@ describe('review-only mixed native pedestrian junctions', () => {
     const layout = resolveStreetJunctionLayout(nodes[0], zones);
     expect(layout?.pedestrianAxes).toEqual([false, true]);
     const geometry = buildSectionJunctionGeometry(layout!);
-    expect(geometry.crosswalks.getAttribute('position').count).toBe(7 * 6 * 2);
+    expect(geometry.crosswalks.getAttribute('position').count).toBe(13 * 6 * 2);
     const covers = (surface: THREE.BufferGeometry, x: number, y: number) => {
       const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
       const hit = new THREE.Raycaster(new THREE.Vector3(x, y, 10), new THREE.Vector3(0, 0, -1))
@@ -123,7 +123,7 @@ describe('review-only mixed native pedestrian junctions', () => {
     expect(layout?.pedestrianAxes).toEqual([true, false]);
     expect(layout?.surfaceZoneId).toBe('market');
     const geometry = buildSectionJunctionGeometry(layout!);
-    expect(geometry.crosswalks.getAttribute('position').count).toBe(7 * 6 * 2);
+    expect(geometry.crosswalks.getAttribute('position').count).toBe(13 * 6 * 2);
     expect(geometry.promenadePaving.getAttribute('position').count).toBeGreaterThan(0);
     expect(geometry.pavement.getAttribute('position').count).toBeGreaterThan(0);
     Object.values(geometry).forEach(item => item.dispose());

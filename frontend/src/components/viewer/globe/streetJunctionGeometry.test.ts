@@ -53,7 +53,7 @@ describe('catalogue cross-section junctions', () => {
     const section = {low: -2.7, high: 2.7, roadZ: 0.11, edgeZ: 0.09, raised: false};
     const g = buildSectionJunctionGeometry({...layout, sections: [section, section]});
     expect(g.curbRamps.getAttribute('position').count).toBe(0);
-    expect(g.crosswalks.getAttribute('position').count).toBe(3 * 7 * 6);
+    expect(g.crosswalks.getAttribute('position').count).toBe(3 * 6 * 6);
     const p = g.pavement.getAttribute('position');
     for (let i = 0; i < p.count; i++) expect(p.getZ(i)).toBeCloseTo(0.11, 6);
     Object.values(g).forEach(item => item.dispose());
