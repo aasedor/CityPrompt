@@ -173,6 +173,37 @@ test.describe('Integrated project workspace', () => {
     await expect(page.getByText('Draw route points, then press Enter to finish.')).toBeVisible();
   });
 
+  test('keeps street figures at metric scale and width advice independent of fit', async ({ page }) => {
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+    await page.goto('/projects/proj-1');
+    await revealPlanningTools(page);
+    await page.getByRole('button', { name: 'Streets', exact: true }).click();
+    await page.getByRole('button', { name: 'Custom cross-section', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Custom cross-section' });
+    await editor.getByLabel('Start from a street').selectOption({ label: 'Calgary Collector · 20 m' });
+    const lanes = editor.locator('button[aria-pressed][aria-label^="Travel lane"]');
+    const size = editor.getByLabel('Component width (m)');
+    await lanes.nth(0).click();
+    await size.fill('2.2');
+    await lanes.nth(1).click();
+    await size.fill('4.4');
+    await expect(editor.getByLabel('Component width feedback').getByRole('button')).toHaveCount(2);
+    await expect(editor.getByText('Right-of-way filled')).toBeVisible();
+    await expect(editor.getByRole('button', {name:'Draw this street'})).toBeEnabled();
+    for (const viewport of [{width:1440,height:1150},{width:390,height:844}]) {
+      await page.setViewportSize(viewport);
+      const figures = editor.locator('image[data-section-figure="travel_lane"]');
+      const [left, right, band] = await Promise.all([figures.nth(0).boundingBox(), figures.nth(1).boundingBox(), lanes.nth(0).boundingBox()]);
+      expect(left!.width).toBeCloseTo(right!.width, 1);
+      const pixelsPerMetre = band!.width / 2.2;
+      expect(left!.width / pixelsPerMetre).toBeCloseTo(1.94, 1);
+      expect(left!.height / pixelsPerMetre).toBeCloseTo(1.49, 1);
+    }
+    await size.fill('4.5');
+    await expect(editor.getByText('0.1 m over width')).toBeVisible();
+    await expect(editor.getByRole('button', {name:'Draw this street'})).toBeDisabled();
+  });
+
   test('opens the simple GLB uploader and closes it without a file', async ({ page }) => {
     await page.goto('/projects/proj-1');
     await revealPlanningTools(page);

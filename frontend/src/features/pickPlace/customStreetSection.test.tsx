@@ -1,3 +1,4 @@
+import { streetWidthAdvice } from './streetWidthAdvice';
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,5 +51,19 @@ describe('project-authored cross-sections', () => {
     expect(profile?.bands.map(b => b.widthM)).toEqual([4,2,3.5,3.5,2.5,2.5,2]);
     expect(profile?.rowM).toBe(20);
     expect(readCustomSection({...update.properties,width:16})).toBeUndefined();
+  });
+});
+
+describe('Streetmix metric width feedback', () => {
+  it.each([
+    [2.39, 'Narrow'], [2.4, undefined], [3.6, undefined], [3.61, 'Wide'],
+  ])('checks a %s m travel lane', (width, label) => {
+    expect(streetWidthAdvice({type:'travel_lane', width:Number(width)})?.label).toBe(label);
+  });
+
+  it('applies minimum-only rules and leaves unreferenced elements open', () => {
+    expect(streetWidthAdvice({type:'cycle_track',width:1.49})?.label).toBe('Narrow');
+    expect(streetWidthAdvice({type:'cycle_track',width:4})).toBeUndefined();
+    expect(streetWidthAdvice({type:'boulevard',width:6})).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Bike, Bus, Car, Footprints, ParkingSquare, Trees, Shrub, Fence, Route } from 'lucide-react';
+import { streetWidthAdvice } from './streetWidthAdvice';
 import { StreetSectionDrawing } from './StreetSectionDrawing';
 import { StudioDialog } from '@/features/projects/StudioControls';
 import { partTypes, sectionParts, sectionWidth, type CustomSection, type Part } from './customStreetSection';
@@ -34,6 +35,7 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
   const span = Math.max(8, total, section.rightOfWay);
   const room = Math.round((section.rightOfWay - total) * 100) / 100;
   const band = bands[active];
+  const advice = bands.map(streetWidthAdvice);
   const valid = bands.length > 0 && bands.every(b => b.width >= .1 && b.width <= 100 && Math.abs(b.width * 100 - Math.round(b.width * 100)) < 1e-7)
     && section.name.trim() && section.rightOfWay > 0 && section.rightOfWay <= 120 && section.rightOfWay === total;
   function append(type: Part, at = bands.length) {
@@ -79,12 +81,12 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
           <div style={{minWidth: Math.max(300, Math.max(total, section.rightOfWay) * 20)}}>
             <div className="relative bg-gradient-to-b from-sky-100 to-orange-50"
               style={{aspectRatio: span / 6.1}}>
-              <StreetSectionDrawing bands={bands} active={active} span={span}/>
+              <StreetSectionDrawing bands={bands} active={active} span={span} rightOfWay={section.rightOfWay}/>
               <div className="absolute inset-0 flex" aria-label="Street bands" onDragOver={e => e.preventDefault()}
                 onDrop={e => { const type = e.dataTransfer.getData('application/x-cityprompt-part') as Part;
                   if (partTypes.includes(type)) { e.preventDefault(); append(type); } }}>
                 {bands.map((b, i) => <button key={i} type="button" draggable aria-pressed={i === active}
-                  aria-label={sectionParts[b.type].label + ' ' + (i + 1) + ', ' + b.width + ' m'}
+                  aria-label={sectionParts[b.type].label + ' ' + (i + 1) + ', ' + b.width + ' m' + (advice[i] ? ', ' + advice[i]?.label : '')}
                   title={sectionParts[b.type].label + ' · ' + b.width + ' m'}
                   onClick={() => select(i)} onDragStart={e => e.dataTransfer.setData('application/x-cityprompt-band', String(i))}
                   onDragOver={e => e.preventDefault()} onDrop={e => {
@@ -104,11 +106,17 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
             </div>
             <div className="flex bg-slate-50" aria-hidden="true">{bands.map((b,i) =>
               <span key={i} title={sectionParts[b.type].label} style={{width: (100*b.width/span)+'%'}}
-                className="overflow-hidden truncate border-r border-slate-200 py-1 text-center text-xs font-semibold text-slate-700">
-                {b.width >= 1 ? b.width+' m' : ''}
+                className={'overflow-hidden truncate border-r border-slate-200 py-1 text-center text-xs font-semibold ' +
+                  (advice[i] ? 'bg-amber-100 text-amber-950' : 'text-slate-700')}>
+                {b.width >= 1 ? b.width+' m' : ''}{advice[i] ? ' ⚠' : ''}
               </span>)}</div>
           </div>
         </div>
+        {advice.some(Boolean) && <ul aria-label="Component width feedback" aria-live="polite" className="space-y-1 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          {advice.map((item,i) => item && <li key={i}><button className="text-left underline decoration-amber-400 underline-offset-2" onClick={() => select(i)}>
+            {item.label} · {sectionParts[bands[i].type].label} {i+1} ({bands[i].width} m) is {item.detail}.
+          </button></li>)}
+        </ul>}
         <p className="px-3 py-2 text-xs text-slate-600">Select part of the street to edit it. Drag to rearrange.</p>
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Add components">{partTypes.map(type => {
