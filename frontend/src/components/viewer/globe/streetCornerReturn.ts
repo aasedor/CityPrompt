@@ -59,28 +59,38 @@ export function sweptPreview(c: CornerReturn,layout: StreetJunctionLayout,vehicl
       c.origin[0]+(r+w)*nx+l*ny,c.origin[1]+(r+w)*ny-l*nx]);
   });
   const [a,b]=layout.sections!;
-  function drivable([x,y]:XY) {
+  function obstruction([x,y]:XY) {
     const u=x-shear*y;
     // Outside the shared intersection, keep the body on the turning
     // corner's half of each two-way carriageway.
-    if ((u<b.low || u>b.high) && y*c.sy<0) return false;
-    if ((y<a.low || y>a.high) && u*c.sx<0) return false;
+    if ((u<b.low || u>b.high) && y*c.sy<0) return 'opposing lane';
+    if ((y<a.low || y>a.high) && u*c.sx<0) return 'opposing lane';
     const inSpan=(s:number,axis:number)=>{const m=layout.medianBands?.[axis];return !m||s<=m.low||s>=m.high};
-    if(y>=a.low&&y<=a.high && (inSpan(y,0) || u>=b.low&&u<=b.high))return true;
-    if(layout.sidesB.includes(y>=0?1:-1) && u>=b.low&&u<=b.high && (inSpan(u,1) || y>=a.low&&y<=a.high))return true;
+    if(y>=a.low&&y<=a.high && (inSpan(y,0) || u>=b.low&&u<=b.high))return undefined;
+    if(layout.sidesB.includes(y>=0?1:-1) && u>=b.low&&u<=b.high && (inSpan(u,1) || y>=a.low&&y<=a.high))return undefined;
+    if ((y>=a.low && y<=a.high && !inSpan(y,0)) || (u>=b.low && u<=b.high && !inSpan(u,1))) return 'median';
     return cornersForCached.some(k=> (u-k.x)*k.sx>=0 && (u-k.x)*k.sx<=k.tX &&
-      (y-k.y)*k.sy>=0 && (y-k.y)*k.sy<=k.tY && Math.hypot(x-k.origin[0],y-k.origin[1])>=k.radius);
+      (y-k.y)*k.sy>=0 && (y-k.y)*k.sy<=k.tY && Math.hypot(x-k.origin[0],y-k.origin[1])>=k.radius) ? undefined : 'curb or road edge';
   }
   const cornersForCached=cornersFor(layout);
   const steeringLimit = c.radius + width/2 + .3 < ({car:3.4, delivery:5.5, bus:7.5}[vehicle]);
-  const hits:XY[]=[];
+  const hits:XY[]=[]; let firstObstacle:string|undefined;
   for (const poly of poses) for(let i=0;i<poly.length;i++){
     const p=poly[i],q=poly[(i+1)%poly.length],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.25);
     for(let j=0;j<n;j++){
       const point:XY=[p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n];
-      if(!drivable(point)){hits.push(point);break;}
+      const reason=obstruction(point);
+      if(reason){firstObstacle??=reason;hits.push(point);break;}
     }
   }
-  return {poses,hits,steeringLimit,conflict:steeringLimit||hits.length>0};
+  return {poses,hits,firstObstacle,steeringLimit,conflict:steeringLimit||hits.length>0};
 }
 export const cornerStudySource = 'City Prompt study presets v1 · informed by Calgary Complete Streets Guide (2014) and Toronto Curb Radii Guideline v1.1.1 (2018)';
+
+export function turnDescription(vehicle:CornerVehicle, preview:ReturnType<typeof sweptPreview>){
+  const name={car:'Car',bus:'Bus',delivery:'Delivery truck'}[vehicle];
+  const details=[];
+  if(preview.firstObstacle)details.push('first contact with '+preview.firstObstacle);
+  if(preview.steeringLimit)details.push('turn tighter than the assumed steering limit');
+  return name+' turn at this corner — '+(details.join(' and ')||'sampled envelope clears the modeled edges')+'.';
+}

@@ -24,9 +24,9 @@ export const selectableProfiles=[...profiles,...catalogue.archetypes.filter(row=
   .flatMap(row=>row.variants.filter(v=>!representativeIds.has(v.id)).map(v=>({
     id:v.id,title:row.title+' · '+v.label,sourceArchetypeId:row.id,widthM:row.typicalWidth_m
   })))];
-function approach(profile: TrialProfile, degrees: number, id: string, reach:number, stem=false) {
+function approach(profile: TrialProfile, degrees: number, id: string, reach:number, stem=false, offset=0) {
   const angle = degrees * Math.PI / 180;
-  const route = [stem ? 0 : -reach,reach].map(d => ({ x: d * Math.cos(angle), y: d * Math.sin(angle) }));
+  const route = [stem ? 0 : -reach-offset,reach-offset].map(d => ({ x: d * Math.cos(angle), y: d * Math.sin(angle) }));
   const line = route.map(p => [-114 + p.x / metersPerDegLon(51), 51 + p.y / METERS_PER_DEG_LAT]);
   const zone: SiteZone = { id, project_id: 'four-way-study', color: '#777777', sort_order: 0,
     created_at: '2026-12-02T00:00:00Z', updated_at: '2026-12-02T00:00:00Z', zone_type: 'road', coordinates: bufferLineToPolygon(line, profile.widthM),
@@ -35,9 +35,9 @@ function approach(profile: TrialProfile, degrees: number, id: string, reach:numb
       ...(manual.some(m=>m.variantId===profile.id) ? { pick_place_street_section: profile.id, junction_preview_candidate: true } : {}) } };
   return { zone, route };
 }
-export function classify(a: TrialProfile, b: TrialProfile, angle: number, arms:3|4=4) {
+export function classify(a: TrialProfile, b: TrialProfile, angle: number, arms:3|4=4, hostStation?:number) {
   const reach = Math.max(60,(a.widthM+b.widthM+12)/Math.max(.001,Math.abs(Math.sin(angle*Math.PI/180))));
-  const approaches = [approach(a, 0, 'a',reach), approach(b, angle, 'b',reach,arms===3)];
+  const approaches = [approach(a, 0, 'a',hostStation===undefined?reach:120,false,hostStation??0), approach(b, angle, 'b',hostStation===undefined?reach:90,arms===3)];
   const zones = approaches.map(s => s.zone);
   const nodes = detectConnectedStreetIntersections(zones, true);
   const node = nodes.length === 1 && nodes[0].armCount === arms ? nodes[0] : undefined;
@@ -61,6 +61,13 @@ export function fourWayModel(result: ReturnType<typeof classify>) {
       if (!source) continue;
       add(clipStreetGeometryOutsideJunction(source, result.layout), band.color, band.label);
       source.dispose();
+    }
+    const pilot=pilots.find(p=>p.id===zone.properties?.road_selected_variant_id);
+    if(pilot?.program?.adapter==='showcase-tram-v1'){
+      for(const rail of pilot.program.details.filter(d=>d.material==='metal' && d.z<1 && d.depth>=pilot.fixtureLengthM)){
+        const geometry=buildRibbonBandGeometry(route,rail.x-rail.width/2,rail.x+rail.width/2,.12);
+        if(geometry)add(geometry,'#b2b7bb','Tram rail');
+      }
     }
     for (const marking of profile.markings) {
       const source = marking.dashed ? buildDashGeometry(route, { ...STREET_DETAIL_3D,

@@ -36,6 +36,7 @@ interface NodeCandidate {
 }
 
 interface StreetIntersectionBase {
+  settingsId?: string;
   id: string;
   longitude: number;
   latitude: number;
@@ -331,6 +332,7 @@ function detectStreetIntersections(
         .map((axis) => axis.widthM / 2 + 2),
     );
     const contributingAxes: StreetAxis[] = [];
+    const ends: string[] = [];
     for (const axis of axes) {
       // A turn inside the node envelope needs a curved transition; choosing
       // only one adjacent segment here would fabricate a straight through arm.
@@ -358,6 +360,7 @@ function detectStreetIntersections(
       const endpointTolerance = includeThreeArm ? 2 : Math.min(2, length * 0.08);
       const atFirstEnd = best.segmentIndex === 0 && best.t * length < endpointTolerance;
       const atLastEnd = best.segmentIndex === axis.points.length - 2 && (1 - best.t) * length < endpointTolerance;
+      if(atFirstEnd || atLastEnd)ends.push(JSON.stringify([axis.zoneId,atFirstEnd?0:1]));
       if (!atLastEnd) arms.push({ bearing, widthM: axis.widthM, zoneId: axis.zoneId });
       if (!atFirstEnd) arms.push({ bearing: normalizeAngle(bearing + Math.PI), widthM: axis.widthM, zoneId: axis.zoneId });
     }
@@ -407,6 +410,8 @@ function detectStreetIntersections(
     const latitude = originLat + cluster.y / METERS_PER_DEG_LAT;
     return [{
       id: groupedArms.length === 4 ? stableNodeId(longitude, latitude) : stableNodeId(longitude, latitude).replace('four-way', 'three-way'),
+      settingsId: groupedArms.length===3 && ends.length===1 && contributingAxes.length===2
+        ? JSON.stringify(['T',ends[0],...contributingAxes.map(a=>a.zoneId).sort()]) : undefined,
       armCount: groupedArms.length as 3 | 4,
       approachSides,
       orthogonal,

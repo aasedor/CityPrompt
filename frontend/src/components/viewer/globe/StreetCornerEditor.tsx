@@ -1,11 +1,11 @@
 import { Html, Line } from '@react-three/drei';
 import { useSiteZones } from '@/hooks/useSiteZones';
 import type { SiteZone } from '@/types';
-import { cornerStudySource, cornersFor, sweptPreview, type CornerSetting, type CornerVehicle, type XY } from './streetCornerReturn';
+import { cornerStudySource, cornersFor, sweptPreview, turnDescription, type CornerSetting, type CornerVehicle, type XY } from './streetCornerReturn';
 import type { StreetJunctionLayout } from './streetJunctionGeometry';
 
-export function StreetCornerEditor({layout, cornerKey, owner, nodeId, change, close, lift}: {
-  layout: StreetJunctionLayout; cornerKey: string; owner: SiteZone; nodeId: string;
+export function StreetCornerEditor({layout, cornerKey, owner, nodeId, legacyId, change, close, lift}: {
+  layout: StreetJunctionLayout; cornerKey: string; owner: SiteZone; nodeId: string; legacyId?:string;
   change: (s:CornerSetting)=>void; close:()=>void; lift:(x:number,y:number)=>number;
 }) {
   const { updateZone }=useSiteZones(owner.project_id);
@@ -32,11 +32,11 @@ export function StreetCornerEditor({layout, cornerKey, owner, nodeId, change, cl
         <option value="car">Car</option><option value="delivery">Delivery truck</option><option value="bus">Bus</option>
       </select></label>
       <p role="status">{corner.requested>corner.maximum?'Radius exceeds the available corner. Maximum '+corner.maximum.toFixed(1)+' m.':
-        sweep.conflict?'Vehicle envelope crosses a curb, median or opposing half of the road, or exceeds the assumed steering limit.':'Sampled rigid vehicle clears the modeled curb and median.'}</p>
+        turnDescription(corner.vehicle,sweep)}</p>
       <p>{corner.landingRoom<1.5?'Check landing space. Less than the 1.5 m study allowance remains behind the ramp.':'The 1.5 m study landing allowance fits behind the ramp.'}</p>
       <small>{cornerStudySource}</small><br/>
       <button disabled={updateZone.isPending || corner.requested>corner.maximum || sweep.conflict}
-        onClick={()=>updateZone.mutate({zoneId:owner.id,data:{},cornerEdit:{node:nodeId,key:corner.key,
+        onClick={()=>updateZone.mutate({zoneId:owner.id,data:{},cornerEdit:{node:nodeId,legacyId,key:corner.key,
           setting:{radius:corner.requested,vehicle:corner.vehicle,presetVersion:1}}},{onSuccess:close})}>Save corner</button>{' '}
       <button onClick={close}>Close</button>
     </div></Html>

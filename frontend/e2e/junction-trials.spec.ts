@@ -17,3 +17,22 @@ test('edit, undo, reopen and export both junction studies',async({page})=>{
   if(scene==='station')expect(doc.nodes.find((n:{name:string})=>n.name==='Elevated rail deck')).toBeDefined();
  }
 });
+
+test('move, widen, undo and reopen the curved arterial study',async({page})=>{
+  await page.goto('/four-way-trials.html');
+  await page.getByRole('button',{name:'Load curved arterial · 65°'}).click();
+  const station=page.locator('#station'), arterial=page.locator('#first');
+  await station.fill('12');
+  await station.dispatchEvent('change');
+  await page.locator('#widen').click();
+  await expect(arterial).toHaveValue('calgary_arterial_6lane_manual_v1');
+  await page.locator('#undo').click();
+  await expect(arterial).toHaveValue('calgary_arterial_4lane_50_manual_v1');
+  await page.locator('#redo').click();
+  await page.locator('#save').click();
+  await page.reload();
+  await expect(arterial).toHaveValue('calgary_arterial_6lane_manual_v1');
+  await expect(station).toHaveValue('12');
+  await expect(page.locator('#angle')).toHaveValue('65');
+  await expect(page.locator('#arms')).toHaveValue('3');
+});

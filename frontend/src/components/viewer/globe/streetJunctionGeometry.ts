@@ -123,8 +123,8 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
     const pedestrianPilot = carFreeSection || nativePilot?.program?.adapter === 'narrow-pathway-v1'
       || ['student_market_street_v1', 'student_planted_shared_lane_v1',
         'student_separated_walking_cycling_greenway_v1'].includes(nativePilot?.id ?? '');
-    const protectedApproach = node.armCount===4 && profile.bands.some(b=>b.kind==='cycle') &&
-      profile.bands.some(b=>b.kind==='motor') && profile.bands.some(b=>b.kind==='buffer');
+    const protectedApproach = profile.bands.some(b=>b.kind==='cycle') &&
+      profile.bands.some(b=>b.kind==='motor') && profile.bands.some(b=>b.kind==='buffer' || b.label.toLowerCase()==='separator');
     const drive = protectedApproach ? profile.bands.filter(band=>band.kind==='motor') : profile.bands.filter((band) => ['motor', 'parking', 'cycle'].includes(band.kind));
     if (pedestrianPilot && drive.length === 0) {
       const paths=profile.bands.filter(band=>band.kind==='path');
@@ -173,13 +173,14 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
   if (node.approachSides.some((sides, axis) => sides.some((side) =>
     reaches[axis][side === -1 ? 0 : 1] < (axis === 0 ? rowB + 4 + Math.abs(shear) * rowA : (rowA + 4) / sine + rowB * Math.abs(Math.cos(angleB))) - 0.01))) return null;
   const orientation = Math.sin(node.axisBBearingRad - node.axisABearingRad) >= 0 ? 1 : -1;
+  const savedCorners=connected.find(z=>z.id===surfaceZoneId)?.properties?.junction_corner_settings as Record<string,CornerSettings> | undefined;
   const sidesB = node.approachSides[1].map((side) => side * orientation as -1 | 1);
   return {
     bearing: node.axisABearingRad, shear, surfaceZoneId, uvFrame, rowA, rowB, roadA: roads[0], roadB: roads[1], sidesB,
     sections: sections as [JunctionSection, JunctionSection],
     walkingBands, medianBands, cycleBands,
     cornerDesign: { preferred: connected.some(z=>String(z.properties?.road_archetype_id).includes('arterial')) ? 6 : 3,
-      settings: (connected.find(z=>z.id===surfaceZoneId)?.properties?.junction_corner_settings as Record<string,CornerSettings> | undefined)?.[node.id] },
+      settings: savedCorners?.[node.settingsId ?? node.id] ?? savedCorners?.[node.id] },
     pedestrianAxes: pedestrianAxes as [boolean, boolean],
     bounds: [
       { minX: -rowB - 4, maxX: rowB + 4, minY: -rowA, maxY: rowA },
@@ -468,7 +469,9 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
     for(const band of bands){
       // Carry the existing track across the side street. A short transition
       // brings each raised approach down to the crossing on the carriageway.
-      const stations=[-half-4,cross.low-1.5,cross.low,cross.high,cross.high+1.5,half+4];
+      const start=axis===1 && !layout.sidesB.includes(-1) ? cross.high : -half-4;
+      const end=axis===1 && !layout.sidesB.includes(1) ? cross.low : half+4;
+      const stations=[start,...[cross.low-1.5,cross.low,cross.high,cross.high+1.5].filter(s=>s>start && s<end),end];
       for(let i=0;i<stations.length-1;i++){
         const coords=[[stations[i],band.low],[stations[i+1],band.low],[stations[i+1],band.high],[stations[i],band.high]];
         quad(data.cycleCrossings,coords.map(([s,v])=>{
@@ -478,7 +481,7 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
         }));
       }
       cycleCuts.push(axis===0?{minX:-half-4,maxX:half+4,minY:band.low,maxY:band.high}:
-        {minX:band.low,maxX:band.high,minY:-half-4,maxY:half+4});
+        {minX:band.low,maxX:band.high,minY:start,maxY:end});
     }
   });
   const make = (values: number[]) => {

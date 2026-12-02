@@ -1635,7 +1635,7 @@ function AccessibleFourWayIntersectionDetail({
         {surfaceMaterials?.pavement ? <primitive object={surfaceMaterials.pavement.material} attach="material" />
           : <meshStandardMaterial color={appearance.palette.motor} roughness={0.97} metalness={0} side={THREE.DoubleSide} />}
       </mesh>}
-      {edit && layout && owner && <StreetCornerEditor layout={layout} cornerKey={edit.key} nodeId={node.id} owner={owner}
+      {edit && layout && owner && <StreetCornerEditor layout={layout} cornerKey={edit.key} nodeId={node.settingsId ?? node.id} legacyId={node.id} owner={owner}
         close={()=>setEdit(null)} change={setting=>setEdit({...edit,setting})} lift={(x,y)=>sharedGround.offsetAt?.(x,y)??((terrainPlane?.slopeX??0)*x+(terrainPlane?.slopeY??0)*y)}/>}
       {geometry.sidewalks && <mesh onClick={pickCorner} geometry={geometry.sidewalks} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
         {surfaceMaterials?.sidewalks ? <primitive object={surfaceMaterials.sidewalks.material} attach="material" />
