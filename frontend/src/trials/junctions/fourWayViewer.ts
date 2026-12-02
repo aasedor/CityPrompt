@@ -7,8 +7,8 @@ const select = (id: string) => document.querySelector<HTMLSelectElement>('#' + i
 const first = select('first'), second = select('second'), angle = select('angle');
 for (const field of [first, second]) for (const p of profiles)
   field.add(new Option(p.title + ' · ' + p.widthM + ' m', p.id));
-first.value = 'student_main_street_v1';
-second.value = 'student_market_street_v1';
+first.value = 'calgary_arterial_4lane_50_manual_v1';
+second.value = 'calgary_collector_manual_v1';
 const savedKey = 'cityprompt-four-way-study-v1';
 const status = document.querySelector<HTMLElement>('#status')!;
 const save = document.querySelector<HTMLButtonElement>('#save')!;

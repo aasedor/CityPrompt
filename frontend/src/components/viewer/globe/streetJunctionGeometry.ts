@@ -34,6 +34,7 @@ export interface StreetJunctionLayout {
   /** A pedestrian approach stays paved, without a zebra/curb-ramp crossing
    * across its own promenade. Motor approaches retain their crossings. */
   pedestrianAxes?: [boolean, boolean];
+  medianBands?: Array<{ low: number; high: number } | undefined>;
   walkingBands?: Array<Array<{ low: number; high: number }>>;
   /** Exact corridor union clipped to the junction, in the sheared node frame.
    * Flush pedestrian bends keep their real outline instead of a straight box. */
@@ -60,6 +61,7 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
     });
   if (flushBend) return resolveFlushPedestrianJunction(node, connected, shear, sine);
   const roads = [0, 0];
+  const medianBands: NonNullable<StreetJunctionLayout["medianBands"]> = [];
   const walkingBands: NonNullable<StreetJunctionLayout["walkingBands"]> = [[], []];
   const pedestrianAxes = [false, false];
   const sections: Array<JunctionSection | undefined> = [undefined, undefined];
@@ -125,11 +127,16 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
     // Native profiles also classify furniture zones as sidewalk. Only a clear
     // walking band supplies a pedestrian alignment at the corner.
     const lateralScale = scale * direction / (axis === 1 ? sine : 1);
-    walkingBands[axis] = profile.bands.filter(band => band.kind === 'sidewalk' && !/furniture/i.test(band.label))
+    walkingBands[axis] = profile.bands.filter(band => (band.kind === 'sidewalk' || band.sourceType === 'mup') && !/furniture/i.test(band.label))
       .map(band => {
         const ends = [band.startM * lateralScale, band.endM * lateralScale];
         return { low: Math.min(...ends), high: Math.max(...ends) };
       });
+    const median = profile.bands.find(band => band.kind === 'median' && band.startM < 0 && band.endM > 0);
+    if (median) {
+      const ends = [median.startM * lateralScale, median.endM * lateralScale];
+      medianBands[axis] = { low: Math.min(...ends), high: Math.max(...ends) };
+    }
     const offsets = drive.flatMap((band) => [band.startM * scale * direction / (axis === 1 ? sine : 1), band.endM * scale * direction / (axis === 1 ? sine : 1)]);
     const low = Math.min(...offsets); const high = Math.max(...offsets);
     // A car-free separated greenway has a real off-centre cycle track. Keep
@@ -156,7 +163,7 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
   return {
     bearing: node.axisABearingRad, shear, surfaceZoneId, uvFrame, rowA, rowB, roadA: roads[0], roadB: roads[1], sidesB,
     sections: sections as [JunctionSection, JunctionSection],
-    walkingBands,
+    walkingBands, medianBands,
     pedestrianAxes: pedestrianAxes as [boolean, boolean],
     bounds: [
       { minX: -rowB - 4, maxX: rowB + 4, minY: -rowA, maxY: rowA },
@@ -364,13 +371,30 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
     // Each bar runs with vehicle travel. Repeat bars from curb to curb,
     // leaving the same margin at each end, even on a skewed approach.
     const widthScale = axis === 1 ? Math.hypot(1, layout.shear ?? 0) : 1;
-    const count = Math.max(1, Math.round((section.high - section.low) / widthScale / .85));
-    const pitch = (section.high - section.low) / count;
-    for (let stripe = 0; stripe < count; stripe++) {
-      const lo = section.low + pitch * (stripe + .25), hi = lo + pitch / 2;
-      const p = [point(center - halfWidth, lo), point(center + halfWidth, lo),
-        point(center + halfWidth, hi), point(center - halfWidth, hi)];
-      quad(data.crosswalks, p.map(([x, y]) => [x, y, roadZ(x, y) + 0.006]));
+    const median = layout.medianBands?.[axis];
+    const spans = median ? [[section.low, median.low], [median.high, section.high]] : [[section.low, section.high]];
+    if (median) {
+      // Bring the approach median to the junction with a flush paved crossing
+      // between its raised ends. Stop at the cross street's carriageway.
+      const inner = side < 0 ? cross.low : cross.high;
+      const outer = side * ((axis === 0 ? rowB : rowA) + 4);
+      const near = center - side * halfWidth, far = center + side * halfWidth;
+      for (const [start, end, flush] of [[inner, near, false], [near, far, true], [far, outer, false]] as const) {
+        if ((end - start) * side <= .001) continue;
+        const corners = [point(start, median.low), point(end, median.low), point(end, median.high), point(start, median.high)];
+        quad(flush ? data.curbRamps : data.sidewalks, corners.map(([x,y]) =>
+          [x, y, flush ? roadZ(x,y) + .002 : walkZ(x,y)]));
+      }
+    }
+    for (const [start, end] of spans) {
+      const count = Math.max(1, Math.round((end - start) / widthScale / .85));
+      const pitch = (end - start) / count;
+      for (let stripe = 0; stripe < count; stripe++) {
+        const lo = start + pitch * (stripe + .25), hi = lo + pitch / 2;
+        const p = [point(center - halfWidth, lo), point(center + halfWidth, lo),
+          point(center + halfWidth, hi), point(center - halfWidth, hi)];
+        quad(data.crosswalks, p.map(([x, y]) => [x, y, roadZ(x, y) + 0.006]));
+      }
     }
     for (const curbSide of [-1, 1]) {
       const edge = curbSide < 0 ? section.low : section.high;
