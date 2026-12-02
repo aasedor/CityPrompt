@@ -709,6 +709,8 @@ export function resolvePilotStreetSectionProfile(
     renderCurbs: nativePilot.id === 'student_main_street_v1',
     zones: nativePilot.sections.map(section => ({
       type: nativePilot.program?.adapter === 'narrow-pathway-v1' ? 'multi_use_pathway'
+        : section.name === 'tracks' ? 'rail_lane'
+        : /shared.*lane/.test(section.name) ? 'shared_lane'
         : section.name.includes('walk') || section.name.includes('furniture') ? 'sidewalk'
         : section.name.includes('parking') ? 'parking'
           : section.material === 'asphalt' ? 'travel_lane'

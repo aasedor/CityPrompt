@@ -1,3 +1,4 @@
+import {plainCatalogueStreet} from './catalogueJunctionPolicy';
 import { readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
 import type { SiteZone } from '@/types';
@@ -175,7 +176,7 @@ function detectStreetIntersections(
     // Exact surface-only pathways participate in pedestrian T/X joins. Legacy
     // trails remain excluded; a name or width alone cannot enable this path.
     const nativePilot = nativeStreetPilotForZone(zone, preview);
-    if (nativePilot?.program?.adapter === 'narrow-pathway-v1') return true;
+    if (readCustomSection(zone.properties) || plainCatalogueStreet(zone.properties) || nativePilot?.program?.adapter === 'narrow-pathway-v1') return true;
     const native = publicRealmTrialAsset(zone);
     if (native) return native.kind === 'street'
       && !('preserveNativeGround' in native && native.preserveNativeGround) && native.dimensions[0] >= 5;
@@ -243,7 +244,7 @@ function detectStreetIntersections(
       zoneId: zone.id,
       widthM: native?.dimensions[0] ?? effectiveRoadWidth(zone.properties),
       flushPedestrian: isFlushPedestrianStreet(zone, preview),
-      supportedV1: centerlineAnchorsJunction && (readCustomSection(zone.properties) !== undefined || native?.kind === 'street' || nativePilot !== undefined || manualDraft || ((props?.road_archetype_id === 'calgary_collector'
+      supportedV1: centerlineAnchorsJunction && (plainCatalogueStreet(zone.properties) || readCustomSection(zone.properties) !== undefined || native?.kind === 'street' || nativePilot !== undefined || manualDraft || ((props?.road_archetype_id === 'calgary_collector'
         && props.road_selected_variant_id === 'calgary_collector_v0'
         && effectiveRoadWidth(zone.properties) === 20
         && (props.public_realm_fallback as Record<string, unknown> | undefined)?.state === 'family_pending') || (validation.valid
@@ -366,7 +367,7 @@ function detectStreetIntersections(
     if (contributingAxes.length < 2 || contributingAxes.some((axis) => !axis.supportedV1)) return [];
     const groupedArms: typeof arms = [];
     for (const arm of arms) {
-      const existing = groupedArms.find((candidate) => angleDistance(candidate.bearing, arm.bearing) < Math.PI / 9);
+      const existing = groupedArms.find((candidate) => angleDistance(candidate.bearing, arm.bearing) < MIN_STREET_JUNCTION_ANGLE);
       if (existing) {
         existing.widthM = Math.max(existing.widthM, arm.widthM);
       } else {
@@ -378,7 +379,7 @@ function detectStreetIntersections(
     for (const arm of groupedArms) {
       const orientation = undirectedAngle(arm.bearing);
       const existing = orientations.find((candidate) => (
-        undirectedAngleDistance(candidate.bearing, orientation) < Math.PI / 12
+        undirectedAngleDistance(candidate.bearing, orientation) < MIN_STREET_JUNCTION_ANGLE
       ));
       if (existing) existing.halfWidthM = Math.max(existing.halfWidthM, arm.widthM / 2);
       else orientations.push({ bearing: orientation, halfWidthM: arm.widthM / 2 });
@@ -386,7 +387,7 @@ function detectStreetIntersections(
     if (orientations.length !== 2) return [];
     // For a T, axis A is the through street; this makes its closed back edge explicit.
     orientations.sort((a, b) => {
-      const count = (bearing: number) => groupedArms.filter((arm) => undirectedAngleDistance(arm.bearing, bearing) < Math.PI / 12).length;
+      const count = (bearing: number) => groupedArms.filter((arm) => undirectedAngleDistance(arm.bearing, bearing) < MIN_STREET_JUNCTION_ANGLE).length;
       return count(b.bearing) - count(a.bearing) || a.bearing - b.bearing;
     });
     const axisA = orientations[0];
@@ -395,11 +396,11 @@ function detectStreetIntersections(
       return separation >= MIN_STREET_JUNCTION_ANGLE - STREET_JUNCTION_ANGLE_EPSILON;
     });
     if (!axisB) return [];
-    const orthogonal = Math.abs(undirectedAngleDistance(axisA.bearing, axisB.bearing) - Math.PI / 2) <= Math.PI / 180;
+    const orthogonal = Math.abs(undirectedAngleDistance(axisA.bearing, axisB.bearing) - Math.PI / 2) <= MIN_STREET_JUNCTION_ANGLE;
     if (groupedArms.length === 3 && arms.some((arm) =>
       Math.min(undirectedAngleDistance(arm.bearing, axisA.bearing), undirectedAngleDistance(arm.bearing, axisB.bearing)) > Math.PI / 180)) return [];
     const approachSides = [axisA, axisB].map((axis) => ([-1, 1] as const).filter((side) => (
-      groupedArms.some((arm) => angleDistance(arm.bearing, axis.bearing + (side === -1 ? Math.PI : 0)) < Math.PI / 12)
+      groupedArms.some((arm) => angleDistance(arm.bearing, axis.bearing + (side === -1 ? Math.PI : 0)) < MIN_STREET_JUNCTION_ANGLE)
     ))) as ConnectedStreetIntersection['approachSides'];
     if (approachSides[0].length + approachSides[1].length !== groupedArms.length) return [];
     const longitude = originLng + cluster.x / mPerLon;

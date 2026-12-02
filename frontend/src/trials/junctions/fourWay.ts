@@ -1,3 +1,5 @@
+import catalogue from '@/data/streetPathArchetypes.json';
+import {catalogueTreatment} from '@/components/viewer/globe/catalogueJunctionPolicy';
 import manual from '@/data/streetManual.json';
 import pilots from '@/data/nativeStreetPilots.json';
 import type { SiteZone } from '@/types';
@@ -12,29 +14,35 @@ import { buildDashGeometry, buildRibbonBandGeometry } from '@/components/viewer/
 import { Group, Mesh, MeshStandardMaterial, DoubleSide, type BufferGeometry } from 'three';
 
 type TrialProfile = Pick<typeof pilots[number], 'sourceArchetypeId' | 'id' | 'title' | 'widthM'>;
-export const profiles: TrialProfile[] = [...pilots, ...manual.filter(row =>
-  row.variantId.endsWith('_manual_v1') && (row.archetypeId.startsWith('calgary_arterial_') ||
-    row.archetypeId === 'calgary_collector')).map(row => ({
-    id: row.variantId, title: row.title, sourceArchetypeId: row.archetypeId, widthM: row.widthM
-  }))];
-function approach(profile: TrialProfile, degrees: number, id: string) {
+export const profiles: TrialProfile[] = [...pilots, ...manual.map(row=>({
+    id:row.variantId,title:row.title,sourceArchetypeId:row.archetypeId,widthM:row.widthM
+  })), ...catalogue.archetypes.filter(row=>catalogueTreatment(row)==='at grade').map(row=>({
+    id:row.variants[0]?.id ?? row.id,title:row.title+' (catalogue)',sourceArchetypeId:row.id,widthM:row.typicalWidth_m
+  })).filter(row=>!pilots.some(p=>p.id===row.id) && !manual.some(m=>m.variantId===row.id))];
+const representativeIds=new Set(profiles.map(p=>p.id));
+export const selectableProfiles=[...profiles,...catalogue.archetypes.filter(row=>catalogueTreatment(row)==='at grade')
+  .flatMap(row=>row.variants.filter(v=>!representativeIds.has(v.id)).map(v=>({
+    id:v.id,title:row.title+' · '+v.label,sourceArchetypeId:row.id,widthM:row.typicalWidth_m
+  })))];
+function approach(profile: TrialProfile, degrees: number, id: string, reach:number, stem=false) {
   const angle = degrees * Math.PI / 180;
-  const route = [-60, 60].map(d => ({ x: d * Math.cos(angle), y: d * Math.sin(angle) }));
+  const route = [stem ? 0 : -reach,reach].map(d => ({ x: d * Math.cos(angle), y: d * Math.sin(angle) }));
   const line = route.map(p => [-114 + p.x / metersPerDegLon(51), 51 + p.y / METERS_PER_DEG_LAT]);
   const zone: SiteZone = { id, project_id: 'four-way-study', color: '#777777', sort_order: 0,
     created_at: '2026-12-02T00:00:00Z', updated_at: '2026-12-02T00:00:00Z', zone_type: 'road', coordinates: bufferLineToPolygon(line, profile.widthM),
     properties: { width: profile.widthM, road_archetype_id: profile.sourceArchetypeId,
       road_selected_variant_id: profile.id, plan_centerline: line,
-      ...(profile.id.endsWith('_manual_v1') ? { pick_place_street_section: profile.id, junction_preview_candidate: true } : {}) } };
+      ...(manual.some(m=>m.variantId===profile.id) ? { pick_place_street_section: profile.id, junction_preview_candidate: true } : {}) } };
   return { zone, route };
 }
-export function classify(a: TrialProfile, b: TrialProfile, angle: number) {
-  const approaches = [approach(a, 0, 'a'), approach(b, angle, 'b')];
+export function classify(a: TrialProfile, b: TrialProfile, angle: number, arms:3|4=4) {
+  const reach = Math.max(60,(a.widthM+b.widthM+12)/Math.max(.001,Math.abs(Math.sin(angle*Math.PI/180))));
+  const approaches = [approach(a, 0, 'a',reach), approach(b, angle, 'b',reach,arms===3)];
   const zones = approaches.map(s => s.zone);
   const nodes = detectConnectedStreetIntersections(zones, true);
-  const node = nodes.length === 1 && nodes[0].armCount === 4 ? nodes[0] : undefined;
+  const node = nodes.length === 1 && nodes[0].armCount === arms ? nodes[0] : undefined;
   const layout = node && resolveStreetJunctionLayout(node, zones);
-  const status = layout ? 'Four-way surface' : node ? 'Node only' : 'No four-way node';
+  const status = layout ? (arms===3?'T surface':'Four-way surface') : node ? 'Node only' : (arms===3?'No T-junction node':'No four-way node');
   return { approaches, layout, status };
 }
 export function fourWayModel(result: ReturnType<typeof classify>) {

@@ -746,6 +746,12 @@ def _local_trial_street_width(zone: SiteZone) -> float | None:
     return _local_trial_street_registry().get(asset_id) if isinstance(asset_id, str) else None
 
 
+@lru_cache(maxsize=1)
+def _junction_catalogue_sections() -> dict:
+    path = Path(__file__).resolve().parents[2] / "data" / "junction_street_sections.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def _street_supports_v1_four_way_junction(zone: SiteZone) -> bool:
     """Mirror the browser's executable street-axis eligibility, fail closed."""
 
@@ -772,6 +778,15 @@ def _street_supports_v1_four_way_junction(zone: SiteZone) -> bool:
     if valid_custom_street(properties) or _local_trial_street_width(zone) is not None:
         return True
     raw_recipe = properties.get(PUBLIC_REALM_RECIPE_PROPERTY)
+    section = _junction_catalogue_sections().get(str(properties.get("road_archetype_id", "")))
+    fixed_scene = properties.get("validation_fixed_fixture") or properties.get("court_only_native") or any(
+        str(properties.get(key, "")).startswith("claude_public_realm:") for key in ("public_realm_release_asset", "pick_place_asset")
+    )
+    variant = properties.get("road_selected_variant_id")
+    if (section and not fixed_scene and persisted_centerline and not raw_recipe and not properties.get("native_street_pilot_id")
+            and variant in section["variants"] and
+            (properties.get("pick_place_street_section") == variant or properties.get("width") == section["width"])):
+        return True
     # The fixed 20 m catalogue collector has a metric section but no promoted
     # LEGO family yet. Accept only that exact fallback, never arbitrary legacy
     # roads. The capture inventory separately verifies its compiled source hash.
@@ -994,7 +1009,7 @@ def _street_sources_form_junction(
                         first_bearing,
                         second_bearing,
                     )
-                    if crossing_angle < math.pi / 6 - 1e-4:
+                    if crossing_angle < 1e-7:
                         continue
                     intersection = _segment_intersection(
                         first_start,
@@ -1189,7 +1204,7 @@ def _street_sources_form_junction(
                 (
                     item
                     for item in grouped_arms
-                    if _angle_distance(item["bearing"], float(arm["bearing"])) < math.pi / 9
+                    if _angle_distance(item["bearing"], float(arm["bearing"])) < 1e-7
                 ),
                 None,
             )
@@ -1209,27 +1224,27 @@ def _street_sources_form_junction(
         orientations: list[float] = []
         for arm in grouped_arms:
             orientation = _undirected_angle(arm["bearing"])
-            if not any(_undirected_angle_distance(existing, orientation) < math.pi / 12 for existing in orientations):
+            if not any(_undirected_angle_distance(existing, orientation) < 1e-7 for existing in orientations):
                 orientations.append(orientation)
         if len(orientations) != 2:
             continue
         separation = _undirected_angle_distance(orientations[0], orientations[1])
         if topology is not None:
             sine = math.sin(separation)
-            if sine < 0.5 - 1e-4:
+            if sine < 1e-7:
                 continue
             if not (bend_inside_node and flush_pedestrian) and any(
                 arm["reach"] + 0.01
                 < max(
                     other["width"] / 2 + 4
                     for other in grouped_arms
-                    if _undirected_angle_distance(arm["bearing"], other["bearing"]) >= math.pi / 6
+                    if _undirected_angle_distance(arm["bearing"], other["bearing"]) >= 1e-7
                 )
                 / sine
                 for arm in grouped_arms
             ):
                 continue
-            # The compiled renderer owns 30–150 degree section joins as well
+            # The compiled renderer owns non-collinear section joins as well
             # as square T/X nodes. The server must independently accept that
             # same bounded geometry or a valid skew capture always 409s.
             # Require every authored arm to stay straight at the anchor; a
@@ -1240,7 +1255,7 @@ def _street_sources_form_junction(
                 for arm in arms
             ):
                 return True
-        elif math.pi / 6 <= separation <= math.pi * 5 / 6:
+        elif separation >= 1e-7:
             return True
     return False
 

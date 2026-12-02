@@ -1,3 +1,4 @@
+import {plainCatalogueStreet} from '@/components/viewer/globe/catalogueJunctionPolicy';
 import { readCustomSection } from './customStreetSection';
 import { LOCAL_STREET_ASSET, STREET_ASSETS, LEGACY_SECTION_STREET_ASSETS } from './assetRegistry';
 import type { SiteZone } from '@/types';
@@ -27,10 +28,10 @@ export function streetAssetForZone(zone: Pick<SiteZone, 'zone_type' | 'propertie
     && zone.properties.road_selected_variant_id === asset.model.variantId) ?? canonicalStreetForZone(zone);
 }
 export function isFixedSectionStreet(zone: Pick<SiteZone, 'zone_type' | 'properties'>) {
-  return Boolean(zone.zone_type === 'road' && readCustomSection(zone.properties)) || Boolean(streetAssetForZone(zone));
+  return Boolean(zone.zone_type === 'road' && (readCustomSection(zone.properties) || plainCatalogueStreet(zone.properties))) || Boolean(streetAssetForZone(zone));
 }
 export function streetSectionWidth(zone: Pick<SiteZone, 'zone_type' | 'properties'>) {
-  return readCustomSection(zone.properties)?.rightOfWay ?? streetAssetForZone(zone)?.sectionWidth ?? CALGARY_LOCAL_WIDTH_M;
+  return readCustomSection(zone.properties)?.rightOfWay ?? streetAssetForZone(zone)?.sectionWidth ?? (plainCatalogueStreet(zone.properties) ? Number(zone.properties?.width) || CALGARY_LOCAL_WIDTH_M : CALGARY_LOCAL_WIDTH_M);
 }
 
 /** Save the route and its buffer atomically, including move/undo/redo. */

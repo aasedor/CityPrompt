@@ -2,10 +2,11 @@ import { cornersFor, sweptPreview, type CornerSettings, type CornerVehicle } fro
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
-import { classify, profiles, fourWayModel } from './fourWay';
+import { classify, selectableProfiles as profiles, fourWayModel } from './fourWay';
 
 const select = (id: string) => document.querySelector<HTMLSelectElement>('#' + id)!;
-const first = select('first'), second = select('second'), angle = select('angle');
+const arms=select('arms');
+const first = select('first'), second = select('second'), angle = document.querySelector<HTMLInputElement>('#angle')!;
 for (const field of [first, second]) for (const p of profiles)
   field.add(new Option(p.title + ' · ' + p.widthM + ' m', p.id));
 first.value = 'calgary_arterial_4lane_50_manual_v1';
@@ -29,12 +30,13 @@ let model = new T.Group();
 const cornerSelect=select('corner'), vehicle=select('vehicle');
 const radius=document.querySelector<HTMLInputElement>('#radius')!, sweep=document.querySelector<HTMLInputElement>('#sweep')!;
 let edits:Record<string,CornerSettings>={};
-const pairing=()=>[first.value,second.value,angle.value].join('/');
+const pairing=()=>[first.value,second.value,angle.value,...(arms.value==='3'?['T']:[])].join('/');
 let overlay=new T.Group();
 let selectable:Array<{key:string;x:number;y:number}>=[];
 function update() {
   const a = profiles.find(p => p.id === first.value)!, b = profiles.find(p => p.id === second.value)!;
-  const result = classify(a,b,Number(angle.value));
+  if(!angle.reportValidity() || angle.value==='')return;
+  const result = classify(a,b,Number(angle.value),arms.value==='3'?3:4);
   const layout=result.layout, design=layout?.cornerDesign;
   if(design)design.settings=edits[pairing()];
   const corners=layout?cornersFor(layout):[];
@@ -66,12 +68,12 @@ function update() {
   scene.remove(model);
   model.traverse(obj => { if (obj instanceof T.Mesh) { obj.geometry.dispose(); obj.material.dispose(); } });
   model = fourWayModel(result); scene.add(model);
-  status.textContent = result.layout ? message || 'Four connected arms'
+  status.textContent = result.layout ? message || result.status
     : result.status + '. This combination has no joined surface in the native section renderer.';
   download.disabled = !result.layout;
   render();
 }
-for (const field of [first,second,angle]) field.onchange = update;
+for (const field of [first,second,angle,arms]) field.onchange = update;
 for(const input of [cornerSelect,sweep])input.onchange=update;
 function edit(){const k=pairing();edits[k]={...edits[k],[cornerSelect.value]:{radius:+radius.value,vehicle:vehicle.value as CornerVehicle,presetVersion:1}};update();}
 radius.oninput=edit;vehicle.onchange=edit;
@@ -87,20 +89,20 @@ canvas.addEventListener('pointerup',e=>{
   if(near && Math.hypot(hit.x-near.x,hit.y-near.y)<6){cornerSelect.value=near.key;update();}
 });
 save.onclick = () => {
-  try { localStorage.setItem(savedKey, JSON.stringify([first.value,second.value,angle.value,edits])); status.textContent += ' · Saved on this device.'; }
+  try { localStorage.setItem(savedKey, JSON.stringify([first.value,second.value,angle.value,edits,arms.value])); status.textContent += ' · Saved on this device.'; }
   catch { status.textContent = 'Device storage unavailable.'; }
 };
 try {
-  const [a,b,d,stored] = JSON.parse(localStorage.getItem(savedKey) || '[]');
-  if (profiles.some(p=>p.id===a) && profiles.some(p=>p.id===b) && Array.from(angle.options).some(o=>o.value===d)) {
-    first.value=a; second.value=b; angle.value=d; if(stored && typeof stored==='object')edits=stored;
+  const [a,b,d,stored,count] = JSON.parse(localStorage.getItem(savedKey) || '[]');
+  if (profiles.some(p=>p.id===a) && profiles.some(p=>p.id===b) && Number.isFinite(Number(d)) && +d>=0 && +d<=180) {
+    arms.value=count==='3'?'3':'4'; first.value=a; second.value=b; angle.value=d; if(stored && typeof stored==='object')edits=stored;
   }
 } catch { /* Start with the default pair when storage is unavailable. */ }
 download.onclick = async () => {
   const group = new T.Group(); group.rotation.x = -Math.PI / 2; group.add(model.clone());
   try {
     const bytes = await new GLTFExporter().parseAsync(group, {binary:true});
-    const link = document.createElement('a'); link.download = 'four-way-junction.glb';
+    const link = document.createElement('a'); link.download = arms.value==='3'?'t-junction.glb':'four-way-junction.glb';
     link.href = URL.createObjectURL(new Blob([bytes as ArrayBuffer])); link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   } catch { status.textContent = 'Export failed. The trial remains open.'; }

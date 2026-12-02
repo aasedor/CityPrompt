@@ -45,7 +45,7 @@ export interface StreetJunctionLayout {
   surfaceLiftM?: number;
 }
 
-/** A bounded section join with 30–150 degree approaches. Reviewed network atlases retain
+/** A section join bounded by each approach’s available length. Reviewed network atlases retain
  * their existing ground ownership; this helper never silently replaces them. */
 export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, zones: SiteZone[]): StreetJunctionLayout | null {
   if (node.approachSides[0].length !== 2) return null;
@@ -97,7 +97,7 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
     }
     const first = line[0]; const last = line[line.length - 1];
     const angle = Math.atan2((last[1] - first[1]) * METERS_PER_DEG_LAT, (last[0] - first[0]) * metersPerDegLon(node.latitude));
-    const axis = Math.abs(Math.cos(angle - node.axisABearingRad)) > 0.9 ? 0 : 1;
+    const axis = Math.abs(Math.sin(angle - node.axisABearingRad)) <= Math.abs(Math.sin(angle - node.axisBBearingRad)) ? 0 : 1;
     const expected = axis === 0 ? node.axisABearingRad : node.axisBBearingRad;
     if (axis === 0 && surfaceZoneId === undefined) {
       surfaceZoneId = zone.id;
@@ -118,12 +118,18 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
     if (Math.acos(Math.min(1, Math.abs(Math.cos(angle - expected)))) > Math.PI / 180) return null;
     const scale = (profile.metricWidthLocked ? profile.targetRowM ?? profile.rowM : effectiveRoadWidth(zone.properties)) / profile.rowM;
     const nativePilot = nativeStreetPilotForZone(zone, true);
-    const pedestrianPilot = nativePilot?.program?.adapter === 'narrow-pathway-v1'
+    const carFreeSection = !profile.bands.some(band=>['motor','parking','cycle'].includes(band.kind))
+      && profile.bands.some(band=>['path','sidewalk','cycle'].includes(band.kind));
+    const pedestrianPilot = carFreeSection || nativePilot?.program?.adapter === 'narrow-pathway-v1'
       || ['student_market_street_v1', 'student_planted_shared_lane_v1',
         'student_separated_walking_cycling_greenway_v1'].includes(nativePilot?.id ?? '');
-    const protectedApproach = profile.archetypeId === 'calgary_arterial_high_activity' && node.armCount===4;
+    const protectedApproach = node.armCount===4 && profile.bands.some(b=>b.kind==='cycle') &&
+      profile.bands.some(b=>b.kind==='motor') && profile.bands.some(b=>b.kind==='buffer');
     const drive = protectedApproach ? profile.bands.filter(band=>band.kind==='motor') : profile.bands.filter((band) => ['motor', 'parking', 'cycle'].includes(band.kind));
-    if (pedestrianPilot && drive.length === 0) drive.push(...profile.bands.filter((band) => band.kind === 'path'));
+    if (pedestrianPilot && drive.length === 0) {
+      const paths=profile.bands.filter(band=>band.kind==='path');
+      drive.push(...(paths.length ? paths : profile.bands.filter(band=>band.kind==='sidewalk')));
+    }
     if (!drive.length) return null;
     pedestrianAxes[axis] = pedestrianPilot;
     // The B axis runs across the node; its normal points towards negative X.
@@ -132,7 +138,7 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
     // Native profiles also classify furniture zones as sidewalk. Only a clear
     // walking band supplies a pedestrian alignment at the corner.
     const lateralScale = scale * direction / (axis === 1 ? sine : 1);
-    walkingBands[axis] = profile.bands.filter(band => (band.kind === 'sidewalk' || band.sourceType === 'mup') && !/furniture/i.test(band.label))
+    walkingBands[axis] = profile.bands.filter(band => (band.kind === 'sidewalk' || band.kind === 'path') && !/furniture/i.test(band.label))
       .map(band => {
         const ends = [band.startM * lateralScale, band.endM * lateralScale];
         return { low: Math.min(...ends), high: Math.max(...ends) };
@@ -163,8 +169,7 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
   }
   const rowA = node.axisAHalfWidthM; const rowB = node.axisBHalfWidthM / sine;
   if (!sections[0] || !sections[1]) return null;
-  if (sections.some((section, axis) => section!.raised &&
-    (section!.low - 1.8 < -(axis === 0 ? rowA : rowB) || section!.high + 1.8 > (axis === 0 ? rowA : rowB)))) return null;
+  // Ramp generation below checks each actual footprint against the available right of way.
   if (node.approachSides.some((sides, axis) => sides.some((side) =>
     reaches[axis][side === -1 ? 0 : 1] < (axis === 0 ? rowB + 4 + Math.abs(shear) * rowA : (rowA + 4) / sine + rowB * Math.abs(Math.cos(angleB))) - 0.01))) return null;
   const orientation = Math.sin(node.axisBBearingRad - node.axisABearingRad) >= 0 ? 1 : -1;
