@@ -1,8 +1,7 @@
-import { render,screen,fireEvent } from '@testing-library/react';
-import { expect,it,vi } from 'vitest';
+import { expect,it } from 'vitest';
 import catalogue from '@/data/streetPathArchetypes.json';
 import { catalogueTreatment } from '@/components/viewer/globe/catalogueJunctionPolicy';
-import { LocalStreetTrials,localStreetTrials } from './LocalStreetTrials';
+import { localStreetChoices,localStreetTrials } from './LocalStreetTrials';
 import { streetDrawingGeometry } from './streetDrawingGeometry';
 import { isFixedSectionStreet } from './streetPlacement';
 
@@ -18,11 +17,10 @@ it('draws every eligible variant using its own saved identity and width',()=>{
     }
   }
 });
-it('passes the selected street to project drawing and links to its study',()=>{
-  const draw=vi.fn();render(<LocalStreetTrials draw={draw}/>);
-  fireEvent.click(screen.getByText('Test street typologies'));
-  fireEvent.change(screen.getByRole('combobox'),{target:{value:'student_school_street_v1'}});
-  fireEvent.click(screen.getByText('Draw in this project'));
-  expect(draw.mock.calls[0][0].properties.road_selected_variant_id).toBe('student_school_street_v1');
-  expect(screen.getByText('Open intersection study').getAttribute('href')).toContain('street=student_school_street_v1');
+it('makes each drawable variant available on a regular Streets card', () => {
+  const visible = new Set(localStreetChoices.flatMap(choice =>
+    choice.placements.filter(asset => asset.kind === 'street').map(asset => asset.model.variantId)
+  ));
+  for (const street of localStreetTrials) expect(visible.has(street.model.variantId)).toBe(true);
+  expect(new Set(localStreetChoices.map(choice => choice.id)).size).toBe(localStreetChoices.length);
 });

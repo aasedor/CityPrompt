@@ -167,16 +167,13 @@ test.describe('Integrated project workspace', () => {
     await expect(page.getByText('Add a building, park, street, or detail first. A site boundary is optional.')).toBeVisible();
   });
 
-  test('opens the local typology picker and starts the selected project road', async ({ page }) => {
+  test('starts a project road directly from its regular Streets card', async ({ page }) => {
     await page.route('https://fonts.googleapis.com/**', route => route.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');
     await revealPlanningTools(page);
     await page.getByRole('button',{name:'Streets',exact:true}).click();
-    await page.getByText('Test street typologies',{exact:true}).click();
-    const picker=page.getByLabel('Street variant',{exact:true});
-    await picker.selectOption('student_school_street_v1');
-    await expect(page.getByRole('link',{name:'Open intersection study'})).toHaveAttribute('href','/four-way-trials.html?street=student_school_street_v1');
-    await page.getByRole('button',{name:'Draw in this project'}).click();
+    await page.getByRole('searchbox').fill('student_school_street_v1');
+    await page.getByRole('button', { name: /Playful School Street.*Choose & draw route/i }).click();
     await expect(page.getByText('Playful School Street · 18 m wide')).toBeVisible();
   });
 

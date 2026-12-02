@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { PlacementPalette } from './PlacementPalette';
+import { localStreetChoices } from './LocalStreetTrials';
 import { CLASSROOM_CHOICES, choiceMatchesGroup, isBridgeChoice } from './canonicalCatalogue';
 import { CALGARY_GROUPS } from '@/features/calgaryCatalogue/guide';
 
@@ -13,7 +14,7 @@ it('starts with category tiles, drills into existing groups and returns without 
   for (const [domain, label] of [['building', 'Buildings'], ['park_plaza', 'Parks'], ['street_pathway', 'Streets']] as const) {
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Catalogue sections' })).getByRole('button', { name: label }));
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
-    const choices = CLASSROOM_CHOICES.filter(c => c.domain === domain
+    const choices = (domain === 'street_pathway' ? localStreetChoices : CLASSROOM_CHOICES).filter(c => c.domain === domain
       && (domain !== 'street_pathway' || c.placements[0]?.kind === 'street' || isBridgeChoice(c)));
     expect(screen.queryByRole('button', { name: 'Browse Other streets & global inspiration' })).not.toBeInTheDocument();
     for (const group of CALGARY_GROUPS.filter(g => g.domain === domain && g.id !== 'street_other' && choices.some(c => choiceMatchesGroup(c, g.id)))) {

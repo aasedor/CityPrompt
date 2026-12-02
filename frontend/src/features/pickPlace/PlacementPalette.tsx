@@ -1,4 +1,5 @@
-import { LocalStreetTrials, localStreetTrials } from './LocalStreetTrials';
+import { isSpecialistStreet } from '@/components/viewer/globe/specialistStreetProgram';
+import { localStreetChoices, localStreetTrials } from './LocalStreetTrials';
 import { CustomSectionEditor } from './CustomSectionEditor';
 import { customStreetPresets } from './customStreetPresets';
 import { CUSTOM_STREET_ID, type CustomSection } from './customStreetSection';
@@ -63,7 +64,8 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
   const chooseSection = (id: Section) => { setSection(id); showCategories(); };
   const choosePurpose = (id: string) => { clearFilters(); setBrowseMode('use'); setPurposeId(id); setCategoryView(false); };
   const browseTeaching = (mode:'style'|'planning'|'era') => { clearFilters(); setBrowseMode(mode); setCategoryView(false); };
-  const choices = collection === 'starter' ? CLASSROOM_CHOICES : CANONICAL_CHOICES;
+  const localStreets = import.meta.env.DEV && section === 'street_pathway';
+  const choices = localStreets ? localStreetChoices : collection === 'starter' ? CLASSROOM_CHOICES : CANONICAL_CHOICES;
   const groups = availablePickerCategories(section, choices);
   const matchingAssets = useMemo(() => filterCanonicalChoices(section, query, purposeId, choices)
     .filter(choice => (!groupId || pickerCategory(choice) === groupId) && choiceMatchesFacets(choice, facets)), [section, query, purposeId, choices, groupId, facets]);
@@ -102,6 +104,9 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
         : activeStreet.model.variantId === 'amsterdam_gracht_v1'
         ? 'Draw the canal to fit your site. Click route points to bend or extend it, then press Enter to finish. The banks stay 36 m wide; the arch stays its original size and fits on a straight stretch.'
         : 'Place the first point, then move to preview the street in 3D. Start near a site edge to snap an entrance, then draw inward. Enter finishes the route.'}
+      {import.meta.env.DEV && !isSpecialistStreet(activeStreet.model.variantId) && <a
+        className="mt-1 block underline" target="_blank" rel="noreferrer"
+        href={'/four-way-trials.html?street=' + encodeURIComponent(activeStreet.model.variantId)}>Open intersection study</a>}
     </p>}
     {selected && <button onClick={onCancel} className="min-h-11 w-full rounded-lg border border-slate-500 bg-white text-sm text-slate-900">Cancel placement · Esc</button>}
     <div role="status" aria-live="polite" className={`rounded-lg px-2 py-1 text-xs ${status === 'error' ? 'bg-amber-50 text-amber-950' : 'bg-emerald-50 text-emerald-950'}`}>
@@ -119,10 +124,10 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
           <label className="flex items-center gap-2 text-sm font-semibold">Collection
             <select aria-label="Catalogue collection" value={collection} className={filterStyle}
               onChange={event => { setCollection(event.target.value as 'starter' | 'explore'); showCategories(); }}>
-              <option value="starter">Approved & validation candidates</option>
+              <option value="starter">{localStreets ? 'Street catalogue (local trial)' : 'Approved & validation candidates'}</option>
             </select>
           </label>
-          <p className="text-xs text-slate-600">{userGenerated ? 'Your private creations, separate from the reviewed catalogue.' : collection === 'starter'
+          <p className="text-xs text-slate-600">{userGenerated ? 'Your private creations, separate from the reviewed catalogue.' : localStreets ? 'Choose a street, then draw its route on the project map.' : collection === 'starter'
             ? classroomSummary
             : 'Local validation catalogue.'}</p>
           {UNAVAILABLE_CATALOGUE_ENTRIES.length > 0 && <p role="status" className="text-xs text-amber-900">
@@ -132,8 +137,6 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
             {visibleSections.map(({ id, label, icon: Icon }) => <button key={id} aria-pressed={section === id} onClick={() => chooseSection(id)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${section === id ? 'border-slate-900 bg-[#c9ff3d]' : 'border-slate-300 bg-white hover:bg-lime-50'}`}><Icon size={18} />{label}</button>)}
           </nav>
-          {import.meta.env.DEV && section === 'street_pathway' && onPickStreet &&
-            <LocalStreetTrials draw={asset=>{close();onPickStreet(asset);}} />}
           {section === 'street_pathway' && onCustomStreet && <button type="button" className={browseButtonStyle}
             onClick={() => { setOpen(false); setCustomOpen(true); }}>Custom cross-section</button>}
           {!userGenerated && <div role="group" aria-label="Ways to browse" className="flex flex-wrap items-center gap-2 text-xs">
