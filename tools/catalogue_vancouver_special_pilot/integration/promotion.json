@@ -1,6 +1,6 @@
 {
   "entry": {
-    "candidate": "vancouver-special-1970s-clay-v004",
+    "candidate": "vancouver-special-1970s-clay-v006",
     "family": "rlasm-clay-vancouver-special",
     "archetype_id": "vancouver_special",
     "archetype_label": "Vancouver Special",
@@ -11,7 +11,7 @@
     "design_dimensions_m": {
       "width": 13.32,
       "depth": 17.42,
-      "height": 7.8375
+      "height": 7.6142
     },
     "references": [
       {
@@ -39,7 +39,7 @@
       "Scale comes from a joint camera fit of the street view and oblique with the front door frame taken as 2.1 m; the catalogue suggests 10 by 12 m. The images govern.",
       "The back and west faces are inferred; interiors are schematic.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_vancouver_special_pilot/integration/runtime-review.md.",
-      "Independent review: pending for v004."
+      "Independent review: v004 was refused with one P1 (evidence/independent-review-v004.json); v006 answers it and its repeat review is pending."
     ],
     "picker": {
       "id": "vancouver_special_original_1970s",
@@ -52,7 +52,7 @@
       "max_size": 60.0
     }
   },
-  "model_file": "vancouver-special-1970s-clay-v004.glb",
+  "model_file": "vancouver-special-1970s-clay-v006.glb",
   "review_file": "independent-review.json",
   "approval": {
     "authorized_by": "",

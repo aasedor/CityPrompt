@@ -1,9 +1,9 @@
 {
-  "candidate": "vancouver-special-1970s-clay-v004",
-  "model_sha256": "7c40f12d0030d3b053356ae2827a5108fe8db1dd8f75ca7d78c31d8d7bc29156",
+  "candidate": "vancouver-special-1970s-clay-v006",
+  "model_sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
-  "independent_approval": "pending",
+  "independent_approval": "pending repeat review of v006; v004 was refused with one P1 (evidence/independent-review-v004.json)",
   "views_inspected": {
     "v004": [
       "boards/phone-construction.png",
@@ -22,24 +22,38 @@
       "renders/side_entrance.png",
       "renders/top.png",
       "builder close-up of the ground-floor windows and the entrance"
+    ],
+    "v006": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-construction.png",
+      "renders/facade_close.png",
+      "renders/balcony_contact.png",
+      "renders/match_oblique.png"
     ]
   },
   "iterations": [
     "v001: first build from a joint pinhole fit of the street view and oblique (14 and 11 points, RMS 9.3 and 14.6 px, door frame 2.1 m as the scale anchor). Street and oblique boards register; the side door steps ran toward the back.",
     "v002: the side door steps turned to run toward the front: the oblique shows the treads falling toward the front where the side walk meets them, and in the street view the treads stand in front of the door.",
     "v003: guards raised to code heights: 1.07 m on the balcony, 0.92 m on the landings and stairs. The fitted match views were taken out of the whole-view margin check, as they follow the references own framing.",
-    "v004: the generator tests found the side and back doors only 0.66 m and 0.46 m clear; both openings widened to 1.05 m (about 0.81 m clear) and the back landing widened to 1.6 m to suit."
+    "v004: the generator tests found the side and back doors only 0.66 m and 0.46 m clear; both openings widened to 1.05 m (about 0.81 m clear) and the back landing widened to 1.6 m to suit.",
+    "v004 independent review refused it with one P1: only the upper storey's west bay stands forward of the brick, with a return at its east end, and the wall behind the balcony stands on the brick plane. Eight P2.",
+    "v005: the upper front rebuilt as a projecting west bay (x 0 to 4.4 m, 0.3 m forward) with a closed return and underside, and the rest of the upper storey on the brick plane; the balcony runs from the bay to the east corner, 0.95 m deep. P2 answers: roof 2.2 in 12 with the wall plate, eaves and upper openings 0.2 m higher; a three-light bay window (narrow, wide, narrow); the landing starts 0.75 m further east; door pulls on the leaf stiles; frames close to the reveals; the sloped handrails wound consistently; brick head joints.",
+    "v006: upper-floor partitions moved clear of the side and back windows, which the tests found a partition reaching into once partitions ran 20 mm into the walls."
   ],
   "findings": [
     "Street view (match_front): the three ground-floor openings, the door with its sidelights, the landing and the stair running east along the brick, the three upper openings, the balcony from just right of the middle to the east corner, the five outlookers, the east windows, side door and foundation band all land on their counterparts in the reference.",
-    "In the street-view reference the east half of the front rake reads almost flat; the model drops it at 3 in 12. The oblique reference shows both rakes as the model has them (the west rake nearly level in that view, the east rake falling to the corner), so the street view is the inconsistent one.",
     "Oblique (match_oblique): the balcony extent and depth, its east end rail at the wall, the landing and stair, the walk to the street, the east walk and the side steps falling toward the front all register; the roof reads as one shallow gable with wide side eaves.",
     "Roof view: one gable with the ridge over the middle; the reference is tilted toward the street, so its depth and ground features do not register on the orthographic match. Recorded as a source conflict.",
     "Close views: the brick reads by its bed joints; the ground-floor windows show a lit room with the side window beyond; the entrance threshold, landing, steps and rails meet without gaps; the rake shows the deck underside on its outlookers; the gutter, gooseneck and downpipe meet.",
-    "Not modelled on purpose: people, cars, planting, fences, lawn, street and neighbours; brick head joints and stucco texture."
+    "Not modelled on purpose: people, cars, planting, fences, lawn, street and neighbours; brick head joints and stucco texture.",
+    "v006: the oblique match now shows the bay's lit return and the set-back wall behind the balcony as the reference does; the street-view east corner runs straight down from the stucco into the brick."
   ],
   "open_notes": [
     "Back and west faces are inferred.",
     "The scale is set by the fitted cameras and the door frame; the fit constrains the width to depth ratio closely and the overall size loosely."
+  ],
+  "corrections": [
+    "The v004 record said the whole upper storey stands 0.3 m forward of the brick and the roof is 3 in 12. The v004 independent review measured a projecting west bay only and a 2.2 in 12 roof; both are corrected from v005."
   ]
 }

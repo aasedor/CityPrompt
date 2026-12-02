@@ -11,12 +11,12 @@ No pass is carried over from any other archetype.
 
 - Kind: building
 - Archetype ID and exact variant ID: `vancouver_special` / `special_original_1970s` (variant 0, "Original 1970s")
-- Model SHA-256 or procedural recipe ID/revision/hash: `7c40f12d0030d3b053356ae2827a5108fe8db1dd8f75ca7d78c31d8d7bc29156`, candidate `vancouver-special-1970s-clay-v004`, 382104 bytes. Rebuilt byte for byte by `tools/catalogue_vancouver_special_pilot/build.py`
+- Model SHA-256 or procedural recipe ID/revision/hash: `4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f`, candidate `vancouver-special-1970s-clay-v006`, 598416 bytes. Rebuilt byte for byte by `tools/catalogue_vancouver_special_pilot/build.py`
 - Runtime source commit and integration-checklist version: not run. Branch based on `deployment-version`; checklist as at that commit
 - Reviewer, date, project URL, viewport/device/input: none. No project was opened
 - Vacant test site, protected reference, disposable test project: none
 - Mixed-scene project and separate oversized-candidate project, if applicable: none
-- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the side street is +X. The origin is at grade at the west end of the brick front. Base datum Y = 0; nothing lies below it. Complete native envelope 13.32 m by 17.42 m by 7.8375 m, including the landings, steps and walks. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 16.5 m by 20.5 m. The catalogue suggests 10 m by 12 m for the house; the model's house is 11.5 m by 12.5 m at the brick
+- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the side street is +X. The origin is at grade at the west end of the brick front. Base datum Y = 0; nothing lies below it. Complete native envelope 13.32 m by 17.42 m by 7.6142 m, including the landings, steps and walks. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 16.5 m by 20.5 m. The catalogue suggests 10 m by 12 m for the house; the model's house is 11.5 m by 12.5 m at the brick
 - Authored storey programme: exact source/module hashes, shared whole-source origin, complete-assembly bounds centre, native-lock flag, and any bounded uniform-scale opt-in: one complete two-storey house with its landings, steps and walks; `fixed_authored_assembly`. No storey edits are advertised. Centre it by its whole-model bounds; native lock required; no scale opt-in
 - Supported terrain modes and connection capabilities: not tested. Front door, side door and back door, each five risers (0.82 m) above grade, reached by a landing and four steps; walks to the front edge
 - Public-realm detail: metric plant height/footprint, paving scale, instance/texture budgets, and native close/aerial evidence: concrete walks, landings and steps only; no planting, fences or street furniture
@@ -27,7 +27,7 @@ No pass is carried over from any other archetype.
 - Reference-image fidelity: exact image hashes, observed amenity cues, borrowed/inferred details, native before/after views and separately exported reusable amenity modules: three references locked by hash in `prework-manifest.json`; all three show one building (Gate A pass). The back and west faces and the interiors are inferred. No amenity modules
 - Native park seams and raised/cycle access: full-width closed-loop/bend support, local-origin furniture transforms, measured ramp/landing or track-entry height continuity; separate offline contacts from runtime slope walking: N/A: building only; the model contains no such element
 - Street asset handoff: metric band widths, metre-scale paving phase, supported full-width endpoints, native amenity contacts, and flush versus raised boarding/kerb limitations: N/A: building only; the model contains no such element
-- Asset review status and separate publication/activation status: Independent architectural-clay review: pending for v004. That is asset review only. Publication and activation: not authorized
+- Asset review status and separate publication/activation status: Independent architectural-clay review: v004 was refused with one P1 (evidence/independent-review-v004.json); the repeat review of v006 is pending. That is asset review only. Publication and activation: not authorized
 - Model Library storage check, configured bucket and result (building GLBs): NOT RUN. The GLB is not in the model library
 - Fresh installation: exact binding/recipe/module seed, byte readback, conflict preservation and disposable DB/bucket evidence: NOT RUN
 - Evidence manifest location and hashes; durable shared location for delivery: `tools/catalogue_vancouver_special_pilot/evidence/` and `candidate.json`. Renders and boards exist only in the build session's ignored `artifacts/` directory, which is not durable shared storage; `evidence/phone-oblique.jpg` is the one board kept in Git
@@ -239,7 +239,7 @@ These checks cannot prefill runtime terrain, access or edit/recovery passes.
 - Whole-site graph matches road-only graph; bounded road-ground recovery after new tiles:
 - Open failures, untested advertised features, owner and next bounded action: everything above marked NOT TESTED. Next bounded action: a local install with `--local-trial` and the student trial in `docs/BUILDING_CATALOGUE_WORKFLOW.md`, on a prepared level plot of at least 16.5 m by 20.5 m
 - Runtime integration decision: NOT REVIEWED
-- Asset visual decision (separate): builder pass. Independent architectural-clay review: pending for v004.
+- Asset visual decision (separate): builder pass. Independent architectural-clay review: v004 was refused with one P1 (evidence/independent-review-v004.json); the repeat review of v006 is pending.
 - Publication/activation authorization (separate; cite actual authorization): none given
 
 A passing solver, successful compiler, CLI preflight, or attractive screenshot

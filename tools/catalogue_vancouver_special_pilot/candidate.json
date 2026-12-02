@@ -1,11 +1,11 @@
 {
-  "candidate": "vancouver-special-1970s-clay-v004",
+  "candidate": "vancouver-special-1970s-clay-v006",
   "method": "RLASM 6.1",
   "scope": "architectural clay; local pilot only",
   "canonical_promotion_approved": false,
-  "external_directory": "artifacts/vs/v004 (ignored by Git; rebuild with build.py)",
-  "model_sha256": "7c40f12d0030d3b053356ae2827a5108fe8db1dd8f75ca7d78c31d8d7bc29156",
-  "model_bytes": 382104,
+  "external_directory": "artifacts/vs/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
+  "model_bytes": 598416,
   "delivered_bounds_gltf_m": [
     [
       -0.72,
@@ -14,38 +14,39 @@
     ],
     [
       12.6,
-      7.8375,
+      7.6142,
       2.6
     ]
   ],
   "native_dimensions_m": {
     "width": 13.32,
     "depth": 17.42,
-    "height": 7.8375
+    "height": 7.6142
   },
   "heights_m": {
     "ground_floor": 0.82,
     "brick_top": 3.2,
     "upper_floor": 3.45,
-    "wall_plate": 5.9,
-    "eave_top": 6.2,
-    "ridge": 7.7875
+    "wall_plate": 6.1,
+    "eave_top": 6.4,
+    "ridge": 7.5642
   },
   "footprint_m": {
     "width": 11.5,
     "depth": 12.5,
-    "upper_storey_forward": 0.3,
+    "west_bay_forward": 0.3,
+    "west_bay_to_x": 4.4,
     "balcony_depth": 0.95
   },
   "runtime": {
-    "path": "vancouver-special-1970s-clay-v004.glb",
-    "bytes": 382104,
-    "sha256": "7c40f12d0030d3b053356ae2827a5108fe8db1dd8f75ca7d78c31d8d7bc29156",
+    "path": "vancouver-special-1970s-clay-v006.glb",
+    "bytes": 598416,
+    "sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
     "meshes": 17,
     "materials": 17,
     "textures": 0,
     "images": 0,
-    "triangles": 6889
+    "triangles": 10899
   },
   "entrances": {
     "front door": 1,
@@ -58,7 +59,19 @@
     "decision": "pending"
   },
   "independent_review": {
-    "status": "pending"
+    "status": "pending repeat review",
+    "previous": [
+      {
+        "candidate": "vancouver-special-1970s-clay-v004",
+        "decision": "architectural_clay_refused",
+        "counts": {
+          "P0": 0,
+          "P1": 1,
+          "P2": 8
+        },
+        "file": "evidence/independent-review-v004.json"
+      }
+    ]
   },
   "gate_a": "pass: the street view, oblique and roof view show one building"
 }

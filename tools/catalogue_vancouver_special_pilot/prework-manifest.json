@@ -1,5 +1,5 @@
 {
-  "candidate": "vancouver-special-1970s-clay-v004",
+  "candidate": "vancouver-special-1970s-clay-v006",
   "title": "Original 1970s",
   "method": "RLASM v6.1 clay-first",
   "representation_kind": "architectural_clay",
@@ -37,17 +37,18 @@
     "dimensions_m": {
       "width": 11.5,
       "depth": 12.5,
-      "cantilever": 0.3,
+      "bay_forward": 0.3,
+      "bay_to_x": 4.4,
       "ground_floor": 0.82,
       "brick_top": 3.2,
       "upper_floor": 3.45,
-      "wall_plate": 5.9,
-      "eave_top": 6.2,
-      "ridge": 7.787,
+      "wall_plate": 6.1,
+      "eave_top": 6.4,
+      "ridge": 7.564,
       "overhang": 0.6,
-      "pitch": "3 in 12",
+      "pitch": "2.2 in 12",
       "balcony": {
-        "from_x": 4.2,
+        "from_x": 4.4,
         "to_x": 11.5,
         "depth": 0.95,
         "deck": 3.4
@@ -62,13 +63,13 @@
         "Street view from across the street, east of the house, at eye level: the street front recedes to the left and the east side to the right.",
         "Ground floor in brick from grade to about 3.2 m: a three-pane window, a white panel door between glazed sidelights under coach lamps, and a wide three-pane window, each with a rowlock sill.",
         "Concrete landing at the door, about 0.8 m up, with a picket guard; four steps run down east along the brick.",
-        "Upper storey in smooth cream stucco, standing a little in front of the brick: a two-pane window, a single window, and three-panel sliding doors behind a shallow balcony with a picket rail on a white slab.",
+        "Upper storey in smooth cream stucco. Its west bay, with a three-light window (narrow, wide, narrow), stands a little in front of the brick with a return at its east end; east of it the wall stands on the brick plane, with a single window and three-panel sliding doors behind a shallow balcony with a picket rail on a white slab.",
         "Very shallow front gable with wide eaves and five exposed outlookers under the rake; tan fascia; dark shingles.",
         "East side: stucco over an exposed concrete foundation about 0.9 m high, two upper windows, one lower window, a glazed side door toward the back with a lamp, a landing and steps with a picket rail; downpipes at the front and back corners."
       ],
       "oblique": [
         "High view from the south-east over the corner.",
-        "The balcony runs from just right of the middle of the front to the east corner, about 1 m deep; its east end rail meets the wall.",
+        "The west bay of the upper storey projects, with a lit return face at its east end; the balcony runs from that return to the east corner, about 1 m deep in front of the set-back wall, and its east end rail meets the wall.",
         "The front stair runs east along the brick from the landing; the walk runs from its foot to the street.",
         "The roof is one shallow gable from front to back, with the ridge over the middle and wide eaves on the sides.",
         "A concrete walk runs along the east side from the street to the foot of the side door steps, which run down toward the front."
@@ -82,7 +83,8 @@
       "Proportion. The roof outline measures about 620 by 520 px, wider than deep. The two fitted cameras give a house about 0.92 times as wide as it is deep, and a roof view tilted toward the street shortens depth. Built 11.5 by 12.5 m from the fit.",
       "Size. The catalogue suggests 10 by 12 m and allows up to 13 by 15 m. The fit with ordinary storey heights gives 11.5 by 12.5 m, inside the allowed range; a 10 m wide fit makes the upper storey 2.2 m tall.",
       "Side stair direction. In the street view the side rail seems to fall toward the back, but the treads stand in front of the door; the oblique shows the treads running down toward the front, where the side walk meets them. Built toward the front.",
-      "Balcony depth. A direct fit of the balcony corners gave about 0.2 m, with large residuals; the east end rail in the oblique measures about 1 m against the fitted camera. Built 0.95 m."
+      "Balcony depth. A direct fit of the balcony corners on a flat upper front gave about 0.2 m. The independent review of v004 found the cause: only the west bay projects, and the balcony stands in front of a wall on the brick plane, its west end meeting the bay. The east end rail in the oblique measures about 1 m. Built 0.95 m in front of the set-back wall.",
+      "Roof pitch. The fitted cameras were first read as 3 in 12; the independent review of v004 traced the rake in the street view at about 2.2 in 12 with the eaves and upper openings about 0.2 m higher. Built 2.2 in 12 with the upper datums raised 0.2 m."
     ],
     "hidden_assumptions": [
       "The back and west faces are not shown. The back has two upper windows, a lower window and a glazed back door with a landing and steps; the west face has two windows on each storey. Inferred.",
@@ -93,7 +95,7 @@
     ]
   },
   "roof_contract": {
-    "form": "front gable at 3 in 12, ridge front to back over the middle, eaves 0.6 m out on every side",
+    "form": "front gable at 2.2 in 12, ridge front to back over the middle, eaves 0.6 m out on every side",
     "weathering": "one closed roof; boxed soffits with a fascia and gutter at the side eaves; the rakes show the deck underside on five outlookers; downpipes at the corners"
   },
   "material_contract": {
@@ -118,13 +120,13 @@
       "interior": "#d9d3c7",
       "glass": "#3d464f"
     },
-    "note": "mortar bed joints on the brick and shingle course lines on the roof are thin geometry strips; brick head joints and stucco texture are left out"
+    "note": "mortar bed and head joints on the brick and shingle course lines on the roof are thin geometry strips; stucco texture is left out"
   },
   "identity_contract": [
     "two-storey box on grade with a very shallow front gable and wide eaves",
     "brick ground floor on the street front, cream stucco above and on the sides",
-    "upper storey standing slightly forward of the brick",
-    "shallow balcony with a picket rail in front of sliding doors, running to the east corner",
+    "west bay of the upper storey standing slightly forward of the brick, with a three-light window",
+    "shallow balcony with a picket rail in front of sliding doors, from the bay to the east corner",
     "raised entry: landing and steps running along the brick, front door offset from the middle with sidelights",
     "exposed outlookers under the front rake",
     "side door with its own landing and steps on the side-street face"

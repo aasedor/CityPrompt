@@ -14,7 +14,7 @@ IDENTITY = {'archetype_id': build.ARCHETYPE, 'variant_id': build.VARIANT}
 CLAY = build.build()
 DATA = CLAY.glb(build.PALETTE, IDENTITY)
 DOCUMENT = json.loads(DATA[20:20 + struct.unpack('<I', DATA[12:16])[0]])
-FACES = {'front_ground': build.FRONT_G, 'front_upper': build.FRONT_U, 'east': build.EAST, 'back': build.BACK, 'west': build.WEST}
+FACES = {'front_ground': build.FRONT_G, 'front_upper': build.FRONT_G, 'bay': build.FRONT_U, 'east': build.EAST, 'back': build.BACK, 'west': build.WEST}
 
 
 def tris(role):
@@ -57,8 +57,8 @@ def test_nothing_below_grade_and_the_recorded_envelope():
 
 def test_the_roof_is_one_shallow_gable_over_the_middle():
     """Over every plan point under the roof there is exactly one roofing face, at the height
-    of a 3 in 12 plane rising from the side eaves to a ridge over the middle."""
-    assert build.PITCH == .25
+    of a 2.2 in 12 plane rising from the side eaves to a ridge over the middle."""
+    assert abs(build.PITCH - 2.2 / 12) < 1e-12
     sheet = [t for t in tris('roofing') if max(abs(p[0] - build.WIDTH / 2) for p in t) > .2]   # leave out the ridge cap
     for i in range(1, 24):
         for j in range(1, 24):
@@ -87,16 +87,34 @@ def test_shingle_lines_lie_on_the_roof():
             assert abs(z - build.roof_top(x) - .006) < 1e-6, (x, y, z)
 
 
-def test_the_upper_storey_stands_in_front_of_the_brick_and_the_balcony_in_front_of_that():
+def test_only_the_west_bay_stands_forward_and_the_balcony_runs_from_it_to_the_corner():
+    """Regression for v004, whose whole upper front stood 0.3 m forward of the brick."""
     assert abs(build.FRONT_U.o[1] + build.CANTILEVER) < 1e-9 and build.CANTILEVER > 0
+    stucco = [p for t in tris('stucco') for p in t]
+    forward = [p for p in stucco if p[1] < -1e-6 and p[2] > build.SOFFIT + 1e-6 and abs(p[1] + build.CANTILEVER) < 1e-6]
+    assert forward and max(p[0] for p in forward) <= build.BAY + 1e-6, 'only the bay stands on the forward plane'
+    east_corner = [p for p in stucco if abs(p[0] - build.WIDTH) < 1e-6 and build.DECK + 1e-6 < p[2] < build.PLATE]
+    assert min(p[1] for p in east_corner) >= -1e-6, 'the east corner of the upper storey stands on the brick plane'
+    ret = [t for t in tris('stucco') if all(abs(p[0] - build.BAY) < 1e-6 for p in t) and all(-build.CANTILEVER - 1e-6 <= p[1] <= 1e-6 for p in t)]
+    assert ret and max(p[2] for t in ret for p in t) > build.PLATE, 'the bay has a closed return up to the rake'
     brick = [p for t in tris('brick') for p in t]
     assert min(p[1] for p in brick) >= -.06 - 1e-9, 'only the rowlock sills stand proud of the brick'
     x0, x1, depth = build.BALCONY
     deck = [p for t in tris('deck') for p in t]
-    assert min(p[1] for p in deck) == -build.CANTILEVER - depth and max(p[1] for p in deck) == -build.CANTILEVER
-    assert min(p[0] for p in deck) == x0 and max(p[0] for p in deck) == x1 == build.WIDTH
-    slider = build.OPENINGS['front_upper'][2]
+    assert min(p[1] for p in deck) == -depth and max(p[1] for p in deck) == 0.0
+    assert min(p[0] for p in deck) == x0 == build.BAY and max(p[0] for p in deck) == x1 == build.WIDTH
+    slider = build.OPENINGS['front_upper'][1]
     assert slider['kind'] == 'slider' and x0 < slider['u'][0] and slider['u'][1] < x1 and slider['z'][0] == build.FLOOR2 > build.DECK
+    window = build.OPENINGS['bay'][0]
+    a, b = window['u']
+    m0, m1 = window['mullions']
+    assert m0 - a < m1 - m0 and b - m1 < m1 - m0, 'the bay window is three lights: narrow, wide, narrow'
+
+
+def test_brick_has_bed_and_head_joints():
+    joints = tris('mortar')
+    tall = [t for t in joints if max(p[2] for p in t) - min(p[2] for p in t) > .05]
+    assert len(tall) > 1000, 'head joints between the bed joints'
 
 
 def test_no_room_surface_stands_inside_a_window_or_door_opening():

@@ -10,8 +10,9 @@ pilot: not in the catalogue, not runtime-tested and not approved for publication
 
 - **Body:** a two-storey box on a corner lot, 11.5 m wide by 12.5 m deep at the brick.
   - The ground floor stands five risers (0.82 m) above grade, in brick on the street front
-    from grade to 3.2 m, with a mortar bed joint at every course.
-  - The cream stucco upper storey stands 0.3 m in front of the brick, with its underside closed.
+    from grade to 3.2 m, with mortar bed and head joints.
+  - The cream stucco upper storey stands on the brick plane, except its west bay (to 4.4 m along
+    the front), which stands 0.3 m forward with a closed underside and a return at its east end.
   - The sides and back are stucco over a concrete foundation exposed to 0.9 m.
 - **Street front:**
   - ground floor: a three-pane window, the entrance (a white panel door between glazed
@@ -19,14 +20,14 @@ pilot: not in the catalogue, not runtime-tested and not approved for publication
     window on a rowlock brick sill;
   - a concrete landing 1.3 m deep at the door with a 0.92 m picket guard, four steps running
     east along the brick, and a walk to the street;
-  - upper storey: a two-pane window, a single window and three-panel sliding doors onto a
-    balcony 0.95 m deep, from 4.2 m along the front to the east corner, with a 1.07 m picket
-    guard on a white slab.
+  - upper storey: a three-light window (narrow, wide, narrow) in the bay, then a single window
+    and three-panel sliding doors onto a balcony 0.95 m deep that runs from the bay to the east
+    corner, with a 1.07 m picket guard on a white slab.
 - **East (side street) face:** two upper windows, a lower window, and a glazed side door with
   a lamp, a landing and four steps running toward the front onto a side walk to the street.
 - **Back and west faces:** inferred. Windows on both storeys, and a glazed back door with a
   landing and steps into the yard.
-- **Roof:** a very shallow front gable at 3 in 12, ridge at about 7.8 m over the middle, eaves
+- **Roof:** a very shallow front gable at 2.2 in 12, ridge at about 7.6 m over the middle, eaves
   0.6 m out on every side.
   - The side eaves have boxed soffits, a tan fascia and gutters, with downpipes at the four
     corners.
@@ -34,7 +35,7 @@ pilot: not in the catalogue, not runtime-tested and not approved for publication
   - Dark shingles carry a course line every 0.14 m.
 - **Inside:** floors, ceilings, partitions and a stair, so every window has a room behind it.
 - **Size:** the complete model, with its landings, steps and walks, is 13.3 m by 17.4 m by
-  7.8 m, with about 6,900 triangles in 17 clay roles, 0.4 MB, and no textures.
+  7.6 m, with about 10,900 triangles in 17 clay roles, 0.6 MB, and no textures.
 
 ## Sources and conflicts
 
@@ -56,11 +57,12 @@ The three images show one building, so Gate A passes. Conflicts, settled as foll
 3. **Side steps.** In the street view the side rail seems to fall toward the back, but the
    treads stand in front of the door; the oblique shows them running down toward the front,
    where the side walk meets them. Built toward the front.
-4. **Balcony depth.** A direct fit of the balcony's corners suggested about 0.2 m, with large
-   residuals. The balcony's east end rail in the oblique measures about 1 m against the
-   fitted camera. Built 0.95 m.
-5. **The street view's front rake** reads almost flat east of the ridge; the oblique shows
-   both rakes as built.
+4. **Balcony depth.** A fit of the balcony's corners on a flat upper front suggested about
+   0.2 m. The independent review of v004 found why: only the west bay stands forward, and the
+   balcony stands in front of a wall on the brick plane. Its east end rail in the oblique
+   measures about 1 m. Built 0.95 m.
+5. **Roof pitch.** First read as 3 in 12; the v004 review traced the rake at about 2.2 in 12
+   with the eaves and upper openings about 0.2 m higher. Built that way from v005.
 
 `prework-manifest.json` records the locks, measurements, conflicts and assumptions.
 
@@ -81,11 +83,11 @@ The three images show one building, so Gate A passes. Conflicts, settled as foll
 ## Reproduce
 
 ```bash
-python3 tools/catalogue_vancouver_special_pilot/build.py --output artifacts/vs/v004 --version 4
+python3 tools/catalogue_vancouver_special_pilot/build.py --output artifacts/vs/v006 --version 6
 python3 -m http.server 8765 --bind 127.0.0.1 &          # from the repository root
-node tools/catalogue_vancouver_special_pilot/render.cjs artifacts/vs/v004/vancouver-special-1970s-clay-v004.glb artifacts/vs/v004/renders
-python3 tools/catalogue_vancouver_special_pilot/boards.py artifacts/vs/v004
-python3 tools/catalogue_vancouver_special_pilot/verify.py artifacts/vs/v004
+node tools/catalogue_vancouver_special_pilot/render.cjs artifacts/vs/v006/vancouver-special-1970s-clay-v006.glb artifacts/vs/v006/renders
+python3 tools/catalogue_vancouver_special_pilot/boards.py artifacts/vs/v006
+python3 tools/catalogue_vancouver_special_pilot/verify.py artifacts/vs/v006
 python3 -m pytest tools/catalogue_vancouver_special_pilot
 ```
 
@@ -96,7 +98,9 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/vancouver-s
 ## Checkpoints
 
 - Builder review: pass (`evidence/builder-pixel-review.json`).
-- Independent architectural-clay review: see `candidate.json`.
+- Independent architectural-clay review: v004 was refused with one P1 (`evidence/independent-review-v004.json`):
+  the upper front was one flat plane, where only the west bay stands forward. v006 answers it
+  and the P2 notes; its repeat review is pending.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.
