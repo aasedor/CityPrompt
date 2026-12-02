@@ -1,0 +1,66 @@
+{
+  "candidate": "junction-red-brick-loft-clay-v003",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/jl/v003 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "1b1d93ce8dcf862955c8b21dd430203149cac41d46619368ebde97e5caed740b",
+  "model_bytes": 4389688,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.05,
+      0.0,
+      -28.62
+    ],
+    [
+      38.0,
+      17.8,
+      2.0
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 38.05,
+    "depth": 30.62,
+    "height": 17.8
+  },
+  "heights_m": {
+    "ground_floor": 0.15,
+    "upper_floors": [
+      5.2,
+      9.6
+    ],
+    "roof": 13.95,
+    "coping": 14.75,
+    "addition_top": 17.7
+  },
+  "footprint_m": {
+    "width": 36.0,
+    "depth": 28.5,
+    "street_bays": 6,
+    "side_street_bays": 7
+  },
+  "runtime": {
+    "path": "junction-red-brick-loft-clay-v003.glb",
+    "bytes": 4389688,
+    "sha256": "1b1d93ce8dcf862955c8b21dd430203149cac41d46619368ebde97e5caed740b",
+    "meshes": 16,
+    "materials": 16,
+    "textures": 0,
+    "images": 0,
+    "triangles": 78534
+  },
+  "entrances": {
+    "street doors": 2,
+    "side doors": 2,
+    "loading door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pending"
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}

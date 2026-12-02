@@ -1,0 +1,37 @@
+{
+  "candidate": "junction-red-brick-loft-clay-v003",
+  "model_sha256": "1b1d93ce8dcf862955c8b21dd430203149cac41d46619368ebde97e5caed740b",
+  "reviewer": "builder (the agent session that wrote the generator)",
+  "builder_visual_review": "pass",
+  "independent_approval": "pending",
+  "views_inspected": {
+    "v003": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-construction.png",
+      "renders/facade_close.png",
+      "renders/arch_close.png",
+      "renders/window_close.png",
+      "renders/entrance_contact.png",
+      "renders/corner_close.png",
+      "renders/pergola_close.png",
+      "renders/roof_contact.png"
+    ]
+  },
+  "iterations": [
+    "v001: first build. The oblique camera was fitted to five corners with the frontage held at the catalogue 36 m (depth 28.7 m, parapet 14.75 m, RMS 10.3 px); the street camera to the six front pilasters (RMS 7.9 px). The pilasters were plain boxes and read as smooth orange stripes.",
+    "v002: bed joints on every pilaster face; a deeper red brick and darker mortar, closer to the references; the top view widened to keep the whole model in frame.",
+    "v003: the tests found the interior beam ends reaching 20 mm into a side-street window reveal; the beams now run on the side-street pier lines, clear of every window."
+  ],
+  "findings": [
+    "Street view: six bays between pilasters, the segmental arches with rowlock rings and the glazed doors in the second and fifth bays, the steel windows with central mullions, lintels and sills, the corbelled frieze and the stone coping land on their counterparts.",
+    "Oblique: the addition toward the back, the pergola with its posts, knee braces and rafters over a deck with a solid timber guard, the grey enclosure east of them and the seven side-street bays register.",
+    "The street view shows the pergola trusses just behind the parapet and the enclosure over the corner; the oblique and roof view put the pergola 9.7 m back from the front, where the street camera cannot see it. The oblique and roof view govern.",
+    "Close views: brick reads by its joints, head joints on the ground floor of both street faces; the arches close through the wall; the windows show the timber frame of the lofts behind them.",
+    "Not modelled on purpose: the tree, the bicycle, trucks, the rail yard and the neighbours, including the lower building against the west wall."
+  ],
+  "open_notes": [
+    "The back face is inferred; the west face is a blank party wall.",
+    "Upper-floor brick carries bed joints only; head joints are on the ground floor of the street faces."
+  ]
+}

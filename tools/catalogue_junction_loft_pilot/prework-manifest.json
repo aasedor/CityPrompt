@@ -1,0 +1,202 @@
+{
+  "candidate": "junction-red-brick-loft-clay-v003",
+  "title": "Classic Red-Brick Factory Conversion",
+  "method": "RLASM v6.1 clay-first",
+  "representation_kind": "architectural_clay",
+  "archetype_id": "junction_converted_industrial_loft",
+  "variant_id": "classic_red_brick_factory",
+  "variant_index": 0,
+  "state": "prework",
+  "keeper_claimed": false,
+  "runtime_seed_allowed": false,
+  "sources": [
+    {
+      "role": "front",
+      "repo_path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0.png",
+      "bytes": 1484104,
+      "sha256": "992b4eab8cc948a5baabf6879dae0b0a6c8e3d4f7bc0a65cc17cce67c59a74d4"
+    },
+    {
+      "role": "oblique",
+      "repo_path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0_angle_60.jpg",
+      "bytes": 916020,
+      "sha256": "79e535950320d6827c1c241fadc622eb027d69f5ee687a2bf472186840e638c5"
+    },
+    {
+      "role": "top",
+      "repo_path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0_angle_90.jpg",
+      "bytes": 810256,
+      "sha256": "85378d0d782511f5a7f8603cfea39939e3df11ecdbf5f5a46a410bbbba8bc384"
+    }
+  ],
+  "gate_a": {
+    "front_oblique_top_coherent": true,
+    "note": "The street view, oblique and roof view show one building: the same six-bay brick front, arched ground floor, corner, rooftop addition, pergola and mechanical enclosure."
+  },
+  "measurement_contract": {
+    "dimensions_m": {
+      "width": 36.0,
+      "depth": 28.5,
+      "floors": [
+        0.15,
+        5.2,
+        9.6
+      ],
+      "roof": 13.95,
+      "parapet_top": 14.65,
+      "coping": 14.75,
+      "front_piers": [
+        0.5,
+        6.0,
+        12.0,
+        18.0,
+        24.0,
+        30.0,
+        35.5
+      ],
+      "side_piers": [
+        0.5,
+        4.5,
+        8.5,
+        12.5,
+        16.5,
+        20.5,
+        24.5,
+        28.0
+      ],
+      "addition": [
+        3.2,
+        28.0,
+        16.5,
+        25.9,
+        3.6
+      ],
+      "pergola": [
+        2.6,
+        28.6,
+        9.7,
+        16.5,
+        3.0
+      ],
+      "mechanical": [
+        29.2,
+        31.9,
+        10.0,
+        20.0,
+        3.4
+      ]
+    },
+    "storeys": 3,
+    "storey_policy": "fixed_authored_assembly",
+    "scale_basis": "No image carries a scale. The catalogue gives 36 by 28 m and 4.5 m storeys. A pinhole camera fitted to five corners in the oblique with the frontage held at 36 m gives a depth of 28.7 m and a parapet top of 14.75 m (RMS 10.3 px); the street-view camera was then fitted to the six front pilasters (RMS 7.9 px) and the window sills, heads and arches read from it.",
+    "source_measurements": {
+      "front": [
+        "Street view from across the street, south-east of the corner.",
+        "Six bays between brick pilasters; on the ground floor segmental arches with rowlock rings, glazed steel doors under two of them and steel windows under the rest.",
+        "Upper floors: one large steel window of small lites per bay, with a heavy central mullion, a brick lintel and a stone sill.",
+        "A corbelled brick frieze under a stone coping; the timber pergola shows above the parapet.",
+        "Side street: seven narrower bays with one window per floor, flat heads on the ground floor."
+      ],
+      "oblique": [
+        "High view from the south-east.",
+        "The roof carries a light grey addition toward the back, a timber pergola over a deck in front of it with a solid timber guard, and a grey mechanical enclosure at its east end.",
+        "A lower brick building stands against the west wall."
+      ],
+      "top": [
+        "Steep view from above, street at the bottom. The addition spans most of the width toward the back; the pergola runs in front of it; the enclosure stands east of both with two condensing units north of it."
+      ]
+    },
+    "source_conflicts": [
+      "Depth. The oblique fit gives 28.7 m against the catalogue 28 m; built 28.5 m.",
+      "The side-street bays are read from the oblique, where seven columns show; the street view is too foreshortened to count them."
+    ],
+    "hidden_assumptions": [
+      "The west face is a blank party wall; a lower building stands against it in the oblique.",
+      "The back face is inferred: one window per bay on every floor and a roll-up loading door.",
+      "Interiors are three open loft floors with a timber frame of posts and beams, as the street view shows through the windows.",
+      "People, the bicycle, trees, trucks, the rail yard and the neighbours belong to the site; only the paving is modelled."
+    ]
+  },
+  "roof_contract": {
+    "form": "flat membrane roof behind a parapet with a corbelled frieze and stone coping; a rooftop addition, a timber pergola over a deck, a mechanical enclosure",
+    "weathering": "one closed roof; the coping covers the parapet"
+  },
+  "material_contract": {
+    "profile": "texture-free source-palette architectural clay",
+    "generic_texture_fallback": false,
+    "roles": {
+      "paving": "#b3aea4",
+      "stone": "#cfc6b6",
+      "brick": "#8e4431",
+      "brick_dark": "#6e3326",
+      "mortar": "#a99485",
+      "steel": "#34322e",
+      "timber": "#ba8a52",
+      "deck": "#a37d55",
+      "panel": "#c3c5c5",
+      "panel_dark": "#8b8f92",
+      "roofing": "#d3d1cc",
+      "equipment": "#dcdbd6",
+      "beam": "#9c7445",
+      "floor": "#8a7258",
+      "interior": "#ddd6ca",
+      "glass": "#3d464f"
+    },
+    "note": "mortar bed joints everywhere and head joints on the ground floor of the street faces are thin geometry strips; steel lites are muntin bars over one glass plane"
+  },
+  "identity_contract": [
+    "three-storey red-brick factory on a corner, six bays by seven between brick pilasters",
+    "segmental-arched ground-floor openings with rowlock rings and glazed steel doors",
+    "large steel windows of small lites with central mullions, brick lintels and stone sills",
+    "corbelled brick frieze under a stone coping",
+    "rooftop addition with a heavy-timber pergola over a deck in front of it",
+    "grey mechanical enclosure on the roof"
+  ],
+  "programme_contract": {
+    "storeys": 3,
+    "use": "converted loft: live-work and creative offices"
+  },
+  "contact_contract": {
+    "base_datum_m": 0.0,
+    "lowest_geometry_m": 0.0,
+    "threshold_rise_m": 0.15,
+    "ground": "paving 20 mm high, 2 m deep, along the street and the side street; nothing below grade"
+  },
+  "camera_roster": [
+    "front",
+    "front_corner",
+    "aerial",
+    "top",
+    "left_side",
+    "right_side",
+    "rear",
+    "rear_side",
+    "facade_close",
+    "arch_close",
+    "window_close",
+    "entrance_contact",
+    "corner_close",
+    "pergola_close",
+    "roof_contact",
+    "match_front",
+    "match_oblique",
+    "match_top"
+  ],
+  "mandatory_review_views": [
+    "front.png",
+    "front_corner.png",
+    "aerial.png",
+    "top.png",
+    "left_side.png",
+    "right_side.png",
+    "rear.png",
+    "rear_side.png",
+    "facade_close.png",
+    "arch_close.png",
+    "window_close.png",
+    "entrance_contact.png",
+    "corner_close.png",
+    "pergola_close.png",
+    "roof_contact.png"
+  ]
+}
