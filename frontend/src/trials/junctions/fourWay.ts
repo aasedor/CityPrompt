@@ -64,7 +64,7 @@ export function fourWayModel(result: ReturnType<typeof classify>) {
       source.dispose();
     }
   }
-  const colors = { pavement: '#51565a', sidewalks: '#c7bfb0', curbs: '#aaa9a3', promenadePaving: '#b8ad9c',
+  const colors = { cycleCrossings:'#598e80', pavement: '#51565a', sidewalks: '#c7bfb0', curbs: '#aaa9a3', promenadePaving: '#b8ad9c',
     crosswalks: '#f8f6ef', tactilePads: '#deb559', curbRamps: '#cabfb1' };
   for (const [key, geometry] of Object.entries(buildSectionJunctionGeometry(result.layout)))
     add(geometry, colors[key as keyof typeof colors], key);

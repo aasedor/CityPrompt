@@ -1,3 +1,4 @@
+import type { CornerSetting, CornerSettings } from '@/components/viewer/globe/streetCornerReturn';
 import { hasNativePark, nativeParkEditProperties, nativeParkFitProblem } from '@/features/parks/nativeParkRegistry';
 import { isDrawnParking } from '@/features/parks/drawnParking';
 import { runProjectWrite } from '@/utils/projectWriteQueue';
@@ -217,10 +218,18 @@ export function useSiteZones(projectId: string | undefined) {
   const updateZone = useMutation({
     mutationKey: ['save-zone', projectId],
     onMutate: (vars) => beginEdit(vars.zoneId),
-    mutationFn: (vars: { zoneId: string; data: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties }; previousData?: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties } }) =>
+    mutationFn: (vars: { cornerEdit?: { node: string; key: string; setting: CornerSetting }; zoneId: string; data: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties }; previousData?: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties } }) =>
       runProjectWrite(queryClient, projectId!, async () => {
         const latest = queryClient.getQueryData<SiteZone[]>(['site-zones', projectId])
           ?.find(zone => zone.id === vars.zoneId);
+        if (vars.cornerEdit) {
+          if (!latest) throw new Error('Reload this street before editing its corner.');
+          const {node,key,setting}=vars.cornerEdit;
+          const props=latest.properties ?? {};
+          const stored=props.junction_corner_settings as Record<string, CornerSettings> | undefined;
+          vars.previousData={properties:props};
+          vars.data={properties:{...props,junction_corner_settings:{...stored,[node]:{...stored?.[node],[key]:setting}}}};
+        }
         if (latest?.zone_type === 'site_boundary' && vars.data.coordinates) {
           const problem=boundaryEditProblem(vars.data.coordinates,queryClient.getQueryData<SiteZone[]>(['site-zones',projectId])??[],vars.zoneId);
           if(problem)throw new Error(problem);

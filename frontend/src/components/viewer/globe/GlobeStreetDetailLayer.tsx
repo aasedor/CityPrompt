@@ -1,3 +1,7 @@
+import { Html, Line } from '@react-three/drei';
+import { StreetCornerEditor } from './StreetCornerEditor';
+import { cornersFor, sweptPreview, type CornerSetting } from './streetCornerReturn';
+import type { ThreeEvent } from '@react-three/fiber';
 import { AuthoredBlock } from './AuthoredBlock';
 import { readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { GlobeTreeWells } from './GlobeTreeWells';
@@ -1488,9 +1492,24 @@ function AccessibleFourWayIntersectionDetail({
   const appearance = surfaceProfile?.appearance ?? STREET_APPEARANCE_KITS[node.appearanceKitId];
   const sharedGround = useStreetGround(node.longitude, node.latitude);
   const terrain = sharedGround.height ?? preparedTerrain ?? resolveZoneTerrainHeight(sampledTerrain, storedTerrain, fallbackTerrainHeight);
+  const [edit,setEdit]=useState<{key:string;setting:CornerSetting}|null>(null);
+  const layout=useMemo(()=>{
+    const original=node.surfaceLayout;
+    if(!original?.cornerDesign || !edit)return original;
+    return {...original,cornerDesign:{...original.cornerDesign,settings:{...original.cornerDesign.settings,[edit.key]:edit.setting}}};
+  },[node.surfaceLayout,edit]);
+  const owner=connectedZones.find(z=>z.id===layout?.surfaceZoneId);
+  function pickCorner(e:ThreeEvent<MouseEvent>){
+    if(!layout || !owner || e.delta>4)return;
+    const p=e.object.worldToLocal(e.point.clone());
+    const y=-p.x*Math.sin(layout.bearing)+p.y*Math.cos(layout.bearing);
+    const x=p.x*Math.cos(layout.bearing)+p.y*Math.sin(layout.bearing)-(layout.shear??0)*y;
+    const c=cornersFor(layout).find(c=>(x-c.x)*c.sx>=-.4 && (y-c.y)*c.sy>=-.4);
+    if(c){e.stopPropagation();setEdit({key:c.key,setting:{radius:c.radius,vehicle:c.vehicle}});}
+  }
   const geometry = useMemo(() => {
     if (sharedGround.blocked) return null;
-    const result = node.surfaceLayout?.sections ? buildSectionJunctionGeometry(node.surfaceLayout) : buildAccessibleFourWayIntersectionGeometry(
+    const result = layout?.sections ? buildSectionJunctionGeometry(layout) : buildAccessibleFourWayIntersectionGeometry(
       node.axisABearingRad,
       node.axisBBearingRad,
       node.surfaceLayout?.roadA ?? node.axisAHalfWidthM,
@@ -1503,7 +1522,7 @@ function AccessibleFourWayIntersectionDetail({
     const geometry = { ...result, ...surface } as {
       crosswalks: THREE.BufferGeometry; curbRamps: THREE.BufferGeometry; tactilePads: THREE.BufferGeometry;
       pavement?: THREE.BufferGeometry; sidewalks?: THREE.BufferGeometry;
-      promenadePaving?: THREE.BufferGeometry; curbs?: THREE.BufferGeometry;
+      cycleCrossings?: THREE.BufferGeometry; promenadePaving?: THREE.BufferGeometry; curbs?: THREE.BufferGeometry;
     };
     if (sharedGround.offsetAt) {
       const items = Object.values(geometry).filter((item): item is THREE.BufferGeometry =>
@@ -1519,7 +1538,7 @@ function AccessibleFourWayIntersectionDetail({
       applyTerrainPlaneToStreetGeometry(item, terrainPlane, terrain);
     }
     return geometry;
-  }, [node, terrain, terrainPlane, sharedGround.blocked, sharedGround.offsetAt, sharedGround.grid]);
+  }, [node, layout, terrain, terrainPlane, sharedGround.blocked, sharedGround.offsetAt, sharedGround.grid]);
 
   useEffect(() => {
     frozenRef.current = false;
@@ -1597,6 +1616,7 @@ function AccessibleFourWayIntersectionDetail({
       ownedGeometry.crosswalks.dispose();
       ownedGeometry.curbRamps.dispose();
       ownedGeometry.tactilePads.dispose();
+      ownedGeometry.cycleCrossings?.dispose();
       ownedGeometry.pavement?.dispose();
       ownedGeometry.sidewalks?.dispose();
       ownedGeometry.promenadePaving?.dispose();
@@ -1615,15 +1635,20 @@ function AccessibleFourWayIntersectionDetail({
         {surfaceMaterials?.pavement ? <primitive object={surfaceMaterials.pavement.material} attach="material" />
           : <meshStandardMaterial color={appearance.palette.motor} roughness={0.97} metalness={0} side={THREE.DoubleSide} />}
       </mesh>}
-      {geometry.sidewalks && <mesh geometry={geometry.sidewalks} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
+      {edit && layout && owner && <StreetCornerEditor layout={layout} cornerKey={edit.key} nodeId={node.id} owner={owner}
+        close={()=>setEdit(null)} change={setting=>setEdit({...edit,setting})} lift={(x,y)=>sharedGround.offsetAt?.(x,y)??((terrainPlane?.slopeX??0)*x+(terrainPlane?.slopeY??0)*y)}/>}
+      {geometry.sidewalks && <mesh onClick={pickCorner} geometry={geometry.sidewalks} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
         {surfaceMaterials?.sidewalks ? <primitive object={surfaceMaterials.sidewalks.material} attach="material" />
           : <meshStandardMaterial color={appearance.palette.sidewalk} roughness={0.94} metalness={0} side={THREE.DoubleSide} />}
+      </mesh>}
+      {geometry.cycleCrossings && <mesh geometry={geometry.cycleCrossings} renderOrder={RENDER_ORDER_FLATWORK+1}>
+        <meshStandardMaterial color="#598e80" roughness={.94} side={THREE.DoubleSide}/>
       </mesh>}
       {geometry.promenadePaving && <mesh geometry={geometry.promenadePaving} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
         {surfaceMaterials?.promenade ? <primitive object={surfaceMaterials.promenade.material} attach="material" />
           : <meshStandardMaterial color="#aaa69e" roughness={0.94} metalness={0} side={THREE.DoubleSide} />}
       </mesh>}
-      {geometry.curbs && <mesh geometry={geometry.curbs} renderOrder={RENDER_ORDER_RAISED} frustumCulled={false}>
+      {geometry.curbs && <mesh onClick={pickCorner} geometry={geometry.curbs} renderOrder={RENDER_ORDER_RAISED} frustumCulled={false}>
         <meshStandardMaterial color={appearance.palette.curb} roughness={0.94} metalness={0} side={THREE.DoubleSide} />
       </mesh>}
       <mesh geometry={geometry.crosswalks} renderOrder={RENDER_ORDER_DASHES + 2} frustumCulled={false}>
@@ -1661,13 +1686,35 @@ function AccessibleFourWayIntersectionDetail({
 
 /** Editor-only draft: same surfaces/modules, without publishing saved-scene readiness. */
 export function GlobeStreetDraft({ zone, zones, terrainHeight, profile }: { zone: SiteZone; zones: SiteZone[]; terrainHeight: number; profile: StreetSectionProfile | null }) {
+  const junctions=useMemo(()=>{
+    const network=[...zones.filter(z=>z.id!==zone.id),zone];
+    return detectConnectedStreetIntersections(network,true).filter(n=>n.zoneIds.includes(zone.id))
+      .map(n=>({...n,surfaceLayout:resolveStreetJunctionLayout(n,network)}));
+  },[zone,zones]);
   const native = nativeStreetPilotForZone(zone, true);
   if (nativeStreetRouteProblem(zone, getActiveSiteBoundary(zones))) return null;
   const anchor = zone.properties?.connect_to_public_road === true ? getActiveSiteBoundary(zones) ?? zone : zone;
   const height = resolvePreparedSiteTerrainForZone(anchor, zones, terrainHeight) ?? terrainHeight;
   return <StreetRenderBoundary zone={zone} preview><StreetGroundCoverage zone={zone}><StreetRibbonDetail zone={zone} sceneZones={zones} fallbackTerrainHeight={height}
     preparedTerrain={height} intersectionNodes={[]} renderFamilyFurniture={!native}
-    renderFamilyTrees={!native} preview previewProfile={profile} /></StreetGroundCoverage></StreetRenderBoundary>;
+    renderFamilyTrees={!native} preview previewProfile={profile} />
+    {junctions.map(n=>{
+      const layout=n.surfaceLayout;
+      if(!layout)return null;
+      return <EastNorthUpFrame key={n.id} lat={n.latitude*DEG_TO_RAD} lon={n.longitude*DEG_TO_RAD} height={height}>
+        {cornersFor(layout).map(c=>{
+          const warning=sweptPreview(c,layout,c.vehicle).conflict?'Turning clearance':c.landingRoom<1.5?'Ramp landing space':'';
+          const pts=c.arc.map(([u,y]):[number,number,number]=>{
+            const x=u+(layout.shear??0)*y,cs=Math.cos(layout.bearing),sn=Math.sin(layout.bearing);
+            return [cs*x-sn*y,sn*x+cs*y,.45];
+          });
+          return <group key={c.key}><Line points={pts} color={warning?'#d34d30':'#277b69'} lineWidth={2}/>
+            {warning&&<Html position={pts[8]} style={{pointerEvents:'none',whiteSpace:'nowrap',background:'#fff4df',color:'#723518',fontSize:12}}>{warning}</Html>}
+          </group>;
+        })}
+      </EastNorthUpFrame>;
+    })}
+    </StreetGroundCoverage></StreetRenderBoundary>;
 }
 
 export function GlobeStreetDetailLayer({
