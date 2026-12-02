@@ -13,9 +13,10 @@ function approach(profile: typeof pilots[number], degrees: number, id: string) {
   const angle = degrees * Math.PI / 180;
   const route = [-60, 60].map(d => ({ x: d * Math.cos(angle), y: d * Math.sin(angle) }));
   const line = route.map(p => [-114 + p.x / metersPerDegLon(51), 51 + p.y / METERS_PER_DEG_LAT]);
-  const zone = { id, zone_type: 'road', coordinates: bufferLineToPolygon(line, profile.widthM),
+  const zone: SiteZone = { id, project_id: 'four-way-study', color: '#777777', sort_order: 0,
+    created_at: '2026-12-02T00:00:00Z', updated_at: '2026-12-02T00:00:00Z', zone_type: 'road', coordinates: bufferLineToPolygon(line, profile.widthM),
     properties: { width: profile.widthM, road_archetype_id: profile.sourceArchetypeId,
-      road_selected_variant_id: profile.id, plan_centerline: line } } as SiteZone;
+      road_selected_variant_id: profile.id, plan_centerline: line } };
   return { zone, route };
 }
 export function classify(a: typeof pilots[number], b: typeof pilots[number], angle: number) {
