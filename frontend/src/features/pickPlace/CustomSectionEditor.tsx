@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Bike, Bus, Car, Footprints, ParkingSquare, Trees, Shrub, Fence, Route } from 'lucide-react';
+import { sectionFrame, type AspenStage } from './calgaryPlanting';
 import { streetWidthAdvice } from './streetWidthAdvice';
 import { StreetSectionDrawing } from './StreetSectionDrawing';
 import { StudioDialog } from '@/features/projects/StudioControls';
@@ -32,7 +33,10 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
   }
   const { bands } = section;
   const total = sectionWidth(bands);
-  const span = Math.max(8, total, section.rightOfWay);
+  const [stage, setStage] = useState<AspenStage>('young');
+  const frame = sectionFrame(bands, section.rightOfWay, stage);
+  const {span} = frame;
+  const margin = <span aria-hidden="true" style={{flex: '0 0 '+(-100*frame.left/span)+'%'}}/>;
   const room = Math.round((section.rightOfWay - total) * 100) / 100;
   const band = bands[active];
   const advice = bands.map(streetWidthAdvice);
@@ -77,15 +81,22 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
             {room === 0 ? 'Right-of-way filled' : Math.abs(room) + ' m ' + (room > 0 ? 'remaining' : 'over width')}</span>
           <button className={control + ' disabled:opacity-40'} disabled={!history.length} onClick={undo}>Undo</button>
         </div>
+        {bands.some(b => b.type === 'boulevard') && <label className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-stone-50 px-3 py-2 text-sm">
+          <span className="font-semibold">Trembling aspen <i className="font-normal text-slate-600">Populus tremuloides</i></span>
+          <select aria-label="Canopy preview" className={control} value={stage} onChange={e => setStage(e.target.value as AspenStage)}>
+            <option value="young">Young specimen · 5 m tall × 2 m spread</option>
+            <option value="mature">Mature canopy · 15 m tall × 9 m spread</option>
+          </select>
+        </label>}
         <div className="overflow-x-auto">
           <div style={{minWidth: Math.max(300, Math.max(total, section.rightOfWay) * 20)}}>
             <div className="relative bg-gradient-to-b from-sky-100 to-orange-50"
-              style={{aspectRatio: span / 6.1}}>
-              <StreetSectionDrawing bands={bands} active={active} span={span} rightOfWay={section.rightOfWay}/>
+              style={{aspectRatio: span / frame.height}}>
+              <StreetSectionDrawing bands={bands} active={active} frame={frame} stage={stage} rightOfWay={section.rightOfWay}/>
               <div className="absolute inset-0 flex" aria-label="Street bands" onDragOver={e => e.preventDefault()}
                 onDrop={e => { const type = e.dataTransfer.getData('application/x-cityprompt-part') as Part;
                   if (partTypes.includes(type)) { e.preventDefault(); append(type); } }}>
-                {bands.map((b, i) => <button key={i} type="button" draggable aria-pressed={i === active}
+                {margin}{bands.map((b, i) => <button key={i} type="button" draggable aria-pressed={i === active}
                   aria-label={sectionParts[b.type].label + ' ' + (i + 1) + ', ' + b.width + ' m' + (advice[i] ? ', ' + advice[i]?.label : '')}
                   title={sectionParts[b.type].label + ' · ' + b.width + ' m'}
                   onClick={() => select(i)} onDragStart={e => e.dataTransfer.setData('application/x-cityprompt-band', String(i))}
@@ -104,7 +115,7 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
               </div>
               {!bands.length && <p className="pointer-events-none absolute inset-x-4 top-1/3 text-center text-sm text-slate-700">Choose a component below or drag it into the street.</p>}
             </div>
-            <div className="flex bg-slate-50" aria-hidden="true">{bands.map((b,i) =>
+            <div className="flex bg-slate-50" aria-hidden="true">{margin}{bands.map((b,i) =>
               <span key={i} title={sectionParts[b.type].label} style={{width: (100*b.width/span)+'%'}}
                 className={'overflow-hidden truncate border-r border-slate-200 py-1 text-center text-xs font-semibold ' +
                   (advice[i] ? 'bg-amber-100 text-amber-950' : 'text-slate-700')}>
@@ -112,6 +123,12 @@ export function CustomSectionEditor({ initial, presets = [], onClose, onApply, e
               </span>)}</div>
           </div>
         </div>
+        {(bands.some(b => b.type === 'median' || b.type === 'setback')) && <p className="px-3 pt-2 text-xs text-slate-700">
+          {[
+            bands.some(b => b.type === 'median') && 'Median · Blue grama grass',
+            bands.some(b => b.type === 'setback') && 'Setback · Common bearberry',
+          ].filter(Boolean).join('　/　')}
+        </p>}
         {advice.some(Boolean) && <ul aria-label="Component width feedback" aria-live="polite" className="space-y-1 border-t border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
           {advice.map((item,i) => item && <li key={i}><button className="text-left underline decoration-amber-400 underline-offset-2" onClick={() => select(i)}>
             {item.label} · {sectionParts[bands[i].type].label} {i+1} ({bands[i].width} m) is {item.detail}.

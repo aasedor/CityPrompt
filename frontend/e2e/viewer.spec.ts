@@ -181,6 +181,21 @@ test.describe('Integrated project workspace', () => {
     await page.getByRole('button', { name: 'Custom cross-section', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Custom cross-section' });
     await editor.getByLabel('Start from a street').selectOption({ label: 'Calgary Collector · 20 m' });
+    const canopy = editor.getByLabel('Canopy preview');
+    const tree = editor.locator('image[data-section-figure="boulevard"]').first();
+    for (const viewport of [{width:1440,height:1150},{width:390,height:844}]) {
+      await page.setViewportSize(viewport);
+      for (const [stage, height, spread] of [['young',5,2],['mature',15,9]] as const) {
+        await canopy.selectOption(stage);
+        const band = await editor.locator('button[aria-label^="Travel lane"][aria-pressed]').first().boundingBox();
+        const box = await tree.boundingBox();
+        const pixelsPerMetre = band!.width / 3.3;
+        expect(box!.width / pixelsPerMetre).toBeCloseTo(spread, 1);
+        expect(box!.height / pixelsPerMetre).toBeCloseTo(height, 1);
+      }
+    }
+    await page.setViewportSize({width:1440,height:1150});
+    await canopy.selectOption('young');
     const lanes = editor.locator('button[aria-pressed][aria-label^="Travel lane"]');
     const size = editor.getByLabel('Component width (m)');
     await lanes.nth(0).click();
