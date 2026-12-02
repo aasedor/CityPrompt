@@ -184,6 +184,12 @@ save.onclick = () => {
 try {
   const saved=localStorage.getItem(savedKey);if(saved)restore(saved);
 } catch { /* Start with the default pair when storage is unavailable. */ }
+const requestedStreet=new URLSearchParams(window.location.search).get('street');
+if(profiles.some(p=>p.id===requestedStreet)){
+  first.value=requestedStreet!;
+  second.value='calgary_collector_manual_v1';
+  angle.value='90'; arms.value='4'; curved=false;
+}
 download.onclick = async () => {
   const group = new T.Group(); group.rotation.x = -Math.PI / 2; group.add(model.clone(), furniture.clone());
   try {

@@ -1,3 +1,4 @@
+import { LocalStreetTrials, localStreetTrials } from './LocalStreetTrials';
 import { CustomSectionEditor } from './CustomSectionEditor';
 import { customStreetPresets } from './customStreetPresets';
 import { CUSTOM_STREET_ID, type CustomSection } from './customStreetSection';
@@ -71,7 +72,8 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
   const assets = section === 'street_pathway' && !showFixedStreetSegments
     ? matchingAssets.filter(choice => choice.placements[0]?.kind === 'street' || isBridgeChoice(choice)) : matchingAssets;
   const visibleSections = sections.filter(item => onPickStreet || item.id !== 'street_pathway');
-  const activeStreet = STREET_ASSETS.find(asset => asset.model.variantId === activeStreetVariant);
+  const activeStreet = STREET_ASSETS.find(asset => asset.model.variantId === activeStreetVariant)
+    ?? (import.meta.env.DEV && activeStreetVariant ? localStreetTrials.find(asset => asset.model.variantId === activeStreetVariant) : undefined);
   const activeBridge=modularBridgeProgramFor(activeStreet?.model.variantId);
   const userGenerated = section === 'building' && groupId === 'user-generated' && Boolean(onPickGenerated);
   return <section aria-label="Place 3D objects" className="space-y-2">
@@ -130,6 +132,8 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
             {visibleSections.map(({ id, label, icon: Icon }) => <button key={id} aria-pressed={section === id} onClick={() => chooseSection(id)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${section === id ? 'border-slate-900 bg-[#c9ff3d]' : 'border-slate-300 bg-white hover:bg-lime-50'}`}><Icon size={18} />{label}</button>)}
           </nav>
+          {import.meta.env.DEV && section === 'street_pathway' && onPickStreet &&
+            <LocalStreetTrials draw={asset=>{close();onPickStreet(asset);}} />}
           {section === 'street_pathway' && onCustomStreet && <button type="button" className={browseButtonStyle}
             onClick={() => { setOpen(false); setCustomOpen(true); }}>Custom cross-section</button>}
           {!userGenerated && <div role="group" aria-label="Ways to browse" className="flex flex-wrap items-center gap-2 text-xs">

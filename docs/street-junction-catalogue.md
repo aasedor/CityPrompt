@@ -12,3 +12,13 @@ npx vitest run src/trials/junctions/catalogueCoverage.test.ts src/trials/junctio
 ```
 
 The variant test builds T and four-way intersections against a collector. The pairing test checks representative streets against one another and validates mesh coordinates. Before releasing a new profile, inspect its corner returns and crossings in four-way-trials.html, especially where an arterial, cycle track or median meets a narrow street.
+
+## Test in a local City Prompt project
+
+Use the proposed-Lux-additions branch with the frontend and backend from the same checkout. Keep your usual local environment, database and hydrated catalogue assets. From frontend, run npm ci if its lockfile changed, then npm run dev. Restart the local backend to load the trial's street checks. Follow the address Vite prints (normally http://localhost:5174).
+
+Open a test project and choose Streets in the placement tools. Expand **Test street typologies**, select a variant, and choose **Draw in this project**. Draw route points and press Enter. Save, reload, and inspect both streets. A protected cycle avenue meeting a Calgary divided arterial makes a useful first pairing.
+
+**Open intersection study** opens the selected at-grade variant against a collector in a separate tab. Use the project map for specialist routes such as elevated rail and bridges. Use **Custom cross-section** to design a new section. Fixed review models and diagrams retain their catalogue placement rules. The study and the project have separate saves.
+
+The added picker runs on the development server. No merge to a release branch or deployment is needed.
