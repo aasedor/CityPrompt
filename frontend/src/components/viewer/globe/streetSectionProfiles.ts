@@ -1,3 +1,4 @@
+import { readCustomSection, sectionParts, CUSTOM_STREET_ID } from '@/features/pickPlace/customStreetSection';
 import manualStreets from '@/data/streetManual.json';
 import streetPathCatalog from '@/data/streetPathArchetypes.json';
 import type { SiteZone } from '@/types';
@@ -595,7 +596,14 @@ export function resolvePilotStreetSectionProfile(
   }, true);
   const contract = resolveStreetLegoContract(zoneOrId);
   const normalized = contract.sourceArchetypeId;
-  const entry: CatalogEntry | undefined = CATALOG.find((candidate) => normalized === candidate.id)
+  const custom = typeof zoneOrId === 'string' ? undefined : readCustomSection(zoneOrId.properties);
+  const customEntry: CatalogEntry | undefined = custom && {
+    id: CUSTOM_STREET_ID, title: custom.name,
+    section: { row_m: custom.rightOfWay, zones: custom.bands.map(({ type, width }) => ({
+      type, width_m: width, surface: sectionParts[type].surface, label: sectionParts[type].label,
+    })) },
+  };
+  const entry: CatalogEntry | undefined = customEntry ?? CATALOG.find((candidate) => normalized === candidate.id)
     ?? CATALOG
       .filter((candidate) => normalized.startsWith(`${candidate.id}_`))
       .sort((left, right) => right.id.length - left.id.length)[0]
@@ -617,6 +625,7 @@ export function resolvePilotStreetSectionProfile(
     : undefined;
   const withVariant = <T extends StreetSectionProfile>(profile: T): T => ({
     ...profile,
+    ...(custom ? { metricWidthLocked: true } : {}),
     bands: manual ? profile.bands : applyFamilyAppearance(profile.bands, appearance),
     ...(appearance?.id === 'modern_minimalist_v1' ? {
       curbOffsetsM: [],

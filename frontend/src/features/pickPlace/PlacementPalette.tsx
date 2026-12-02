@@ -1,3 +1,6 @@
+import { CustomSectionEditor } from './CustomSectionEditor';
+import { customStreetPresets } from './customStreetPresets';
+import { CUSTOM_STREET_ID, type CustomSection } from './customStreetSection';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Building2, Trees, Route, ParkingSquare, Upload } from 'lucide-react';
@@ -26,8 +29,10 @@ type Section = typeof sections[number]['id'];
 const filterStyle = 'min-h-11 min-w-0 rounded-lg border border-slate-400 bg-white px-3 text-sm text-slate-900';
 const browseButtonStyle = 'min-h-11 rounded-full border border-slate-400 bg-white px-3 font-semibold hover:bg-lime-100 aria-pressed:border-slate-900 aria-pressed:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 
-export function PlacementPalette({ projectId, selected, onPick, onCancel, status, message, onRetry, canRefreshDetail, onPickStreet, activeStreetVariant, onBrowseChange, onPickCanonical, onPickGenerated, primaryAction, onDrawParkingLot }: {
+export function PlacementPalette({ projectId, onCustomStreet, projectSections = [], selected, onPick, onCancel, status, message, onRetry, canRefreshDetail, onPickStreet, activeStreetVariant, onBrowseChange, onPickCanonical, onPickGenerated, primaryAction, onDrawParkingLot }: {
   projectId?: string;
+  onCustomStreet?: (section: CustomSection) => void;
+  projectSections?: CustomSection[];
   onDrawParkingLot?: () => void;
   primaryAction?: ReactNode;
   selected: PlaceAssetId | null; onPick: (id: PlaceAssetId) => void; onCancel: () => void;
@@ -38,6 +43,7 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
   onPickGenerated?: (model: UserGeneratedBuilding) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
   const [importOpen,setImportOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [categoryView, setCategoryView] = useState(true);
@@ -87,6 +93,7 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
     {importOpen && projectId && onPickGenerated && <ImportGlbDialog projectId={projectId}
       onClose={() => { setImportOpen(false); onBrowseChange?.(false); }}
       onImported={model => { setImportOpen(false); onBrowseChange?.(false); onPickGenerated(model); }}/>}
+    {activeStreetVariant === CUSTOM_STREET_ID && <p role="status" className="text-sm font-medium">Draw route points, then press Enter to finish.</p>}
     {activeStreet && <p className="rounded-lg border border-lime-400 bg-lime-50 px-2 py-2 text-xs text-slate-900">
       <strong>{activeStreet.label} · {activeStreet.sectionWidth} m wide</strong><br />{activeBridge
         ? `Draw two endpoints. The bridge automatically fits a supported span (${Math.ceil(activeBridge.minLengthM)}–${Math.floor(activeBridge.maxLengthM)} m). Move the crosshair or pointer to preview it in 3D. Set the end, then tap Finish or press Enter.`
@@ -101,6 +108,9 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
       {status === 'error' && <button onClick={onRetry} className="mt-1 min-h-11 underline">Retry 3D update</button>}
       {status === 'ready' && canRefreshDetail && <button onClick={onRetry} className="mt-1 min-h-11 underline">Refresh detailed models</button>}
     </div>
+    {customOpen && onCustomStreet && <CustomSectionEditor presets={[...projectSections, ...customStreetPresets]}
+      onClose={() => { setCustomOpen(false); setOpen(true); }}
+      onApply={section => { setCustomOpen(false); close(); onCustomStreet(section); }} />}
     {open && <StudioDialog title="Community catalogue" onClose={close} layout="catalogue" expanded={expanded} onToggleExpand={() => setExpanded(value => !value)}>
       <div className="h-full min-h-0 space-y-3 overflow-y-auto overscroll-contain text-slate-900">
         <div className="shrink-0 space-y-3">
@@ -120,6 +130,8 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
             {visibleSections.map(({ id, label, icon: Icon }) => <button key={id} aria-pressed={section === id} onClick={() => chooseSection(id)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${section === id ? 'border-slate-900 bg-[#c9ff3d]' : 'border-slate-300 bg-white hover:bg-lime-50'}`}><Icon size={18} />{label}</button>)}
           </nav>
+          {section === 'street_pathway' && onCustomStreet && <button type="button" className={browseButtonStyle}
+            onClick={() => { setOpen(false); setCustomOpen(true); }}>Custom cross-section</button>}
           {!userGenerated && <div role="group" aria-label="Ways to browse" className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold">Explore by</span>
             <button type="button" onClick={showCategories} aria-pressed={browseMode==='use'} className={browseButtonStyle}>Use</button>

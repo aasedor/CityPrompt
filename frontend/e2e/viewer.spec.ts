@@ -158,6 +158,21 @@ test.describe('Integrated project workspace', () => {
     await expect(page.getByText('Add a building, park, street, or detail first. A site boundary is optional.')).toBeVisible();
   });
 
+  test('draws a custom section from the Streets catalogue', async ({ page }) => {
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+    await page.goto('/projects/proj-1');
+    await revealPlanningTools(page);
+    await page.getByRole('button', { name: 'Streets', exact: true }).click();
+    await page.getByRole('button', { name: 'Custom cross-section', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Custom cross-section' });
+    await editor.getByLabel('Start from a street').selectOption({ label: 'Calgary Collector · 20 m' });
+    await expect(editor.getByText('Right-of-way filled')).toBeVisible();
+    await editor.getByRole('button', { name: 'Flip section' }).click();
+    await editor.getByRole('button', { name: 'Draw this street' }).click();
+    await expect(editor).toBeHidden();
+    await expect(page.getByText('Draw route points, then press Enter to finish.')).toBeVisible();
+  });
+
   test('opens the simple GLB uploader and closes it without a file', async ({ page }) => {
     await page.goto('/projects/proj-1');
     await revealPlanningTools(page);

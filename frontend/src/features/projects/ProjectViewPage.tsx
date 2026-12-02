@@ -1,3 +1,4 @@
+import { customStreetProperties, readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { useStreetNames } from '@/features/referenceLayers/useStreetNames';
 import { StreetNamesControl } from '@/features/referenceLayers/StreetNamesControl';
 import { nativeParkEditProperties, nativeParkFitProblem } from '@/features/parks/nativeParkRegistry';
@@ -340,6 +341,14 @@ export function ProjectViewPage() {
   const readMapCentre = useMemo(() => globeRefs?.getMapCentre ?? (mapInstance ? () => mapInstance.getCenter() : undefined), [globeRefs?.getMapCentre, mapInstance]);
   const exploration = useMapExploration(id, readMapCentre,
     project?.location?.longitude, project?.location?.latitude, !getActiveSiteBoundary(siteZones));
+  const projectStreetSections = useMemo(() => {
+    const unique = new Map<string, NonNullable<ReturnType<typeof readCustomSection>>>();
+    for (const zone of siteZones) {
+      const section = readCustomSection(zone.properties);
+      if (section) unique.set(JSON.stringify(section), section);
+    }
+    return [...unique.values()];
+  }, [siteZones]);
   const siteAssessment = useSiteAssessment(siteZones, id);
   const streetNames = useStreetNames(id, siteZones, exploration);
   const zoningLabels = useZoningLabels(id, siteZones, exploration);
@@ -1360,6 +1369,12 @@ export function ProjectViewPage() {
                   setActiveSitePlannerTool(drawing.type, drawing.properties);
                 }}
                 activeStreetVariant={activeSitePlannerTool === 'road' ? String(activeToolProperties?.road_selected_variant_id ?? '') : undefined}
+                projectSections={projectStreetSections}
+                onCustomStreet={section => {
+                  cancelPlacement(); selectZone(null); setMeasureActive(false);
+                  useViewerStore.getState().setStreetViewActive(false);
+                  setActiveSitePlannerTool('road', customStreetProperties(section));
+                }}
                 onPickStreet={asset => {
                   cancelPlacement(); selectZone(null); setMeasureActive(false);
                   useViewerStore.getState().setStreetViewActive(false);
@@ -1480,7 +1495,7 @@ export function ProjectViewPage() {
                 ?? placementProblem(data.coordinates, siteZones,
                   publicRoadConnectionFits({ ...selectedZone, ...data }, data.coordinates, getActiveSiteBoundary(siteZones)) ? null : getActiveSiteBoundary(siteZones), selectedZone.id,
                   { allowStreetIntersections: true, properties:data.properties });
-              if (problem) { toast.error(problem); return; }
+              if (problem) { toast.error(problem); return false; }
               updateZone.mutate({ zoneId: selectedZone.id, data,
                 previousData: { coordinates: selectedZone.coordinates, properties: selectedZone.properties } });
             }}

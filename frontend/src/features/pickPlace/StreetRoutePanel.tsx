@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { presetForVariant } from './customStreetPresets';
+import { CustomSectionEditor } from './CustomSectionEditor';
+import { readCustomSection, customStreetProperties } from './customStreetSection';
+import { streetDesignUpdate } from './canonicalStreetPlacement';
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
 import type { SiteZone, SiteZoneProperties } from '@/types';
 import { StreetDesignControls } from './StreetDesignControls';
@@ -21,8 +26,11 @@ export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete,
   onDuplicate?: (eastM: number, northM: number) => Promise<void>;
   onPublicConnection?: (enabled: boolean) => void;
   connectionLeavesSite?: boolean;
-  onUpdateDesign?: (data: { coordinates: number[][]; properties: SiteZoneProperties }) => void;
+  onUpdateDesign?: (data: { coordinates: number[][]; properties: SiteZoneProperties }) => void | boolean;
 }) {
+  const [editingSection, setEditingSection] = useState(false);
+  const custom = readCustomSection(zone.properties);
+  const editableSection = custom ?? presetForVariant(zone.properties?.road_selected_variant_id);
   const isBrt=[BRT_VARIANT,TRAM_VARIANT].includes(String(zone.properties?.road_selected_variant_id));
   const stationRail=hasElevatedStation(zone.properties?.road_selected_variant_id);
   const specialist=isSpecialistStreet(zone.properties?.road_selected_variant_id);
@@ -39,12 +47,18 @@ export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete,
   const program = nativeStreetPilot(String(zone.properties?.road_selected_variant_id))?.program;
   const button = 'min-h-11 rounded-lg border border-slate-700 bg-white px-3 text-sm font-semibold text-slate-900 disabled:opacity-40';
   return <aside aria-label="Reshape street" className="absolute bottom-4 inset-x-4 z-40 max-h-[42dvh] overflow-y-auto overscroll-contain rounded-xl border-2 border-slate-900 bg-[#fff9ec] p-3 shadow-xl sm:left-auto sm:w-72 sm:bottom-4 sm:top-28 sm:max-h-none">
-    <div className="flex items-center justify-between"><h2 className="font-bold text-slate-900">{asset?.label ?? 'Street'}</h2><button className={button} aria-label="Close street settings" onClick={onClose}>×</button></div>
+    <div className="flex items-center justify-between"><h2 className="font-bold text-slate-900">{custom?.name ?? asset?.label ?? 'Street'}</h2><button className={button} aria-label="Close street settings" onClick={onClose}>×</button></div>
     <p className="my-3 text-sm text-slate-800">{modularBridge||isBrt||(specialist&&!canal)?'Drag a white endpoint to extend this straight corridor. Drag the street to move it.':'Drag a white route point to bend or extend the street. Drag the street to move it.'}</p>
     <p className="mb-3 text-xs text-slate-600">{modularBridge ? bridgeIntro : elevatedRail?stationRail?'Add a station at a chosen point along this straight route. Walk to either glass lift tower for step-free platform access, or use the stairs. The train is a static display; street crossings and rail junctions are unsupported.':'Walk along the landscaped paths below the tracks. The metro train is a static display. Keep other streets outside this corridor; rail junctions, stations and street crossings are not supported.':specialist?(zone.properties?.road_selected_variant_id===CANAL_VARIANT?'Draw or reshape the canal to fit your site. Connect paths at the outer bank edge. The arch keeps its size and fits on a straight stretch; leave a straight stretch for a crossing.':'The 84 m arch span stays rigid. The route includes a 100 m deck and gradual approaches; connect other roads at the ground-level ends.'): 'Bring an end close to another street to snap a junction. Leave room away from bends and street ends for both sidewalks. Existing junctions stay connected as you edit. Hold Alt to skip endpoint snapping.'}</p>
     <p className="mb-3 text-xs text-slate-600">This section stays {width} m wide. {modularBridge ? 'Its two endpoints must stay within the supported span below.' : isSurfacePath(zone) ? 'Tight bends and switchbacks are supported.' : <>Keep route points at least {width} m apart.</>} Choose another street type for a different width.</p>
     {program && !canal && <p className="mb-3 text-xs text-slate-600">Keep the complete route between {Math.ceil(program.minLengthM)} and {Math.floor(program.maxLengthM)} m on a prepared level site. {sourceBridge ? 'The structural span adapts within this range. Complete end structures and planted assemblies keep their sizes.' : modularBridge ? 'The bridge repeats its middle bays to fill the span. Width, height and compact end stairs stay fixed.' : 'The original structures and furniture retain their sizes as you extend it.'}</p>}
-    {onUpdateDesign && <StreetDesignControls key={`${zone.id}:${zone.properties?.road_archetype_id}:${zone.properties?.road_selected_variant_id}`} zone={zone} disabled={disabled} onSave={onUpdateDesign} />}
+    {editableSection && onUpdateDesign && <button className={button} disabled={disabled} onClick={() => setEditingSection(true)}>Edit cross-section</button>}
+    {editableSection && editingSection && onUpdateDesign && <CustomSectionEditor key={zone.id} editing initial={editableSection}
+      onClose={() => setEditingSection(false)} onApply={section => {
+        const result = onUpdateDesign(streetDesignUpdate(zone, { sectionWidth: section.rightOfWay, properties: customStreetProperties(section) }));
+        if (result !== false) setEditingSection(false);
+      }} />}
+    {onUpdateDesign && !custom && <StreetDesignControls key={`${zone.id}:${zone.properties?.road_archetype_id}:${zone.properties?.road_selected_variant_id}`} zone={zone} disabled={disabled} onSave={onUpdateDesign} />}
     {onUpdateDesign && (isBrt||stationRail) && <BrtStopControls zone={zone} disabled={disabled} onSave={onUpdateDesign}/>}
     {onPublicConnection && !elevatedRail && !modularBridge && <div className="mb-3 rounded-lg border border-slate-300 p-2 text-sm text-slate-800">
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" disabled={disabled || connectionLeavesSite}
