@@ -1,0 +1,64 @@
+{
+  "candidate": "vancouver-special-1970s-clay-v004",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/vs/v004 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "7c40f12d0030d3b053356ae2827a5108fe8db1dd8f75ca7d78c31d8d7bc29156",
+  "model_bytes": 382104,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.72,
+      0.0,
+      -14.82
+    ],
+    [
+      12.6,
+      7.8375,
+      2.6
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 13.32,
+    "depth": 17.42,
+    "height": 7.8375
+  },
+  "heights_m": {
+    "ground_floor": 0.82,
+    "brick_top": 3.2,
+    "upper_floor": 3.45,
+    "wall_plate": 5.9,
+    "eave_top": 6.2,
+    "ridge": 7.7875
+  },
+  "footprint_m": {
+    "width": 11.5,
+    "depth": 12.5,
+    "upper_storey_forward": 0.3,
+    "balcony_depth": 0.95
+  },
+  "runtime": {
+    "path": "vancouver-special-1970s-clay-v004.glb",
+    "bytes": 382104,
+    "sha256": "7c40f12d0030d3b053356ae2827a5108fe8db1dd8f75ca7d78c31d8d7bc29156",
+    "meshes": 17,
+    "materials": 17,
+    "textures": 0,
+    "images": 0,
+    "triangles": 6889
+  },
+  "entrances": {
+    "front door": 1,
+    "side door": 1,
+    "back door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "pending"
+  },
+  "independent_review": {
+    "status": "pending"
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}
