@@ -1,0 +1,181 @@
+{
+  "candidate": "mile-end-cafe-triplex-clay-v005",
+  "title": "Cafe Ground Floor",
+  "method": "RLASM v6.1 clay-first",
+  "representation_kind": "architectural_clay",
+  "archetype_id": "mile_end_cultural_triplex",
+  "variant_id": "mile_end_cafe_ground",
+  "variant_index": 0,
+  "state": "prework",
+  "keeper_claimed": false,
+  "runtime_seed_allowed": false,
+  "sources": [
+    {
+      "role": "front",
+      "repo_path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0.png",
+      "bytes": 1440416,
+      "sha256": "d6741c3b18e42f5b8c060e1b0794e616d5be12ecd512f0eaed22b1ba4eb14bc7"
+    },
+    {
+      "role": "oblique",
+      "repo_path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0_angle_60.jpg",
+      "bytes": 959229,
+      "sha256": "59680ae760643211bf7502dd28774da39651524e1875ce588ac20b9f059b96f9"
+    },
+    {
+      "role": "top",
+      "repo_path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0_angle_90.jpg",
+      "bytes": 852918,
+      "sha256": "0befc272b06628b3e36723dd78278b0002e09e02dc96ea91f56f1b874d16f351"
+    }
+  ],
+  "gate_a": {
+    "front_oblique_top_coherent": true,
+    "note": "The street view, oblique and roof view show one building: the same corner block, mural, loggias, cafe, tiled roof ledge and stair house."
+  },
+  "measurement_contract": {
+    "dimensions_m": {
+      "width": 14.2,
+      "depth": 14.0,
+      "ground_floor": 0.15,
+      "string_courses": [
+        3.15,
+        6.25
+      ],
+      "floors": [
+        0.15,
+        3.4,
+        6.5
+      ],
+      "roof_slab_underside": 9.55,
+      "facade_top": 10.25,
+      "roof": 10.5,
+      "parapet": 11.05,
+      "parapet_setback": 0.7,
+      "stair_house_top": 13.2
+    },
+    "storeys": 3,
+    "storey_policy": "fixed_authored_assembly",
+    "dwellings": "flats on the two upper floors (count not shown)",
+    "scale_basis": "No image carries a scale. One pinhole camera per image was fitted by least squares to 11 points in the street view and 15 in the oblique, sharing one set of block dimensions and three side-street tile panels seen in both, with the upper floor-to-floor height taken as 3.1 m (RMS 17.0 px and 9.9 px). The fit holds the depth only loosely; the depth is set at 14 m from the roof view, whose tilt is measured from the front face it shows.",
+    "source_measurements": {
+      "front": [
+        "Street view from across the street, south-east of the corner, a little above eye level.",
+        "West bay: a brick pier, then recessed balconies on both upper floors with picket rails at the facade line, a tile band over glazed doors, and a glazed shop front below.",
+        "Middle: a tall azulejo panel of a robed figure with a halo, in a dark blue frame, across both upper floors; the cultural centre doors below under a sign band.",
+        "Corner: on both upper floors a loggia wraps the corner round a glazed room, with a tile panel at its west end; slabs stand a little proud with picket rails; the roof slab caps it. The cafe shop front wraps the corner below.",
+        "Two concrete string courses at the upper floors, a concrete plinth, and a concrete fascia band at the top.",
+        "Side street: tall windows in regular columns on both upper floors with a tile panel under each; shop fronts and a door below."
+      ],
+      "oblique": [
+        "High view from the south-east over the corner.",
+        "The roof edge is a tiled ledge sloping up from the facade top to a brick parapet set back about 0.7 m, on the front and the side street.",
+        "A brick stair house with a door stands on the roof toward the back and west, with condensing units beside it."
+      ],
+      "top": [
+        "Steep view from above, street at the bottom. The tile band runs round the front and both sides; the parapet at the back stands on the wall line.",
+        "The stair house is a box toward the back left; two condensing units in front of it and two east of it."
+      ]
+    },
+    "source_conflicts": [
+      "Catalogue text. It describes a narrow triplex about 8 by 12 m with exterior wrought-iron spiral stairs, an awning and bistro tables. All three images show a three-storey corner block about 14 m wide with recessed balconies, a tile mural and a corner loggia, and no exterior stair. The images govern.",
+      "Scale. With 3.1 m storeys the people in the street view stand about 2.2 m tall; the storey heights govern.",
+      "Width. The catalogue allows at most 10 m of frontage; the fit gives 14.2 m. The images govern.",
+      "Depth. The two fitted cameras hold the depth only loosely (12.8 to 20 m fit almost equally well). The roof view, corrected for its tilt, gives about 14 m; built 14 m."
+    ],
+    "hidden_assumptions": [
+      "The west face is a blank brick party wall: in every image a lower building stands against it.",
+      "The back face is inferred: four window columns on the upper floors, a service door and windows below.",
+      "Interiors are schematic: the cafe and the cultural centre on the ground floor, flats above.",
+      "People, planting beds, the bench, the street and the neighbours belong to the site; only the paving along the front and side is modelled."
+    ]
+  },
+  "roof_contract": {
+    "form": "flat roof behind a set-back brick parapet, a tiled ledge on the front and both sides, a stair house and condensing units",
+    "weathering": "one closed roof; the ledge drains outward over the fascia band"
+  },
+  "material_contract": {
+    "profile": "texture-free source-palette architectural clay",
+    "generic_texture_fallback": false,
+    "roles": {
+      "paving": "#b3aea4",
+      "concrete": "#d3ccbf",
+      "brick": "#b8875c",
+      "mortar": "#d8c7ab",
+      "tile": "#c3cde0",
+      "tile_blue": "#2f4d8f",
+      "frame": "#6f5d49",
+      "rail": "#5c5045",
+      "sign": "#3a3631",
+      "deck": "#a9a49b",
+      "roofing": "#9d9a94",
+      "equipment": "#d9d8d3",
+      "door": "#7c6a55",
+      "floor": "#8a7258",
+      "interior": "#ddd6ca",
+      "glass": "#3d464f"
+    },
+    "note": "mortar bed joints are thin geometry strips; the azulejo pattern is reduced to pale tile with dark blue lines, and the mural to a framed figure silhouette"
+  },
+  "identity_contract": [
+    "three-storey buff-brick corner block with concrete string courses",
+    "tall blue-and-white tile mural of a robed figure across the upper floors",
+    "recessed balconies in the west bay",
+    "corner loggia on both upper floors round a glazed corner room, with picket rails",
+    "glazed cafe wrapping the corner and the cultural centre doors on the street",
+    "tiled ledge at the roof edge in front of a set-back parapet",
+    "tile panels under the side-street windows",
+    "brick stair house on the roof"
+  ],
+  "programme_contract": {
+    "storeys": 3,
+    "ground_floor": [
+      "cafe",
+      "cultural centre"
+    ],
+    "upper_floors": "flats"
+  },
+  "contact_contract": {
+    "base_datum_m": 0.0,
+    "lowest_geometry_m": 0.0,
+    "threshold_rise_m": 0.15,
+    "ground": "paving 20 mm high, 1.5 m deep, along the front and the side street; nothing below grade"
+  },
+  "camera_roster": [
+    "front",
+    "front_corner",
+    "aerial",
+    "top",
+    "left_side",
+    "right_side",
+    "rear",
+    "rear_side",
+    "facade_close",
+    "mural_close",
+    "loggia_close",
+    "corner_close",
+    "entrance_contact",
+    "cafe_contact",
+    "roof_contact",
+    "match_front",
+    "match_oblique",
+    "match_top"
+  ],
+  "mandatory_review_views": [
+    "front.png",
+    "front_corner.png",
+    "aerial.png",
+    "top.png",
+    "left_side.png",
+    "right_side.png",
+    "rear.png",
+    "rear_side.png",
+    "facade_close.png",
+    "mural_close.png",
+    "loggia_close.png",
+    "corner_close.png",
+    "entrance_contact.png",
+    "cafe_contact.png",
+    "roof_contact.png"
+  ]
+}

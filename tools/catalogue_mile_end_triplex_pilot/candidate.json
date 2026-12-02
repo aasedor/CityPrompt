@@ -1,0 +1,68 @@
+{
+  "candidate": "mile-end-cafe-triplex-clay-v005",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/me/v005 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
+  "model_bytes": 1754792,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.03,
+      0.0,
+      -14.05
+    ],
+    [
+      15.7,
+      13.2,
+      1.5
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 15.73,
+    "depth": 15.55,
+    "height": 13.2
+  },
+  "heights_m": {
+    "ground_floor": 0.15,
+    "upper_floors": [
+      3.4,
+      6.5
+    ],
+    "roof_slab_underside": 9.55,
+    "facade_top": 10.25,
+    "roof": 10.5,
+    "parapet": 11.05,
+    "stair_house": 13.2
+  },
+  "footprint_m": {
+    "width": 14.2,
+    "depth": 14.0,
+    "parapet_setback": 0.7
+  },
+  "runtime": {
+    "path": "mile-end-cafe-triplex-clay-v005.glb",
+    "bytes": 1754792,
+    "sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
+    "meshes": 16,
+    "materials": 16,
+    "textures": 0,
+    "images": 0,
+    "triangles": 32504
+  },
+  "entrances": {
+    "cultural centre doors": 1,
+    "cafe doors": 1,
+    "residential door": 1,
+    "back door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pending"
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}

@@ -1,0 +1,25 @@
+{
+  "frame": "authoring: x east along the street front, y north toward the back (the street is at -y, the side street at +x), z up, metres",
+  "fitted": "match_front and match_oblique are a joint least-squares pinhole fit to 11 and 15 matched points sharing one set of block dimensions and three side-street tile panels (RMS 17.0 and 9.9 px); match_top is orthographic, scaled to the roof width",
+  "camera_note": "The roof view is tilted toward the street, so it shortens depth and shows the front face; match_top registers the roof width and centre only.",
+  "views": {
+    "front": {"pos": [7.2, -70, 6.0], "target": [7.2, 6.4, 6.0], "fov": 16, "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "front_corner": {"pos": [27, -18, 1.7], "target": [9.0, 3.0, 5.2], "fov": 50, "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "aerial": {"pos": [32, -26, 28], "target": [7.2, 6.4, 4.0], "fov": 40, "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "top": {"pos": [7.6, 6.4, 80], "target": [7.6, 6.4, 0], "up": [0, 1, 0], "ortho": 11.5, "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "left_side": {"pos": [-70, 6.4, 6.0], "target": [7.2, 6.4, 6.0], "fov": 16, "sun": [-0.6, -0.5, 0.55], "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "right_side": {"pos": [85, 6.4, 6.0], "target": [7.2, 6.4, 6.0], "fov": 16, "sun": [0.6, -0.5, 0.55], "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "rear": {"pos": [7.2, 85, 6.0], "target": [7.2, 6.4, 6.0], "fov": 16, "sun": [0.3, 0.7, 0.5], "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "rear_side": {"pos": [-20, 36, 24], "target": [7.2, 7.0, 4.0], "fov": 40, "sun": [-0.5, 0.6, 0.55], "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "facade_close": {"pos": [4.0, -10.5, 1.7], "target": [4.0, 0.0, 3.6], "fov": 52, "shadow": 14, "centre": [4, 0, 3]},
+    "mural_close": {"pos": [6.25, -7.5, 4.5], "target": [6.25, 0.0, 6.6], "fov": 50, "shadow": 14, "centre": [6.2, 0, 6.5]},
+    "loggia_close": {"pos": [1.9, -4.2, 5.0], "target": [1.9, 0.6, 5.6], "fov": 58, "shadow": 10, "centre": [1.9, 0.5, 5.5]},
+    "corner_close": {"pos": [19.0, -6.5, 5.2], "target": [13.0, 1.0, 6.0], "fov": 50, "shadow": 14, "centre": [13, 1, 6]},
+    "entrance_contact": {"pos": [6.0, -5.5, 1.6], "target": [6.0, 0.0, 1.5], "fov": 52, "shadow": 10, "centre": [6, 0, 1.5]},
+    "cafe_contact": {"pos": [18.5, -4.8, 1.7], "target": [12.5, 1.0, 1.8], "fov": 52, "shadow": 12, "centre": [13, 1, 2]},
+    "roof_contact": {"pos": [18.0, -4.0, 14.0], "target": [11.5, 3.5, 10.4], "fov": 50, "shadow": 14, "centre": [11, 3, 10.5]},
+    "match_front": {"pos": [20.34, -20.91, 0.17], "target": [15.39, -12.45, 2.16], "fov": 35.48, "w": 1024, "h": 768, "sun": [-0.45, -0.7, 0.5], "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "match_oblique": {"pos": [26.18, -29.23, 21.92], "target": [21.65, -21.26, 17.92], "fov": 29.72, "w": 1195, "h": 896, "sun": [-0.45, -0.7, 0.5], "shadow": 26, "centre": [7.2, 6.4, 5.5]},
+    "match_top": {"pos": [7.0, 3.6, 80], "target": [7.0, 3.6, 0], "up": [0, 1, 0], "ortho": 16.08, "w": 1195, "h": 896, "sun": [-0.5, -0.5, 0.6], "shadow": 26, "centre": [7.2, 6.4, 5.5]}
+  }
+}

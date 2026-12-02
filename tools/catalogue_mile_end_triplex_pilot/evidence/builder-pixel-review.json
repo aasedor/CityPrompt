@@ -1,0 +1,39 @@
+{
+  "candidate": "mile-end-cafe-triplex-clay-v005",
+  "model_sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
+  "reviewer": "builder (the agent session that wrote the generator)",
+  "builder_visual_review": "pass",
+  "independent_approval": "pending",
+  "views_inspected": {
+    "v005": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-construction.png",
+      "renders/facade_close.png",
+      "renders/mural_close.png",
+      "renders/loggia_close.png",
+      "renders/corner_close.png",
+      "renders/cafe_contact.png",
+      "renders/roof_contact.png",
+      "renders/rear_side.png"
+    ]
+  },
+  "iterations": [
+    "v001: first build from a joint camera fit of 8 street-view and 12 oblique points. The street camera came out west of the east face, so the match view could not see the side street.",
+    "v002: refit with three side-street tile panels seen in both views (RMS 17.0 and 9.9 px). The fit holds the depth loosely; the depth was set at 14 m from the roof view corrected for its tilt. Width 14.2 m.",
+    "v003 and v004: brick head joints added, on the two street faces only (v003 put them on every brick face, 69,000 triangles); frames closed to the reveals; the box helper orients faces from its own centre, which fixes the winding of the rail bars.",
+    "v005: the tests found the parapet 0.55 m thick, because a loop variable overwrote its thickness; corrected to 0.25 m."
+  ],
+  "findings": [
+    "Street view: the west bay's recessed balconies, the mural on the middle wall, the corner loggia round its glazed room on both upper floors, the cafe glazing round the corner, the string courses, the fascia band and the set-back parapet all land on their counterparts.",
+    "Oblique: the tiled ledge in front of the parapet on the front and side street, the stair house and units on the roof, the loggia slabs and rails, and the four side-street window columns with their tile panels register.",
+    "Close views: brick reads by its bed and head joints; the loggias show decks, soffits, tile bands and glazed walls; the cafe corner post closes the corner; the parapet copings and the ledge meet cleanly.",
+    "The mural is reduced to a framed tile field with a robed figure silhouette, halo and flowers; the azulejo pattern is reduced to pale tile with dark blue lines.",
+    "Not modelled on purpose: people, planting beds, the bench, the street, the neighbours and the lower building against the west wall."
+  ],
+  "open_notes": [
+    "The back face is inferred; the west face is a blank party wall.",
+    "The fit holds the depth only loosely; 14 m comes from the roof view.",
+    "With 3.1 m storeys the people in the street view stand about 2.2 m tall."
+  ]
+}
