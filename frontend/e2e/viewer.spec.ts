@@ -299,6 +299,33 @@ test.describe('Integrated project workspace', () => {
     await expect(editor.getByRole('button',{name:'Draw this street'})).toBeDisabled();
   });
 
+  test('replaces street illustrations in place with related catalogue objects',async({page})=>{
+    await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    await page.goto('/projects/proj-1');await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    const replacements=editor.getByRole('region',{name:'Object replacements'});
+    await editor.getByRole('button',{name:/Swap Car in Travel lane/i}).first().click();
+    await replacements.getByLabel('Search furnishings').fill('spruce');
+    await expect(replacements.getByText('No matching details')).toBeVisible();
+    await replacements.getByLabel('Search furnishings').fill('Family SUV');
+    await replacements.getByRole('button',{name:'Replace with Family SUV'}).click();
+    await expect(editor.getByRole('button',{name:/Swap Family SUV in Travel lane/})).toHaveCount(1);
+    await editor.getByRole('button',{name:/Swap Trembling aspen in Planted boulevard/}).first().click();
+    await replacements.getByLabel('Search furnishings').fill('shrub');
+    await replacements.getByRole('button',{name:/Replace with .*shrub/i}).first().click();
+    await expect(editor.getByRole('button',{name:/Swap .*shrub in Planted boulevard/i})).toHaveCount(1);
+    await expect(editor.getByText('Right-of-way filled')).toBeVisible();
+    await editor.getByText('Comparison and export',{exact:true}).click();
+    const pending=page.waitForEvent('download');
+    await editor.getByRole('button',{name:'Save editable file'}).click();
+    const path=(await (await pending).path())!;
+    await editor.locator('input[type=file]').setInputFiles(path);
+    await expect(editor.getByRole('button',{name:/Swap Family SUV in Travel lane/})).toHaveCount(1);
+    await expect(editor.getByRole('button',{name:/Swap .*shrub in Planted boulevard/i})).toHaveCount(1);
+  });
+
   test('drops a catalogue furnishing on the targeted component and round-trips it', async ({page})=>{
     await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');await revealPlanningTools(page);

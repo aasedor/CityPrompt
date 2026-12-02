@@ -1,4 +1,4 @@
-import { sectionDetails } from './sectionDetailCatalogue';
+import { crossWidth, sectionDetails } from './sectionDetailCatalogue';
 import type { SectionBand } from './customStreetSection';
 
 export const aspenStages = {
@@ -16,7 +16,12 @@ export function sectionFrame(bands: SectionBand[], rightOfWay: number, stage: As
   let top = 5.4;
   for (const band of bands) {
     const centre = station + band.width / 2;
-    if (band.type === 'boulevard') {
+    if (band.figureId) {
+      const spread=crossWidth(band.figureId);
+      top=Math.max(top,sectionDetails.get(band.figureId)!.dimensions[2]+.55);
+      left=Math.min(left,centre-spread/2-.15);
+      right=Math.max(right,centre+spread/2+.15);
+    } else if (band.type === 'boulevard') {
       left = Math.min(left, centre - tree.width / 2 - .15);
       right = Math.max(right, centre + tree.width / 2 + .15);
       top = Math.max(top, tree.height + .4);

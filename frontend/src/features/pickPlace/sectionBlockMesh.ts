@@ -278,7 +278,7 @@ export function buildBlock(
               : band.type === 'setback'
                 ? 'bearberry'
                 : undefined;
-        if (planting && planting !== band.fixture) {
+        if (!band.figureId && planting && planting !== band.fixture) {
           const at = new THREE.Group();
           at.position.copy(sample(d, middle, z));
           if (!options || options.fixtureAllowed(at.position)) {
@@ -286,10 +286,11 @@ export function buildBlock(
             placements.push({ type: planting, at });
           }
         }
-        for(const detail of band.details ?? []) {
+        const figure=band.figureId ? [{id:band.figureId,position:.5}] : [];
+        for(const detail of [...figure,...(band.details ?? [])]) {
           const at=new THREE.Group();
           at.position.copy(sample(d,x+detailCentre(detail,band.width),z));
-          at.rotation.z=angle;
+          at.rotation.z=angle+(sectionDetails.get(detail.id)!.category==='Vehicles' ? Math.PI/2+(band.direction==='reverse'?Math.PI:0) : 0);
           if(!options || options.fixtureAllowed(at.position)) {
             group.add(at);
             details.push({id:detail.id,at});

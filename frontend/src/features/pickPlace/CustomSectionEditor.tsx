@@ -1,4 +1,4 @@
-import { sectionDetails } from './sectionDetailCatalogue';
+import { sectionDetails, crossWidth, swapFamily } from './sectionDetailCatalogue';
 import { SectionDetailTray } from './SectionDetailTray';
 import { useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +8,7 @@ import { ProjectStreetDesigns } from './ProjectStreetDesigns';
 import { BlockStationPicker } from './BlockStationPicker';
 import { SectionStudy } from './SectionStudy';
 import { streetWidthAdvice } from './streetWidthAdvice';
-import { StreetSectionDrawing } from './StreetSectionDrawing';
+import { StreetSectionDrawing, type FigureSelection } from './StreetSectionDrawing';
 import { StudioDialog } from '@/features/projects/StudioControls';
 import {
   finishes, isPaver, type Finish,
@@ -66,7 +66,9 @@ export function CustomSectionEditor({
   const [notice, setNotice] = useState('');
   const current = design.stations?.find((p) => p.at === station);
   const section = current ? { ...design, bands: current.bands } : design;
+  const [picked,pick]=useState<FigureSelection>();
   function commit(next: CustomSection) {
+    pick(undefined);
     setHistory((previous) => [...previous.slice(-49), { section: design, active, station }]);
     updateSection(next);
     setNotice('');
@@ -98,6 +100,7 @@ export function CustomSectionEditor({
     return true;
   }
   function undo() {
+    pick(undefined);
     const last = history[history.length - 1];
     if (!last) return;
     updateSection(last.section);
@@ -162,7 +165,7 @@ export function CustomSectionEditor({
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function swap(type: Part) {
-    patchBand({type, direction: directionAllowed(type) ? band.direction : undefined,
+    patchBand({type, figureId:undefined, direction: directionAllowed(type) ? band.direction : undefined,
       turn: type === 'travel_lane' ? band.turn : undefined});
     setShowSwaps(false);
   }
@@ -196,6 +199,14 @@ export function CustomSectionEditor({
     if (setSection({ ...section, bands: next })) select(to);
   }
   const [furnishing, openFurnishings]=useState(false);
+  function replaceObject(id:string) {
+    if(!picked || picked.band!==active || swapFamily(sectionDetails.get(id)!)!==picked.family)return;
+    if(picked.slot==='figure')patchBand({figureId:id});
+    else if(picked.slot==='fixture') {
+      if((band.details?.length??0)>=12){setNotice('Remove a furnishing before replacing this fixture.');return;}
+      patchBand({fixture:undefined,fixtureOffset:undefined,details:[...(band.details??[]),{id,position:.5+fixtureOffset(band)/band.width}]});
+    } else patchBand({details:band.details?.map((d,i)=>i===picked.slot?{...d,id}:d)});
+  }
   function furnish(id:string,index:number,position:number) {
     const target=bands[index];
     if(!target)return;
@@ -280,6 +291,7 @@ export function CustomSectionEditor({
                 className={control}
                 value={current?.at ?? 0}
                 onChange={(e) => {
+                  pick(undefined);
                   setStation(Number(e.target.value));
                   select(0);
                 }}
@@ -386,7 +398,7 @@ export function CustomSectionEditor({
               Undo
             </button>
           </div>
-          {bands.some((b) => b.type === 'boulevard') && (
+          {bands.some((b) => b.type === 'boulevard' && !b.figureId) && (
             <label className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-stone-50 px-3 py-2 text-sm">
               <span className="font-semibold">
                 Trembling aspen <i className="font-normal text-slate-600">Populus tremuloides</i>
@@ -414,6 +426,7 @@ export function CustomSectionEditor({
                   frame={frame}
                   stage={stage}
                   rightOfWay={section.rightOfWay}
+                  onPick={drag.preview || furnishings.preview ? undefined : target=>{select(target.band);pick(target);inspect(false);}}
                 />
                 <div
                   className="absolute inset-0 flex"
@@ -436,7 +449,7 @@ export function CustomSectionEditor({
                         (advice[i] ? ', ' + advice[i]?.label : '')
                       }
                       title={sectionParts[b.type].label + ' · ' + b.width + ' m'}
-                      {...drag.bind({type:b.type,index:i},()=>{select(i); inspect(true); setShowSwaps(false);})}
+                      {...drag.bind({type:b.type,index:i},()=>{pick(undefined);select(i); inspect(true); setShowSwaps(false);})}
                       style={{ width: (100 * b.width) / span + '%' }}
                       className={
                         'min-w-0 touch-none cursor-grab active:cursor-grabbing border-x border-dashed hover:bg-sky-900/10 focus-visible:outline-offset-[-3px] ' +
@@ -497,6 +510,14 @@ export function CustomSectionEditor({
               </div>
             </div>
           </div>
+          {picked && picked.band===active && band && <section aria-label="Object replacements" className="space-y-2 border-y border-teal-200 bg-teal-50 p-3">
+            <div className="flex items-center justify-between gap-2"><strong>Swap {picked.label.toLowerCase()}</strong>
+              <div className="flex gap-2">
+                {picked.slot==='figure' && band.figureId && <button type="button" className={control} onClick={()=>patchBand({figureId:undefined})}>Restore original</button>}
+                <button type="button" className={control} onClick={()=>pick(undefined)}>Done</button>
+              </div></div>
+            <SectionDetailTray key={picked.band+':'+picked.slot} family={picked.family} hasBand bind={id=>({onClick:()=>replaceObject(id)})}/>
+          </section>}
           {inspecting && band && <section aria-label="Component quick edit" className="border-y border-teal-200 bg-teal-50 px-3 py-2">
             <div className="flex flex-wrap items-center gap-3">
               <strong className="text-sm">{sectionParts[band.type].label} · {band.width} m</strong>
@@ -512,8 +533,8 @@ export function CustomSectionEditor({
           {bands.some((b) => b.type === 'median' || b.type === 'setback') && (
             <p className="px-3 pt-2 text-xs text-slate-700">
               {[
-                bands.some((b) => b.type === 'median') && 'Median · Blue grama grass',
-                bands.some((b) => b.type === 'setback') && 'Setback · Common bearberry',
+                bands.some((b) => b.type === 'median' && !b.figureId) && 'Median · Blue grama grass',
+                bands.some((b) => b.type === 'setback' && !b.figureId) && 'Setback · Common bearberry',
               ]
                 .filter(Boolean)
                 .join('　/　')}
@@ -574,7 +595,7 @@ export function CustomSectionEditor({
             {!!band.details?.length && <div className="w-full space-y-1" aria-label="Placed furnishings">
               {band.details.map((d,i)=><div key={i} className="flex items-center gap-3 text-sm">
                 <strong>{sectionDetails.get(d.id)!.label}</strong>
-                {sectionDetails.get(d.id)!.dimensions[1]>band.width && <span>Wider than component</span>}
+                {crossWidth(d.id)>band.width && <span>Wider than component</span>}
                 <button type="button" aria-label={'Remove '+sectionDetails.get(d.id)!.label} className="min-h-9 underline" onClick={()=>patchBand({details:band.details!.filter((_,j)=>j!==i)})}>Remove</button>
               </div>)}
               {!band.fixture && <p className="text-xs">Widest clear strip · {clearWidth(band).toFixed(2)} m</p>}
@@ -598,7 +619,7 @@ export function CustomSectionEditor({
             </div>
             <label className="grid gap-1 text-xs">
               Component
-              <select aria-label="Component" className={control} value={active} onChange={(e) => select(Number(e.target.value))}>
+              <select aria-label="Component" className={control} value={active} onChange={(e) => {pick(undefined);select(Number(e.target.value));}}>
                 {bands.map((b, i) => (
                   <option key={i} value={i}>
                     {i + 1}. {sectionParts[b.type].label} · {b.width} m

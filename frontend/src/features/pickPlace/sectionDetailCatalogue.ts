@@ -20,8 +20,31 @@ for (const asset of DETAIL_CATALOGUE) {
 for (const [id, row] of Object.entries(kits)) {
   if ('url' in row) sectionDetails.set(id,{...row, id, category:'Street kit'});
 }
+export function swapFamily(asset: SectionDetail) {
+  const name=asset.label.toLowerCase();
+  if (asset.category==='Trees' || asset.category==='Planting' || /tree|shrub|perennial|meadow grass|planter/.test(asset.category==='Street kit'?name:'')) return 'Vegetation';
+  if (asset.category==='Vehicles') {
+    if (asset.id.includes('_car_')) return 'Cars';
+    if (/bus|shuttle/.test(name)) return 'Buses';
+    if (/bicycle/.test(name)) return 'Bicycles';
+    if (/truck|pickup/.test(name)) return 'Trucks';
+    if (/van/.test(name)) return 'Vans';
+    return asset.label;
+  }
+  if (/bike rack|bicycle rack/.test(name)) return 'Bicycle racks';
+  if (/lantern|lamp|light pole/.test(name)) return 'Lighting';
+  if (/kiosk/.test(name)) return 'Kiosks';
+  if (/bollard/.test(name)) return 'Bollards';
+  if (/shelter/.test(name)) return 'Shelters';
+  if (/bench|seat wall/.test(name)) return 'Seating';
+  return asset.category;
+}
+export function crossWidth(id:string) {
+  const asset=sectionDetails.get(id)!;
+  return asset.dimensions[asset.category==='Vehicles'?0:1];
+}
 export interface PlacedDetail { id: string; position: number }
 export function detailCentre(item: PlacedDetail, width: number) {
-  const depth = sectionDetails.get(item.id)!.dimensions[1];
+  const depth = crossWidth(item.id);
   return depth >= width ? width / 2 : Math.min(width-depth/2, Math.max(depth/2, item.position*width));
 }

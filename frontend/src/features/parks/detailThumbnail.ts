@@ -28,9 +28,10 @@ export function detailThumbnail(id: string, modelUrl?: string, elevation = false
       const camera = new OrthographicCamera(-radius * aspect, radius * aspect, radius, -radius, radius * 0.01, radius * 20);
       camera.position.copy(center).add(new Vector3(1.4, 1, 1.8).normalize().multiplyScalar(radius * 4));
       if(elevation) {
-        camera.left=-Math.max(.001,size.z)/2; camera.right=-camera.left;
+        const vehicle=asset?.category==='Vehicles';
+        camera.left=-Math.max(.001,vehicle?size.x:size.z)/2; camera.right=-camera.left;
         camera.top=Math.max(.001,size.y)/2; camera.bottom=-camera.top;
-        camera.position.copy(center).add(new Vector3(radius*4,0,0));
+        camera.position.copy(center).add(vehicle?new Vector3(0,0,radius*4):new Vector3(radius*4,0,0));
       }
       camera.lookAt(center); camera.updateProjectionMatrix();
       renderer.render(scene, camera);

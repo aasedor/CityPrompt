@@ -141,6 +141,8 @@ def _bands(bands, width, *, draft=False):
             return False
         if not _number(band.get("width"), 0.1, 100):
             return False
+        if "figureId" in band and (not isinstance(band["figureId"], str) or band["figureId"] not in _detail_ids()):
+            return False
         details = band.get("details", [])
         if not isinstance(details, list) or len(details) > 12 or any(
             not isinstance(item, dict) or not isinstance(item.get("id"), str)

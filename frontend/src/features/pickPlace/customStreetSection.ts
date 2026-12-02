@@ -1,4 +1,4 @@
-import {sectionDetails, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
+import {sectionDetails, crossWidth, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
 import type { SiteZoneProperties } from '@/types';
 
 export const CUSTOM_STREET_ID = 'custom_street_section_v1';
@@ -46,6 +46,7 @@ export interface SectionBand {
   direction?: Direction;
   raised?: boolean;
   turn?: boolean;
+  figureId?: string;
   details?: PlacedDetail[];
   fixture?: Fixture;
   fixtureOffset?: number;
@@ -76,6 +77,7 @@ export function directionAllowed(type: Part) {
 export function bandLabel(b: SectionBand) {
   return [
     b.turn ? 'Turn lane' : sectionParts[b.type].label,
+    b.figureId && sectionDetails.get(b.figureId)?.label,
     b.finish && finishes[b.finish].label,
     b.raised ? 'raised' : '',
     b.direction && { forward: 'forward', reverse: 'reverse', both: 'two-way' }[b.direction],
@@ -92,7 +94,7 @@ export function fixtureOffset(b: SectionBand) {
 export function clearWidth(b: SectionBand) {
   const occupied = (b.details ?? []).map(d => {
     const centre = detailCentre(d,b.width);
-    const half = sectionDetails.get(d.id)!.dimensions[1]/2;
+    const half = crossWidth(d.id)/2;
     return [centre-half, centre+half];
   });
   if (b.fixture) {
@@ -123,6 +125,7 @@ export function validBands(value: unknown): value is SectionBand[] {
           (directionAllowed(b.type) && ['forward', 'reverse', 'both'].includes(b.direction))) &&
         (b.turn === undefined || (b.type === 'travel_lane' && typeof b.turn === 'boolean')) &&
         (b.raised === undefined || typeof b.raised === 'boolean') &&
+        (b.figureId === undefined || sectionDetails.has(b.figureId)) &&
         (b.details === undefined || (Array.isArray(b.details) && b.details.length <= 12 &&
           b.details.every((d: PlacedDetail) => d && sectionDetails.has(d.id) && Number.isFinite(d.position) && d.position >= 0 && d.position <= 1))) &&
         (b.fixture === undefined || Object.prototype.hasOwnProperty.call(fixtureSizes, b.fixture)) &&

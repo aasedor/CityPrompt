@@ -1,7 +1,7 @@
-import {sectionDetails, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
+import {sectionDetails, crossWidth, swapFamily, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
 import { useId, useEffect, useState } from 'react';
 import { aspenStages, type AspenStage, type sectionFrame } from './calgaryPlanting';
-import { fixtureOffset, fixtureSizes, bandColor, isPaver, type Part, type SectionBand } from './customStreetSection';
+import { fixtureOffset, fixtureSizes, sectionParts, bandColor, isPaver, type Part, type SectionBand } from './customStreetSection';
 
 // The image box is measured in metres. Bottom alignment keeps feet and wheels
 // on the section datum, even when an illustration has a wider aspect ratio.
@@ -36,7 +36,7 @@ export function useDetailImage(id: string, elevation=false) {
 function DetailElevation({item,width}:{item:PlacedDetail;width:number}) {
   const asset=sectionDetails.get(item.id)!;
   const image=useDetailImage(item.id,true);
-  const [,depth,height]=asset.dimensions;
+  const depth=crossWidth(item.id), height=asset.dimensions[2];
   const x=detailCentre(item,width)-depth/2;
   return <g data-section-detail={item.id}><title>{asset.label}</title>
     {image ? <image href={image} x={x} y={-height} width={depth} height={height} preserveAspectRatio="none"/> :
@@ -44,7 +44,14 @@ function DetailElevation({item,width}:{item:PlacedDetail;width:number}) {
   </g>;
 }
 
-export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }: {
+export interface FigureSelection {band:number; slot:'figure'|'fixture'|number; label:string; family:string}
+const defaults: Record<Part,[string,string]> = {
+  boulevard:['Trembling aspen','Vegetation'], median:['Blue grama','Vegetation'], setback:['Bearberry','Vegetation'],
+  travel_lane:['Car','Cars'], parking:['Parked car','Cars'], transit_lane:['Bus','Buses'],
+  sidewalk:['Pedestrian','People'], multi_use_pathway:['Path user','People'], cycle_track:['Bicycle','Bicycles'], buffer:['Bollard','Bollards']
+};
+export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage, onPick }: {
+  onPick?:(target:FigureSelection)=>void;
   bands: SectionBand[]; frame: ReturnType<typeof sectionFrame>; active: number; rightOfWay: number; stage: AspenStage;
 }) {
   const clipId = useId();
@@ -56,7 +63,13 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
   });
   // Canopies may overhang adjacent pavements. Draw them behind street users.
   const illustrated = [...layout].sort((a,b) => Number(b.type === 'boulevard') - Number(a.type === 'boulevard'));
-  return <svg aria-hidden="true" viewBox={`${frame.left} ${-frame.top} ${frame.span} ${frame.height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
+  function hit(band:number,slot:FigureSelection['slot'],label:string,family:string) {
+    return onPick ? {role:'button',tabIndex:0,'aria-label':`Swap ${label} in ${sectionParts[bands[band].type].label} ${band+1}`,
+      className:'cursor-pointer hover:brightness-110 focus-visible:outline-teal-700',style:{pointerEvents:'all' as const},
+      onClick:()=>onPick({band,slot,label,family}),
+      onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onPick({band,slot,label,family});}}} : {};
+  }
+  return <svg data-street-drawing="" style={{zIndex:onPick?1:undefined}} aria-hidden={onPick?undefined:true} viewBox={`${frame.left} ${-frame.top} ${frame.span} ${frame.height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
     <defs><pattern id={clipId+'pavers'} width=".20" height=".1" patternUnits="userSpaceOnUse">
       <path d="M0,0 V.1" stroke="#484039" strokeWidth=".014"/>
     </pattern></defs>
@@ -67,11 +80,19 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
       {index === active && <rect y=".53" width={width} height=".17" fill="#bbed65"/>}
     </g>)}
     {illustrated.map(({type, width, index, start}) => {
+      const id=bands[index].figureId;
+      const target=hit(index,'figure',...defaults[type]);
+      if(id) {
+        const asset=sectionDetails.get(id)!;
+        return <g key={index} {...hit(index,'figure',asset.label,swapFamily(asset))} transform={`translate(${start} ${bands[index].raised?-.15:0})`}>
+          <DetailElevation item={{id,position:.5}} width={width}/>
+        </g>;
+      }
       const figure = type === 'boulevard' ? aspenStages[stage] : figures[type];
       if (type === 'median' || type === 'setback') {
         // Repeat at fixed scale; trim the planted bed at pavement edges.
         const count = Math.max(1, Math.ceil(width / (figure.width * .93)));
-        return <g key={index}>
+        return <g key={index} {...target}>
           <clipPath id={clipId+index}><rect x={start} y={-figure.height} width={width} height={figure.height}/></clipPath>
           <g clipPath={`url(#${clipId+index})`}>{Array.from({length:count}, (_,i) =>
             <image key={i} data-section-figure={type} href={`/street-section-art/${figure.asset}.webp`}
@@ -79,7 +100,7 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
               width={figure.width} height={figure.height} preserveAspectRatio="none"/>)}</g>
         </g>;
       }
-      return <image data-section-figure={type} key={index} transform={bands[index].raised ? 'translate(0 -.15)' : undefined} href={`/street-section-art/${(type==='travel_lane' && bands[index].direction==='reverse' ? 'hatchback' : figure.asset)}.webp`}
+      return <image {...target} data-section-figure={type} key={index} transform={bands[index].raised ? 'translate(0 -.15)' : undefined} href={`/street-section-art/${(type==='travel_lane' && bands[index].direction==='reverse' ? 'hatchback' : figure.asset)}.webp`}
         x={start + (width - figure.width) / 2} y={-figure.height + (type === 'transit_lane' || type === 'travel_lane' || type === 'parking' ? .025 : 0)} width={figure.width}
         height={figure.height} preserveAspectRatio="none"/>;
     })}
@@ -90,8 +111,8 @@ export function StreetSectionDrawing({ bands, frame, active, rightOfWay, stage }
       return <g key={'details'+b.index}>
         {b.raised && <rect x={b.start} y={-.15} width={b.width} height={.15} fill={bandColor(b)}/>}
         {(b.direction || b.turn) && <text x={b.start+b.width/2} y=".42" fontSize=".35" textAnchor="middle" fill="white">{b.turn?'↱':b.direction==='both'?'↑↓':b.direction==='forward'?'↑':'↓'}</text>}
-        {(b.details??[]).map((item,i)=><g key={i} transform={`translate(${b.start} ${-z})`}><DetailElevation item={item} width={b.width}/></g>)}
-        {f && <g transform={`translate(${fx} ${-z})`}>
+        {(b.details??[]).map((item,i)=><g key={i} {...hit(b.index,i,sectionDetails.get(item.id)!.label,swapFamily(sectionDetails.get(item.id)!))} transform={`translate(${b.start} ${-z})`}><DetailElevation item={item} width={b.width}/></g>)}
+        {f && <g {...hit(b.index,'fixture',f.label,b.fixture==='bench'?'Seating':b.fixture==='shelter'?'Shelters':'Vegetation')} transform={`translate(${fx} ${-z})`}>
           {b.fixture==='bench' ? <g fill="#795542"><rect x="-.325" y="-.50" width=".65" height=".10"/><rect x=".22" y="-.85" width=".09" height=".85"/><rect x="-.26" y="-.44" width=".07" height=".44"/></g> :
            b.fixture==='shelter' ? <g><rect x="-.75" y="-2.5" width="1.5" height=".12" fill="#34494e"/><rect x="-.66" y="-2.38" width=".09" height="2.38" fill="#516870"/><rect x=".55" y="-2.38" width=".07" height="2.38" fill="#516870"/><rect x="-.56" y="-2.35" width="1.1" height="2.2" fill="#99c7cf" opacity=".3"/></g> :
            <image href={`/street-section-art/${b.fixture==='aspen'?'aspen-young':b.fixture==='grass'?'blue-grama':'bearberry'}.webp`} x={b.fixture==='aspen'?-1:-f.width/2} y={-f.height} width={b.fixture==='aspen'?2:f.width} height={f.height} preserveAspectRatio="none"/>}

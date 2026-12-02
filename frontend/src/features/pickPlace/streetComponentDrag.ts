@@ -9,7 +9,10 @@ export function useStreetComponentDrag<Source>(onDrop: (source: Source, gap: num
   const [preview, setPreview] = useState<{ source: Source; x: number; y: number; gap: number | null }>();
   function gapAt(x: number, y: number) {
     const el = surface.current;
-    if (!el || !el.contains(document.elementFromPoint(x, y))) return null;
+    if (!el) return null;
+    const hit=document.elementFromPoint(x,y);
+    const drawing=hit?.closest('svg[data-street-drawing]');
+    if (!el.contains(hit) && (!drawing || drawing.parentElement!==el.parentElement)) return null;
     const buttons = Array.from(el.querySelectorAll('button'));
     if (targetBand) return buttons.findIndex(b => {const r=b.getBoundingClientRect(); return x>=r.left && x<r.right;});
     const gap = buttons.findIndex(b => { const box=b.getBoundingClientRect();return x < box.left + box.width / 2; });
