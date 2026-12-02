@@ -16,10 +16,15 @@ describe('project-authored cross-sections', () => {
       onPickCanonical={vi.fn()} onCancel={vi.fn()} status="idle" message="" onRetry={vi.fn()}/>);
     fireEvent.click(screen.getByRole('button', {name:'Streets'}));
     fireEvent.click(screen.getByRole('button', {name:'Custom cross-section'}));
+    fireEvent.change(screen.getByLabelText('Start from a street'), {target:{value:'blank'}});
     fireEvent.change(screen.getByLabelText('Right-of-way (m)'), {target:{value:'5'}});
     fireEvent.click(screen.getByRole('button', {name:'+ Sidewalk'}));
     expect(screen.getByRole('button', {name:'Draw this street'})).toBeDisabled();
     fireEvent.click(screen.getByRole('button', {name:'+ Travel lane'}));
+    fireEvent.click(screen.getByRole('button', {name:'Widen by 0.25 metres'}));
+    expect(screen.getByText('0.25 m over width')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', {name:'Undo'}));
+    expect(screen.getByText('Right-of-way filled')).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name:'Flip section'}));
     fireEvent.click(screen.getByRole('button', {name:'Draw this street'}));
     expect(draw.mock.calls[0][0].bands).toEqual([{type:'travel_lane',width:3},{type:'sidewalk',width:2}]);
