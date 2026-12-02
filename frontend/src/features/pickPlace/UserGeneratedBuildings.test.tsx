@@ -29,7 +29,7 @@ it('separates private creations in the building category and selects a reusable 
 it('shows an actionable empty category without sample models from other accounts', async () => {
   list.mockResolvedValue([]);
   render(<UserGeneratedBuildings query="" onPick={vi.fn()} />);
-  expect(await screen.findByText(/No models yet. Use Import GLB/)).toBeTruthy();
+  expect(await screen.findByText(/No models yet. Use Import building/)).toBeTruthy();
 });
 
 it('recovers a failed listing and searches only the returned personal models', async () => {
