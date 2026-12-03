@@ -26,6 +26,7 @@ function Ready({layout}:{layout:NativeParkLayout}) {
 function App(){
   const [id,setId]=useState('basketball_court_v1--native-v1'),[view,setView]=useState('aerial');
   const layout=choices.find(p=>p.id===id)!;
+  const plane=layout.gradeDatumM===undefined ? -.14 : (layout.measuredBoundsM?.[0]?.[2] ?? 0) - layout.gradeDatumM - .08;
   return <main style={{height:'100vh',fontFamily:'Arial',background:'#f7f4e9',color:'#183a30'}}>
     <header style={{padding:16,display:'flex',gap:18,alignItems:'center',height:56}}>
       <strong>City Prompt · Native park pilot</strong>
@@ -36,7 +37,7 @@ function App(){
     <div style={{height:'calc(100vh - 88px)'}}><Canvas shadows camera={{fov:45,near:.1,far:1000,up:[0,0,1]}} gl={{preserveDrawingBuffer:true,antialias:true}}>
       <color attach="background" args={['#dce6e3']}/><ambientLight intensity={1.5}/>
       <directionalLight position={[-50,-70,100]} intensity={3} castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-100} shadow-camera-right={100} shadow-camera-top={100} shadow-camera-bottom={-100} shadow-camera-far={300} shadow-bias={-.0004} shadow-normalBias={.035}/>
-      <mesh position={[0,0,-.14]} receiveShadow><planeGeometry args={[600,600]}/><meshStandardMaterial color="#859677" roughness={1}/></mesh>
+      <mesh position={[0,0,plane]} receiveShadow><planeGeometry args={[600,600]}/><meshStandardMaterial color="#859677" roughness={1}/></mesh>
       <Pose layout={layout} view={view}/>
       <Suspense fallback={null}><NativeParkModel layout={layout}/><Ready layout={layout}/></Suspense>
       <OrbitControls key={`${id}:${view}`} target={[0,0,view==='walk'?1.7:0]}/>

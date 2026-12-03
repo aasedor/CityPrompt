@@ -1,15 +1,22 @@
 import registry from '@/data/nativeParks.json';
+import trialRegistry from '@/data/nativeParkLocalTrials.json';
 import type { SiteZone, SiteZoneProperties } from '@/types';
 import { computeCentroid, METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { envelopeFits, envelopesOverlap } from '@/components/viewer/globe/neighborhoodParkLayout';
 
-export type NativeParkLayout = typeof registry.layouts[number];
+export type NativeParkLayout = typeof registry.layouts[number] & {
+  gradeDatumM?: number;
+  trialThumbnail?: string;
+};
+type TrialParkLayout = NativeParkLayout & { trialKind: 'park' | 'plaza'; trialDescription: string; trialThumbnail: string };
 export interface NativeParkSelection {
   layout_id: string;
   content_revision: string;
   frame: { longitude: number; latitude: number; yaw: number };
 }
-export const nativeParkLayouts = registry.layouts;
+export const localNativeParkLayouts = import.meta.env.DEV && import.meta.env.MODE === 'development'
+  ? trialRegistry.layouts as TrialParkLayout[] : [];
+export const nativeParkLayouts: NativeParkLayout[] = [...registry.layouts, ...localNativeParkLayouts];
 export const hasNativePark = (zone: Pick<SiteZone, 'properties'>) => zone.properties?.green_space_native_layout != null;
 export function readNativePark(zone: Pick<SiteZone, 'properties'>): { layout: NativeParkLayout; selection: NativeParkSelection } | null {
   const selection = zone.properties?.green_space_native_layout as NativeParkSelection | undefined;

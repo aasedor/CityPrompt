@@ -26,6 +26,7 @@ export function parkLayoutProposal(zone:SiteZone,layout:NativeParkLayout,zones:S
   };
   properties.pick_place_asset=`native-park:${layout.variantId}--native-v1`;
   properties.green_space_native_layout_id=layout.id;
+  if (layout.trialThumbnail) properties.pick_place_model_revision=layout.contentRevision;
   const fit=nativeParkFitProblem({...zone,coordinates,properties});
   // Preview never silently moves the proposed park to a different location.
   const spatial=snapPlacement(coordinates,zones,getActiveSiteBoundary(zones),zone.id,properties);
@@ -38,9 +39,10 @@ export function ParkLayoutControls({zone,zones,disabled,onSave}:{zone:SiteZone;z
     if(isFlexiblePark(zone.properties))return [];
     const sport=courtSportGroup(zone.properties?.green_space_archetype_id);
     return nativeParkLayouts.filter(p=>p.status==='pilot' && (p.variantId===zone.properties?.green_space_selected_variant_id
+      || (p.trialThumbnail && p.archetypeId===current?.layout.archetypeId)
       || (sport && sport.aliases.includes(p.archetypeId)
         && (!p.archetypeId.startsWith('court_only_') || COURT_ONLY_SPORT_ASSETS.some(asset=>asset.model.variantId===p.variantId&&isPlaceable(asset))))));
-  },[zone.properties]);
+  },[zone.properties, current?.layout.archetypeId]);
   const [selected,setSelected]=useState(current?.layout.id??choices[0]?.id??'');
   const [preview,setPreview]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState('');
   useEffect(()=>{
@@ -59,11 +61,11 @@ export function ParkLayoutControls({zone,zones,disabled,onSave}:{zone:SiteZone;z
     </label>
     <p className="my-2 text-xs">Dashed amber outline: reserved park parcel. Solid green outline: the fixed park layout inside it.</p>
     {current && <p className="my-2 text-xs font-semibold">Parcel: {parkOutlineDimensions(zone.coordinates).width.toFixed(1)} × {parkOutlineDimensions(zone.coordinates).depth.toFixed(1)} m. Fixed layout: {current.layout.widthM} × {current.layout.depthM} m.</p>}
-    <p className="my-2 text-xs">{zone.properties?.court_only_native===true?'Court dimensions stay fixed. Choose a complete park layout to add the surrounding features.':'Enlarging the parcel reserves more space; it does not extend paving or stretch equipment. Use Add details → Custom paving to draw extra paved areas.'}</p>
+    <p className="my-2 text-xs">{current?.layout.trialThumbnail ? 'This park keeps its authored footprint and street-grade edge.' : zone.properties?.court_only_native===true?'Court dimensions stay fixed. Choose a complete park layout to add the surrounding features.':'Enlarging the parcel reserves more space; it does not extend paving or stretch equipment. Use Add details → Custom paving to draw extra paved areas.'}</p>
     {layout && (layout.occupiedWidthM>layout.widthM || layout.occupiedDepthM>layout.depthM) && <p className="mb-2 text-xs">Placement space: {layout.occupiedWidthM} × {layout.occupiedDepthM} m, including projecting details.</p>}
     {!preview?<button className="min-h-11 w-full rounded border text-sm font-semibold" disabled={locked||current?.layout.id===selected}
       onClick={()=>setPreview(true)}>Preview layout</button>:<>
-      {layout&&<svg role="img" aria-label={`${layout.label} layout preview`} viewBox={`0 0 ${layout.widthM} ${layout.depthM}`} className="my-2 w-full rounded bg-[#5b713e]">
+      {layout?.trialThumbnail ? <img className="my-2 w-full rounded" src={layout.trialThumbnail} alt={`${layout.label} layout preview`} /> : layout&&<svg role="img" aria-label={`${layout.label} layout preview`} viewBox={`0 0 ${layout.widthM} ${layout.depthM}`} className="my-2 w-full rounded bg-[#5b713e]">
         {layout.variantId==='basketball_court_v1'?(layout.mode==='module_assembly'?[-20,20]:[0]).map(x=><g key={x}>
           <rect x={layout.widthM/2+x-18} y={layout.depthM/2-11.5} width="36" height="23" fill="#4c8399" stroke="#fff" strokeWidth=".2"/>
           <rect x={layout.widthM/2+x-14} y={layout.depthM/2-7.5} width="28" height="15" fill="none" stroke="#fff" strokeWidth=".2"/>
