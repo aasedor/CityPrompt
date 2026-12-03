@@ -2,6 +2,936 @@
   "schema": "cityprompt.local-teaching-buildings@1",
   "local_trial_only": true,
   "review_scope": "holistic_architectural_clay; runtime acceptance is separate",
+  "offlineDeliveries": [
+    {
+      "package_id": "01",
+      "source_archive": "inputs/01/strata_m_r2_models_only.zip",
+      "archive_sha256": "18f7cb6004560785ddfd0146fe15d992fcdee2db0eed79647ea3acd41073525e",
+      "archive_member": "architectural_clay.glb",
+      "drive_file_id": "1yHKkGp6lBqYbXkWPXkX3Ych2PY8hbuZu",
+      "model_sha256": "25fc8d91ff99a54606df80eae610d2a286b90169346bda7f5e01bfec39084019",
+      "thumbnail_sha256": "8f786b8ef976f021c72b577faef26adce5f549338ef521e777380d99ff524e19",
+      "asset": {
+        "id": "local_teaching_delivery_strata_gardens",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Strata Gardens",
+        "description": "Terraced residential tower with planted ledges and a fixed ground entrance. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/25fc8d91ff99a54606df80eae610d2a286b90169346bda7f5e01bfec39084019.webp",
+        "model": {
+          "variantId": "landmark_strata_gardens_authored",
+          "revision": "strata-m-r2",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "towers",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 40.21,
+        "depth": 38.11,
+        "minWidth": 40.21,
+        "minDepth": 38.11,
+        "maxSize": 40.21,
+        "maxWidth": 40.21,
+        "maxDepth": 38.11,
+        "nativeDimensions": [
+          37.20000076293945,
+          35.10000038146973,
+          28.19999885559082
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/25fc8d91ff99a54606df80eae610d2a286b90169346bda7f5e01bfec39084019.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "landmark_strata_gardens",
+          "development_archetype_id": "landmark_strata_gardens",
+          "development_selected_variant_id": "landmark_strata_gardens_authored",
+          "development_archetype_label": "Strata Gardens",
+          "development_archetype_image": "/validation-assets/delivery-local/25fc8d91ff99a54606df80eae610d2a286b90169346bda7f5e01bfec39084019.webp",
+          "native_plot_axes": true,
+          "height": 28.19999885559082,
+          "height_m": 28.19999885559082
+        }
+      }
+    },
+    {
+      "package_id": "04",
+      "source_archive": "inputs/04/loop_n_models_only.zip",
+      "archive_sha256": "56596349a619bc15611f47a4073d5d5003e548adf603aebc71d51df92232c3b3",
+      "archive_member": "export_n/architectural_clay.glb",
+      "drive_file_id": "1W3p4liEO-ccGGW2OexYi9_3YfhEFOYZU",
+      "model_sha256": "dba06743312046681d23bf07df8ec28d5740cd943a6fcca529a4a87df390eb68",
+      "thumbnail_sha256": "c68d3ce77dfe4b14bc4ce2a41377166e41b01f163541c10811ce5bbdcbb6324d",
+      "asset": {
+        "id": "local_teaching_delivery_loop_media_library",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Loop Media Library",
+        "description": "Media library with a bridge between two towers and four fixed bearing piers. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/dba06743312046681d23bf07df8ec28d5740cd943a6fcca529a4a87df390eb68.webp",
+        "model": {
+          "variantId": "landmark_loop_media_library_authored",
+          "revision": "loop-n",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "civic",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 57.15,
+        "depth": 23.14,
+        "minWidth": 57.15,
+        "minDepth": 23.14,
+        "maxSize": 57.15,
+        "maxWidth": 57.15,
+        "maxDepth": 23.14,
+        "nativeDimensions": [
+          54.1400032043457,
+          20.139999389648438,
+          27.350000381469727
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/dba06743312046681d23bf07df8ec28d5740cd943a6fcca529a4a87df390eb68.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "landmark_loop_media_library",
+          "development_archetype_id": "landmark_loop_media_library",
+          "development_selected_variant_id": "landmark_loop_media_library_authored",
+          "development_archetype_label": "Loop Media Library",
+          "development_archetype_image": "/validation-assets/delivery-local/dba06743312046681d23bf07df8ec28d5740cd943a6fcca529a4a87df390eb68.webp",
+          "native_plot_axes": true,
+          "height": 27.350000381469727,
+          "height_m": 27.350000381469727
+        }
+      }
+    },
+    {
+      "package_id": "11",
+      "source_archive": "inputs/11/Spiral_Terraces_RLASM61_v008_models_only.zip",
+      "archive_sha256": "f80b3dbfc358fc710f1394f4faf4ffeb18ca00014a808b77878b3f93852114da",
+      "archive_member": "Spiral_Terraces_RLASM61_v008/output/rlasm_multi_residential/11_spiral_terraces/rlasm61_pilot/clay_v008/architectural_clay_raw.glb",
+      "drive_file_id": "1AQQ3zzZdLIC01IhdLUpofNaOY6oVc8Yu",
+      "model_sha256": "e48c579231a6177ccb945f30b75849a3f440ddc88ccdc07282c3f45b9772deea",
+      "thumbnail_sha256": "1e39e8726de00be40a45971abb5651bafa605530c813d292e8e58260b5f868ed",
+      "asset": {
+        "id": "local_teaching_delivery_spiral_terraces",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Spiral Terraces",
+        "description": "Apartment building with a spiral of terraces. This is the original assembled v008 model. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/e48c579231a6177ccb945f30b75849a3f440ddc88ccdc07282c3f45b9772deea.webp",
+        "model": {
+          "variantId": "multi_residential_spiral_terraces_authored",
+          "revision": "spiral-v008-raw",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "apartments",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 34.38,
+        "depth": 29.35,
+        "minWidth": 34.38,
+        "minDepth": 29.35,
+        "maxSize": 34.38,
+        "maxWidth": 34.38,
+        "maxDepth": 29.35,
+        "nativeDimensions": [
+          31.37866973876953,
+          26.340007781982422,
+          34.150001525878906
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/e48c579231a6177ccb945f30b75849a3f440ddc88ccdc07282c3f45b9772deea.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "multi_residential_spiral_terraces",
+          "development_archetype_id": "multi_residential_spiral_terraces",
+          "development_selected_variant_id": "multi_residential_spiral_terraces_authored",
+          "development_archetype_label": "Spiral Terraces",
+          "development_archetype_image": "/validation-assets/delivery-local/e48c579231a6177ccb945f30b75849a3f440ddc88ccdc07282c3f45b9772deea.webp",
+          "native_plot_axes": true,
+          "height": 34.150001525878906,
+          "height_m": 34.150001525878906
+        }
+      }
+    },
+    {
+      "package_id": "12",
+      "source_archive": "inputs/12/Canyon_Court_RLASM61_v009_raw002_models_only.zip",
+      "archive_sha256": "c6efd9d5246ea9f88c73fff669512241ef702417d5bc617457854192e9e3a2ee",
+      "archive_member": "Canyon_Court_RLASM61_v009_raw002/output/rlasm_multi_residential/12_canyon_court/rlasm61_rebuild/clay_v009_raw002/architectural_clay_raw.glb",
+      "drive_file_id": "1nt9fAXh40KM8xzcodAVcxhulaWuygQ-Q",
+      "model_sha256": "429978f6fbda518b93fcf5807238f8761f307da694959e4f3ce9693dd8db2aa0",
+      "thumbnail_sha256": "3c52106fcf4727062170b3b99288045f4fa9cfa2a68222ea252808a3c6476887",
+      "asset": {
+        "id": "local_teaching_delivery_canyon_court",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Canyon Court",
+        "description": "Multi-residential court with two sides framing a central outdoor space. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/429978f6fbda518b93fcf5807238f8761f307da694959e4f3ce9693dd8db2aa0.webp",
+        "model": {
+          "variantId": "multi_residential_canyon_court_authored",
+          "revision": "canyon-v009-raw002",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "apartments",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 56.0,
+        "depth": 56.0,
+        "minWidth": 56.0,
+        "minDepth": 56.0,
+        "maxSize": 56.0,
+        "maxWidth": 56.0,
+        "maxDepth": 56.0,
+        "nativeDimensions": [
+          53,
+          53,
+          23.25
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/429978f6fbda518b93fcf5807238f8761f307da694959e4f3ce9693dd8db2aa0.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "multi_residential_canyon_court",
+          "development_archetype_id": "multi_residential_canyon_court",
+          "development_selected_variant_id": "multi_residential_canyon_court_authored",
+          "development_archetype_label": "Canyon Court",
+          "development_archetype_image": "/validation-assets/delivery-local/429978f6fbda518b93fcf5807238f8761f307da694959e4f3ce9693dd8db2aa0.webp",
+          "native_plot_axes": true,
+          "height": 23.25,
+          "height_m": 23.25
+        }
+      }
+    },
+    {
+      "package_id": "13",
+      "source_archive": "inputs/Skybridge13_v013_Raw002_Models.zip",
+      "archive_sha256": "719bf5c13a5c92e4a81a0345dec03be0cb1fd183f0222460dd40e71b2a621e99",
+      "archive_member": "clay/architectural_clay_raw.glb",
+      "drive_file_id": "1GtUueb_bWmLDGMGy5TLvgnI28DMSBU7s",
+      "model_sha256": "e9d4ba725d9233f0de0766b3c1b60397cebfaa1669870ac2550f26c81fc0aec2",
+      "thumbnail_sha256": "55e8d22a5647f30960e8bc6feffeeeaf30a4c890f4be814b0f12a80c54047702",
+      "asset": {
+        "id": "local_teaching_delivery_skybridge_commons",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Skybridge Commons",
+        "description": "Apartment towers linked by an elevated bridge, with stairs and a shared outdoor programme. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/e9d4ba725d9233f0de0766b3c1b60397cebfaa1669870ac2550f26c81fc0aec2.webp",
+        "model": {
+          "variantId": "multi_residential_skybridge_commons_authored",
+          "revision": "skybridge-native-v013-raw002",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "towers",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 65.0,
+        "depth": 30.0,
+        "minWidth": 65.0,
+        "minDepth": 30.0,
+        "maxSize": 65.0,
+        "maxWidth": 65.0,
+        "maxDepth": 30.0,
+        "nativeDimensions": [
+          62,
+          27,
+          44.95000076293945
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/e9d4ba725d9233f0de0766b3c1b60397cebfaa1669870ac2550f26c81fc0aec2.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "multi_residential_skybridge_commons",
+          "development_archetype_id": "multi_residential_skybridge_commons",
+          "development_selected_variant_id": "multi_residential_skybridge_commons_authored",
+          "development_archetype_label": "Skybridge Commons",
+          "development_archetype_image": "/validation-assets/delivery-local/e9d4ba725d9233f0de0766b3c1b60397cebfaa1669870ac2550f26c81fc0aec2.webp",
+          "native_plot_axes": true,
+          "height": 44.95000076293945,
+          "height_m": 44.95000076293945
+        }
+      }
+    },
+    {
+      "package_id": "21",
+      "source_archive": "inputs/21/Nordic21_v008_models_only.zip",
+      "archive_sha256": "23ca8fa75919c39bfed238692d04a5acd61772dbb3a9c6c127c8f67713bccd9c",
+      "archive_member": "assembled/clay_review.glb",
+      "drive_file_id": "1URJ3LYUZuLI-ghQ2HCy1k7yW7ef3aCZ8",
+      "model_sha256": "678a39f9f2ab3714876fca21c64dade7b33e445626c893de8e6728a9209c7c50",
+      "thumbnail_sha256": "23ae9e2390d99e84736cc42a6c972eb5d0a50d5fec90893eadaf2425414b9d07",
+      "asset": {
+        "id": "local_teaching_delivery_nordic_twin",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Nordic Twin",
+        "description": "Side-by-side duplex with separate homes, steep gables and a shared central wall. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/678a39f9f2ab3714876fca21c64dade7b33e445626c893de8e6728a9209c7c50.webp",
+        "model": {
+          "variantId": "duplex_nordic_twin_authored",
+          "revision": "nordic-v008",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 17.1,
+        "depth": 16.29,
+        "minWidth": 17.1,
+        "minDepth": 16.29,
+        "maxSize": 17.1,
+        "maxWidth": 17.1,
+        "maxDepth": 16.29,
+        "nativeDimensions": [
+          14.09000015258789,
+          13.28499984741211,
+          9.670000076293945
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/678a39f9f2ab3714876fca21c64dade7b33e445626c893de8e6728a9209c7c50.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_nordic_twin",
+          "development_archetype_id": "duplex_nordic_twin",
+          "development_selected_variant_id": "duplex_nordic_twin_authored",
+          "development_archetype_label": "Nordic Twin",
+          "development_archetype_image": "/validation-assets/delivery-local/678a39f9f2ab3714876fca21c64dade7b33e445626c893de8e6728a9209c7c50.webp",
+          "native_plot_axes": true,
+          "height": 9.670000076293945,
+          "height_m": 9.670000076293945
+        }
+      }
+    },
+    {
+      "package_id": "22",
+      "source_archive": "inputs/22/Courtyard22_v006_models_only.zip",
+      "archive_sha256": "12b7bf581333c1aee1a3335862c8b00d43bdbe23d66b6be5e6d3e1bd3a68a031",
+      "archive_member": "clay_review.glb",
+      "drive_file_id": "1US1VxEhOXHy3b8n-nz_StquzIYAi2wwE",
+      "model_sha256": "d138110597425a897fd224ffe4a2e137464f994a1963c4ef82a28db17b59639a",
+      "thumbnail_sha256": "7ef68daa3e9bffe73e56769fe1e54c05ecf7e428471ab655dbbedef96d081514",
+      "asset": {
+        "id": "local_teaching_delivery_courtyard_pair",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Courtyard Pair",
+        "description": "Two homes arranged around a shared entry court. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/d138110597425a897fd224ffe4a2e137464f994a1963c4ef82a28db17b59639a.webp",
+        "model": {
+          "variantId": "duplex_courtyard_pair_authored",
+          "revision": "courtyard-pair-v006",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 19.71,
+        "depth": 20.16,
+        "minWidth": 19.71,
+        "minDepth": 20.16,
+        "maxSize": 20.16,
+        "maxWidth": 19.71,
+        "maxDepth": 20.16,
+        "nativeDimensions": [
+          16.700000762939453,
+          17.15000057220459,
+          6.635000228881836
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/d138110597425a897fd224ffe4a2e137464f994a1963c4ef82a28db17b59639a.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_courtyard_pair",
+          "development_archetype_id": "duplex_courtyard_pair",
+          "development_selected_variant_id": "duplex_courtyard_pair_authored",
+          "development_archetype_label": "Courtyard Pair",
+          "development_archetype_image": "/validation-assets/delivery-local/d138110597425a897fd224ffe4a2e137464f994a1963c4ef82a28db17b59639a.webp",
+          "native_plot_axes": true,
+          "height": 6.635000228881836,
+          "height_m": 6.635000228881836
+        }
+      }
+    },
+    {
+      "package_id": "23",
+      "source_archive": "inputs/23/Brick_Lantern_23_MODELS_ONLY_v004.zip",
+      "archive_sha256": "9248a785e7b5638a21f3c682b01dc0501fb795421ba51b0fc55952b992566438",
+      "archive_member": "Brick_Lantern_23_assembled.glb",
+      "drive_file_id": "1_nSYUSLYJeBYV-rNgISeSzD62BMpSFtT",
+      "model_sha256": "33514ba581a74b6c225791c9039cbbc22aa1ec69bcd9f28544adfb7ee9d7a24f",
+      "thumbnail_sha256": "13e8cc89a35b225ee6ecbd69ac61a06235d11bd16c3b979cd9d5abc29ba24fe5",
+      "asset": {
+        "id": "local_teaching_delivery_brick_lantern",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Brick Lantern",
+        "description": "Brick duplex with two dwellings and articulated entry and window bays. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/33514ba581a74b6c225791c9039cbbc22aa1ec69bcd9f28544adfb7ee9d7a24f.webp",
+        "model": {
+          "variantId": "duplex_brick_lantern_authored",
+          "revision": "brick-lantern-23-offline-v004",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 15.7,
+        "depth": 18.81,
+        "minWidth": 15.7,
+        "minDepth": 18.81,
+        "maxSize": 18.81,
+        "maxWidth": 15.7,
+        "maxDepth": 18.81,
+        "nativeDimensions": [
+          12.699999809265137,
+          15.800000190734863,
+          10.95159250497818
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/33514ba581a74b6c225791c9039cbbc22aa1ec69bcd9f28544adfb7ee9d7a24f.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_brick_lantern",
+          "development_archetype_id": "duplex_brick_lantern",
+          "development_selected_variant_id": "duplex_brick_lantern_authored",
+          "development_archetype_label": "Brick Lantern",
+          "development_archetype_image": "/validation-assets/delivery-local/33514ba581a74b6c225791c9039cbbc22aa1ec69bcd9f28544adfb7ee9d7a24f.webp",
+          "native_plot_axes": true,
+          "height": 10.95159250497818,
+          "height_m": 10.95159250497818
+        }
+      }
+    },
+    {
+      "package_id": "24",
+      "source_archive": "inputs/24/Limestone24_Approved_Models_and_Fixed_Recipe.zip",
+      "archive_sha256": "6176d02dc4e30ab0d4a6ec1a4ab865eafd001e94c9f6944260eb404070880886",
+      "archive_member": "models/repaired_candidate_v002/Limestone_Arc24_assembled.glb",
+      "drive_file_id": "1zvW7iRyAi_EFRLpMOw-_w7k6s0hHbfAT",
+      "model_sha256": "13f5d3cddb7f3dd23be5c86350be2dc06c1e15fa8ff0fcf8afed1e39ae5f9149",
+      "thumbnail_sha256": "200ae113a4394f2f13ee018f597de625d7c52e2e4a604f935af764cbd0b10986",
+      "asset": {
+        "id": "local_teaching_delivery_limestone_arc",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Limestone Arc",
+        "description": "Limestone duplex with two homes and a curved architectural profile. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/13f5d3cddb7f3dd23be5c86350be2dc06c1e15fa8ff0fcf8afed1e39ae5f9149.webp",
+        "model": {
+          "variantId": "duplex_limestone_arc_authored",
+          "revision": "limestone-24-repaired-v002",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 18.4,
+        "depth": 15.8,
+        "minWidth": 18.4,
+        "minDepth": 15.8,
+        "maxSize": 18.4,
+        "maxWidth": 18.4,
+        "maxDepth": 15.8,
+        "nativeDimensions": [
+          15.399999618530273,
+          12.799999713897705,
+          8.600000381469727
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/13f5d3cddb7f3dd23be5c86350be2dc06c1e15fa8ff0fcf8afed1e39ae5f9149.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_limestone_arc",
+          "development_archetype_id": "duplex_limestone_arc",
+          "development_selected_variant_id": "duplex_limestone_arc_authored",
+          "development_archetype_label": "Limestone Arc",
+          "development_archetype_image": "/validation-assets/delivery-local/13f5d3cddb7f3dd23be5c86350be2dc06c1e15fa8ff0fcf8afed1e39ae5f9149.webp",
+          "native_plot_axes": true,
+          "height": 8.600000381469727,
+          "height_m": 8.600000381469727
+        }
+      }
+    },
+    {
+      "package_id": "25",
+      "source_archive": "inputs/25/Butterfly_Cedar25_Models.zip",
+      "archive_sha256": "640dc15ea8878986982f7dd262f7d3ff92459d0552b40e7d75d893cf900240f0",
+      "archive_member": "recovery_after_reset25/derivatives_recovery_r1/repaired_candidate_v002/Butterfly_Cedar25_assembled.glb",
+      "drive_file_id": "19wv_r0OOHly9oJXXtgc9Ngt9NH4GLngz",
+      "model_sha256": "0a1cadd053088fca81aa94c718b3c64947af2a44c01394b84aa65fe3a8746373",
+      "thumbnail_sha256": "3b0da2917c4306e17449bb8f3f1323abfb952ae0fff9ee40cbafac02497a4af7",
+      "asset": {
+        "id": "local_teaching_delivery_butterfly_cedar",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Butterfly Cedar",
+        "description": "Two single-level homes beneath a shared shallow V roof. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/0a1cadd053088fca81aa94c718b3c64947af2a44c01394b84aa65fe3a8746373.webp",
+        "model": {
+          "variantId": "duplex_butterfly_cedar_authored",
+          "revision": "butterfly-25-fixed-v002",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 24.8,
+        "depth": 17.41,
+        "minWidth": 24.8,
+        "minDepth": 17.41,
+        "maxSize": 24.8,
+        "maxWidth": 24.8,
+        "maxDepth": 17.41,
+        "nativeDimensions": [
+          21.799999237060547,
+          14.400000095367432,
+          5.10575008392334
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/0a1cadd053088fca81aa94c718b3c64947af2a44c01394b84aa65fe3a8746373.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_butterfly_cedar",
+          "development_archetype_id": "duplex_butterfly_cedar",
+          "development_selected_variant_id": "duplex_butterfly_cedar_authored",
+          "development_archetype_label": "Butterfly Cedar",
+          "development_archetype_image": "/validation-assets/delivery-local/0a1cadd053088fca81aa94c718b3c64947af2a44c01394b84aa65fe3a8746373.webp",
+          "native_plot_axes": true,
+          "height": 5.10575008392334,
+          "height_m": 5.10575008392334
+        }
+      }
+    },
+    {
+      "package_id": "26",
+      "source_archive": "inputs/26/Copper_Fold26_Models_01.zip",
+      "archive_sha256": "04ef7c8db9c1c288f1704a72e840342ebb6cad58ce60ea19c0a55f654cca0ae0",
+      "archive_member": "recovery/build_26_derivative/exact_candidate_v003/Copper_Fold26_assembled.glb",
+      "drive_file_id": "1XvKE6w8PthXwT7UbB8DnkrUFOXXcbMSL",
+      "model_sha256": "a521d1e11d8bebfa068ebdc12b7e291ea3a6dabc9b44e75b06ed541c0dee6e3e",
+      "thumbnail_sha256": "4bbafeffc9c1d44644f178c486fceffe6ffe6cf5a7679eadd9cc59f02d31aba5",
+      "asset": {
+        "id": "local_teaching_delivery_copper_fold",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Copper Fold",
+        "description": "A duplex with a folded roof profile and distinct entrances. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/a521d1e11d8bebfa068ebdc12b7e291ea3a6dabc9b44e75b06ed541c0dee6e3e.webp",
+        "model": {
+          "variantId": "duplex_copper_fold_authored",
+          "revision": "copper-26-exact-v003",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 17.48,
+        "depth": 18.1,
+        "minWidth": 17.48,
+        "minDepth": 18.1,
+        "maxSize": 18.1,
+        "maxWidth": 17.48,
+        "maxDepth": 18.1,
+        "nativeDimensions": [
+          14.479999542236328,
+          15.099999904632568,
+          8.812000274658203
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/a521d1e11d8bebfa068ebdc12b7e291ea3a6dabc9b44e75b06ed541c0dee6e3e.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_copper_fold",
+          "development_archetype_id": "duplex_copper_fold",
+          "development_selected_variant_id": "duplex_copper_fold_authored",
+          "development_archetype_label": "Copper Fold",
+          "development_archetype_image": "/validation-assets/delivery-local/a521d1e11d8bebfa068ebdc12b7e291ea3a6dabc9b44e75b06ed541c0dee6e3e.webp",
+          "native_plot_axes": true,
+          "height": 8.812000274658203,
+          "height_m": 8.812000274658203
+        }
+      }
+    },
+    {
+      "package_id": "27",
+      "source_archive": "inputs/27/Garden_Stack27_Final_Delivery_01_Core.zip",
+      "archive_sha256": "23c673db73b93d9b7954cc797497817f38e6da64146f4793218fc398adca7a43",
+      "archive_member": "Garden_Stack27_Final_Delivery/garden27_derivatives_r1/candidate_v002/Garden_Stack27_assembled.glb",
+      "drive_file_id": "1DNJpzv7DxhdJ_dsTr739YAKzeLJ6hAHm",
+      "model_sha256": "d3b3da58da6c71cf959e417c5c60f107f093ee89d63d38a7a1ec1ec13f8d859c",
+      "thumbnail_sha256": "262e3d73a09324a875a1ff17882f5c218cda79b6c8425619753cb74d7a952a8b",
+      "asset": {
+        "id": "local_teaching_delivery_garden_stack",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Garden Stack",
+        "description": "Two dwellings with terraced planted outdoor spaces. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/d3b3da58da6c71cf959e417c5c60f107f093ee89d63d38a7a1ec1ec13f8d859c.webp",
+        "model": {
+          "variantId": "duplex_garden_stack_authored",
+          "revision": "garden-27-exact-v002",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 16.0,
+        "depth": 17.0,
+        "minWidth": 16.0,
+        "minDepth": 17.0,
+        "maxSize": 17.0,
+        "maxWidth": 16.0,
+        "maxDepth": 17.0,
+        "nativeDimensions": [
+          13,
+          14,
+          7.25
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/d3b3da58da6c71cf959e417c5c60f107f093ee89d63d38a7a1ec1ec13f8d859c.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_garden_stack",
+          "development_archetype_id": "duplex_garden_stack",
+          "development_selected_variant_id": "duplex_garden_stack_authored",
+          "development_archetype_label": "Garden Stack",
+          "development_archetype_image": "/validation-assets/delivery-local/d3b3da58da6c71cf959e417c5c60f107f093ee89d63d38a7a1ec1ec13f8d859c.webp",
+          "native_plot_axes": true,
+          "height": 7.25,
+          "height_m": 7.25
+        }
+      }
+    },
+    {
+      "package_id": "28",
+      "source_archive": "inputs/28/Terracotta28_Final_Delivery_02_Static_Assets.zip",
+      "archive_sha256": "d54979af01167e6ac367fdd2ea535a0e59f44f890950e5fa83cb40e2af5b7f3b",
+      "archive_member": "Terracotta28_Final_Delivery/terracotta28_derivatives_r1/candidate_v001/Terracotta28_assembled.glb",
+      "drive_file_id": "1pqJMlnV62yOtFQMdBsE9JGScwoFpB1uV",
+      "model_sha256": "6f3aa3c659d2a714f28315c16501d5d08386980d9d5ffd32911108e676649fde",
+      "thumbnail_sha256": "9f1e220421064228905b3a78170dee99dc752c0c89cf94711ebe9e882eed1fb1",
+      "asset": {
+        "id": "local_teaching_delivery_terracotta_mews",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Terracotta Mews",
+        "description": "A pair of homes with warm terracotta finishes and articulated entry spaces. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/6f3aa3c659d2a714f28315c16501d5d08386980d9d5ffd32911108e676649fde.webp",
+        "model": {
+          "variantId": "duplex_terracotta_mews_authored",
+          "revision": "terracotta-28-r4-static-v001",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "two_home",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 19.05,
+        "depth": 16.28,
+        "minWidth": 19.05,
+        "minDepth": 16.28,
+        "maxSize": 19.05,
+        "maxWidth": 19.05,
+        "maxDepth": 16.28,
+        "nativeDimensions": [
+          16.040000915527344,
+          13.279999732971191,
+          8.050000190734863
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/6f3aa3c659d2a714f28315c16501d5d08386980d9d5ffd32911108e676649fde.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "duplex_terracotta_mews",
+          "development_archetype_id": "duplex_terracotta_mews",
+          "development_selected_variant_id": "duplex_terracotta_mews_authored",
+          "development_archetype_label": "Terracotta Mews",
+          "development_archetype_image": "/validation-assets/delivery-local/6f3aa3c659d2a714f28315c16501d5d08386980d9d5ffd32911108e676649fde.webp",
+          "native_plot_axes": true,
+          "height": 8.050000190734863,
+          "height_m": 8.050000190734863
+        }
+      }
+    },
+    {
+      "package_id": "31",
+      "source_archive": "inputs/31/Cedar31_v016_models_only.zip",
+      "archive_sha256": "0ac167e93ea73b57dcf170cdd044bb848e0c047d64bd18560a1dcd77d746469d",
+      "archive_member": "clay_review.glb",
+      "drive_file_id": "16qNoxHxpm4Qmki3FPBGiIZ1p9Dd9J6dW",
+      "model_sha256": "ead44ca0620e5fe851495557b05fbaa0da2f1dc43fea1bbe45d72edc1f40939e",
+      "thumbnail_sha256": "11dc4b78634a2492641350f6dad54447c2fef0be6d78e397c0a943d76c4be8f2",
+      "asset": {
+        "id": "local_teaching_delivery_cedar_courtyard",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Cedar Courtyard",
+        "description": "Four homes with four individual entries arranged around a courtyard. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/ead44ca0620e5fe851495557b05fbaa0da2f1dc43fea1bbe45d72edc1f40939e.webp",
+        "model": {
+          "variantId": "fourplex_cedar_courtyard_authored",
+          "revision": "cedar-31-v016",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "apartments",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 21.71,
+        "depth": 20.71,
+        "minWidth": 21.71,
+        "minDepth": 20.71,
+        "maxSize": 21.71,
+        "maxWidth": 21.71,
+        "maxDepth": 20.71,
+        "nativeDimensions": [
+          18.700000762939453,
+          17.700000762939453,
+          7.860000133514404
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/ead44ca0620e5fe851495557b05fbaa0da2f1dc43fea1bbe45d72edc1f40939e.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "fourplex_cedar_courtyard",
+          "development_archetype_id": "fourplex_cedar_courtyard",
+          "development_selected_variant_id": "fourplex_cedar_courtyard_authored",
+          "development_archetype_label": "Cedar Courtyard",
+          "development_archetype_image": "/validation-assets/delivery-local/ead44ca0620e5fe851495557b05fbaa0da2f1dc43fea1bbe45d72edc1f40939e.webp",
+          "native_plot_axes": true,
+          "height": 7.860000133514404,
+          "height_m": 7.860000133514404
+        }
+      }
+    },
+    {
+      "package_id": "32",
+      "source_archive": "inputs/32/Brick_Quartet_32_compact_models.zip",
+      "archive_sha256": "dfc118b7d307416e0e4015165217cfadc1520676656a76c8e2cce3fabd187f94",
+      "archive_member": "compact_models/Brick_Quartet_32_raw.glb",
+      "drive_file_id": "1fJcyUJpe37TNZcvY03lJc05NHbhvnv1g",
+      "model_sha256": "51bf3ff179c3d50c8205a73e66910e17cbe23fde6e90eb47ee917744feae622b",
+      "thumbnail_sha256": "39758c27d6b8b7542b807cb43208c68c636b27689313a55ce72474c835b7acd6",
+      "asset": {
+        "id": "local_teaching_delivery_brick_quartet",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Brick Quartet",
+        "description": "Brick fourplex with four dwellings and the original fixed grade plane. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/51bf3ff179c3d50c8205a73e66910e17cbe23fde6e90eb47ee917744feae622b.webp",
+        "model": {
+          "variantId": "fourplex_brick_quartet_authored",
+          "revision": "brick-quartet-32-raw-v001",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "apartments",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 22.9,
+        "depth": 19.8,
+        "minWidth": 22.9,
+        "minDepth": 19.8,
+        "maxSize": 22.9,
+        "maxWidth": 22.9,
+        "maxDepth": 19.8,
+        "nativeDimensions": [
+          19.899999618530273,
+          16.799999237060547,
+          10.520000457763672
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/51bf3ff179c3d50c8205a73e66910e17cbe23fde6e90eb47ee917744feae622b.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "fourplex_brick_quartet",
+          "development_archetype_id": "fourplex_brick_quartet",
+          "development_selected_variant_id": "fourplex_brick_quartet_authored",
+          "development_archetype_label": "Brick Quartet",
+          "development_archetype_image": "/validation-assets/delivery-local/51bf3ff179c3d50c8205a73e66910e17cbe23fde6e90eb47ee917744feae622b.webp",
+          "native_plot_axes": true,
+          "height": 10.520000457763672,
+          "height_m": 10.520000457763672
+        }
+      }
+    },
+    {
+      "package_id": "41",
+      "source_archive": "inputs/41/Timber_Atrium_41_MODELS_ONLY_v002.zip",
+      "archive_sha256": "fb4f5f08d0c72601f8bc5c9d60605c25749738a2d1a0a8bf3b6dbec96502bd89",
+      "archive_member": "Timber_Atrium_41_assembled.glb",
+      "drive_file_id": "1TxOGoynmi435ChWa5LxdbW6-iWEOBfF_",
+      "model_sha256": "d622e693c4819abc021cc7fdcc9e96b33ada21effef2d60c0d8883aeb7400aa5",
+      "thumbnail_sha256": "e06fba62b6d9346b93b53900dd2cc5762562826e504f7bc9561074309d07fe4c",
+      "asset": {
+        "id": "local_teaching_delivery_timber_atrium",
+        "kind": "object",
+        "definitionVersion": 1,
+        "readiness": "pilot",
+        "label": "Timber Atrium",
+        "description": "Eight homes arranged around a shared timber atrium. Fixed-size authored model for local trial.",
+        "thumbnail": "/validation-assets/delivery-local/d622e693c4819abc021cc7fdcc9e96b33ada21effef2d60c0d8883aeb7400aa5.webp",
+        "model": {
+          "variantId": "eightplex_timber_atrium_authored",
+          "revision": "timber-atrium-41-exact-v002",
+          "method": "RLASM 6.1"
+        },
+        "calgaryGuide": {
+          "groupId": "apartments",
+          "basis": "form_reference"
+        },
+        "zoneType": "building",
+        "reshapeMode": "fixed_native",
+        "width": 21.71,
+        "depth": 16.7,
+        "minWidth": 21.71,
+        "minDepth": 16.7,
+        "maxSize": 21.71,
+        "maxWidth": 21.71,
+        "maxDepth": 16.7,
+        "nativeDimensions": [
+          18.700000762939453,
+          13.699999809265137,
+          13.199999809265137
+        ],
+        "standaloneNative": true,
+        "preparedLevelOnly": true,
+        "reshapeDescription": "Move and rotate the complete building. It retains its authored size and programme.",
+        "properties": {
+          "validation_fixed_fixture": true,
+          "validation_native_url": "/validation-assets/delivery-local/d622e693c4819abc021cc7fdcc9e96b33ada21effef2d60c0d8883aeb7400aa5.glb",
+          "community_3d_mask_existing_tiles": true,
+          "pick_place_automatic_3d": true,
+          "building_archetype_id": "eightplex_timber_atrium",
+          "development_archetype_id": "eightplex_timber_atrium",
+          "development_selected_variant_id": "eightplex_timber_atrium_authored",
+          "development_archetype_label": "Timber Atrium",
+          "development_archetype_image": "/validation-assets/delivery-local/d622e693c4819abc021cc7fdcc9e96b33ada21effef2d60c0d8883aeb7400aa5.webp",
+          "native_plot_axes": true,
+          "height": 13.199999809265137,
+          "height_m": 13.199999809265137
+        }
+      }
+    }
+  ],
   "models": [
     {
       "candidate": "prairie-school-house-clay-v004",
