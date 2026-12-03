@@ -88,6 +88,9 @@ Audit the GLB's own near-grade meshes as well as the runtime foundation. A
 landscaped runtime pad can still be hidden by an embedded grey display slab or
 source-illustration street. Finish only revision-resolved, explicitly identified
 ground geometry; preserve real paving, stairs, roofs, source bytes and bounds.
+Keep the generated foundation cap below the authored grade plane while the
+foundation walls reach the model's contact height. Inspect entrance paving from
+a low oblique camera, where near-coplanar surfaces can flicker or streak.
 Check complete native models and repeated-storey podiums separately. A failed
 building download must recover through the advertised Retry action after an
 unrelated save, without claiming a persistent massing proxy is detailed-ready.
