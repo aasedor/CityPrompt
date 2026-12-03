@@ -9,6 +9,7 @@ export function ImportGlbDialog({ projectId, onImported, onClose }: {
   const [file,setFile] = useState<File | null>(null);
   const [name,setName] = useState('');
   const [units,setUnits] = useState('metres');
+  const [up,setUp] = useState('y');
   const [height,setHeight] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -16,29 +17,45 @@ export function ImportGlbDialog({ projectId, onImported, onClose }: {
   const choose = (next?: File) => {
     setFile(null); setError('');
     if (!next) return;
-    if (!next.name.toLowerCase().endsWith('.glb')) { setError('Choose a .glb building model.'); return; }
-    if (next.size > 50*1024*1024) { setError('Choose a GLB smaller than 50 MB.'); return; }
+    const ext = next.name.split('.').pop()?.toLowerCase();
+    if (ext === 'skp' || ext === 'skb') { setError('Open the building in SketchUp and export an FBX or OBJ, then select the exported file.'); return; }
+    if (!ext || !['glb','obj','fbx','3dm'].includes(ext)) { setError('Choose a .glb, .obj, .fbx or .3dm building model.'); return; }
+    if (next.size > 50*1024*1024) { setError('Choose a building file up to 50 MB.'); return; }
+    setUnits(ext === '3dm' || ext === 'fbx' ? 'file' : 'metres');
+    setUp(ext === '3dm' ? 'z' : 'y');
     setFile(next);
   };
   const submit = async () => {
     if (!file || busy) return;
     setBusy(true); setError('');
     try {
-      const model = await modelLibraryApi.importGlb(projectId,file,name,units,height.trim() ? Number(height) : undefined);
+      let building = file;
+      if (!file.name.toLowerCase().endsWith('.glb')) {
+        try {
+          const {convertBuilding} = await import('./buildingModelImport');
+          building = await convertBuilding(file, units, up);
+        } catch (error) {
+          setError(error instanceof Error && /^(Choose|No visible|Some Rhino|The converted|Rhino conversion)/.test(error.message)
+            ? error.message : 'This file could not be converted. Export a static building mesh and try again.');
+          return;
+        }
+      }
+      const model = await modelLibraryApi.importGlb(projectId,building,name,units === 'file' ? 'metres' : units,height.trim() ? Number(height) : undefined);
       onImported(model);
     } catch (cause) {
       const detail = (cause as {response?: {data?: {detail?: unknown}}})?.response?.data?.detail;
-      setError(typeof detail === 'string' ? detail : 'The GLB could not be imported. Your file and settings are kept; please try again.');
+      setError(typeof detail === 'string' ? detail : 'The building could not be imported. Your file and settings are kept. Please try again.');
     } finally { setBusy(false); }
   };
   const field='mt-1 min-h-11 w-full rounded-lg border border-slate-400 bg-white p-2 text-slate-950';
   return <StudioDialog title="Import your building" layout="compact" onClose={close}>
     <form className="space-y-4 text-slate-900" onSubmit={event => { event.preventDefault(); void submit(); }}>
       <p className="text-sm">Upload your building, then click your site to place it.</p>
-      <label className="block text-sm font-semibold">GLB building file
-        <input className={field} type="file" accept=".glb" disabled={busy} onChange={event => choose(event.target.files?.[0])}/>
+      <label className="block text-sm font-semibold">Building model file
+        <input className={field} type="file" accept=".glb,.obj,.fbx,.3dm" disabled={busy} onChange={event => choose(event.target.files?.[0])}/>
       </label>
-      <p className="text-xs text-slate-600">Free · .glb files up to 50 MB</p>
+      <p className="text-xs text-slate-600">GLB, OBJ, FBX or Rhino 3DM · up to 50 MB per building. For SketchUp, export an FBX or OBJ first.</p>
+      {file && !file.name.toLowerCase().endsWith('.glb') && <p className="text-xs">Imports visible mesh surfaces and available colours. For textures, upload a self-contained GLB. Rhino solids need saved render meshes.</p>}
       {file && <p className="break-words text-sm"><strong>{file.name}</strong> · {(file.size/1024/1024).toFixed(1)} MB</p>}
       <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
         <summary className="cursor-pointer text-sm font-semibold">Size &amp; name (optional)</summary>
@@ -48,10 +65,16 @@ export function ImportGlbDialog({ projectId, onImported, onClose }: {
       </label>
       <label className="block text-sm font-semibold">Model units
         <select className={field} value={units} disabled={busy} onChange={event => setUnits(event.target.value)}>
-          <option value="metres">Metres (standard GLB)</option><option value="centimetres">Centimetres</option>
+          {file && /\.(fbx|3dm)$/i.test(file.name) && <option value="file">Use file units</option>}
+          <option value="metres">Metres</option><option value="centimetres">Centimetres</option>
           <option value="millimetres">Millimetres</option><option value="feet">Feet</option>
         </select>
       </label>
+      {file && /\.(obj|fbx)$/i.test(file.name) && <label className="block text-sm font-semibold">Vertical axis
+        <select className={field} value={up} onChange={event=>setUp(event.target.value)} disabled={busy}>
+          <option value="y">Y up</option><option value="z">Z up</option>
+        </select>
+      </label>}
       <label className="block text-sm font-semibold">Building height (m, optional)
         <input className={field} type="number" min="0.25" max="500" step="any" placeholder="Use the file’s size" value={height} disabled={busy} onChange={event => setHeight(event.target.value)}/>
       </label>

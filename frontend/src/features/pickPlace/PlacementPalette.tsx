@@ -91,7 +91,7 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
     {projectId && onPickGenerated && <button type="button" aria-haspopup="dialog"
       onClick={() => { setImportOpen(true); onBrowseChange?.(true); }}
       className="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-3 text-sm font-extrabold text-slate-950 shadow-[2px_2px_0_0_#151515] hover:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-      <Upload size={22} aria-hidden="true"/>Import GLB
+      <Upload size={22} aria-hidden="true"/>Import building
     </button>}
     {primaryAction}
     {importOpen && projectId && onPickGenerated && <ImportGlbDialog projectId={projectId}

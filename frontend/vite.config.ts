@@ -73,6 +73,9 @@ export default defineConfig(({ command, mode }) => {
   const { values: publicEnv, ...publicEnvConfig } = publicEnvironment(mode, envDir);
   return {
   ...publicEnvConfig,
+  // Discover model readers before the first upload so Vite never reloads an open import dialog.
+  optimizeDeps: { include: ['three/examples/jsm/loaders/OBJLoader.js', 'three/examples/jsm/loaders/FBXLoader.js',
+    'three/examples/jsm/loaders/3DMLoader.js', 'three/examples/jsm/exporters/GLTFExporter.js'] },
   // Dependencies may be junctioned across worktrees. Keep optimized browser
   // scripts in this checkout so another preview cannot invalidate live chunks.
   cacheDir: path.resolve(__dirname, '../artifacts/vite-cache'),

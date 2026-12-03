@@ -107,7 +107,7 @@ test.describe('Integrated project workspace', () => {
     await expect(page).toHaveURL(/\/projects\/proj-1$/);
     await expect(page.getByText('Riverside Development', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '2 Design', exact: true })).toHaveAttribute('aria-current', 'step');
-    for (const name of ['Buildings', 'Parks', 'Streets', 'Import GLB']) {
+    for (const name of ['Buildings', 'Parks', 'Streets', 'Import building']) {
       await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
     }
   });
@@ -505,18 +505,39 @@ test.describe('Integrated project workspace', () => {
     await expect(bands).toHaveCount(3);
   });
 
-  test('opens the simple GLB uploader and closes it without a file', async ({ page }) => {
+  test('opens the building uploader and closes it without a file', async ({ page }) => {
     await page.goto('/projects/proj-1');
     await revealPlanningTools(page);
 
-    await page.getByRole('button', { name: 'Import GLB', exact: true }).click();
+    await page.getByRole('button', { name: 'Import building', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Import your building', exact: true });
-    await expect(dialog.getByLabel('GLB building file')).toBeVisible();
+    await expect(dialog.getByLabel('Building model file')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled();
     await expect(dialog.getByLabel('Building name (optional)', { exact: true })).toBeHidden();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Import GLB', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Import building', exact: true })).toBeVisible();
+  });
+
+  test('converts an OBJ from the building dialog and hands the upload to project placement', async ({page}) => {
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({contentType:'text/css',body:''}));
+    await page.route('**/api/v1/model-library/projects/proj-1/import-glb', async route => {
+      const body = route.request().postDataBuffer()!;
+      expect(body.includes(Buffer.from('filename="house.glb"'))).toBe(true);
+      expect(body.includes(Buffer.from('glTF'))).toBe(true);
+      await route.fulfill({status:201,json:{id:'house',project_id:'proj-1',name:'House',preview_url:null,
+        model_url:'/api/v1/files/projects/proj-1/models/house.glb',width_m:8,depth_m:12,height_meters:5,
+        floor_count:null,size_estimated:false,source_kind:'imported_glb'}});
+    });
+    await page.goto('/projects/proj-1');
+    await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Import building',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Import your building'});
+    await dialog.getByLabel('Building model file').setInputFiles({name:'house.obj',mimeType:'text/plain',
+      buffer:Buffer.from(['v 0 0 0','v 8 0 0','v 0 5 0','v 0 0 12','f 1 2 3','f 1 3 4','f 1 4 2','f 2 4 3'].join('\n'))});
+    await dialog.getByRole('button',{name:'Upload',exact:true}).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(/Click to place your saved model/)).toBeVisible();
   });
 
   test('provides a route back to the project list', async ({ page }) => {

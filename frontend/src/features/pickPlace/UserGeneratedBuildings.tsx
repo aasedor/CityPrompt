@@ -23,7 +23,7 @@ export function UserGeneratedBuildings({ query, onPick }: { query: string; onPic
   const matches = models.filter(model => model.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <div>
     <p className="mb-3 text-sm text-slate-600">Your imported GLBs and completed AI models. Reusing a model costs no generation credits.</p>
-    {!models.length ? <p className="p-4 text-sm">No models yet. Use Import GLB to add your own building, or generate a building from photos. Your completed models appear here.</p>
+    {!models.length ? <p className="p-4 text-sm">No models yet. Use Import building to add your own building, or generate a building from photos. Your completed models appear here.</p>
       : !matches.length ? <p className="p-4 text-sm">No models match your search.</p>
       : <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {matches.map(model => <article key={model.id} className="overflow-hidden rounded-xl border border-slate-300 bg-white">

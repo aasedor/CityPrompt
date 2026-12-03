@@ -222,7 +222,7 @@ test.describe('Project management', () => {
     await expect(page).toHaveURL(/\/projects\/proj-1$/);
     await expect(page.getByText('Riverside Development', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Buildings', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Import GLB', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Import building', exact: true })).toBeVisible();
   });
 
   test('keeps the streamlined design tools and automatic 3D status', async ({ page }) => {
