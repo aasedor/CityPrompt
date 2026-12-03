@@ -3,7 +3,7 @@
   "model_sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
-  "independent_approval": "pending",
+  "independent_approval": "architectural_clay_pass for v006 (evidence/independent-review-v006.json), after v005 was refused with two P1; not keeper, runtime or publication approval",
   "views_inspected": {
     "v005": [
       "boards/phone-street.png",
@@ -51,5 +51,8 @@
     "The fit holds the depth only loosely; 14 m comes from the roof view.",
     "With 3.1 m storeys the people in the street view stand about 2.2 m tall.",
     "The side bay's width and position are read from the oblique (about y 11.9 to 13.5 m); the street view is too foreshortened to measure it."
+  ],
+  "corrections": [
+    "The builder read the roof slab top at about 10.0 m from a 193 px edge; the v006 review found that edge also takes in the dark joint and part of the ledge, and matched like edges at about 9.50 to 9.75 m. The model is unchanged; the difference is recorded as optional MEV6-P2-02."
   ]
 }

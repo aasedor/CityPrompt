@@ -785,7 +785,7 @@ def prework(candidate):
                 'Scale. With 3.1 m storeys the people in the street view stand about 2.2 m tall; the storey heights govern.',
                 'Width. The catalogue allows at most 10 m of frontage; the fit gives 14.2 m. The images govern.',
                 'Depth. The two fitted cameras hold the depth only loosely (12.8 to 20 m fit almost equally well). The roof view, corrected for its tilt, gives about 14 m; built 14 m.',
-                'Roof slab. The v005 review read the slab top at about 9.85 m; measured on the corner slab edges in the street view it is about 10.0 m, with its underside about 9.65 m. Built 9.65 to 9.95 m, with the ledge and parapet lowered 0.3 m to match.'],
+                'Roof slab. The v005 review read the slab top at about 9.85 m; measured on the corner slab edges in the street view it is about 10.0 m, with its underside about 9.65 m. Built 9.65 to 9.95 m, with the ledge and parapet lowered 0.3 m to match. The v006 review matched like edges (the 193 px top also takes in the dark joint and part of the ledge) and puts the slab at about 9.50 to 9.75 m, about 0.2 m lower than built; it graded that optional (MEV6-P2-02).'],
             'hidden_assumptions': [
                 'The west face is a blank brick party wall: in every image a lower building stands against it.',
                 'The back face is inferred: four window columns on the upper floors, a service door and windows below.',

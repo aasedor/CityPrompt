@@ -40,7 +40,7 @@
       "The catalogue describes a narrow triplex with an exterior spiral stair; the images show a three-storey corner block about 14 m wide, and the images govern.",
       "The back face is inferred and the west face is a blank party wall; interiors are schematic.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_mile_end_triplex_pilot/integration/runtime-review.md.",
-      "Independent review: pending for v006; v005 was refused (0 P0, 2 P1, 8 P2)."
+      "Independent review: v005 was refused (0 P0, 2 P1, 8 P2; evidence/independent-review-v005.json); v006 answers it and passed on 2026-12-03 with zero P0, zero P1 and two optional P2 (evidence/independent-review-v006.json): the tile panels read paler than the references' dense blue pattern, and the roof slab sits about 0.2 m high."
     ],
     "picker": {
       "id": "mile_end_cultural_triplex_cafe",

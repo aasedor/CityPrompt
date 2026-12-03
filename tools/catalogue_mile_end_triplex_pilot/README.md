@@ -66,6 +66,9 @@ The three images show one building, so Gate A passes. Conflicts, settled as foll
    slab edges in the street view (deck to deck 172 px for 3.1 m; the upper deck to the roof
    slab's underside 175 px and to its top 193 px), the underside is about 9.65 m and the top
    about 10.0 m. Built 9.65 to 9.95 m, with the ledge and parapet 0.3 m lower than v005.
+   The v006 review matched like edges (the 193 px top also takes in the dark joint and part
+   of the ledge) and puts the slab at about 9.50 to 9.75 m, about 0.2 m lower than built; it
+   graded that optional.
 6. **Side street.** The oblique shows three tile-panelled window bays, then the recessed bay
    (about y 11.9 to 13.5 m) and an end pier; the street view is too foreshortened to measure
    them.
@@ -107,8 +110,10 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/mile-end-cu
 - Independent architectural-clay review: v005 was refused with two P1 and eight P2
   (`evidence/independent-review-v005.json`): the corner room was too narrow, with an open
   brick-walled recess at the corner, and the side street showed four window bays where both
-  references show three and a recessed bay. v006 answers both and the P2 notes; its review is
-  pending.
+  references show three and a recessed bay. v006 answers both and the P2 notes, and passed on
+  2026-12-03 with zero P0, zero P1 and two optional P2 (`evidence/independent-review-v006.json`):
+  the tile panels read near-white with a few blue stripes where the references show a dense
+  mid-blue pattern, and the roof slab sits about 0.2 m high.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.
