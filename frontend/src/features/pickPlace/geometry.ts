@@ -53,10 +53,13 @@ export function placementProblem(
     if (groundSurfaceFor({properties:ownProperties})) return groundSurfaceProblem(coords,boundary);
     const prepared = boundary?.properties?.community_3d_mask_existing_tiles === true
       && boundary.properties.terrain_strategy !== 'landscape';
-    if (!prepared && ownProperties?.pick_place_asset && assetForZone({ properties: ownProperties })?.preparedLevelOnly) {
-      return boundary
-        ? 'This building needs a prepared level site. Open Review ground to prepare it.'
-        : 'This building needs a prepared level site. Create a site boundary, then open Review ground to prepare it.';
+    const groundLimitedAsset = !prepared && ownProperties?.pick_place_asset
+      ? assetForZone({ properties: ownProperties }) : undefined;
+    if (groundLimitedAsset?.preparedLevelOnly) {
+      const objectType = groundLimitedAsset.zoneType === 'green_space' ? 'park' : 'building';
+      const action = boundary ? 'Open Review ground to prepare it.'
+        : 'Create a site boundary, then open Review ground to prepare it.';
+      return `This ${objectType} needs a prepared level site. ${action}`;
     }
     // Saved plots must remain inside the site, matching the server's contract.
     if (boundary && !envelopeFits(local(coords),local(boundary.coordinates))) return isFixedNativeScene(ownProperties)

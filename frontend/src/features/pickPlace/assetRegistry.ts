@@ -371,6 +371,7 @@ export const LOCAL_NATIVE_PARK_ASSETS: PlaceAsset[] = localNativeParkLayouts.map
   reshapeMode: 'fixed_native',
   model: { variantId: layout.variantId, revision: layout.contentRevision, method: 'native_park_v2' },
   zoneType: 'green_space',
+  preparedLevelOnly: true,
   width: layout.occupiedWidthM,
   depth: layout.occupiedDepthM,
   minWidth: layout.occupiedWidthM,
