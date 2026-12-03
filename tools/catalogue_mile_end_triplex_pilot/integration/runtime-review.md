@@ -11,12 +11,12 @@ No pass is carried over from any other archetype.
 
 - Kind: building
 - Archetype ID and exact variant ID: `mile_end_cultural_triplex` / `mile_end_cafe_ground` (variant 0, "Cafe Ground Floor")
-- Model SHA-256 or procedural recipe ID/revision/hash: `718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f`, candidate `mile-end-cafe-triplex-clay-v005`, 1754792 bytes. Rebuilt byte for byte by `tools/catalogue_mile_end_triplex_pilot/build.py`
+- Model SHA-256 or procedural recipe ID/revision/hash: `c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb`, candidate `mile-end-cafe-triplex-clay-v006`, 1967176 bytes. Rebuilt byte for byte by `tools/catalogue_mile_end_triplex_pilot/build.py`
 - Runtime source commit and integration-checklist version: not run. Branch based on `deployment-version`; checklist as at that commit
 - Reviewer, date, project URL, viewport/device/input: none. No project was opened
 - Vacant test site, protected reference, disposable test project: none
 - Mixed-scene project and separate oversized-candidate project, if applicable: none
-- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the side street is +X. The origin is at grade at the west end of the street front. Base datum Y = 0; nothing lies below it. Complete native envelope 15.73 m by 15.55 m by 13.2 m, including 1.5 m of paving along the street and side street. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 19 m by 19 m on a corner. The catalogue suggests 8 m by 12 m for a narrow triplex; the images show a corner block 14.2 m by 14 m
+- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the side street is +X. The origin is at grade at the west end of the street front. Base datum Y = 0; nothing lies below it. Complete native envelope 15.73 m by 15.55 m by 12.9 m, including 1.5 m of paving along the street and side street. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 19 m by 19 m on a corner. The catalogue suggests 8 m by 12 m for a narrow triplex; the images show a corner block 14.2 m by 14 m
 - Authored storey programme: exact source/module hashes, shared whole-source origin, complete-assembly bounds centre, native-lock flag, and any bounded uniform-scale opt-in: one complete three-storey block: a cafe and a cultural centre on the ground floor, flats above; `fixed_authored_assembly`. No storey edits are advertised. Centre it by its whole-model bounds; native lock required; no scale opt-in
 - Supported terrain modes and connection capabilities: not tested. Cultural centre doors and cafe doors on the street, a residential door on the side street, a service door at the back, each one 0.15 m step above the paving
 - Public-realm detail: metric plant height/footprint, paving scale, instance/texture budgets, and native close/aerial evidence: paving only; no planting beds, benches or street furniture
@@ -27,7 +27,7 @@ No pass is carried over from any other archetype.
 - Reference-image fidelity: exact image hashes, observed amenity cues, borrowed/inferred details, native before/after views and separately exported reusable amenity modules: three references locked by hash in `prework-manifest.json`; all three show one building (Gate A pass). The back face is inferred and the west face is a party wall. No amenity modules
 - Native park seams and raised/cycle access: full-width closed-loop/bend support, local-origin furniture transforms, measured ramp/landing or track-entry height continuity; separate offline contacts from runtime slope walking: N/A: building only; the model contains no such element
 - Street asset handoff: metric band widths, metre-scale paving phase, supported full-width endpoints, native amenity contacts, and flush versus raised boarding/kerb limitations: N/A: building only; the model contains no such element
-- Asset review status and separate publication/activation status: Independent architectural-clay review: pending for v005. That is asset review only. Publication and activation: not authorized
+- Asset review status and separate publication/activation status: Independent architectural-clay review: pending for v006; v005 was refused (0 P0, 2 P1, 8 P2). That is asset review only. Publication and activation: not authorized
 - Model Library storage check, configured bucket and result (building GLBs): NOT RUN. The GLB is not in the model library
 - Fresh installation: exact binding/recipe/module seed, byte readback, conflict preservation and disposable DB/bucket evidence: NOT RUN
 - Evidence manifest location and hashes; durable shared location for delivery: `tools/catalogue_mile_end_triplex_pilot/evidence/` and `candidate.json`. Renders and boards exist only in the build session's ignored `artifacts/` directory, which is not durable shared storage; `evidence/phone-oblique.jpg` is the one board kept in Git
@@ -239,7 +239,7 @@ These checks cannot prefill runtime terrain, access or edit/recovery passes.
 - Whole-site graph matches road-only graph; bounded road-ground recovery after new tiles:
 - Open failures, untested advertised features, owner and next bounded action: everything above marked NOT TESTED. Next bounded action: a local install with `--local-trial` and the student trial in `docs/BUILDING_CATALOGUE_WORKFLOW.md`, on a prepared level corner plot of at least 19 m by 19 m
 - Runtime integration decision: NOT REVIEWED
-- Asset visual decision (separate): builder pass. Independent architectural-clay review: pending for v005.
+- Asset visual decision (separate): builder pass. Independent architectural-clay review: pending for v006; v005 was refused (0 P0, 2 P1, 8 P2).
 - Publication/activation authorization (separate; cite actual authorization): none given
 
 A passing solver, successful compiler, CLI preflight, or attractive screenshot

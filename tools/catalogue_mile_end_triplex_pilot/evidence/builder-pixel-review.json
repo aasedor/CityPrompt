@@ -1,6 +1,6 @@
 {
-  "candidate": "mile-end-cafe-triplex-clay-v005",
-  "model_sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
+  "candidate": "mile-end-cafe-triplex-clay-v006",
+  "model_sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
   "independent_approval": "pending",
@@ -16,24 +16,40 @@
       "renders/cafe_contact.png",
       "renders/roof_contact.png",
       "renders/rear_side.png"
+    ],
+    "v006": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-roof.png",
+      "boards/phone-construction.png",
+      "renders/corner_close.png",
+      "renders/side_bay_close.png",
+      "renders/right_side.png",
+      "renders/mural_close.png",
+      "renders/loggia_close.png",
+      "renders/roof_contact.png",
+      "renders/rear_side.png",
+      "renders/facade_close.png"
     ]
   },
   "iterations": [
     "v001: first build from a joint camera fit of 8 street-view and 12 oblique points. The street camera came out west of the east face, so the match view could not see the side street.",
     "v002: refit with three side-street tile panels seen in both views (RMS 17.0 and 9.9 px). The fit holds the depth loosely; the depth was set at 14 m from the roof view corrected for its tilt. Width 14.2 m.",
     "v003 and v004: brick head joints added, on the two street faces only (v003 put them on every brick face, 69,000 triangles); frames closed to the reveals; the box helper orients faces from its own centre, which fixes the winding of the rail bars.",
-    "v005: the tests found the parapet 0.55 m thick, because a loop variable overwrote its thickness; corrected to 0.25 m."
+    "v005: the tests found the parapet 0.55 m thick, because a loop variable overwrote its thickness; corrected to 0.25 m.",
+    "v006: answers the v005 independent review (0 P0, 2 P1, 8 P2). The corner room's glass now runs from 1.5 m past the loggia's west end to 0.7 m short of the side street face and turns the corner behind the side rail, leaving a 0.7 m brick end wall; the side street has three window bays, then a recessed bay with solid guards on both upper floors over a recessed residential entry, then an end pier; the roof slab is 0.3 m thick (9.65 to 9.95 m) standing 0.1 m proud, 0.2 m over the corner loggia, with the ledge and parapet 0.3 m lower; the mural is a friar with a cowl, cord, book and lily stem under an arched field; bed joints run on every brick reveal, loggia side and parapet face; room faces stop at the inner plane of the walls they line; partitions land on piers; the west-bay shop front is recessed; buff brick and a darker patterned ledge; decal layers 5 to 10 mm apart."
   ],
   "findings": [
-    "Street view: the west bay's recessed balconies, the mural on the middle wall, the corner loggia round its glazed room on both upper floors, the cafe glazing round the corner, the string courses, the fascia band and the set-back parapet all land on their counterparts.",
-    "Oblique: the tiled ledge in front of the parapet on the front and side street, the stair house and units on the roof, the loggia slabs and rails, and the four side-street window columns with their tile panels register.",
-    "Close views: brick reads by its bed and head joints; the loggias show decks, soffits, tile bands and glazed walls; the cafe corner post closes the corner; the parapet copings and the ledge meet cleanly.",
-    "The mural is reduced to a framed tile field with a robed figure silhouette, halo and flowers; the azulejo pattern is reduced to pale tile with dark blue lines.",
+    "Street view: the corner room shows three wide panes on the front and its glass turns the corner behind the rail, with only a short end wall; the thin roof slab projects over the corner loggia in line with the balcony slabs; the west bay's balconies sit over a recessed shop front; the mural reads as a robed friar with a halo under an arch.",
+    "Oblique: three tile-panelled window bays then the recessed bay on the side street; the patterned ledge in front of the set-back parapet; the stair house and units on the roof.",
+    "Close views: the side bay shows brick sides with joints, solid guards, doors at the back and the string courses running across; parapets and reveals carry bed joints; the cafe corner post closes the corner.",
+    "The roof slab height disagrees with the review's figure: measured on the corner slab edges in the street view, its underside is about 3.15 m above the upper floor and its top about 3.5 m, so it was built 9.65 to 9.95 m rather than topping out at 9.85 m.",
     "Not modelled on purpose: people, planting beds, the bench, the street, the neighbours and the lower building against the west wall."
   ],
   "open_notes": [
     "The back face is inferred; the west face is a blank party wall.",
     "The fit holds the depth only loosely; 14 m comes from the roof view.",
-    "With 3.1 m storeys the people in the street view stand about 2.2 m tall."
+    "With 3.1 m storeys the people in the street view stand about 2.2 m tall.",
+    "The side bay's width and position are read from the oblique (about y 11.9 to 13.5 m); the street view is too foreshortened to measure it."
   ]
 }

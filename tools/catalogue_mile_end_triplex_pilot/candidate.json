@@ -1,11 +1,11 @@
 {
-  "candidate": "mile-end-cafe-triplex-clay-v005",
+  "candidate": "mile-end-cafe-triplex-clay-v006",
   "method": "RLASM 6.1",
   "scope": "architectural clay; local pilot only",
   "canonical_promotion_approved": false,
-  "external_directory": "artifacts/me/v005 (ignored by Git; rebuild with build.py)",
-  "model_sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
-  "model_bytes": 1754792,
+  "external_directory": "artifacts/me/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+  "model_bytes": 1967176,
   "delivered_bounds_gltf_m": [
     [
       -0.03,
@@ -14,14 +14,14 @@
     ],
     [
       15.7,
-      13.2,
+      12.9,
       1.5
     ]
   ],
   "native_dimensions_m": {
     "width": 15.73,
     "depth": 15.55,
-    "height": 13.2
+    "height": 12.9
   },
   "heights_m": {
     "ground_floor": 0.15,
@@ -29,11 +29,11 @@
       3.4,
       6.5
     ],
-    "roof_slab_underside": 9.55,
-    "facade_top": 10.25,
-    "roof": 10.5,
-    "parapet": 11.05,
-    "stair_house": 13.2
+    "roof_slab_underside": 9.65,
+    "roof_slab_top": 9.95,
+    "roof": 10.2,
+    "parapet": 10.72,
+    "stair_house": 12.9
   },
   "footprint_m": {
     "width": 14.2,
@@ -41,14 +41,14 @@
     "parapet_setback": 0.7
   },
   "runtime": {
-    "path": "mile-end-cafe-triplex-clay-v005.glb",
-    "bytes": 1754792,
-    "sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
-    "meshes": 16,
-    "materials": 16,
+    "path": "mile-end-cafe-triplex-clay-v006.glb",
+    "bytes": 1967176,
+    "sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+    "meshes": 17,
+    "materials": 17,
     "textures": 0,
     "images": 0,
-    "triangles": 32504
+    "triangles": 36079
   },
   "entrances": {
     "cultural centre doors": 1,
@@ -62,7 +62,18 @@
     "decision": "builder_pass"
   },
   "independent_review": {
-    "status": "pending"
+    "status": "pending",
+    "previous": {
+      "v005": {
+        "file": "evidence/independent-review-v005.json",
+        "decision": "architectural_clay_refused",
+        "unresolved": {
+          "P0": 0,
+          "P1": 2,
+          "P2": 8
+        }
+      }
+    }
   },
   "gate_a": "pass: the street view, oblique and roof view show one building"
 }

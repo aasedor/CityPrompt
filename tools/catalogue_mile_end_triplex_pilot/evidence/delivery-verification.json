@@ -1,6 +1,6 @@
 {
   "status": "PASS_DELIVERY_CHECKS",
-  "candidate": "mile-end-cafe-triplex-clay-v005",
+  "candidate": "mile-end-cafe-triplex-clay-v006",
   "checks": {
     "source front": true,
     "source oblique": true,
@@ -62,6 +62,8 @@
     "render loggia_close": true,
     "camera corner_close": true,
     "render corner_close": true,
+    "camera side_bay_close": true,
+    "render side_bay_close": true,
     "camera entrance_contact": true,
     "render entrance_contact": true,
     "camera cafe_contact": true,
@@ -79,8 +81,8 @@
     "phone-roof.png": true,
     "phone-construction.png": true
   },
-  "model_sha256": "718b7d1eb8d2cc2766970d884bce533a6c432baa3c06f0b5637bc9925e25be9f",
-  "model_bytes": 1754792,
+  "model_sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+  "model_bytes": 1967176,
   "delivered_bounds_gltf_m": [
     [
       -0.03,
@@ -89,15 +91,15 @@
     ],
     [
       15.7,
-      13.2,
+      12.9,
       1.5
     ]
   ],
-  "triangles": 32504,
+  "triangles": 36079,
   "script_sha256": {
     "clay_kit.py": "6237cadfb42ecbabc4c849a5305416e8a7657d71387ce2c7baa18bc7b1b71dcd",
-    "build.py": "3a94e07496f21cfda7214ff69cb8e728d92c0606e7ec7964e10bba9bb2809f4f",
-    "cameras.json": "5bd218b135051749689f68b12ab4ea57364cfef2e5fb5af12a702ee1bb843a89",
+    "build.py": "2c1218909471465a5cfae492f2ff716585a106d54ac60b3482f2027a1a1612f9",
+    "cameras.json": "bba15d5103d73b017807468401db84ae040ef9a8918e5c9295bab3ba5b2a3a9d",
     "review.html": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f",
     "render.cjs": "71d1f0c78068a57eca201e26e78e5d3a6bfdfa218ef95f58b795d726884925f0"
   },

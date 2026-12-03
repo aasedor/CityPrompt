@@ -1,5 +1,5 @@
 {
-  "candidate": "mile-end-cafe-triplex-clay-v005",
+  "candidate": "mile-end-cafe-triplex-clay-v006",
   "title": "Cafe Ground Floor",
   "method": "RLASM v6.1 clay-first",
   "representation_kind": "architectural_clay",
@@ -47,12 +47,22 @@
         3.4,
         6.5
       ],
-      "roof_slab_underside": 9.55,
-      "facade_top": 10.25,
-      "roof": 10.5,
-      "parapet": 11.05,
+      "roof_slab_underside": 9.65,
+      "facade_top": 9.95,
+      "roof": 10.2,
+      "parapet": 10.72,
       "parapet_setback": 0.7,
-      "stair_house_top": 13.2
+      "stair_house_top": 12.9,
+      "roof_slab_edge": 0.3,
+      "corner_room_glass_x": [
+        10.3,
+        13.5
+      ],
+      "side_bay_y": [
+        11.9,
+        13.5
+      ],
+      "side_bay_depth": 1.2
     },
     "storeys": 3,
     "storey_policy": "fixed_authored_assembly",
@@ -61,16 +71,19 @@
     "source_measurements": {
       "front": [
         "Street view from across the street, south-east of the corner, a little above eye level.",
-        "West bay: a brick pier, then recessed balconies on both upper floors with picket rails at the facade line, a tile band over glazed doors, and a glazed shop front below.",
-        "Middle: a tall azulejo panel of a robed figure with a halo, in a dark blue frame, across both upper floors; the cultural centre doors below under a sign band.",
-        "Corner: on both upper floors a loggia wraps the corner round a glazed room, with a tile panel at its west end; slabs stand a little proud with picket rails; the roof slab caps it. The cafe shop front wraps the corner below.",
-        "Two concrete string courses at the upper floors, a concrete plinth, and a concrete fascia band at the top.",
-        "Side street: tall windows in regular columns on both upper floors with a tile panel under each; shop fronts and a door below."
+        "West bay: a brick pier, then recessed balconies on both upper floors with picket rails at the facade line, a tile band over glazed doors, and a glazed shop front recessed under them.",
+        "Middle: a tall azulejo panel of a robed friar with a halo holding a book, a lily stem beside him, under an arched field in an ornamented dark blue frame, across both upper floors; the cultural centre doors below under a sign band.",
+        "Corner: on both upper floors a loggia wraps the corner round a glazed room, with a tile panel about 1.5 m wide at its west end; the room has three wide panes on the front and its glass turns the corner behind the side rail. Slabs stand a little proud with picket rails; the roof slab caps it. The cafe shop front wraps the corner below.",
+        "At the corner, measured on the slab edges themselves: deck to deck 172 px for 3.1 m; the upper deck to the roof slab underside 175 px and to its top 193 px. The roof slab is about 0.3 m thick, its underside about 3.15 m above the upper floor.",
+        "Two concrete string courses at the upper floors and a concrete plinth.",
+        "Side street: three bays of tall windows on both upper floors with a tile panel under each, then a recessed bay with solid guards on both upper floors over a recessed entry, then an end pier; shop fronts below the window bays."
       ],
       "oblique": [
         "High view from the south-east over the corner.",
         "The roof edge is a tiled ledge sloping up from the facade top to a brick parapet set back about 0.7 m, on the front and the side street.",
-        "A brick stair house with a door stands on the roof toward the back and west, with condensing units beside it."
+        "A brick stair house with a door stands on the roof toward the back and west, with condensing units beside it.",
+        "The corner room's front glass ends behind the rail corner, about 0.7 m in from the side street face; the tile panel west of it is about 1.5 m wide.",
+        "Along the side street: three tile panels, then the recessed bay (about y 11.9 to 13.5 m) and an end pier."
       ],
       "top": [
         "Steep view from above, street at the bottom. The tile band runs round the front and both sides; the parapet at the back stands on the wall line.",
@@ -81,7 +94,8 @@
       "Catalogue text. It describes a narrow triplex about 8 by 12 m with exterior wrought-iron spiral stairs, an awning and bistro tables. All three images show a three-storey corner block about 14 m wide with recessed balconies, a tile mural and a corner loggia, and no exterior stair. The images govern.",
       "Scale. With 3.1 m storeys the people in the street view stand about 2.2 m tall; the storey heights govern.",
       "Width. The catalogue allows at most 10 m of frontage; the fit gives 14.2 m. The images govern.",
-      "Depth. The two fitted cameras hold the depth only loosely (12.8 to 20 m fit almost equally well). The roof view, corrected for its tilt, gives about 14 m; built 14 m."
+      "Depth. The two fitted cameras hold the depth only loosely (12.8 to 20 m fit almost equally well). The roof view, corrected for its tilt, gives about 14 m; built 14 m.",
+      "Roof slab. The v005 review read the slab top at about 9.85 m; measured on the corner slab edges in the street view it is about 10.0 m, with its underside about 9.65 m. Built 9.65 to 9.95 m, with the ledge and parapet lowered 0.3 m to match."
     ],
     "hidden_assumptions": [
       "The west face is a blank brick party wall: in every image a lower building stands against it.",
@@ -92,7 +106,7 @@
   },
   "roof_contract": {
     "form": "flat roof behind a set-back brick parapet, a tiled ledge on the front and both sides, a stair house and condensing units",
-    "weathering": "one closed roof; the ledge drains outward over the fascia band"
+    "weathering": "one closed roof; the ledge drains outward over the roof slab's edge"
   },
   "material_contract": {
     "profile": "texture-free source-palette architectural clay",
@@ -100,10 +114,11 @@
     "roles": {
       "paving": "#b3aea4",
       "concrete": "#d3ccbf",
-      "brick": "#b8875c",
-      "mortar": "#d8c7ab",
+      "brick": "#a88b6d",
+      "mortar": "#cdc2b0",
       "tile": "#c3cde0",
       "tile_blue": "#2f4d8f",
+      "ledge": "#6d7ea6",
       "frame": "#6f5d49",
       "rail": "#5c5045",
       "sign": "#3a3631",
@@ -115,13 +130,14 @@
       "interior": "#ddd6ca",
       "glass": "#3d464f"
     },
-    "note": "mortar bed joints are thin geometry strips; the azulejo pattern is reduced to pale tile with dark blue lines, and the mural to a framed figure silhouette"
+    "note": "mortar bed joints are thin geometry strips on every brick face, reveal and parapet; the azulejo pattern is reduced to pale tile with dark blue lines, and the mural to a framed friar silhouette with a book and lilies"
   },
   "identity_contract": [
     "three-storey buff-brick corner block with concrete string courses",
-    "tall blue-and-white tile mural of a robed figure across the upper floors",
-    "recessed balconies in the west bay",
+    "tall blue-and-white tile mural of a robed friar across the upper floors",
+    "recessed balconies in the west bay over a recessed shop front",
     "corner loggia on both upper floors round a glazed corner room, with picket rails",
+    "three window bays and a recessed bay over a recessed entry along the side street",
     "glazed cafe wrapping the corner and the cultural centre doors on the street",
     "tiled ledge at the roof edge in front of a set-back parapet",
     "tile panels under the side-street windows",
@@ -154,6 +170,7 @@
     "mural_close",
     "loggia_close",
     "corner_close",
+    "side_bay_close",
     "entrance_contact",
     "cafe_contact",
     "roof_contact",
@@ -174,6 +191,7 @@
     "mural_close.png",
     "loggia_close.png",
     "corner_close.png",
+    "side_bay_close.png",
     "entrance_contact.png",
     "cafe_contact.png",
     "roof_contact.png"

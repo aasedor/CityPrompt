@@ -69,7 +69,7 @@ def test_mortar_joints_never_cross_an_opening_and_the_brick_has_head_joints():
         face = FACES[key]
         for t in tris('mortar'):
             u, n, z = local(face, centroid(t))
-            if abs(n - .003) > 1e-6:
+            if abs(n - build.JOINT) > 1e-6:
                 continue
             for o in build.OPENINGS[key]:
                 (a, b), (c, d) = o['u'], o['z']
@@ -91,7 +91,7 @@ def test_every_window_and_door_has_glass_set_back_in_its_reveal():
 
 def test_the_parapet_stands_back_behind_a_tiled_ledge_on_three_sides():
     s = build.SETBACK
-    ledge = [p for t in tris('tile') for p in t if p[2] > build.CEILING]
+    ledge = [p for t in tris('ledge') for p in t]
     assert min(p[2] for p in ledge) == build.EDGE and max(p[2] for p in ledge) == build.ROOF
     for p in ledge:
         inset = min(p[0], build.WIDTH - p[0], p[1])
@@ -108,7 +108,7 @@ def test_loggias_have_decks_rails_and_glass_behind():
     decks = tris('deck')
     assert any(all(l0 - 1e-6 <= p[0] <= l1 + 1e-6 and 0 <= p[1] <= ld + 1e-6 for p in t) for t in decks)
     cx, _, cs = build.CORNER
-    corner = [p for t in decks for p in t if p[0] >= cx - 1e-6]
+    corner = [p for t in decks for p in t if p[0] >= cx - 1e-6 and p[1] < cs + 1]
     assert min(p[1] for p in corner) == -build.SLAB_OUT and max(p[0] for p in corner) == build.WIDTH + build.SLAB_OUT
     assert max(p[1] for p in corner) == cs
     rails = [p for t in tris('rail') for p in t]
@@ -119,8 +119,14 @@ def test_the_mural_sits_on_the_middle_wall_with_its_figure_inside_the_frame():
     x0, x1, z0, z1 = build.MURAL
     assert build.LEFT_BAY[1] < x0 and x1 < build.CORNER[0]
     assert build.FL1 < z0 and z1 < build.CEILING
-    figure = [p for t in tris('tile_blue') for p in t if abs(p[1] + .056) < 1e-6]
+    frame_n, field_n, figure_n, detail_n = build.MURAL_LAYERS
+    assert min(field_n - frame_n, figure_n - field_n, detail_n - figure_n) >= .01 - 1e-9, 'each layer stands at least 10 mm proud of the one behind'
+    figure = [p for t in tris('tile_blue') for p in t if abs(p[1] + figure_n) < 1e-6]
     assert figure and all(x0 < p[0] < x1 and z0 < p[2] < z1 for p in figure)
+    field = [p for t in tris('tile') for p in t if abs(p[1] + field_n) < 1e-6 and x0 < p[0] < x1]
+    apex = max(p[2] for p in field if abs(p[0] - (x0 + x1) / 2) < .05)
+    spring = max(p[2] for p in field if abs(p[0] - x0 - .16) < 1e-6)
+    assert apex > spring + .4, 'the field rises to an arch'
 
 
 def test_a_tile_panel_under_every_side_window():
@@ -142,4 +148,75 @@ def test_entrances():
     doors = {door['kind']: door for door in build.entrances()}
     assert set(doors) == {'cultural centre doors', 'cafe doors', 'residential door', 'back door'}
     assert all(door['clear_width_m'] >= .85 for door in doors.values())
+    assert doors['residential door']['centre_xy_m'][0] == build.WIDTH - build.SIDE_BAY[2]
     assert all(door['rise_m'] == build.GROUND for door in doors.values())
+
+
+def test_the_corner_room_glass_turns_the_corner_behind_the_side_rail():
+    cx, cd, cs = build.CORNER
+    assert 1.4 <= build.GLAZED_FROM - cx <= 1.6, 'tile panel about 1.5 m'
+    front = [p for t in tris('glass') for p in t if abs(p[1] - cd) < .05 and cx < p[0] < build.WIDTH and build.FL2 < p[2] < build.CEILING]
+    assert min(p[0] for p in front) < build.GLAZED_FROM + .1 and max(p[0] for p in front) > build.GX - .1
+    side = [p for t in tris('glass') for p in t if abs(p[0] - build.GX) < .05 and build.FL2 < p[2] < build.CEILING]
+    assert min(p[1] for p in side) < cd + .1 and max(p[1] for p in side) > cs - .1
+    assert build.ROOM_IN <= .75, 'only a short brick end wall closes the loggia on the side street'
+    assert build.WIDTH + build.SLAB_OUT - build.GX < 1.0, 'the side glass stands close behind the side rail'
+
+
+def test_the_side_street_has_three_window_bays_then_a_recessed_bay():
+    y0, y1, depth = build.SIDE_BAY
+    assert len(build.SIDE_COLUMNS) == 3 and max(build.SIDE_COLUMNS) + .5 < y0 - .5
+    assert build.DEPTH - y1 >= .4, 'an end pier'
+    for fl in (build.FL1, build.FL2):
+        deck = [t for t in tris('deck') if all(abs(p[2] - fl) < 1e-9 and y0 - 1e-6 <= p[1] <= y1 + 1e-6 and p[0] >= build.WIDTH - depth - 1e-6 for p in t)]
+        assert deck, fl
+        guard = [p for t in tris('rail') for p in t if build.WIDTH - .1 < p[0] < build.WIDTH and y0 < p[1] < y1]
+        assert abs(max(p[2] for p in guard if p[2] < fl + 2) - (fl + build.RAIL)) < 1e-6 or max(p[2] for p in guard) >= fl + build.RAIL
+    entry = [t for t in tris('concrete') if all(abs(p[2] - build.GROUND) < 1e-9 and y0 - 1e-6 <= p[1] <= y1 + 1e-6 and p[0] >= build.WIDTH - depth - 1e-6 for p in t)]
+    assert entry, 'the recessed entry floor'
+    back_glass = [t for t in tris('glass') if all(build.WIDTH - depth - build.WALL < p[0] < build.WIDTH - depth and y0 < p[1] < y1 for p in t)]
+    assert len({round(min(p[2] for p in t)) for t in back_glass}) == 3, 'a door at the back on every floor'
+
+
+def test_room_faces_never_reach_an_outside_reveal():
+    for key, face in (('front', build.FRONT), ('east', build.EAST)):
+        voids = [o for o in build.OPENINGS[key] if o['kind'] == 'void']
+        for t in tris('interior'):
+            for p in t:
+                u, n, z = local(face, p)
+                if -build.WALL - 1e-6 <= n <= 1e-6:
+                    for o in voids:
+                        (a, b), (c, d) = o['u'], o['z']
+                        assert not (c < z < d and min(abs(u - a), abs(u - b)) < 1e-6), (key, p)
+
+
+def test_partitions_meet_the_side_wall_between_openings():
+    for x0, x1, y0, y1, level in build.PARTITIONS:
+        if x1 < build.WIDTH - build.WALL - 1e-6:
+            continue
+        floors = (build.GROUND,) if level == 'ground' else (build.FL1, build.FL2)
+        for o in build.OPENINGS['east']:
+            (a, b), (c, d) = o['u'], o['z']
+            if any(c <= fl + 1 <= d or fl <= c <= fl + 3 for fl in floors) and o['kind'] != 'void':
+                assert y1 <= a or y0 >= b, (y0, y1, o['u'])
+
+
+def test_the_roof_slab_is_thin_and_stands_a_little_proud():
+    assert abs(build.EDGE - build.CEILING - .30) < 1e-9
+    assert .05 <= build.FASCIA_OUT < build.SLAB_OUT
+    edge = [p for t in tris('concrete') for p in t if build.CEILING - 1e-6 <= p[2] <= build.EDGE + 1e-6 and 1 < p[0] < 8]
+    assert abs(min(p[1] for p in edge) + build.FASCIA_OUT) < 1e-6
+    corner = [p for t in tris('concrete') for p in t if build.CEILING - 1e-6 <= p[2] <= build.EDGE + 1e-6 and p[0] > build.WIDTH + .1]
+    assert abs(min(p[1] for p in corner) + build.SLAB_OUT) < 1e-6 and abs(max(p[0] for p in corner) - build.WIDTH - build.SLAB_OUT) < 1e-6
+
+
+def test_parapets_and_reveals_carry_bed_joints():
+    s = build.SETBACK
+    outer = [tr for tr in tris('mortar') if all(abs(p[1] - (s - build.JOINT)) < 1e-6 and p[2] > build.ROOF for p in tr)]
+    assert len(outer) >= 2 * int((build.PARAPET - build.ROOF) / build.COURSE)
+    cx = build.CORNER[0]
+    loggia_end = [tr for tr in tris('mortar') if all(abs(p[0] - cx - build.JOINT) < 1e-6 for p in tr)]
+    assert loggia_end, 'the corner loggia west end'
+    window = next(o for o in build.OPENINGS['east'] if o['kind'] == 'window')
+    reveal = [tr for tr in tris('mortar') if all(abs(p[1] - window['u'][0] - build.JOINT) < 1e-6 and build.WIDTH - build.WALL - 1e-6 <= p[0] <= build.WIDTH + 1e-6 for p in tr)]
+    assert reveal, 'a window reveal'
