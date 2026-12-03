@@ -21,7 +21,9 @@ def registry() -> dict:
     if get_settings().app_env == "development":
         local_path = filename.parents[3] / "frontend/src/data/nativeParkLocalTrials.json"
         if local_path.is_file():
-            data["layouts"].extend(json.loads(local_path.read_text(encoding="utf-8"))["layouts"])
+            local = json.loads(local_path.read_text(encoding="utf-8"))
+            data["layouts"].extend(local["layouts"])
+            data.setdefault("archivedLayouts", []).extend(local.get("archivedLayouts", []))
     return data
 
 

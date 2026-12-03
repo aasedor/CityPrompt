@@ -132,8 +132,8 @@
         }
       ],
       "walkSurfaceMaterials": [
-        "Promenade | sandblasted concrete",
-        "Balau | oiled timber",
+        "Promenade \u2022 sandblasted concrete",
+        "Balau \u2022 oiled timber",
         "Crushed limestone route"
       ],
       "surfacePalette": {
@@ -154,7 +154,7 @@
       "trialKind": "park",
       "trialDescription": "Align the low bank toward the river and the upper promenade with the street approaches.",
       "trialThumbnail": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a-local-preview.webp",
-      "contentRevision": "cf6c232a9f4ba640bb17d3f163ab79355ef92db6042dfcf7c95542c5f26a98a1"
+      "contentRevision": "9d11894972dcda5ac3f7ef47a5f6506a9de5c65675addd9c9068958f1a11cad3"
     },
     {
       "id": "floodable_sports_square_dry_v1--native-v1",
@@ -347,6 +347,391 @@
       "routes": [],
       "entrances": [
         {
+          "x": -10.75,
+          "y": -30,
+          "widthM": 2.4,
+          "arrivalX": -10.75,
+          "arrivalY": -28.8
+        },
+        {
+          "x": 3.125,
+          "y": 30,
+          "widthM": 2.4,
+          "arrivalX": 3.125,
+          "arrivalY": 28.8
+        }
+      ],
+      "walkSurfaceMaterials": [
+        "Plaza | warm granite"
+      ],
+      "surfacePalette": {
+        "grass": [
+          0.21,
+          0.28,
+          0.105
+        ],
+        "paving": [
+          0.53,
+          0.5,
+          0.43
+        ]
+      },
+      "status": "pilot",
+      "visualStatus": "exact_source_model",
+      "runtimeStatus": "local_trial",
+      "trialKind": "park",
+      "trialDescription": "Aspen Loop Commons uses the same parcel for skating in winter and walking in summer.",
+      "trialThumbnail": "/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018-local-preview.webp",
+      "contentRevision": "d7ca26b5bd25ab884c4dd790887f162337ee92f92546e19450df66ac0ed4ae07"
+    },
+    {
+      "id": "four_season_hill_skating_trail_summer_v1--native-v1",
+      "archetypeId": "four_season_hill_skating_trail",
+      "variantId": "four_season_hill_skating_trail_summer_v1",
+      "title": "Four-Season Hill & Skating Trail",
+      "label": "Summer trail",
+      "mode": "native_assembly",
+      "widthM": 78,
+      "depthM": 60,
+      "occupiedWidthM": 78,
+      "occupiedDepthM": 60.0,
+      "measuredBoundsM": [
+        [
+          -39.0,
+          -30.0,
+          0.0
+        ],
+        [
+          39.0,
+          30.000001907348633,
+          8.094520568847656
+        ]
+      ],
+      "sourceRecipeSha256": "6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f",
+      "groundOwner": "assembly",
+      "terrainPolicy": "prepared_level",
+      "gradeDatumM": 0.48,
+      "assets": {
+        "assembly": {
+          "sha256": "6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f",
+          "archivePath": "public/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f.glb",
+          "url": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f.glb"
+        }
+      },
+      "placements": [],
+      "surfaceRegions": [],
+      "routes": [],
+      "entrances": [
+        {
+          "x": -10.75,
+          "y": -30,
+          "widthM": 2.4,
+          "arrivalX": -10.75,
+          "arrivalY": -28.8
+        },
+        {
+          "x": 3.125,
+          "y": 30,
+          "widthM": 2.4,
+          "arrivalX": 3.125,
+          "arrivalY": 28.8
+        }
+      ],
+      "walkSurfaceMaterials": [
+        "Plaza | warm granite"
+      ],
+      "surfacePalette": {
+        "grass": [
+          0.21,
+          0.28,
+          0.105
+        ],
+        "paving": [
+          0.53,
+          0.5,
+          0.43
+        ]
+      },
+      "status": "pilot",
+      "visualStatus": "exact_source_model",
+      "runtimeStatus": "local_trial",
+      "trialKind": "park",
+      "trialDescription": "Aspen Loop Commons uses the same parcel for skating in winter and walking in summer.",
+      "trialThumbnail": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f-local-preview.webp",
+      "contentRevision": "853e9a965459944e483993ab4b2af20fb66b470b31bafaa5e2b4a8cbc78c42d5"
+    },
+    {
+      "id": "landform_playground_original_v1--native-v1",
+      "archetypeId": "landform_playground",
+      "variantId": "landform_playground_original_v1",
+      "title": "Landform Playground",
+      "label": "Three chutes",
+      "mode": "native_assembly",
+      "widthM": 48,
+      "depthM": 38,
+      "occupiedWidthM": 48,
+      "occupiedDepthM": 38,
+      "measuredBoundsM": [
+        [
+          -24.0,
+          -19.0,
+          -0.06499999761581421
+        ],
+        [
+          24.0,
+          19.0,
+          6.889927864074707
+        ]
+      ],
+      "sourceRecipeSha256": "6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506",
+      "groundOwner": "assembly",
+      "terrainPolicy": "prepared_level",
+      "gradeDatumM": 0.14,
+      "assets": {
+        "assembly": {
+          "sha256": "6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506",
+          "archivePath": "public/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506.glb",
+          "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506.glb"
+        }
+      },
+      "placements": [],
+      "surfaceRegions": [],
+      "routes": [],
+      "entrances": [
+        {
+          "x": 0,
+          "y": -19,
+          "widthM": 2.4,
+          "arrivalX": 0,
+          "arrivalY": -17.5
+        },
+        {
+          "x": 0,
+          "y": 19,
+          "widthM": 2.4,
+          "arrivalX": 0,
+          "arrivalY": 17.5
+        }
+      ],
+      "walkSurfaceMaterials": [
+        "Fine light aggregate"
+      ],
+      "surfacePalette": {
+        "grass": [
+          0.21,
+          0.28,
+          0.105
+        ],
+        "paving": [
+          0.53,
+          0.5,
+          0.43
+        ]
+      },
+      "status": "pilot",
+      "visualStatus": "exact_source_model",
+      "runtimeStatus": "local_trial",
+      "trialKind": "park",
+      "trialDescription": "Three slide chutes, a rising path and an east\u2013west crawl tunnel. Align the perimeter walk to the site.",
+      "trialThumbnail": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506-local-preview.webp",
+      "contentRevision": "1bc05306f0faecb138f9f5a4075f7121a5a64fbe540195b0aea791a923ae5f89"
+    },
+    {
+      "id": "green_schoolyard_original_v1--native-v1",
+      "archetypeId": "green_schoolyard",
+      "variantId": "green_schoolyard_original_v1",
+      "title": "Green Schoolyard",
+      "label": "Oasis Court",
+      "mode": "native_assembly",
+      "widthM": 52,
+      "depthM": 36,
+      "occupiedWidthM": 52.035,
+      "occupiedDepthM": 36.035,
+      "measuredBoundsM": [
+        [
+          -26.017499923706055,
+          -18.017499923706055,
+          -0.6499999761581421
+        ],
+        [
+          26.017499923706055,
+          18.017499923706055,
+          8.099247932434082
+        ]
+      ],
+      "sourceRecipeSha256": "53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073",
+      "groundOwner": "assembly",
+      "terrainPolicy": "prepared_level",
+      "gradeDatumM": 0,
+      "assets": {
+        "assembly": {
+          "sha256": "53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073",
+          "archivePath": "public/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073.glb",
+          "url": "/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073.glb"
+        }
+      },
+      "placements": [],
+      "surfaceRegions": [],
+      "routes": [],
+      "entrances": [
+        {
+          "x": 0,
+          "y": -18,
+          "widthM": 2.4,
+          "arrivalX": 0,
+          "arrivalY": -16.5
+        },
+        {
+          "x": 0,
+          "y": 18,
+          "widthM": 2.4,
+          "arrivalX": 0,
+          "arrivalY": 16.5
+        }
+      ],
+      "walkSurfaceMaterials": [
+        "Buff open-jointed pavers",
+        "Warm granite fines"
+      ],
+      "surfacePalette": {
+        "grass": [
+          0.21,
+          0.28,
+          0.105
+        ],
+        "paving": [
+          0.53,
+          0.5,
+          0.43
+        ]
+      },
+      "status": "pilot",
+      "visualStatus": "exact_source_model",
+      "runtimeStatus": "local_trial",
+      "trialKind": "park",
+      "trialDescription": "Oasis Court has public and school entries and an authored below-grade swale.",
+      "trialThumbnail": "/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073-local-preview.webp",
+      "contentRevision": "67a36b0e30cb0191068c8d1ebd275f59a2796a77a8901e802d62b99296341bed"
+    }
+  ],
+  "archivedLayouts": [
+    {
+      "id": "calgary_riverfront_terrace_original_v1--native-v1",
+      "archetypeId": "calgary_riverfront_terrace",
+      "variantId": "calgary_riverfront_terrace_original_v1",
+      "title": "Calgary Riverfront Terrace",
+      "label": "Single bank",
+      "mode": "native_assembly",
+      "widthM": 60,
+      "depthM": 32,
+      "occupiedWidthM": 60,
+      "occupiedDepthM": 32,
+      "measuredBoundsM": [
+        [
+          -30.0,
+          -16.0,
+          -0.10000000149011612
+        ],
+        [
+          30.0,
+          16.0,
+          13.30214786529541
+        ]
+      ],
+      "sourceRecipeSha256": "221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a",
+      "groundOwner": "assembly",
+      "terrainPolicy": "prepared_level",
+      "gradeDatumM": 3.055,
+      "assets": {
+        "assembly": {
+          "sha256": "221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a",
+          "archivePath": "public/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a.glb",
+          "url": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a.glb"
+        }
+      },
+      "placements": [],
+      "surfaceRegions": [],
+      "routes": [],
+      "entrances": [
+        {
+          "x": -30,
+          "y": 7.8,
+          "widthM": 2.4,
+          "arrivalX": -28.2,
+          "arrivalY": 7.8
+        },
+        {
+          "x": 30,
+          "y": 7.8,
+          "widthM": 2.4,
+          "arrivalX": 28.2,
+          "arrivalY": 7.8
+        }
+      ],
+      "walkSurfaceMaterials": [
+        "Promenade | sandblasted concrete",
+        "Balau | oiled timber",
+        "Crushed limestone route"
+      ],
+      "surfacePalette": {
+        "grass": [
+          0.21,
+          0.28,
+          0.105
+        ],
+        "paving": [
+          0.53,
+          0.5,
+          0.43
+        ]
+      },
+      "status": "pilot",
+      "visualStatus": "exact_source_model",
+      "runtimeStatus": "local_trial",
+      "trialKind": "park",
+      "trialDescription": "Align the low bank toward the river and the upper promenade with the street approaches.",
+      "trialThumbnail": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a-local-preview.webp",
+      "contentRevision": "cf6c232a9f4ba640bb17d3f163ab79355ef92db6042dfcf7c95542c5f26a98a1"
+    },
+    {
+      "id": "four_season_hill_skating_trail_winter_v1--native-v1",
+      "archetypeId": "four_season_hill_skating_trail",
+      "variantId": "four_season_hill_skating_trail_winter_v1",
+      "title": "Four-Season Hill & Skating Trail",
+      "label": "Winter skating",
+      "mode": "native_assembly",
+      "widthM": 78,
+      "depthM": 60,
+      "occupiedWidthM": 78,
+      "occupiedDepthM": 60.0,
+      "measuredBoundsM": [
+        [
+          -39.0,
+          -30.0,
+          0.0
+        ],
+        [
+          39.0,
+          30.000001907348633,
+          8.094520568847656
+        ]
+      ],
+      "sourceRecipeSha256": "9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018",
+      "groundOwner": "assembly",
+      "terrainPolicy": "prepared_level",
+      "gradeDatumM": 0.48,
+      "assets": {
+        "assembly": {
+          "sha256": "9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018",
+          "archivePath": "public/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018.glb",
+          "url": "/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018.glb"
+        }
+      },
+      "placements": [],
+      "surfaceRegions": [],
+      "routes": [],
+      "entrances": [
+        {
           "x": 0,
           "y": -30,
           "widthM": 2.4,
@@ -459,82 +844,6 @@
       "trialDescription": "Aspen Loop Commons uses the same parcel for skating in winter and walking in summer.",
       "trialThumbnail": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f-local-preview.webp",
       "contentRevision": "2a8b0d0fa2f7c062df4972a82efa4521c3e573aed9fcadb3ff736f75259e1cb5"
-    },
-    {
-      "id": "landform_playground_original_v1--native-v1",
-      "archetypeId": "landform_playground",
-      "variantId": "landform_playground_original_v1",
-      "title": "Landform Playground",
-      "label": "Three chutes",
-      "mode": "native_assembly",
-      "widthM": 48,
-      "depthM": 38,
-      "occupiedWidthM": 48,
-      "occupiedDepthM": 38,
-      "measuredBoundsM": [
-        [
-          -24.0,
-          -19.0,
-          -0.06499999761581421
-        ],
-        [
-          24.0,
-          19.0,
-          6.889927864074707
-        ]
-      ],
-      "sourceRecipeSha256": "6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506",
-      "groundOwner": "assembly",
-      "terrainPolicy": "prepared_level",
-      "gradeDatumM": 0.14,
-      "assets": {
-        "assembly": {
-          "sha256": "6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506",
-          "archivePath": "public/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506.glb",
-          "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506.glb"
-        }
-      },
-      "placements": [],
-      "surfaceRegions": [],
-      "routes": [],
-      "entrances": [
-        {
-          "x": 0,
-          "y": -19,
-          "widthM": 2.4,
-          "arrivalX": 0,
-          "arrivalY": -17.5
-        },
-        {
-          "x": 0,
-          "y": 19,
-          "widthM": 2.4,
-          "arrivalX": 0,
-          "arrivalY": 17.5
-        }
-      ],
-      "walkSurfaceMaterials": [
-        "Fine light aggregate"
-      ],
-      "surfacePalette": {
-        "grass": [
-          0.21,
-          0.28,
-          0.105
-        ],
-        "paving": [
-          0.53,
-          0.5,
-          0.43
-        ]
-      },
-      "status": "pilot",
-      "visualStatus": "exact_source_model",
-      "runtimeStatus": "local_trial",
-      "trialKind": "park",
-      "trialDescription": "Three slide chutes, a rising path and an east\u2013west crawl tunnel. Align the perimeter walk to the site.",
-      "trialThumbnail": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506-local-preview.webp",
-      "contentRevision": "1bc05306f0faecb138f9f5a4075f7121a5a64fbe540195b0aea791a923ae5f89"
     },
     {
       "id": "green_schoolyard_original_v1--native-v1",
