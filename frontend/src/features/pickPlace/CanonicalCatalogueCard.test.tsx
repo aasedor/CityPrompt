@@ -6,6 +6,7 @@ import { CANONICAL_CHOICES } from './canonicalCatalogue';
 import { SAVED_OPENSPACE_AESTHETIC_OPTIONS } from '@/components/viewer/aestheticCatalog';
 import { pickerHeroImage } from './pickerHeroImages';
 import { cataloguePresentationFor } from './cataloguePresentation';
+import { localDeliveryBuildings } from './localTeachingBuildings';
 
 vi.mock('@/data/catalogueBuildingQuantities.json', async importOriginal => {
   const { default: quantities } = await importOriginal<{ default: typeof import('@/data/catalogueBuildingQuantities.json') }>();
@@ -79,6 +80,25 @@ it('shows the locked market reference instead of its obsolete parent image', () 
   const { container } = render(<CanonicalCatalogueCard choice={choice} selected={null} onPlacement={vi.fn()} onDraw={vi.fn()}/>);
   expect(container.querySelector('img')?.getAttribute('src')).toBe(pickerHeroImage('showcase_market', ''));
 });
+
+it('shows Copper Fold’s catalogue art and still places its exact delivery asset', () => {
+  const asset = localDeliveryBuildings(true).find(item => item.id === 'local_teaching_delivery_copper_fold')!;
+  const example = CANONICAL_CHOICES.find(item => item.domain === 'building')!;
+  const choice = {
+    ...example,
+    id: asset.id,
+    option: { ...example.option, label: asset.label, photoUrl: asset.thumbnail, variants: [] },
+    placements: [asset],
+  };
+  const onPlacement = vi.fn();
+  const { container } = render(<CanonicalCatalogueCard choice={choice} selected={null} onPlacement={onPlacement} onDraw={vi.fn()}/>);
+  expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^\/archetypes\/buildings\/classroom-heroes\/delivery-26-copper-fold-/);
+  fireEvent.error(container.querySelector('img')!);
+  expect(container.querySelector('img')?.getAttribute('src')).toBe(asset.thumbnail);
+  fireEvent.click(screen.getByRole('button', { name: 'Copper Fold · Choose & place' }));
+  expect(onPlacement).toHaveBeenCalledWith(asset);
+});
+
 it('uses the park reference photograph while placing the same exact native model', () => {
   const choice=CANONICAL_CHOICES.find(c=>c.placements[0]?.model.variantId==='botanical_garden_v3')!;
   const source=SAVED_OPENSPACE_AESTHETIC_OPTIONS.find(o=>o.id===choice.option.id)!;
