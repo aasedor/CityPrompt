@@ -10,6 +10,7 @@ import { detectConnectedStreetIntersections, detectFourWayStreetIntersections } 
 import { resolveStreetJunctionLayout } from './streetJunctionGeometry';
 import { buildSectionJunctionGeometry } from './streetJunctionGeometry';
 import { nativeStreetPilot } from './nativeStreetPilot';
+import { buildNativeStreetProgram } from './nativeStreetProgram';
 import { validateStreetRecipeProperties } from './streetLegoContract';
 
 function street(
@@ -359,6 +360,50 @@ describe('bounded connected T graph', () => {
     const zones = [main(), street('cross', [[-114.1, 50.999], [-114.1, 51.001]], 14)];
     expect(detectConnectedStreetIntersections(zones)).toEqual(detectFourWayStreetIntersections(zones));
   });
+});
+
+describe('asymmetric native junctions', () => {
+  it.each([32.7, 90, 144].flatMap(angle => [[angle, false], [angle, true]] as const))(
+    'matches the rendered carriageway at %s° with the through route reversed=%s',
+    (angle, reversed) => {
+      const point = (x: number, y: number) => [-114.1 + x / (111_320 * Math.cos(51 * Math.PI / 180)), 51 + y / 111_320];
+      const radians = angle * Math.PI / 180;
+      const native = nativeStreetPilot('student_cycle_avenue_v1')!;
+      const mainLine = [point(-150, 0), point(150, 0)];
+      const through = nativeCandidateStreet('through', reversed ? mainLine.reverse() : mainLine, native.id);
+      const stemLine = [point(140 * Math.cos(radians), 140 * Math.sin(radians)), point(0, 0)];
+      const stem = street('stem', stemLine, 16);
+      stem.properties!.plan_centerline = stemLine;
+      const zones = [through, stem];
+      const [node] = detectConnectedStreetIntersections(zones);
+      expect(node?.armCount).toBe(3);
+      const layout = resolveStreetJunctionLayout(node, zones)!;
+      const junction = buildSectionJunctionGeometry(layout);
+      const source = buildNativeStreetProgram(native.program!, native.widthM, native.fixtureLengthM,
+        [{ x: reversed ? 150 : -150, y: 0 }, { x: reversed ? -150 : 150, y: 0 }]);
+      const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+      const covers = (geometry: THREE.BufferGeometry, u: number, worldY: number) => {
+        const cosine = Math.cos(layout.bearing), sine = Math.sin(layout.bearing);
+        const v = (worldY - u * sine) / (cosine + (layout.shear ?? 0) * sine);
+        const x = (u + (layout.shear ?? 0) * v) * cosine - v * sine;
+        return new THREE.Raycaster(new THREE.Vector3(x, worldY, 10), new THREE.Vector3(0, 0, -1))
+          .intersectObject(new THREE.Mesh(geometry, material)).length > 0;
+      };
+      try {
+        const u = layout.rowB + 1;
+        const roadY = reversed ? 2.5 : -2.5;
+        const cycleY = reversed ? -4.5 : 4.5;
+        expect(covers(source.find(part => part.material === 'asphalt')!.geometry, u, roadY)).toBe(true);
+        expect(covers(source.find(part => part.material === 'cycle')!.geometry, u, cycleY)).toBe(true);
+        expect(covers(junction.pavement, u, roadY)).toBe(true);
+        expect(covers(junction.pavement, u, cycleY)).toBe(false);
+      } finally {
+        material.dispose();
+        Object.values(junction).forEach(geometry => geometry.dispose());
+        source.forEach(part => part.geometry.dispose());
+      }
+    },
+  );
 });
 
 

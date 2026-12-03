@@ -1457,12 +1457,18 @@ function AccessibleFourWayIntersectionDetail({
     const values = connectedZones.map(zoneStoredTerrain).filter((value): value is number => value !== null);
     return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
   }, [connectedZones]);
-  const surfaceProfile = useMemo(() => {
+  const { profile: surfaceProfile, nativeColors } = useMemo(() => {
     const source = connectedZones.find((zone) => zone.id === node.surfaceLayout?.surfaceZoneId);
     const vehicle = node.surfaceLayout?.pedestrianAxes?.includes(true)
-      ? connectedZones.map(resolvePilotStreetSectionProfile).find((profile) => profile?.bands.some((band) => band.kind === 'motor'))
-      : null;
-    return vehicle ?? (source ? resolvePilotStreetSectionProfile(source) : null);
+      ? connectedZones.find(zone => resolvePilotStreetSectionProfile(zone)?.bands.some((band) => band.kind === 'motor'))
+      : undefined;
+    const owner = vehicle ?? source;
+    const palette = owner && nativeStreetPilotForZone(owner, true)?.program?.palette;
+    const color = (rgb: number[] | undefined) => rgb && new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2]);
+    return {
+      profile: owner ? resolvePilotStreetSectionProfile(owner) : null,
+      nativeColors: { motor: color(palette?.asphalt), sidewalk: color(palette?.paving) },
+    };
   }, [connectedZones, node.surfaceLayout?.surfaceZoneId, node.surfaceLayout?.pedestrianAxes]);
   const promenadeProfile = useMemo(() => {
     const source = connectedZones.find((zone) => nativeStreetPilotForZone(zone)?.id === 'student_market_street_v1')
@@ -1473,7 +1479,8 @@ function AccessibleFourWayIntersectionDetail({
   const surfaceMaterials = useMemo(() => {
     if (!surfaceProfile) return null;
     const make = (kind: 'motor' | 'sidewalk') => {
-      const band = surfaceProfile.bands.find((item) => item.kind === kind)
+      if (nativeColors[kind]) return null;
+      const band = surfaceProfile.bands.find((item) => item.kind === kind && !/furniture/i.test(item.label))
         ?? (kind === 'motor' ? surfaceProfile.bands.find((item) => item.kind === 'path') : undefined);
       if (!band) return null;
       const recipe = resolveStreetBandMaterial(surfaceProfile, band);
@@ -1485,7 +1492,7 @@ function AccessibleFourWayIntersectionDetail({
       ? resolveStreetBandMaterial(promenadeProfile, promenadeBand) : null;
     return { pavement: make('motor'), sidewalks: make('sidewalk'),
       promenade: promenade ? createStreetSurfaceMaterialResources(promenade.kind, promenade.options) : null };
-  }, [surfaceProfile, promenadeProfile]);
+  }, [surfaceProfile, promenadeProfile, nativeColors]);
   useEffect(() => surfaceMaterials ? retainResourceForDeferredDisposal(surfaceMaterials, (owned) => {
     owned.pavement?.dispose(); owned.sidewalks?.dispose(); owned.promenade?.dispose();
   }) : undefined, [surfaceMaterials]);
@@ -1522,7 +1529,8 @@ function AccessibleFourWayIntersectionDetail({
     const geometry = { ...result, ...surface } as {
       crosswalks: THREE.BufferGeometry; curbRamps: THREE.BufferGeometry; tactilePads: THREE.BufferGeometry;
       pavement?: THREE.BufferGeometry; sidewalks?: THREE.BufferGeometry;
-      cycleCrossings?: THREE.BufferGeometry; promenadePaving?: THREE.BufferGeometry; curbs?: THREE.BufferGeometry;
+      cycleCrossings?: THREE.BufferGeometry; cycleMarkings?: THREE.BufferGeometry;
+      promenadePaving?: THREE.BufferGeometry; curbs?: THREE.BufferGeometry;
     };
     if (sharedGround.offsetAt) {
       const items = Object.values(geometry).filter((item): item is THREE.BufferGeometry =>
@@ -1617,6 +1625,7 @@ function AccessibleFourWayIntersectionDetail({
       ownedGeometry.curbRamps.dispose();
       ownedGeometry.tactilePads.dispose();
       ownedGeometry.cycleCrossings?.dispose();
+      ownedGeometry.cycleMarkings?.dispose();
       ownedGeometry.pavement?.dispose();
       ownedGeometry.sidewalks?.dispose();
       ownedGeometry.promenadePaving?.dispose();
@@ -1633,16 +1642,16 @@ function AccessibleFourWayIntersectionDetail({
     >
       {geometry.pavement && <mesh geometry={geometry.pavement} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
         {surfaceMaterials?.pavement ? <primitive object={surfaceMaterials.pavement.material} attach="material" />
-          : <meshStandardMaterial color={appearance.palette.motor} roughness={0.97} metalness={0} side={THREE.DoubleSide} />}
+          : <meshStandardMaterial color={nativeColors.motor ?? appearance.palette.motor} roughness={0.97} metalness={0} side={THREE.DoubleSide} />}
       </mesh>}
       {edit && layout && owner && <StreetCornerEditor layout={layout} cornerKey={edit.key} nodeId={node.settingsId ?? node.id} legacyId={node.id} owner={owner}
         close={()=>setEdit(null)} change={setting=>setEdit({...edit,setting})} lift={(x,y)=>sharedGround.offsetAt?.(x,y)??((terrainPlane?.slopeX??0)*x+(terrainPlane?.slopeY??0)*y)}/>}
       {geometry.sidewalks && <mesh onClick={pickCorner} geometry={geometry.sidewalks} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
         {surfaceMaterials?.sidewalks ? <primitive object={surfaceMaterials.sidewalks.material} attach="material" />
-          : <meshStandardMaterial color={appearance.palette.sidewalk} roughness={0.94} metalness={0} side={THREE.DoubleSide} />}
+          : <meshStandardMaterial color={nativeColors.sidewalk ?? appearance.palette.sidewalk} roughness={0.94} metalness={0} side={THREE.DoubleSide} />}
       </mesh>}
-      {geometry.cycleCrossings && <mesh geometry={geometry.cycleCrossings} renderOrder={RENDER_ORDER_FLATWORK+1}>
-        <meshStandardMaterial color="#598e80" roughness={.94} side={THREE.DoubleSide}/>
+      {Boolean(geometry.cycleCrossings?.getAttribute('position').count) && <mesh geometry={geometry.cycleCrossings} renderOrder={RENDER_ORDER_FLATWORK+1}>
+        <meshStandardMaterial vertexColors roughness={.94} side={THREE.DoubleSide}/>
       </mesh>}
       {geometry.promenadePaving && <mesh geometry={geometry.promenadePaving} renderOrder={RENDER_ORDER_FLATWORK} frustumCulled={false}>
         {surfaceMaterials?.promenade ? <primitive object={surfaceMaterials.promenade.material} attach="material" />
@@ -1651,7 +1660,8 @@ function AccessibleFourWayIntersectionDetail({
       {geometry.curbs && <mesh onClick={pickCorner} geometry={geometry.curbs} renderOrder={RENDER_ORDER_RAISED} frustumCulled={false}>
         <meshStandardMaterial color={appearance.palette.curb} roughness={0.94} metalness={0} side={THREE.DoubleSide} />
       </mesh>}
-      <mesh geometry={geometry.crosswalks} renderOrder={RENDER_ORDER_DASHES + 2} frustumCulled={false}>
+      {[geometry.crosswalks, geometry.cycleMarkings].map((marking, index) => marking?.getAttribute('position').count ?
+        <mesh key={index} geometry={marking} renderOrder={RENDER_ORDER_DASHES + 2} frustumCulled={false}>
         <meshStandardMaterial
           color={appearance.palette.marking}
           roughness={0.78}
@@ -1663,7 +1673,7 @@ function AccessibleFourWayIntersectionDetail({
           polygonOffsetUnits={-10}
           side={THREE.DoubleSide}
         />
-      </mesh>
+      </mesh> : null)}
       <mesh geometry={geometry.curbRamps} renderOrder={RENDER_ORDER_RAISED + 1} frustumCulled={false}>
         <meshStandardMaterial color={appearance.palette.sidewalk} roughness={0.94} metalness={0} />
       </mesh>

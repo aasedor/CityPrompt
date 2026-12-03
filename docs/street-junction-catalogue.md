@@ -4,6 +4,14 @@ An ordinary linear street in streetPathArchetypes.json enters the at-grade junct
 
 The placement tool and scene renderer need the selected variant and its authored centreline. Preserve both when saving a street. Custom cross sections use the existing custom-section reader. Crossings use the local direction of each approach and require enough length for the actual street widths. Parallel and collinear roads do not define an X crossing.
 
+### Skewed intersections
+
+Use the saved centreline bearings at the join. An asymmetric native section uses model X to the right of travel and the ribbon profile measures positive offset to the left. Compare the clipped node bands with the visible source carriageway and cycle track in both travel directions.
+
+Fit each marked crossing on its own leg, with its ramp aligned to the crossing. Prefer a short crossing that reaches the sidewalk, and allow a skewed crossing where the available footprint requires it. Keep fixtures clear through the landings, including where a landing extends onto a retained approach. Carry a protected cycle track through the join and mark its actual vehicle conflict. At a T-junction the closed side retains its through sidewalk and cycle track. [Caltrans, skewed intersection treatments](https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/ped-bike/f0018151-intersection-guide-bicycles-pedestrians-a11y.pdf#page=54) · [Calgary, curb ramp alignment](https://www.calgary.ca/content/dam/www/ca/city-clerks/documents/council-policy-library/tp021-complete-streets-policy.pdf#page=39) · [NACTO, unsignalized bikeway crossings](https://nacto.org/publication/urban-bikeway-design-guide/designing-safe-intersections/unsignalized-intersections/design-tools/)
+
+For a visual check, draw a skewed T in both orders, a right-angle four-way and a T on a curve. Inspect the original bands, the approach ramps, the markings, and the closed side from above and at eye level. Move the free endpoint and verify that Undo and reopen recover the exact saved route.
+
 After changing the catalogue, run these commands from frontend and include the updated backend/app/data/junction_street_sections.json in the change.
 
 ```sh

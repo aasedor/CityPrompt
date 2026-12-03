@@ -1,4 +1,4 @@
-import { cornersFor, type CornerSettings } from './streetCornerReturn';
+import { cornersFor, type CornerReturn, type CornerSettings, type XY } from './streetCornerReturn';
 import * as THREE from 'three';
 import polygonClipping from 'polygon-clipping';
 import type { SiteZone } from '@/types';
@@ -30,13 +30,15 @@ export interface StreetJunctionLayout {
   roadB: number;
   sidesB: Array<-1 | 1>;
   bounds: JunctionRect[];
+  /** Landing strips can reach an existing sidewalk beyond the rebuilt mesh. */
+  crossingClearance?: XY[][];
   /** Actual carriageway bounds in node-local y (A) and x (B), including
    * asymmetric sections and reversed source centerlines. */
   sections?: [JunctionSection, JunctionSection];
   /** A pedestrian approach stays paved, without a zebra/curb-ramp crossing
    * across its own promenade. Motor approaches retain their crossings. */
   pedestrianAxes?: [boolean, boolean];
-  cycleBands?: Array<Array<{low:number;high:number}>>;
+  cycleBands?: Array<Array<{ low: number; high: number; color?: string }>>;
   medianBands?: Array<{ low: number; high: number } | undefined>;
   walkingBands?: Array<Array<{ low: number; high: number }>>;
   /** Exact corridor union clipped to the junction, in the sheared node frame.
@@ -143,10 +145,14 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
         const ends = [band.startM * lateralScale, band.endM * lateralScale];
         return { low: Math.min(...ends), high: Math.max(...ends) };
       });
-    if(protectedApproach)cycleBands[axis]=profile.bands.filter(band=>band.kind==='cycle').map(band=>{
-      const ends=[band.startM*lateralScale,band.endM*lateralScale];
-      return {low:Math.min(...ends),high:Math.max(...ends)};
-    });
+    if (protectedApproach) {
+      const nativeCycle = nativePilot?.program?.palette.cycle;
+      const color = nativeCycle && '#' + new THREE.Color().setRGB(nativeCycle[0], nativeCycle[1], nativeCycle[2]).getHexString();
+      cycleBands[axis] = profile.bands.filter(band => band.kind === 'cycle').map(band => {
+        const ends = [band.startM * lateralScale, band.endM * lateralScale];
+        return { low: Math.min(...ends), high: Math.max(...ends), color: color ?? band.color };
+      });
+    }
     const median = profile.bands.find(band => band.kind === 'median' && band.startM < 0 && band.endM > 0);
     if (median) {
       const ends = [median.startM * lateralScale, median.endM * lateralScale];
@@ -175,7 +181,7 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
   const orientation = Math.sin(node.axisBBearingRad - node.axisABearingRad) >= 0 ? 1 : -1;
   const savedCorners=connected.find(z=>z.id===surfaceZoneId)?.properties?.junction_corner_settings as Record<string,CornerSettings> | undefined;
   const sidesB = node.approachSides[1].map((side) => side * orientation as -1 | 1);
-  return {
+  const layout: StreetJunctionLayout = {
     bearing: node.axisABearingRad, shear, surfaceZoneId, uvFrame, rowA, rowB, roadA: roads[0], roadB: roads[1], sidesB,
     sections: sections as [JunctionSection, JunctionSection],
     walkingBands, medianBands, cycleBands,
@@ -187,6 +193,18 @@ export function resolveStreetJunctionLayout(node: ConnectedStreetIntersection, z
       { minX: -rowB, maxX: rowB, minY: sidesB.includes(-1) ? -rowA - 4 : 0, maxY: sidesB.includes(1) ? rowA + 4 : 0 },
     ],
   };
+  const returns = cornersFor(layout);
+  layout.crossingClearance = [];
+  for (const axis of [0, 1] as const) for (const side of axis === 0 ? [-1, 1] : sidesB) {
+    if (layout.pedestrianAxes?.[axis]) continue;
+    const crossing = approachCrossing(layout, axis, side, returns);
+    if (!crossing) continue;
+    const { center, halfWidth, point } = crossing;
+    const row = axis === 0 ? rowA : rowB;
+    layout.crossingClearance.push([point(center - halfWidth, -row), point(center + halfWidth, -row),
+      point(center + halfWidth, row), point(center - halfWidth, row)]);
+  }
+  return layout;
 }
 
 /** Join actual car-free corridor polygons. The same bounds clip old surfaces
@@ -230,8 +248,8 @@ function inside(x: number, y: number, rect: JunctionRect): boolean {
  * one continuous sidewalk behind the closed side of a T. No fourth stub. */
 export function buildStreetJunctionSurface(layout: StreetJunctionLayout): { pavement: THREE.BufferGeometry; sidewalks: THREE.BufferGeometry; curbs: THREE.BufferGeometry } {
   if (layout.sections) {
-    const { pavement, sidewalks, curbs, promenadePaving, crosswalks, curbRamps, tactilePads, cycleCrossings } = buildSectionJunctionGeometry(layout);
-    cycleCrossings.dispose(); promenadePaving.dispose(); crosswalks.dispose(); curbRamps.dispose(); tactilePads.dispose();
+    const { pavement, sidewalks, curbs, ...markings } = buildSectionJunctionGeometry(layout);
+    Object.values(markings).forEach(geometry => geometry.dispose());
     return { pavement, sidewalks, curbs };
   }
   const { rowA, rowB, roadA, roadB, sidesB, bounds, bearing } = layout;
@@ -296,6 +314,48 @@ export function buildStreetJunctionSurface(layout: StreetJunctionLayout): { pave
   return { pavement: geometry(positions[0]), sidewalks: withOpenings(positions[1]), curbs: withOpenings(positions[2]) };
 }
 
+/** Keep the crossing as close to the opposite walk as the curb returns allow.
+ * Prefer crossing normal to each leg. Constrained approaches can angle the
+ * crossing so all of its markings and ramp edges stay on owned flatwork. */
+function approachCrossing(layout: StreetJunctionLayout, axis: 0 | 1, side: number, returns: CornerReturn[]) {
+  const section = layout.sections![axis], cross = layout.sections![1 - axis];
+  const shear = layout.shear ?? 0, scale = Math.hypot(1, shear);
+  const metresAlong = axis === 0 ? 1 : 1 / scale;
+  const metresAcross = axis === 0 ? 1 : scale;
+  const outer = (axis === 0 ? layout.rowB : layout.rowA) + 4;
+  const row = axis === 0 ? layout.rowA : layout.rowB;
+  const edge = side < 0 ? cross.low : cross.high;
+  const landing = layout.walkingBands?.[1 - axis]
+    .filter(band => side < 0 ? band.high <= edge + .001 : band.low >= edge - .001)
+    .sort((left, right) => side * (left.low - right.low))[0];
+  const halfWidth = landing ? Math.min(1.5 * metresAlong, (landing.high - landing.low) / 2) : 1.44 * metresAlong;
+  const preferred = landing ? (landing.low + landing.high) / 2 : edge + side * 2.9;
+  const trackEdges = (layout.cycleBands?.[1 - axis] ?? []).map(band => side < 0 ? band.low : band.high);
+  const clearance = Math.max(side * edge, ...trackEdges.map(end => side * end));
+  const crossExtents = axis === 0 ? [0, ...layout.sidesB.map(leg => leg < 0 ? section.low : section.high)]
+    : [section.low, section.high];
+  const obstructions: XY[] = crossExtents.map(across => [side * clearance, across]);
+  for (const corner of returns.filter(item => (axis === 0 ? item.sx : item.sy) === side)) {
+    obstructions.push(...corner.arc.map(([x, y]): XY => axis === 0 ? [x, y] : [y, x]));
+  }
+  const rampDepth = section.raised ? 1.8 * metresAcross : 0;
+  const acrossLimits = [Math.max(-row, section.low - rampDepth), Math.min(row, section.high + rampDepth)];
+  const normalSlope = axis === 0 ? shear : shear / (scale * scale);
+  for (const fraction of [1, .75, .5, .25, 0]) {
+    const slope = normalSlope * fraction;
+    const inside = Math.max(...obstructions.map(([along, across]) => side * (along + slope * across))) + halfWidth + .04;
+    const outside = outer + Math.min(...acrossLimits.map(across => side * slope * across)) - halfWidth - .04;
+    if (inside > outside) continue;
+    return {
+      center: side * Math.min(outside, Math.max(inside, side * preferred)),
+      halfWidth, metresAlong, metresAcross,
+      point: (along: number, across: number): XY =>
+        axis === 0 ? [along - slope * across, across] : [across, along - slope * across],
+    };
+  }
+  return null;
+}
+
 /** One connected surface, crossings and real openings for metric catalogue
  * streets. Flush shared surfaces do not acquire fictitious raised sidewalks. */
 export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
@@ -322,23 +382,32 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
       geometry.setAttribute('uv',new THREE.Float32BufferAttribute(values.flatMap((_,i)=>i%3===0?[values[i],values[i+1]]:[]),2));
       geometry.computeVertexNormals(); geometry.computeBoundingSphere(); return geometry;
     };
-    return { cycleCrossings:make([]),pavement:make([]),sidewalks:make([]),curbs:make([]),crosswalks:make([]),curbRamps:make([]),tactilePads:make([]),promenadePaving:make(positions) };
+    return { cycleCrossings:make([]),cycleMarkings:make([]),pavement:make([]),sidewalks:make([]),curbs:make([]),crosswalks:make([]),curbRamps:make([]),tactilePads:make([]),promenadePaving:make(positions) };
   }
   const [a, b] = layout.sections!;
   const { rowA, rowB, sidesB, bounds, bearing } = layout;
   const xs = [...new Set([-rowB - 4, -rowB, b.low, 0, b.high, rowB, rowB + 4])].sort((x, y) => x - y);
   const ys = [...new Set([-rowA - 4, -rowA, a.low, 0, a.high, rowA, rowA + 4])].sort((x, y) => x - y);
-  const data = { cycleCrossings: [] as number[], pavement: [] as number[], sidewalks: [] as number[], promenadePaving: [] as number[], curbs: [] as number[],
+  const cycleColors: number[] = [];
+  const data = { cycleCrossings: [] as number[], cycleMarkings: [] as number[], pavement: [] as number[], sidewalks: [] as number[], promenadePaving: [] as number[], curbs: [] as number[],
     crosswalks: [] as number[], curbRamps: [] as number[], tactilePads: [] as number[] };
   const inBounds = (x: number, y: number) => bounds.some((r) => inside(x, y, r));
   const roadAt = (x: number, y: number) => (y > a.low && y < a.high)
     || (x > b.low && x < b.high && sidesB.includes(y > 0 ? 1 : -1));
-  const blendB = (y: number) => Math.min(1, Math.max(0, y > a.high ? (y - a.high) / (rowA + 4 - a.high)
-    : y < a.low ? (a.low - y) / (rowA + 4 + a.low) : 0));
-  const roadZ = (_x: number, y: number) => a.roadZ + (b.roadZ - a.roadZ) * blendB(y);
-  const walkZ = (_x: number, y: number) => {
-    const t = Math.min(1, Math.max(0, (Math.abs(y) - rowA) / 4));
-    return a.edgeZ + (b.edgeZ - a.edgeZ) * t;
+  const skewed = Math.abs(layout.shear ?? 0) > .01;
+  const blendB = (x: number, y: number) => {
+    const side = y < 0 ? -1 : 1;
+    const edge = side < 0 ? -a.low : a.high;
+    if (!skewed) return Math.min(1, Math.max(0, (Math.abs(y) - edge) / (rowA + 4 - edge)));
+    if (!sidesB.includes(side)) return 0;
+    const grade = Math.min(1, Math.max(0, (Math.abs(y) - edge) / Math.max(1, rowA - edge)));
+    const collar = Math.min(1, Math.max(0, (rowB + 4 - Math.abs(x)) / 4));
+    return grade * collar;
+  };
+  const roadZ = (x: number, y: number) => a.roadZ + (b.roadZ - a.roadZ) * blendB(x, y);
+  const walkZ = (x: number, y: number) => {
+    const blend = skewed ? blendB(x, y) : Math.min(1, Math.max(0, (Math.abs(y) - rowA) / 4));
+    return a.edgeZ + (b.edgeZ - a.edgeZ) * blend;
   };
   const cos = Math.cos(bearing); const sin = Math.sin(bearing);
   const quad = (target: number[], points: number[][]) => {
@@ -394,23 +463,16 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
         [x1, y1, walkZ(x1, y1)], [x0, y0, walkZ(x0, y0)]]);
     }
   }
-  const openings: JunctionRect[] = [];
-  for (const axis of [0, 1]) for (const side of axis === 0 ? [-1, 1] : sidesB) {
+  const openings: XY[][] = [];
+  for (const axis of [0, 1] as const) for (const side of axis === 0 ? [-1, 1] : sidesB) {
     if (layout.pedestrianAxes?.[axis]) continue;
     const cross = axis === 0 ? b : a; const section = axis === 0 ? a : b;
-    const landing = layout.walkingBands?.[1 - axis]
-      .filter(band => side < 0 ? band.high <= cross.low + .001 : band.low >= cross.high - .001)
-      .sort((left, right) => side * (left.low - right.low))[0];
-    const directCenter = landing ? (landing.low + landing.high) / 2 : (side < 0 ? cross.low : cross.high) + side * 2.9;
-    const halfWidth = landing ? Math.min(1.5 * (axis === 0 ? Math.hypot(1, layout.shear ?? 0) : 1), (landing.high - landing.low) / 2) : 1.44;
-    const edgeCoord = side<0 ? cross.low : cross.high;
-    const tangentReach = Math.max(0,...returns.filter(c=>(axis===0?c.sx:c.sy)===side)
-      .map(c=>axis===0?c.tX:c.tY));
-    const center = side*Math.max(side*directCenter,side*edgeCoord+tangentReach+halfWidth);
-    const point = (along: number, across: number) => axis === 0 ? [along, across] : [across, along];
+    const crossing = approachCrossing(layout, axis, side, returns);
+    if (!crossing) continue;
+    const { center, halfWidth, metresAlong, metresAcross, point } = crossing;
+    const unshifted = (along: number, across: number): XY => axis === 0 ? [along, across] : [across, along];
     // Each bar runs with vehicle travel. Repeat bars from curb to curb,
     // leaving the same margin at each end, even on a skewed approach.
-    const widthScale = axis === 1 ? Math.hypot(1, layout.shear ?? 0) : 1;
     const median = layout.medianBands?.[axis];
     const spans = median ? [[section.low, median.low], [median.high, section.high]] : [[section.low, section.high]];
     if (median) {
@@ -419,15 +481,22 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
       const inner = side < 0 ? cross.low : cross.high;
       const outer = side * ((axis === 0 ? rowB : rowA) + 4);
       const near = center - side * halfWidth, far = center + side * halfWidth;
-      for (const [start, end, flush] of [[inner, near, false], [near, far, true], [far, outer, false]] as const) {
-        if ((end - start) * side <= .001) continue;
-        const corners = [point(start, median.low), point(end, median.low), point(end, median.high), point(start, median.high)];
+      const occupied = [
+        [unshifted(inner, median.low), point(near, median.low), point(near, median.high), unshifted(inner, median.high)],
+        [point(near, median.low), point(far, median.low), point(far, median.high), point(near, median.high)],
+        [point(far, median.low), unshifted(outer, median.low), unshifted(outer, median.high), point(far, median.high)],
+      ];
+      for (const [index, corners] of occupied.entries()) {
+        const lowEdgeLength = (corners[1][axis] - corners[0][axis]) * side;
+        const highEdgeLength = (corners[2][axis] - corners[3][axis]) * side;
+        if (Math.min(lowEdgeLength, highEdgeLength) <= .001) continue;
+        const flush = index === 1;
         quad(flush ? data.curbRamps : data.sidewalks, corners.map(([x,y]) =>
           [x, y, flush ? roadZ(x,y) + .002 : walkZ(x,y)]));
       }
     }
     for (const [start, end] of spans) {
-      const count = Math.max(1, Math.round((end - start) / widthScale / .85));
+      const count = Math.max(1, Math.round((end - start) / metresAcross / .85));
       const pitch = (end - start) / count;
       for (let stripe = 0; stripe < count; stripe++) {
         const lo = start + pitch * (stripe + .25), hi = lo + pitch / 2;
@@ -436,16 +505,31 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
         quad(data.crosswalks, p.map(([x, y]) => [x, y, roadZ(x, y) + 0.006]));
       }
     }
+    for (const band of layout.cycleBands?.[axis] ?? []) {
+      // Continue the pedestrian crossing over a separated track at the same
+      // station. The bike crossing at the side street is marked independently.
+      const count = Math.max(1, Math.round((band.high - band.low) / metresAcross / .85));
+      const pitch = (band.high - band.low) / count;
+      for (let stripe = 0; stripe < count; stripe++) {
+        const lo = band.low + pitch * (stripe + .25), hi = lo + pitch / 2;
+        const p = [point(center - halfWidth, lo), point(center + halfWidth, lo),
+          point(center + halfWidth, hi), point(center - halfWidth, hi)];
+        if (p.every(([x, y]) => !roadAt(x, y)))
+          quad(data.cycleMarkings, p.map(([x, y]) => [x, y, walkZ(x, y) + .014]));
+      }
+    }
     for (const curbSide of [-1, 1]) {
       const edge = curbSide < 0 ? section.low : section.high;
-      const back = edge + curbSide * 1.8;
-      const p = [point(center - 0.9, edge), point(center + 0.9, edge), point(center + 0.9, back), point(center - 0.9, back)];
+      const depth = 1.8 * metresAcross;
+      const back = edge + curbSide * depth;
+      const rampHalf = Math.min(.9 * metresAlong, halfWidth);
+      const p = [point(center - rampHalf, edge), point(center + rampHalf, edge), point(center + rampHalf, back), point(center - rampHalf, back)];
       // Ramps are only needed at a real raised edge and must fit the owned ROW.
       const [mx, my] = point(center, edge); const [bx, by] = point(center, back);
       if (walkZ(bx, by) - roadZ(mx, my) < 0.05
         || p.slice(2).some(([x, y]) => !inBounds(x, y) || roadAt(x, y))) continue;
-      openings.push({ minX: Math.min(...p.map(v => v[0])) - 0.001, maxX: Math.max(...p.map(v => v[0])) + 0.001,
-        minY: Math.min(...p.map(v => v[1])) - 0.001, maxY: Math.max(...p.map(v => v[1])) + 0.001 });
+      const toe = edge - curbSide * .001, left = center - rampHalf - .001, right = center + rampHalf + .001;
+      openings.push([point(left, toe), point(right, toe), point(right, back), point(left, back)]);
       quad(data.curbRamps, p.map(([x, y], index) => [x, y, index < 2 ? roadZ(x, y) : walkZ(x, y)]));
       // Side cheeks close the cut sidewalk, without a vertical lip at the toe.
       for (const index of [0, 1]) {
@@ -454,31 +538,54 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
           [x1, y1, walkZ(x1, y1)], [x0, y0, walkZ(x0, y0)]]);
       }
       // Detectable warning follows the ramp slope instead of floating above it.
-      const pad = [point(center - 0.62, edge + curbSide * 0.12), point(center + 0.62, edge + curbSide * 0.12),
-        point(center + 0.62, edge + curbSide * 0.66), point(center - 0.62, edge + curbSide * 0.66)];
-      quad(data.tactilePads, pad.map(([x, y]) => {
-        const t = Math.abs((axis === 0 ? y : x) - edge) / 1.8;
-        const [tx, ty] = point(axis === 0 ? x : y, edge); const [ux, uy] = point(axis === 0 ? x : y, back);
+      const padHalf = Math.min(.62 * metresAlong, rampHalf);
+      const padToe = edge + curbSide * .12 * metresAcross, padBack = edge + curbSide * .66 * metresAcross;
+      const pad = [[center - padHalf, padToe], [center + padHalf, padToe], [center + padHalf, padBack], [center - padHalf, padBack]];
+      quad(data.tactilePads, pad.map(([along, across]) => {
+        const [x, y] = point(along, across);
+        const t = Math.abs(across - edge) / depth;
+        const [tx, ty] = point(along, edge); const [ux, uy] = point(along, back);
         return [x, y, roadZ(tx, ty) * (1 - t) + walkZ(ux, uy) * t + 0.006];
       }));
     }
   }
-  const cycleCuts:JunctionRect[]=[];
-  layout.cycleBands?.forEach((bands,axis)=>{
-    const half=axis===0?rowB:rowA, cross=axis===0?b:a;
-    for(const band of bands){
-      // Carry the existing track across the side street. A short transition
-      // brings each raised approach down to the crossing on the carriageway.
-      const start=axis===1 && !layout.sidesB.includes(-1) ? cross.high : -half-4;
-      const end=axis===1 && !layout.sidesB.includes(1) ? cross.low : half+4;
-      const stations=[start,...[cross.low-1.5,cross.low,cross.high,cross.high+1.5].filter(s=>s>start && s<end),end];
-      for(let i=0;i<stations.length-1;i++){
-        const coords=[[stations[i],band.low],[stations[i+1],band.low],[stations[i+1],band.high],[stations[i],band.high]];
-        quad(data.cycleCrossings,coords.map(([s,v])=>{
-          const [x,y]=axis===0?[s,v]:[v,s];
-          const height=s>=cross.low&&s<=cross.high?roadZ(x,y):walkZ(x,y);
-          return [x,y,height+.008];
-        }));
+  const cycleCuts: JunctionRect[] = [];
+  const crossingColor = new THREE.Color('#598e80');
+  const scale = Math.hypot(1, layout.shear ?? 0);
+  layout.cycleBands?.forEach((bands, axis) => {
+    const half = axis === 0 ? rowB : rowA, cross = axis === 0 ? b : a;
+    const metresAlong = axis === 0 ? 1 : 1 / scale;
+    const metresAcross = axis === 0 ? 1 : scale;
+    for (const band of bands) {
+      const crosses = axis === 0 ? sidesB.includes(band.low + band.high < 0 ? -1 : 1) : sidesB.length === 2;
+      const start = axis === 1 && !sidesB.includes(-1) ? cross.high : -half - 4;
+      const end = axis === 1 && !sidesB.includes(1) ? cross.low : half + 4;
+      const transition = 1.5 * metresAlong;
+      const steps = crosses ? [cross.low - transition, cross.low, cross.high, cross.high + transition] : [];
+      const stations = [start, ...steps.filter(station => station > start && station < end), end];
+      const trackColor = new THREE.Color(band.color ?? '#985b43');
+      const bikePoint = (station: number, offset: number, lift = .008) => {
+        const [x, y] = axis === 0 ? [station, offset] : [offset, station];
+        const inConflict = crosses && station >= cross.low && station <= cross.high;
+        return [x, y, (inConflict ? roadZ(x, y) : walkZ(x, y)) + lift];
+      };
+      for (let i = 0; i < stations.length - 1; i++) {
+        const from = stations[i], to = stations[i+1], mid = (from + to) / 2;
+        const color = crosses && mid > cross.low && mid < cross.high ? crossingColor : trackColor;
+        quad(data.cycleCrossings, [bikePoint(from, band.low), bikePoint(to, band.low),
+          bikePoint(to, band.high), bikePoint(from, band.high)]);
+        for (let vertex = 0; vertex < 6; vertex++) cycleColors.push(color.r, color.g, color.b);
+      }
+      if (crosses) {
+        const interval = Math.max(.9 * metresAlong, (cross.high - cross.low) / 48);
+        for (let from = cross.low + .18 * metresAlong; from < cross.high - .18 * metresAlong; from += interval) {
+          const to = Math.min(from + .45 * metresAlong, cross.high - .18 * metresAlong);
+          const width = .12 * metresAcross;
+          for (const low of [band.low, band.high - width]) {
+            quad(data.cycleMarkings, [bikePoint(from, low, .014), bikePoint(to, low, .014),
+              bikePoint(to, low + width, .014), bikePoint(from, low + width, .014)]);
+          }
+        }
       }
       cycleCuts.push(axis===0?{minX:-half-4,maxX:half+4,minY:band.low,maxY:band.high}:
         {minX:band.low,maxX:band.high,minY:start,maxY:end});
@@ -494,8 +601,11 @@ export function buildSectionJunctionGeometry(layout: StreetJunctionLayout) {
     geometry.computeVertexNormals(); geometry.computeBoundingSphere(); return geometry;
   };
   const result = Object.fromEntries(Object.entries(data).map(([key, values]) => [key, make(values)])) as Record<keyof typeof data, THREE.BufferGeometry>;
+  result.cycleCrossings.setAttribute('color', new THREE.Float32BufferAttribute(cycleColors, 3));
   for (const key of ['sidewalks', 'curbs', 'promenadePaving'] as const) {
-    const source = result[key]; result[key] = clipStreetGeometryOutsideJunction(source, { ...layout, bounds: [...openings,...cycleCuts] }); source.dispose();
+    const source = result[key];
+    result[key] = clipStreetGeometryOutsideJunction(source, { ...layout, bounds: cycleCuts }, 0, 0, openings);
+    source.dispose();
   }
   return result;
 }
@@ -504,7 +614,19 @@ export function streetJunctionContainsPoint(layout: StreetJunctionLayout, x: num
   const localY = -x * Math.sin(layout.bearing) + y * Math.cos(layout.bearing);
   const localX = x * Math.cos(layout.bearing) + y * Math.sin(layout.bearing) - (layout.shear ?? 0) * localY;
   return layout.bounds.some(rect => localX >= rect.minX - padding && localX <= rect.maxX + padding
-    && localY >= rect.minY - padding && localY <= rect.maxY + padding);
+    && localY >= rect.minY - padding && localY <= rect.maxY + padding) || Boolean(layout.crossingClearance?.some(ring => {
+    let positive = false, negative = false;
+    for (const [index, [x, y]] of ring.entries()) {
+      const [nextX, nextY] = ring[(index + 1) % ring.length];
+      const dx = nextX - x, dy = nextY - y;
+      const cross = dx * (localY - y) - dy * (localX - x);
+      const margin = padding * Math.hypot(dx, dy);
+      positive ||= cross > margin;
+      negative ||= cross < -margin;
+      if (positive && negative) return false;
+    }
+    return true;
+  }));
 }
 
 /** Complete occupied module rectangle against the actual sheared patch. */
@@ -514,7 +636,8 @@ export function streetJunctionOverlapsFootprint(layout: StreetJunctionLayout, po
     const v=-x*Math.sin(layout.bearing)+y*Math.cos(layout.bearing);
     return [x*Math.cos(layout.bearing)+y*Math.sin(layout.bearing)-(layout.shear??0)*v,v] as [number,number];
   });
-  return layout.bounds.some(r => polygonClipping.intersection([ring],[[[r.minX,r.minY],[r.maxX,r.minY],[r.maxX,r.maxY],[r.minX,r.maxY]]]).length>0);
+  return layout.bounds.some(r => polygonClipping.intersection([ring],[[[r.minX,r.minY],[r.maxX,r.minY],[r.maxX,r.maxY],[r.minX,r.maxY]]]).length>0)
+    || Boolean(layout.crossingClearance?.some(clearance => polygonClipping.intersection([ring], [clearance]).length > 0));
 }
 
 type Vertex = Record<string, number[]>;
@@ -523,6 +646,7 @@ type Vertex = Record<string, number[]>;
  * cannot erase a long adjacent street or leave a band through the junction. */
 export function clipStreetGeometryOutsideJunction(
   source: THREE.BufferGeometry, layout: StreetJunctionLayout, centerX = 0, centerY = 0,
+  cutouts: XY[][] = [],
 ): THREE.BufferGeometry {
   const names = Object.keys(source.attributes);
   const cos = Math.cos(layout.bearing); const sin = Math.sin(layout.bearing);
@@ -531,11 +655,11 @@ export function clipStreetGeometryOutsideJunction(
     const v = -x * sin + y * cos;
     return axis === 0 ? x * cos + y * sin - (layout.shear ?? 0) * v : v;
   };
-  const clip = (polygon: Vertex[], axis: number, edge: number, sign: number): Vertex[] => {
+  const clip = (polygon: Vertex[], distance: (vertex: Vertex) => number, sign: number): Vertex[] => {
     const output: Vertex[] = [];
     for (let i = 0; i < polygon.length; i += 1) {
       const a = polygon[i]; const b = polygon[(i + 1) % polygon.length];
-      const da = (coordinate(a, axis) - edge) * sign; const db = (coordinate(b, axis) - edge) * sign;
+      const da = distance(a) * sign; const db = distance(b) * sign;
       if (da >= 0) output.push(a);
       if ((da >= 0) !== (db >= 0)) {
         const t = da / (da - db);
@@ -553,14 +677,33 @@ export function clipStreetGeometryOutsideJunction(
       return [name, Array.from({ length: attribute.itemSize }, (_, k) => attribute.getComponent(vertexIndex, k))];
     }));
   }));
-  for (const rect of layout.bounds) {
+  const cuts = layout.bounds.map(rect => [
+    (vertex: Vertex) => coordinate(vertex, 0) - rect.minX,
+    (vertex: Vertex) => rect.maxX - coordinate(vertex, 0),
+    (vertex: Vertex) => coordinate(vertex, 1) - rect.minY,
+    (vertex: Vertex) => rect.maxY - coordinate(vertex, 1),
+  ]);
+  for (const ring of cutouts) {
+    const twiceArea = ring.reduce((area, [x, y], index) => {
+      const [nextX, nextY] = ring[(index + 1) % ring.length];
+      return area + x * nextY - y * nextX;
+    }, 0);
+    if (Math.abs(twiceArea) < 1e-8) continue;
+    const orientation = Math.sign(twiceArea);
+    cuts.push(ring.map(([x, y], index) => {
+      const [nextX, nextY] = ring[(index + 1) % ring.length];
+      return (vertex: Vertex) => orientation * ((nextX - x) * (coordinate(vertex, 1) - y)
+        - (nextY - y) * (coordinate(vertex, 0) - x));
+    }));
+  }
+  for (const cut of cuts) {
     const outside: Vertex[][] = [];
     for (const polygon of polygons) {
       let remainder = polygon;
-      for (const [axis, edge, sign] of [[0, rect.minX, 1], [0, rect.maxX, -1], [1, rect.minY, 1], [1, rect.maxY, -1]]) {
-        const piece = clip(remainder, axis, edge, -sign);
+      for (const distance of cut) {
+        const piece = clip(remainder, distance, -1);
         if (piece.length >= 3) outside.push(piece);
-        remainder = clip(remainder, axis, edge, sign);
+        remainder = clip(remainder, distance, 1);
         if (remainder.length < 3) break;
       }
     }

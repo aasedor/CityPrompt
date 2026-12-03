@@ -707,7 +707,9 @@ export function resolvePilotStreetSectionProfile(
   const nativeSection: SyntheticSection | undefined = nativePilot && {
     rowM: nativePilot.widthM,
     renderCurbs: nativePilot.id === 'student_main_street_v1',
-    zones: nativePilot.sections.map(section => ({
+    // Native model X is right of travel. Profiles run in increasing
+    // left-normal offset, the same convention used to build street ribbons.
+    zones: [...nativePilot.sections].sort((first, second) => second.x - first.x).map(section => ({
       type: nativePilot.program?.adapter === 'narrow-pathway-v1' ? 'multi_use_pathway'
         : section.name === 'tracks' ? 'rail_lane'
         : /shared.*lane/.test(section.name) ? 'shared_lane'

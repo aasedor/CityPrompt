@@ -49,7 +49,7 @@ export function fourWayModel(result: ReturnType<typeof classify>) {
   const group = new Group();
   const add = (geometry: BufferGeometry, color: string, name: string) => {
     if (!geometry.getAttribute('position')?.count) { geometry.dispose(); return; }
-    const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, side: DoubleSide }));
+    const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, side: DoubleSide, vertexColors: geometry.hasAttribute('color') }));
     mesh.name = name;
     group.add(mesh);
   };
@@ -79,7 +79,7 @@ export function fourWayModel(result: ReturnType<typeof classify>) {
       source.dispose();
     }
   }
-  const colors = { cycleCrossings:'#598e80', pavement: '#51565a', sidewalks: '#c7bfb0', curbs: '#aaa9a3', promenadePaving: '#b8ad9c',
+  const colors = { cycleCrossings:'#ffffff', cycleMarkings:'#f8f6ef', pavement: '#51565a', sidewalks: '#c7bfb0', curbs: '#aaa9a3', promenadePaving: '#b8ad9c',
     crosswalks: '#f8f6ef', tactilePads: '#deb559', curbRamps: '#cabfb1' };
   for (const [key, geometry] of Object.entries(buildSectionJunctionGeometry(result.layout)))
     add(geometry, colors[key as keyof typeof colors], key);

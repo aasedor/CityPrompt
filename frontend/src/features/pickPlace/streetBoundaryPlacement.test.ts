@@ -68,8 +68,10 @@ describe('street full-width boundary placement',()=>{
   const layout=resolveStreetJunctionLayout(nodes[0],[host,draft]);
   expect(layout).not.toBeNull();
   expect(layout!.pedestrianAxes).toEqual([true,false]);
-  expect(layout!.sections![0].low).toBeCloseTo(1.5);
-  expect(layout!.sections![0].high).toBeCloseTo(5);
+  // Native model X points to the right of travel. The retained cycle
+  // surface occupies the negative left-normal offsets on this route.
+  expect(layout!.sections![0].low).toBeCloseTo(-5);
+  expect(layout!.sections![0].high).toBeCloseTo(-1.5);
   const geometry=buildSectionJunctionGeometry(layout!);
   expect(geometry.promenadePaving.getAttribute('position').count).toBeGreaterThan(0);
   for(const mesh of Object.values(geometry)) {
