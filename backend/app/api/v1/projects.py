@@ -4,6 +4,8 @@ Project management API endpoints.
 
 import uuid
 
+from pydantic import BaseModel, Field
+from app.services.custom_street_section import StreetDesignConflict, save_design_revision, valid_section_document
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from geoalchemy2.shape import to_shape
 from sqlalchemy import select
@@ -215,3 +217,53 @@ async def delete_project(
         raise HTTPException(status_code=404, detail="Project not found")
 
     await db.delete(project)
+
+
+class StreetDesignSave(BaseModel):
+    revision: int = Field(ge=0)
+    design: dict
+
+
+@router.get("/{project_id}/street-designs")
+async def list_street_designs(
+    project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)
+):
+    await check_project_permission(project_id, user, db, required="viewer")
+    metadata = (await db.execute(select(Project.metadata_).where(Project.id == project_id))).scalar_one()
+    return list((metadata or {}).get("street_designs", {}).values())
+
+
+@router.put("/{project_id}/street-designs/{design_id}")
+async def save_street_design(
+    project_id: uuid.UUID,
+    design_id: uuid.UUID,
+    payload: StreetDesignSave,
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    await check_project_permission(project_id, user, db, required="editor")
+    if not valid_section_document(payload.design, draft=True):
+        raise HTTPException(
+            status_code=422, detail="The street design contains unsupported dimensions or settings."
+        )
+    project = (
+        await db.execute(
+            select(Project)
+            .where(Project.id == project_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    metadata = dict(project.metadata_ or {})
+    records = dict(metadata.get("street_designs", {}))
+    key = str(design_id)
+    try:
+        record = save_design_revision(records, key, payload.revision, payload.design)
+    except StreetDesignConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if records.get(key) is record:
+        return record
+    records[key] = record
+    project.metadata_ = {**metadata, "street_designs": records}
+    await db.flush()
+    return record

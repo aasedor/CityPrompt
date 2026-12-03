@@ -117,11 +117,11 @@ describe('street full-width boundary placement',()=>{
   expect(result.properties.plan_route_controls).toEqual(line);
   expect(JSON.stringify(host)).toBe(before);
  });
- it('recovers a crossing just below the supported angle only after complete geometry validation',()=>{
+ it('preserves a fitting 29 degree crossing without rotating the saved controls',()=>{
   const host=street(0),angle=61*Math.PI/180;
   const points=[ll(-45*Math.cos(angle),-45*Math.sin(angle)),ll(45*Math.cos(angle),45*Math.sin(angle))];
   const candidate={...street(0),id:'draft-street',coordinates:bufferLineToPolygon(points,width),properties:{...host.properties,plan_centerline:points,plan_route_controls:points}};
-  expect(streetConnectionProblem(candidate,[host])).toBeTruthy();
+  expect(streetConnectionProblem(candidate,[host])).toBeNull();
   const result=snapStreetBoundaryPlacement(candidate,[host],site);
   expect(result.problem).toBeNull();
   const saved={...candidate,...result},network=[host,saved];
@@ -130,7 +130,7 @@ describe('street full-width boundary placement',()=>{
   expect(resolveStreetJunctionLayout(nodes[0],network)).not.toBeNull();
   expect(result.properties.plan_route_controls).toEqual(result.properties.plan_centerline);
   const line=result.properties.plan_centerline as number[][];
-  for(const [index,point] of line.entries())expect(Math.hypot((point[0]-points[index][0])*metersPerDegLon(51),(point[1]-points[index][1])*METERS_PER_DEG_LAT)).toBeLessThanOrEqual(3);
+  for(const [index,point] of line.entries())expect(Math.hypot((point[0]-points[index][0])*metersPerDegLon(51),(point[1]-points[index][1])*METERS_PER_DEG_LAT)).toBeLessThan(.001);
  });
  it('keeps unsupported duplicates and large-angle corrections rejected',()=>{
   const host=street(0);

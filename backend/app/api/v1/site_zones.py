@@ -25,6 +25,7 @@ from app.services.native_parks import plan_native_park
 from app.services.public_realm_lego import plan_public_realm_zone_recipe, PublicRealmPlanningError
 from app.services.native_brt import validate_brt_properties, validate_brt_ground, is_native_brt
 from app.services.native_tram import validate_tram_properties, validate_tram_ground, is_native_tram
+from app.services.custom_street_section import validate_custom_street
 from app.services.native_specialist_streets import (
     validate_specialist_properties,
     validate_specialist_ground,
@@ -1222,6 +1223,7 @@ async def create_zone(
         zone_in.properties,
     )
     try:
+        validate_custom_street(zone_in.zone_type, zone_in.properties)
         validate_brt_properties(zone_in.properties)
         validate_tram_properties(zone_in.properties)
         validate_tram_ground(zone_in.properties, active_boundary.properties if active_boundary else None)
@@ -1558,6 +1560,7 @@ async def update_zone(
         )
     native_properties = update_data.get("properties", zone.properties) or {}
     try:
+        validate_custom_street(requested_zone_type, native_properties)
         validate_brt_properties(native_properties)
         validate_tram_properties(native_properties)
         if is_native_tram(native_properties):
@@ -1641,6 +1644,7 @@ async def update_zone(
     access_keys = (
         "pedestrian_building_entrance",
         "pedestrian_crossings",
+        "custom_street_section",
         "pedestrian_park_entrance",
         "park_access_points",
         "development_selected_variant_id",

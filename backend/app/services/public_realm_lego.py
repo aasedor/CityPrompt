@@ -29,6 +29,7 @@ from shapely import affinity
 from shapely.geometry import LineString, box
 from shapely.geometry.base import BaseGeometry
 
+from app.services.custom_street_section import CUSTOM_STREET_ID, valid_custom_street
 from app.services.public_realm_catalog import resolve_public_realm_catalog_identity
 from app.services.site_engine import (
     WGS84_CRS,
@@ -93,7 +94,10 @@ def public_realm_fallback_marker(
         return None
     if variant_id is not None and not _FALLBACK_IDENTIFIER_RE.fullmatch(variant_id):
         return None
-    if resolve_public_realm_catalog_identity(kind, archetype_id, variant_id) is None:
+    if archetype_id == CUSTOM_STREET_ID:
+        if kind != "street" or not valid_custom_street(props):
+            return None
+    elif resolve_public_realm_catalog_identity(kind, archetype_id, variant_id) is None:
         return None
     return {
         "schema_version": PUBLIC_REALM_FALLBACK_SCHEMA_VERSION,

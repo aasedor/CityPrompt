@@ -1,0 +1,580 @@
+{
+  "detail-bench": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Pedestrian Market Street",
+      "Quiet Residential Street",
+      "Planted Shared Lane",
+      "Vine Pergola Promenade",
+      "Grand Haussmann Boulevard",
+      "London Cobbled Mews",
+      "Barcelona Shaded Promenade",
+      "Elevated Garden Rail",
+      "SkyTrain Elevated Corridor \u00b7 Modern Station Hub",
+      "Elevated Rail Transit \u00b7 Parametric Flow Station"
+    ]
+  },
+  "kit:bcad060e80d22763fb3c6ee7c15a0fdd009a099417c7dc955653db773a180b76": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Quiet Residential Street",
+      "Planted Shared Lane"
+    ],
+    "label": "Bike rack",
+    "url": "/street-kits/pilots/student_main_street_v1/bike_rack.glb",
+    "dimensions": [
+      1.32,
+      0.77,
+      0.936
+    ],
+    "color": "#658576"
+  },
+  "detail-bin": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Quiet Residential Street",
+      "Planted Shared Lane"
+    ]
+  },
+  "kit:6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Quiet Residential Street",
+      "Garden Tram Avenue",
+      "Vine Pergola Promenade",
+      "Grand Haussmann Boulevard"
+    ],
+    "label": "Grove tree",
+    "url": "/street-kits/pilots/student_main_street_v1/grove_tree.glb",
+    "dimensions": [
+      2.716,
+      2.527,
+      8.05
+    ],
+    "color": "#658576"
+  },
+  "kit:cee3838e334ba6e37a0a20707dec80d9173cce79f7f40e783dcc67acd951c4de": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Pedestrian Market Street"
+    ],
+    "label": "Heritage lantern",
+    "url": "/street-kits/pilots/student_main_street_v1/heritage_lantern.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      4.17
+    ],
+    "color": "#658576"
+  },
+  "detail-planter": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Pedestrian Market Street"
+    ]
+  },
+  "detail-timber-seat-wall": {
+    "streets": [
+      "Neighbourhood Main Street"
+    ]
+  },
+  "kit:1112bc81e7a42ca524716cd1641e68348f498b835f857724a90886254cb30618": {
+    "streets": [
+      "Neighbourhood Main Street",
+      "Garden Tram Avenue",
+      "Grand Haussmann Boulevard",
+      "Barcelona Shaded Promenade",
+      "SkyTrain Elevated Corridor \u00b7 Modern Station Hub",
+      "Elevated Rail Transit \u00b7 Parametric Flow Station"
+    ],
+    "label": "Tree well grate",
+    "url": "/street-kits/pilots/student_main_street_v1/tree_well_grate.glb",
+    "dimensions": [
+      1.8,
+      1.8,
+      0.05
+    ],
+    "color": "#658576"
+  },
+  "detail-cafe-parasol": {
+    "streets": [
+      "Pedestrian Market Street"
+    ]
+  },
+  "detail-market-stall": {
+    "streets": [
+      "Pedestrian Market Street"
+    ]
+  },
+  "detail-stone-fountain": {
+    "streets": [
+      "Pedestrian Market Street"
+    ]
+  },
+  "kit:0fea864a84d1951033430f3e36454e013640a2e2cd02d0b8c260b908e8c4dc4e": {
+    "streets": [
+      "Quiet Residential Street",
+      "Planted Shared Lane",
+      "Vine Pergola Promenade",
+      "Elevated Garden Rail"
+    ],
+    "label": "Flowering perennial",
+    "url": "/street-kits/pilots/student_quiet_residential_street_v1/flowering_perennial.glb",
+    "dimensions": [
+      0.732,
+      0.765,
+      0.699
+    ],
+    "color": "#658576"
+  },
+  "kit:010d21cd89f16db18aa6b5c467dcb77c37f7822539a9a3df9708fb7726e069a9": {
+    "streets": [
+      "Quiet Residential Street",
+      "Planted Shared Lane"
+    ],
+    "label": "Light",
+    "url": "/street-kits/pilots/student_quiet_residential_street_v1/light.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      3.675
+    ],
+    "color": "#658576"
+  },
+  "detail-meadow-grass": {
+    "streets": [
+      "Quiet Residential Street",
+      "Planted Shared Lane",
+      "Vine Pergola Promenade",
+      "Elevated Garden Rail",
+      "SkyTrain Elevated Corridor \u00b7 Modern Station Hub",
+      "Elevated Rail Transit \u00b7 Parametric Flow Station"
+    ]
+  },
+  "kit:b5a7948c4bc6295ef0ad287efbea84e6a5455dbf1f9ae4cc6268c57003521bae": {
+    "streets": [
+      "Quiet Residential Street",
+      "Vine Pergola Promenade",
+      "Elevated Garden Rail"
+    ],
+    "label": "Silver shrub",
+    "url": "/street-kits/pilots/student_quiet_residential_street_v1/silver_shrub.glb",
+    "dimensions": [
+      1.189,
+      1.163,
+      1.066
+    ],
+    "color": "#658576"
+  },
+  "detail-ornamental-tree": {
+    "streets": [
+      "Planted Shared Lane"
+    ]
+  },
+  "detail-walkway-arbor": {
+    "streets": [
+      "Planted Shared Lane"
+    ]
+  },
+  "detail-light": {
+    "streets": [
+      "BRT Bus Rapid Transit Corridor"
+    ]
+  },
+  "detail-shade-tree": {
+    "streets": [
+      "BRT Bus Rapid Transit Corridor"
+    ]
+  },
+  "detail-tree-well-grate": {
+    "streets": [
+      "BRT Bus Rapid Transit Corridor"
+    ]
+  },
+  "detail-canal-tree": {
+    "streets": [
+      "Amsterdam Gracht (Canal Street)"
+    ]
+  },
+  "detail-canal-bench": {
+    "streets": [
+      "Amsterdam Gracht (Canal Street)"
+    ]
+  },
+  "detail-canal-lamp": {
+    "streets": [
+      "Amsterdam Gracht (Canal Street)"
+    ]
+  },
+  "detail-canal-bollard": {
+    "streets": [
+      "Amsterdam Gracht (Canal Street)"
+    ]
+  },
+  "kit:996f77a959d098469940fc032f23960c959b0c8275842575bb4de33c152539f7": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Ruelle Verte Community Alley",
+      "Separated Walking & Cycling Greenway",
+      "Neighbourhood Transit-Stop Street"
+    ],
+    "label": "Bench",
+    "url": "/street-kits/pilots/student_cycle_avenue_v1/bench.glb",
+    "dimensions": [
+      1.86,
+      0.587,
+      0.965
+    ],
+    "color": "#658576"
+  },
+  "detail-bike-rack": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Playful School Street",
+      "Compact One-Way Shopping Street"
+    ]
+  },
+  "detail-flowering-perennial": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Ruelle Verte Community Alley",
+      "Rain-Garden Residential Street",
+      "Neighbourhood Cycle Street",
+      "Separated Walking & Cycling Greenway",
+      "Neighbourhood Transit-Stop Street"
+    ]
+  },
+  "detail-grove-tree": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Ruelle Verte Community Alley",
+      "Playful School Street",
+      "Rain-Garden Residential Street",
+      "Compact One-Way Shopping Street",
+      "Neighbourhood Cycle Street",
+      "Separated Walking & Cycling Greenway",
+      "Neighbourhood Transit-Stop Street"
+    ]
+  },
+  "kit:bb7a9513267af2c399c6f57e5c926cf6ca50c123e93ee2960bbdd9efe4b48ded": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Ruelle Verte Community Alley",
+      "Playful School Street",
+      "Rain-Garden Residential Street",
+      "Neighbourhood Cycle Street"
+    ],
+    "label": "Light",
+    "url": "/street-kits/pilots/student_cycle_avenue_v1/light.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      3.675
+    ],
+    "color": "#658576"
+  },
+  "kit:bca9690b583b30a487a37d8624b3a899d87413415dc301fef1dcc3e9afa8efb4": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Ruelle Verte Community Alley",
+      "Rain-Garden Residential Street",
+      "Neighbourhood Cycle Street",
+      "Separated Walking & Cycling Greenway",
+      "Neighbourhood Transit-Stop Street"
+    ],
+    "label": "Meadow grass",
+    "url": "/street-kits/pilots/student_cycle_avenue_v1/meadow_grass.glb",
+    "dimensions": [
+      1.068,
+      1.03,
+      1.194
+    ],
+    "color": "#658576"
+  },
+  "detail-silver-shrub": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Ruelle Verte Community Alley",
+      "Rain-Garden Residential Street",
+      "Neighbourhood Cycle Street",
+      "Separated Walking & Cycling Greenway",
+      "Neighbourhood Transit-Stop Street"
+    ]
+  },
+  "kit:530a525ac72258b0ed6b48d4918dbd80a00a14a0c56724fcdd27cb8224e09217": {
+    "streets": [
+      "Protected Cycle Avenue"
+    ],
+    "label": "Street bollard",
+    "url": "/street-kits/pilots/student_cycle_avenue_v1/street_bollard.glb",
+    "dimensions": [
+      0.28,
+      0.28,
+      0.98
+    ],
+    "color": "#658576"
+  },
+  "kit:861ceb2e4166ff74825c42c485d1f9b118334f85b6a3231d8c3a905cc309e493": {
+    "streets": [
+      "Protected Cycle Avenue",
+      "Playful School Street",
+      "Compact One-Way Shopping Street",
+      "Neighbourhood Transit-Stop Street"
+    ],
+    "label": "Tree well grate",
+    "url": "/street-kits/pilots/student_cycle_avenue_v1/tree_well_grate.glb",
+    "dimensions": [
+      1.8,
+      1.8,
+      0.05
+    ],
+    "color": "#658576"
+  },
+  "detail-planted-trellis": {
+    "streets": [
+      "Ruelle Verte Community Alley"
+    ]
+  },
+  "kit:815e43e86d7c5d6622390acf36ba5bde84be054c1b2fcfebd6bc0e688b4886d0": {
+    "streets": [
+      "Playful School Street"
+    ],
+    "label": "Planted trellis",
+    "url": "/street-kits/pilots/student_school_street_v1/planted_trellis.glb",
+    "dimensions": [
+      2.8,
+      1.02,
+      2.48
+    ],
+    "color": "#658576"
+  },
+  "kit:6316b618afc54fecd980497cebcee3d49d6b930420cab8ad71819ffe9ac4783e": {
+    "streets": [
+      "Playful School Street"
+    ],
+    "label": "Street bollard",
+    "url": "/street-kits/pilots/student_school_street_v1/street_bollard.glb",
+    "dimensions": [
+      0.28,
+      0.28,
+      0.98
+    ],
+    "color": "#658576"
+  },
+  "kit:21064ded3591dc46184b9be308ab147ae3d3b2fcfc8993707f185fc3b6090248": {
+    "streets": [
+      "Playful School Street"
+    ],
+    "label": "Timber seat wall",
+    "url": "/street-kits/pilots/student_school_street_v1/timber_seat_wall.glb",
+    "dimensions": [
+      3.6,
+      0.69,
+      0.48
+    ],
+    "color": "#658576"
+  },
+  "kit:297561e84c4e59ccde5c8f023cbae01b13330bc8477561890ff335d60d12191b": {
+    "streets": [
+      "Garden Tram Avenue"
+    ],
+    "label": "Heritage lantern",
+    "url": "/street-kits/pilots/student_grass_tram_avenue_v1/heritage_lantern.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      4.03
+    ],
+    "color": "#658576"
+  },
+  "detail-showcase-tram-stop": {
+    "streets": [
+      "Garden Tram Avenue"
+    ]
+  },
+  "kit:2c20295d489d1d65ea17b3a009cb0093d1f93229299e50116182c564ac3dc0dc": {
+    "streets": [
+      "Vine Pergola Promenade"
+    ],
+    "label": "Heritage lantern",
+    "url": "/street-kits/pilots/student_vine_pergola_promenade_v1/heritage_lantern.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      4.03
+    ],
+    "color": "#658576"
+  },
+  "kit:d1140acea50dd8534bceab254e8a37fcec158f1ca3c02eb167b29a03ced31b3a": {
+    "streets": [
+      "Vine Pergola Promenade"
+    ],
+    "label": "Planted trellis",
+    "url": "/street-kits/pilots/student_vine_pergola_promenade_v1/planted_trellis.glb",
+    "dimensions": [
+      2.8,
+      1.02,
+      2.48
+    ],
+    "color": "#658576"
+  },
+  "detail-showcase-iron-guard": {
+    "streets": [
+      "Vine Pergola Promenade"
+    ]
+  },
+  "detail-showcase-ivy-pergola": {
+    "streets": [
+      "Vine Pergola Promenade"
+    ]
+  },
+  "kit:1fbb4c81cd6747e1df0244e68ac2bfced0ad1f80394ee1272e8a44108e9597b8": {
+    "streets": [
+      "Grand Haussmann Boulevard"
+    ],
+    "label": "Heritage lantern",
+    "url": "/street-kits/pilots/student_grand_haussmann_boulevard_v1/heritage_lantern.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      4.03
+    ],
+    "color": "#658576"
+  },
+  "detail-promenade-kiosk": {
+    "streets": [
+      "Grand Haussmann Boulevard"
+    ]
+  },
+  "detail-showcase-morris-column": {
+    "streets": [
+      "Grand Haussmann Boulevard"
+    ]
+  },
+  "detail-street-bollard": {
+    "streets": [
+      "Grand Haussmann Boulevard",
+      "Barcelona Shaded Promenade"
+    ]
+  },
+  "detail-autumn-flower-planter": {
+    "streets": [
+      "London Cobbled Mews"
+    ]
+  },
+  "detail-autumn-planted-trellis": {
+    "streets": [
+      "London Cobbled Mews"
+    ]
+  },
+  "kit:4c5e47e738b993fc0bb0f0d24083d7940e7fc4e1a50e4951e1b9ee380ef315ee": {
+    "streets": [
+      "London Cobbled Mews",
+      "Cherry Blossom Neighbourhood Street"
+    ],
+    "label": "Heritage lantern",
+    "url": "/street-kits/pilots/student_london_cobbled_mews_v1/heritage_lantern.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      4.03
+    ],
+    "color": "#658576"
+  },
+  "detail-autumn-cherry-tree": {
+    "streets": [
+      "Cherry Blossom Neighbourhood Street"
+    ]
+  },
+  "detail-autumn-florist-kiosk": {
+    "streets": [
+      "Barcelona Shaded Promenade"
+    ]
+  },
+  "detail-heritage-lantern": {
+    "streets": [
+      "Barcelona Shaded Promenade"
+    ]
+  },
+  "kit:d70a69200018fb9760bd6294874b4730ecebca4997b561cc4c58f6930f50704d": {
+    "streets": [
+      "Barcelona Shaded Promenade",
+      "Elevated Garden Rail",
+      "SkyTrain Elevated Corridor \u00b7 Modern Station Hub",
+      "Elevated Rail Transit \u00b7 Parametric Flow Station"
+    ],
+    "label": "Shade tree",
+    "url": "/street-kits/pilots/student_barcelona_shaded_promenade_v1/shade_tree.glb",
+    "dimensions": [
+      5.059,
+      4.879,
+      7.206
+    ],
+    "color": "#658576"
+  },
+  "kit:129d4576a28f1f406071f57aacbbc989c74d30925a4076718ad2e16d18032722": {
+    "streets": [
+      "Compact One-Way Shopping Street"
+    ],
+    "label": "Cafe table chairs",
+    "url": "/street-kits/pilots/student_compact_one_way_shopping_street_v1/cafe_table_chairs.glb",
+    "dimensions": [
+      1.95,
+      1.95,
+      0.84
+    ],
+    "color": "#658576"
+  },
+  "kit:0e63e0f0c94cf6ae09e48238c2adcf27e0f5b13e4732d511695aa7e430b70980": {
+    "streets": [
+      "Compact One-Way Shopping Street"
+    ],
+    "label": "Heritage lantern",
+    "url": "/street-kits/pilots/student_compact_one_way_shopping_street_v1/heritage_lantern.glb",
+    "dimensions": [
+      0.58,
+      0.58,
+      4.03
+    ],
+    "color": "#658576"
+  },
+  "kit:a146ecda675ef0cba34caf1edac9c13c4f8e8d93b42b137e070c47b32c8f89f1": {
+    "streets": [
+      "Neighbourhood Transit-Stop Street"
+    ],
+    "label": "Bin",
+    "url": "/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/bin.glb",
+    "dimensions": [
+      0.517,
+      0.52,
+      0.915
+    ],
+    "color": "#658576"
+  },
+  "kit:249745988687ed9a89b8e1d1fb52f303c0dbd8971c12c2e89ebea86ca4f3239b": {
+    "streets": [
+      "Neighbourhood Transit-Stop Street"
+    ],
+    "label": "Transit shelter",
+    "url": "/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/transit_shelter.glb",
+    "dimensions": [
+      4.4,
+      1.8,
+      2.804
+    ],
+    "color": "#658576"
+  },
+  "kit:69720309aa8a9aca8fd137766aea8c54293252a98980b1dd30e524427eb60df5": {
+    "streets": [
+      "Neighbourhood Transit-Stop Street"
+    ],
+    "label": "Transit stop pole",
+    "url": "/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/transit_stop_pole.glb",
+    "dimensions": [
+      0.6,
+      0.1,
+      3.2
+    ],
+    "color": "#658576"
+  }
+}
