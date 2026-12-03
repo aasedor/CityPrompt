@@ -139,7 +139,10 @@ def public_realm_fallback_identity(value: Any) -> dict[str, Any] | None:
         not isinstance(variant_id, str) or not _FALLBACK_IDENTIFIER_RE.fullmatch(variant_id)
     ):
         return None
-    if resolve_public_realm_catalog_identity(kind, archetype_id, variant_id) is None:
+    if archetype_id == CUSTOM_STREET_ID:
+        if kind != "street" or variant_id != CUSTOM_STREET_ID:
+            return None
+    elif resolve_public_realm_catalog_identity(kind, archetype_id, variant_id) is None:
         return None
     return {
         "schema_version": PUBLIC_REALM_FALLBACK_SCHEMA_VERSION,
