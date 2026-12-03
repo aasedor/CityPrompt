@@ -314,9 +314,8 @@ export function buildStreetJunctionSurface(layout: StreetJunctionLayout): { pave
   return { pavement: geometry(positions[0]), sidewalks: withOpenings(positions[1]), curbs: withOpenings(positions[2]) };
 }
 
-/** Keep the crossing as close to the opposite walk as the curb returns allow.
- * Prefer crossing normal to each leg. Constrained approaches can angle the
- * crossing so all of its markings and ramp edges stay on owned flatwork. */
+/** Keep a direct walking alignment where the whole crossing and both
+ * landings fit. At sharper skews, prefer a shorter crossing of the roadway. */
 function approachCrossing(layout: StreetJunctionLayout, axis: 0 | 1, side: number, returns: CornerReturn[]) {
   const section = layout.sections![axis], cross = layout.sections![1 - axis];
   const shear = layout.shear ?? 0, scale = Math.hypot(1, shear);
@@ -341,19 +340,38 @@ function approachCrossing(layout: StreetJunctionLayout, axis: 0 | 1, side: numbe
   const rampDepth = section.raised ? 1.8 * metresAcross : 0;
   const acrossLimits = [Math.max(-row, section.low - rampDepth), Math.min(row, section.high + rampDepth)];
   const normalSlope = axis === 0 ? shear : shear / (scale * scale);
-  for (const fraction of [1, .75, .5, .25, 0]) {
-    const slope = normalSlope * fraction;
-    const inside = Math.max(...obstructions.map(([along, across]) => side * (along + slope * across))) + halfWidth + .04;
-    const outside = outer + Math.min(...acrossLimits.map(across => side * slope * across)) - halfWidth - .04;
-    if (inside > outside) continue;
+  const crossingBetween = (near: number, far: number, slope: number) => {
+    if (near > far + 1e-6) return null;
     return {
-      center: side * Math.min(outside, Math.max(inside, side * preferred)),
+      center: side * Math.min(far, Math.max(near, side * preferred)),
       halfWidth, metresAlong, metresAcross,
       point: (along: number, across: number): XY =>
         axis === 0 ? [along - slope * across, across] : [across, along - slope * across],
     };
+  };
+  let shortestFit: ReturnType<typeof crossingBetween> = null;
+  for (const fraction of [1, .75, .5, .25, 0]) {
+    const slope = normalSlope * fraction;
+    const shifts = acrossLimits.map(across => side * slope * across);
+    const inside = Math.max(...obstructions.map(([along, across]) => side * (along + slope * across))) + halfWidth;
+    const outside = outer + Math.min(...shifts) - halfWidth;
+    // Give walking alignment priority up to 30 degrees off perpendicular.
+    // A pedestrian-only route depends on its clear bands at any drawn angle.
+    const followsPedestrianRoute = layout.pedestrianAxes?.[1 - axis];
+    const walkingSkew = Math.abs(shear) * (1 - fraction);
+    if (landing && (followsPedestrianRoute || walkingSkew <= 1 / Math.sqrt(3) + 1e-6)) {
+      const bandStart = side < 0 ? -landing.high : landing.low;
+      const bandEnd = side < 0 ? -landing.low : landing.high;
+      const aligned = crossingBetween(
+        Math.max(inside, bandStart + halfWidth + Math.max(...shifts)),
+        Math.min(outside, bandEnd - halfWidth + Math.min(...shifts)),
+        slope,
+      );
+      if (aligned) return aligned;
+    }
+    shortestFit ??= crossingBetween(inside + .04, outside - .04, slope);
   }
-  return null;
+  return shortestFit;
 }
 
 /** One connected surface, crossings and real openings for metric catalogue
