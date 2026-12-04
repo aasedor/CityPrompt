@@ -1,6 +1,6 @@
 {
   "entry": {
-    "candidate": "junction-red-brick-loft-clay-v003",
+    "candidate": "junction-red-brick-loft-clay-v004",
     "family": "rlasm-clay-junction-loft",
     "archetype_id": "junction_converted_industrial_loft",
     "archetype_label": "Junction Converted Industrial Loft",
@@ -10,7 +10,7 @@
     "native_floors": 3,
     "design_dimensions_m": {
       "width": 38.05,
-      "depth": 30.62,
+      "depth": 30.7,
       "height": 17.8
     },
     "references": [
@@ -35,11 +35,11 @@
     ],
     "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_junction_loft_pilot.",
     "limitations": [
-      "Fixed native assembly, 38.05 m by 30.62 m including 2 m of paving on the street and side street; the factory is 36 m by 28.5 m, three storeys, parapet coping at 14.75 m, rooftop to 17.8 m. No resizing and no repetition.",
+      "Fixed native assembly, 38.05 m by 30.7 m including 2 m of paving on the street and side street; the factory is 36 m by 28.5 m, three storeys, parapet coping at 14.75 m, rooftop to 17.8 m. No resizing and no repetition.",
       "A corner building: the side-street doors and windows assume a street on the east side.",
       "The back face is inferred and the west face is a blank party wall; interiors are open loft floors.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_junction_loft_pilot/integration/runtime-review.md.",
-      "Independent review: pending for v003."
+      "Independent review: v003 refused (two P1s, eight P2s); v004 answers both P1s and is pending review."
     ],
     "picker": {
       "id": "junction_loft_red_brick_factory",
@@ -52,7 +52,7 @@
       "max_size": 120.0
     }
   },
-  "model_file": "junction-red-brick-loft-clay-v003.glb",
+  "model_file": "junction-red-brick-loft-clay-v004.glb",
   "review_file": "independent-review.json",
   "approval": {
     "authorized_by": "",

@@ -11,12 +11,12 @@ No pass is carried over from any other archetype.
 
 - Kind: building
 - Archetype ID and exact variant ID: `junction_converted_industrial_loft` / `classic_red_brick_factory` (variant 0, "Classic Red-Brick Factory Conversion")
-- Model SHA-256 or procedural recipe ID/revision/hash: `1b1d93ce8dcf862955c8b21dd430203149cac41d46619368ebde97e5caed740b`, candidate `junction-red-brick-loft-clay-v003`, 4389688 bytes. Rebuilt byte for byte by `tools/catalogue_junction_loft_pilot/build.py`
+- Model SHA-256 or procedural recipe ID/revision/hash: `a776d77e181c3e0f5ba935e371237064d22b967226aa439d03db4b4a166a5039`, candidate `junction-red-brick-loft-clay-v004`, 4590984 bytes. Rebuilt byte for byte by `tools/catalogue_junction_loft_pilot/build.py`
 - Runtime source commit and integration-checklist version: not run. Branch based on `deployment-version`; checklist as at that commit
 - Reviewer, date, project URL, viewport/device/input: none. No project was opened
 - Vacant test site, protected reference, disposable test project: none
 - Mixed-scene project and separate oversized-candidate project, if applicable: none
-- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the side street is +X. The origin is at grade at the west end of the street front. Base datum Y = 0; nothing lies below it. Complete native envelope 38.05 m by 30.62 m by 17.8 m, including 2 m of paving along the street and side street. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 41.5 m by 34 m on a corner
+- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the side street is +X. The origin is at grade at the west end of the street front. Base datum Y = 0; nothing lies below it. Complete native envelope 38.05 m by 30.7 m by 17.8 m, including 2 m of paving along the street and side street. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 41.5 m by 34 m on a corner
 - Authored storey programme: exact source/module hashes, shared whole-source origin, complete-assembly bounds centre, native-lock flag, and any bounded uniform-scale opt-in: one complete three-storey factory with its rooftop addition, pergola and enclosure; `fixed_authored_assembly`. No storey edits are advertised. Centre it by its whole-model bounds; native lock required; no scale opt-in
 - Supported terrain modes and connection capabilities: not tested. Two pairs of street doors, two pairs of side-street doors and a back loading door, each one 0.15 m step above the paving
 - Public-realm detail: metric plant height/footprint, paving scale, instance/texture budgets, and native close/aerial evidence: paving only; no trees, bicycles or street furniture
@@ -27,7 +27,7 @@ No pass is carried over from any other archetype.
 - Reference-image fidelity: exact image hashes, observed amenity cues, borrowed/inferred details, native before/after views and separately exported reusable amenity modules: three references locked by hash in `prework-manifest.json`; all three show one building (Gate A pass). The back face is inferred and the west face is a party wall. No amenity modules
 - Native park seams and raised/cycle access: full-width closed-loop/bend support, local-origin furniture transforms, measured ramp/landing or track-entry height continuity; separate offline contacts from runtime slope walking: N/A: building only; the model contains no such element
 - Street asset handoff: metric band widths, metre-scale paving phase, supported full-width endpoints, native amenity contacts, and flush versus raised boarding/kerb limitations: N/A: building only; the model contains no such element
-- Asset review status and separate publication/activation status: Independent architectural-clay review: pending for v003. That is asset review only. Publication and activation: not authorized
+- Asset review status and separate publication/activation status: Independent architectural-clay review: v003 refused; v004 pending. That is asset review only. Publication and activation: not authorized
 - Model Library storage check, configured bucket and result (building GLBs): NOT RUN. The GLB is not in the model library
 - Fresh installation: exact binding/recipe/module seed, byte readback, conflict preservation and disposable DB/bucket evidence: NOT RUN
 - Evidence manifest location and hashes; durable shared location for delivery: `tools/catalogue_junction_loft_pilot/evidence/` and `candidate.json`. Renders and boards exist only in the build session's ignored `artifacts/` directory, which is not durable shared storage; `evidence/phone-oblique.jpg` is the one board kept in Git
@@ -66,7 +66,7 @@ to each N/A. Use the shared checklist for each gate's full meaning.
 For fixed-native buildings, record Q/E and rotation-field evidence at the actual
 site latitude: metre dimensions/right angles preserved, exact model retained
 after save/reopen. A displayed angle alone does not prove detailed-model fit.
-| B1 Native placement | NOT TESTED | Needs the whole 38.05 m by 30.62 m envelope on a corner; suggested plot 41.5 m by 34 m |
+| B1 Native placement | NOT TESTED | Needs the whole 38.05 m by 30.7 m envelope on a corner; suggested plot 41.5 m by 34 m |
 | B2 Measured entrance evidence | NOT TESTED | Native measurements recorded below from the model's own numbers. Not installed and not checked in the app |
 | B3 Entrance authoring | NOT TESTED | |
 | B4 Approach and setback recovery | NOT TESTED | |
@@ -177,8 +177,8 @@ access to the native door. These design checks remain open after export.
 | Facade | street, second and fifth bays | side street, third and sixth bays | back, third bay |
 | Door centres in the authoring frame (x, y) | 9.00, 0.00 and 27.00, 0.00 | 36.00, 10.50 and 36.00, 22.50 | 15.00, 28.50 |
 | Out direction (x, y) | 0, -1 | +1, 0 | 0, +1 |
-| Clear width | 2.30 m (pair) | 1.50 m (pair) | 3.60 m |
-| Door height | 2.40 m under a glazed arch | 2.40 m | 4.00 m |
+| Clear width | 2.26 m (pair, between fixed lights) | 1.74 m (pair) | 3.60 m |
+| Door height | 2.40 m under a transom and a glazed arch | 2.40 m under a transom light | 4.00 m |
 | Threshold top above base datum | 0.15 m | 0.15 m | 0.15 m |
 | Outer step | one 0.15 m step from the paving | same | same |
 
@@ -225,7 +225,7 @@ recipes and the preview assembly separately. Record material-aware route ray
 checks on the reimported GLB, full-envelope bounds and static/instance budgets.
 These checks cannot prefill runtime terrain, access or edit/recovery passes.
 
-- Focused test commands/results and reused shared-test evidence: `python3 -m pytest tools/catalogue_junction_loft_pilot` passes (10 tests); these are generator tests, not runtime tests
+- Focused test commands/results and reused shared-test evidence: `python3 -m pytest tools/catalogue_junction_loft_pilot` passes (13 tests); these are generator tests, not runtime tests
 - Type-check/lint or relevant backend/compiler checks for source changes: no application source was changed. `ruff check tools/catalogue_junction_loft_pilot` passes
 - Console/network failures and recovery: not run
 - Original fixture preservation and final disposable-project state: no project was created
@@ -239,7 +239,7 @@ These checks cannot prefill runtime terrain, access or edit/recovery passes.
 - Whole-site graph matches road-only graph; bounded road-ground recovery after new tiles:
 - Open failures, untested advertised features, owner and next bounded action: everything above marked NOT TESTED. Next bounded action: a local install with `--local-trial` and the student trial in `docs/BUILDING_CATALOGUE_WORKFLOW.md`, on a prepared level corner plot of at least 41.5 m by 34 m
 - Runtime integration decision: NOT REVIEWED
-- Asset visual decision (separate): builder pass. Independent architectural-clay review: pending for v003.
+- Asset visual decision (separate): builder pass. Independent architectural-clay review: v003 refused; v004 pending.
 - Publication/activation authorization (separate; cite actual authorization): none given
 
 A passing solver, successful compiler, CLI preflight, or attractive screenshot

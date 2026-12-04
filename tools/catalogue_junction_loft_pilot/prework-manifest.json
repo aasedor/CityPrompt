@@ -1,5 +1,5 @@
 {
-  "candidate": "junction-red-brick-loft-clay-v003",
+  "candidate": "junction-red-brick-loft-clay-v004",
   "title": "Classic Red-Brick Factory Conversion",
   "method": "RLASM v6.1 clay-first",
   "representation_kind": "architectural_clay",
@@ -65,18 +65,18 @@
         28.0
       ],
       "addition": [
-        3.2,
+        1.2,
         28.0,
         16.5,
         25.9,
         3.6
       ],
       "pergola": [
-        2.6,
+        0.75,
         28.6,
         9.7,
         16.5,
-        3.0
+        2.95
       ],
       "mechanical": [
         29.2,
@@ -94,7 +94,8 @@
         "Street view from across the street, south-east of the corner.",
         "Six bays between brick pilasters; on the ground floor segmental arches with rowlock rings, glazed steel doors under two of them and steel windows under the rest.",
         "Upper floors: one large steel window of small lites per bay, with a heavy central mullion, a brick lintel and a stone sill.",
-        "A corbelled brick frieze under a stone coping; the timber pergola shows above the parapet.",
+        "The piers rise to the coping; between them corbel tables step out under a plain parapet band; the timber pergola shows above the parapet.",
+        "The entrances are pairs of glazed steel leaves with solid kick panels, their lights lining up with the fixed lights beside them.",
         "Side street: seven narrower bays with one window per floor, flat heads on the ground floor."
       ],
       "oblique": [
@@ -103,12 +104,13 @@
         "A lower brick building stands against the west wall."
       ],
       "top": [
-        "Steep view from above, street at the bottom. The addition spans most of the width toward the back; the pergola runs in front of it; the enclosure stands east of both with two condensing units north of it."
+        "Steep view from above, street at the bottom. The addition spans most of the width toward the back, about 0.7 m from the west parapet; the pergola runs in front of it nearly to the west parapet, on five posts with about twenty rafters; the enclosure stands east of both with two condensing units north of it."
       ]
     },
     "source_conflicts": [
       "Depth. The oblique fit gives 28.7 m against the catalogue 28 m; built 28.5 m.",
-      "The side-street bays are read from the oblique, where seven columns show; the street view is too foreshortened to count them."
+      "Side-street bays. Built seven, read from columns in the oblique; an independent count of the oblique found six wider windows, and the street view is too foreshortened to settle it. Left open.",
+      "Rooftop position. v003 stood the addition and pergola about 2 m too far east against the roof view; v004 moves their west ends to 1.2 m and 0.75 m and keeps the east ends."
     ],
     "hidden_assumptions": [
       "The west face is a blank party wall; a lower building stands against it in the oblique.",
@@ -118,7 +120,7 @@
     ]
   },
   "roof_contract": {
-    "form": "flat membrane roof behind a parapet with a corbelled frieze and stone coping; a rooftop addition, a timber pergola over a deck, a mechanical enclosure",
+    "form": "flat membrane roof on a 0.6 m build-up over the top-floor ceiling, behind a parapet with piers, corbel tables and a stone coping; a rooftop addition, a timber pergola over a deck, a mechanical enclosure",
     "weathering": "one closed roof; the coping covers the parapet"
   },
   "material_contract": {
@@ -142,13 +144,13 @@
       "interior": "#ddd6ca",
       "glass": "#3d464f"
     },
-    "note": "mortar bed joints everywhere and head joints on the ground floor of the street faces are thin geometry strips; steel lites are muntin bars over one glass plane"
+    "note": "mortar bed joints everywhere and head joints on the ground floor of the street faces are thin geometry strips; window lites are muntin bars over one glass plane; each door leaf has its own glass between its stiles"
   },
   "identity_contract": [
     "three-storey red-brick factory on a corner, six bays by seven between brick pilasters",
     "segmental-arched ground-floor openings with rowlock rings and glazed steel doors",
     "large steel windows of small lites with central mullions, brick lintels and stone sills",
-    "corbelled brick frieze under a stone coping",
+    "piers rising through a corbelled brick frieze to a stone coping",
     "rooftop addition with a heavy-timber pergola over a deck in front of it",
     "grey mechanical enclosure on the roof"
   ],

@@ -57,7 +57,7 @@ def outline_points():
     x0, x1, y0, y1, h = build.ADDITION
     points += [(x, y, build.ROOF + h + .15) for x in (x0, x1) for y in (y0, y1)]
     px0, px1, py0, _, ph = build.PERGOLA
-    points += [(x, py0 - .2, build.ROOF + .2 + ph + .65) for x in (px0, px1)]
+    points += [(x, py0 - .3, build.ROOF + .2 + ph + .70) for x in (px0, px1)]
     return points
 
 

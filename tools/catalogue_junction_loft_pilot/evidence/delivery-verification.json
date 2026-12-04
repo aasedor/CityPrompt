@@ -1,6 +1,6 @@
 {
   "status": "PASS_DELIVERY_CHECKS",
-  "candidate": "junction-red-brick-loft-clay-v003",
+  "candidate": "junction-red-brick-loft-clay-v004",
   "checks": {
     "source front": true,
     "source oblique": true,
@@ -79,13 +79,13 @@
     "phone-roof.png": true,
     "phone-construction.png": true
   },
-  "model_sha256": "1b1d93ce8dcf862955c8b21dd430203149cac41d46619368ebde97e5caed740b",
-  "model_bytes": 4389688,
+  "model_sha256": "a776d77e181c3e0f5ba935e371237064d22b967226aa439d03db4b4a166a5039",
+  "model_bytes": 4590984,
   "delivered_bounds_gltf_m": [
     [
       -0.05,
       0.0,
-      -28.62
+      -28.7
     ],
     [
       38.0,
@@ -93,10 +93,10 @@
       2.0
     ]
   ],
-  "triangles": 78534,
+  "triangles": 82460,
   "script_sha256": {
     "clay_kit.py": "6237cadfb42ecbabc4c849a5305416e8a7657d71387ce2c7baa18bc7b1b71dcd",
-    "build.py": "09dc582a31222600b20cc6eb770850aa23c577c2bc30cd27bf7c8b0e05c809c4",
+    "build.py": "050fd74a82368ff9ec07c88555fe5b4157bf62585980173e892932824d2f8163",
     "cameras.json": "86ba3d26c45361be06bf76730259cd3b708f72a3c8327087be8f2bf8966c81d9",
     "review.html": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f",
     "render.cjs": "b45cfc09e8ee3198dede29545753c15c283a5740d49cd70edb00d6d6ca9ec482"

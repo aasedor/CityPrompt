@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 import struct
+from itertools import pairwise
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -103,8 +104,12 @@ def test_pilasters_carry_joints_and_the_corbels_step_out():
     for x in build.FRONT_PIERS[1:-1]:
         joints = [t for t in tris('mortar') if all(abs(p[1] + out + .003) < 1e-6 and x - w / 2 - 1e-6 <= p[0] <= x + w / 2 + 1e-6 for p in t)]
         assert len(joints) > 100, x
+        face = [p for t in tris('brick') for p in t if abs(p[1] + out) < 1e-6 and x - w / 2 - 1e-6 <= p[0] <= x + w / 2 + 1e-6]
+        assert abs(max(p[2] for p in face) - build.WALL_TOP) < 1e-6, 'the pier rises through the frieze to the coping'
+        base = [p for t in tris('stone') for p in t if abs(p[1] + out + .03) < 1e-6 and x - w / 2 - .03 - 1e-6 <= p[0] <= x + w / 2 + .03 + 1e-6]
+        assert base and max(p[2] for p in base) <= build.PLINTH + 1e-6, 'the base course returns round the pier'
     outs = [c[2] for c in build.CORBEL]
-    assert outs == sorted(outs) and outs[-1] < .2
+    assert outs == sorted(outs) and outs[-1] < out, 'the corbels stay within the pier faces'
 
 
 def test_the_rooftop_stands_inside_the_parapet():
@@ -116,8 +121,13 @@ def test_the_rooftop_stands_inside_the_parapet():
         assert inner[0] < a0 < a1 < inner[1] and inner[2] < b0 < b1 < inner[3]
     assert abs(py1 - y0) < 1e-9, 'the pergola runs back to the addition'
     assert mx0 > px1, 'the enclosure stands east of the pergola'
-    posts = [t for t in tris('timber') if all(py0 + .2 - 1e-6 <= p[1] <= py0 + .46 + 1e-6 for p in t) and max(p[2] for p in t) - min(p[2] for p in t) > ph - .01]
-    assert len({round(centroid(t)[0], 1) for t in posts}) >= 7
+    posts = [t for t in tris('timber') if all(py0 + .18 - 1e-6 <= p[1] <= py0 + .48 + 1e-6 for p in t) and max(p[2] for p in t) - min(p[2] for p in t) > ph - .01]
+    xs = sorted(centroid(t)[0] for t in posts)
+    assert 1 + sum(b - a > 1.0 for a, b in pairwise(xs)) == build.POSTS
+    rafters = [t for t in tris('timber') if min(p[2] for p in t) >= build.ROOF + .2 + ph + .40 - 1e-6 and max(p[0] for p in t) - min(p[0] for p in t) <= .1 + 1e-6]
+    slab_soffit = build.ROOF + build.ADDITION[4]
+    assert rafters and max(p[1] for t in rafters for p in t) < y0 - .15, 'the rafters stop short of the slab edge'
+    assert all(abs(p[2] - slab_soffit) > .02 for t in rafters for p in t), 'no rafter face in the slab soffit plane'
 
 
 def test_entrances():
@@ -126,3 +136,38 @@ def test_entrances():
     assert kinds == ['loading door', 'side doors', 'side doors', 'street doors', 'street doors']
     assert all(d['rise_m'] == build.GROUND for d in doors)
     assert all(d['clear_width_m'] >= 1.5 for d in doors)
+
+
+def test_doors_are_leaves_not_a_window_grid():
+    """No glass pane and no glazing bar of a fixed light runs across a leaf: inside each
+    leaf the glass stops at its own stiles and kick panel."""
+    for key in ('front', 'east'):
+        face = FACES[key]
+        for o in build.OPENINGS[key]:
+            if o['kind'] != 'door':
+                continue
+            cu = sum(o['u']) / 2
+            pair = build.door_pair(o)
+            for p, q in ((cu - pair / 2, cu), (cu, cu + pair / 2)):
+                for t in tris('glass'):
+                    pts = [local(face, v) for v in t]
+                    if not all(-build.WALL < n < 0 and o['z'][0] - 1e-6 <= z <= o['z'][0] + build.DOOR_H + 1e-6 for _, n, z in pts):
+                        continue
+                    us = [u for u, _, _ in pts]
+                    if max(us) <= p + 1e-6 or min(us) >= q - 1e-6:
+                        continue
+                    assert min(us) >= p + .07 - 1e-6 and max(us) <= q - .07 + 1e-6, (key, cu, 'glass crosses a stile')
+                    assert min(z for *_, z in pts) >= o['z'][0] + build.KICK - 1e-6, (key, cu, 'glass in the kick panel')
+
+
+def test_no_pier_or_frieze_stands_inside_the_walls():
+    inner = (build.WALL, build.WIDTH - build.WALL, build.WALL, build.DEPTH - build.WALL)
+    for role in ('brick', 'stone'):
+        for t in tris(role):
+            x, y, z = centroid(t)
+            assert not (inner[0] + .1 < x < inner[1] - .1 and inner[2] + .1 < y < inner[3] - .1 and z > build.ROOF + 1e-6), (role, x, y, z)
+
+
+def test_no_interior_plane_reaches_the_parapet():
+    for t in tris('interior'):
+        assert max(p[2] for p in t) <= build.TOP_CEILING + 1e-6 or min(p[2] for p in t) >= build.ROOF + 1e-6, t

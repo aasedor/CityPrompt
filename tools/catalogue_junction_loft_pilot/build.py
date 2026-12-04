@@ -5,7 +5,7 @@ Exact variant: `junction_converted_industrial_loft` / `classic_red_brick_factory
 The three locked images show a three-storey red-brick factory on a corner: six bays along the
 street and seven along the side street between brick pilasters, segmental-arched openings on
 the ground floor with glazed steel doors in two of them, large steel multi-pane windows above
-with brick lintels and stone sills, a corbelled brick frieze under a stone coping, and on the
+with brick lintels and stone sills, piers rising through a corbelled frieze to a stone coping, and on the
 roof a light grey addition with a heavy-timber pergola over a deck in front of it and a
 mechanical enclosure beside it. The model is plain constructive geometry written with the
 shared `clay_kit`.
@@ -45,6 +45,7 @@ WALL = .45                       # load-bearing brick
 GROUND = .15
 FL2, FL3 = 5.20, 9.60            # upper floors
 ROOF = 13.95                     # roof deck
+TOP_CEILING = ROOF - .60         # the top floor's ceiling under a 0.6 m roof build-up
 WALL_TOP = 14.65                 # parapet brick top; the stone coping sits on it
 COPING = 14.75
 PLINTH = .30
@@ -58,8 +59,10 @@ UPPER = ((6.15, 9.20), (10.40, 13.20))         # upper windows: sill and head on
 FRONT_DOORS = (1, 4)                           # bays with glazed doors under their arches
 EAST_DOORS = (2, 5)
 LOADING = 2                                    # back bay with the loading door
-ADDITION = (3.20, 28.00, 16.50, 25.90, 3.60)   # rooftop addition: x from, x to, y from, y to, height
-PERGOLA = (2.60, 28.60, 9.70, 16.50, 3.00)     # x from, x to, y from (front), y to (the addition), post height
+ADDITION = (1.20, 28.00, 16.50, 25.90, 3.60)   # rooftop addition: x from, x to, y from, y to, height
+PERGOLA = (.75, 28.60, 9.70, 16.50, 2.95)      # x from, x to, y from (front), y to (the addition), post height
+POSTS, RAFTER_PITCH = 5, 1.20                  # pergola posts along the deck front; rafter centres
+DOOR_H, KICK = 2.40, .55                       # door leaf height; top of the solid kick panel, both above the threshold
 MECH = (29.20, 31.90, 10.00, 20.00, 3.40)
 APRON = 2.00
 COURSE = .076
@@ -69,7 +72,7 @@ PALETTE = {  # role -> flat colour (sRGB), in node order
     'paving': {'colour': '#b3aea4', 'module': 'site paving'},
     'stone': {'colour': '#cfc6b6', 'module': 'plinth, sills and coping'},
     'brick': {'colour': '#8e4431', 'module': 'red brick'},
-    'brick_dark': {'colour': '#6e3326', 'module': 'arches, lintels and corbels'},
+    'brick_dark': {'colour': '#6e3326', 'module': 'arches and lintels'},
     'mortar': {'colour': '#a99485', 'module': 'red brick'},
     'steel': {'colour': '#34322e', 'module': 'steel windows and doors', 'roughness': .5},
     'timber': {'colour': '#ba8a52', 'module': 'pergola and deck guard'},
@@ -293,6 +296,19 @@ def head_joints(clay, face, ua, ub, za, zb, proud):
 MUNTIN, LITE_W, LITE_H = .03, .55, .50
 
 
+def fanlight(clay, face, o, n0, n1):
+    """Under an arch: steel bars following the arch and glass filling it above the springing.
+    Returns the height at which a vertical bar meets the head at u."""
+    (_, _), (_, d) = o['u'], o['z']
+    if 'arch' not in o:
+        return lambda u: d - .03
+    pts, (cu, cz, radius, _) = arc(o)
+    for (ua, za), (ub, zb) in pairwise(pts):
+        along_box(clay, 'steel', face.p(ua, (n0 + n1) / 2, za - .03), face.p(ub, (n0 + n1) / 2, zb - .03), .06, .03, .03)
+    face.poly(clay, 'glass', [(u, z - .03) for u, z in pts], (n0 + n1) / 2)
+    return lambda u: cz + math.sqrt(max(radius * radius - (u - cu) ** 2, 0.0)) - .06
+
+
 def steel(clay, face, o, inset=.14):
     """A steel window set back in its reveal: a perimeter frame, a heavy central mullion on
     the wide windows, a grid of muntins making lites about 0.55 by 0.5 m, and glass. Under
@@ -305,17 +321,7 @@ def steel(clay, face, o, inset=.14):
     face.box(clay, 'steel', b - w, b - .0005, n0, n1, c + .0005, top)
     face.box(clay, 'steel', a + w, b - w, n0, n1, c + .0005, c + w)
     face.box(clay, 'steel', a + w, b - w, n0, n1, top - w / 2, top + w / 2)       # head, or transom at the springing
-    if 'arch' in o:
-        pts, (cu, cz, radius, _) = arc(o)
-        for (ua, za), (ub, zb) in pairwise(pts):
-            along_box(clay, 'steel', face.p(ua, (n0 + n1) / 2, za - .03), face.p(ub, (n0 + n1) / 2, zb - .03), .06, .03, .03)
-        face.poly(clay, 'glass', [(u, z - .03) for u, z in pts], (n0 + n1) / 2)
-
-        def head(u):
-            return cz + math.sqrt(max(radius * radius - (u - cu) ** 2, 0.0)) - .06
-    else:
-        def head(u):
-            return top - w / 2
+    head = fanlight(clay, face, o, n0, n1) if 'arch' in o else (lambda u: top - w / 2)
     face.quad(clay, 'glass', a + w, b - w, (n0 + n1) / 2, c + w, top - w / 2)
     span = b - a - 2 * w
     cols = max(2, round(span / LITE_W))
@@ -330,17 +336,71 @@ def steel(clay, face, o, inset=.14):
         face.box(clay, 'steel', a + w, b - w, n0 + .005, n1 - .005, z - MUNTIN / 2, z + MUNTIN / 2)
 
 
-def door_leaves(clay, face, o, leaf=2.40):
-    """A pair of glazed steel doors in the middle of a door opening, heavier stiles and a
-    threshold; the rest of the opening is the window grid either side."""
-    (a, b), (c, _) = o['u'], o['z']
+def door_pair(o):
+    """The width of the pair of leaves in a door opening: 2.4 m under the street arches, with
+    fixed lights either side; the full opening inside its frame on the side street."""
+    return 2.40 if 'arch' in o else o['u'][1] - o['u'][0] - .12
+
+
+def door_bay(clay, face, o):
+    """A door opening built as a door, not as a window with a frame over it. A pair of steel
+    leaves stands in the middle, each with its own stiles, top rail, solid kick panel, glass
+    and glazing bars; where the opening is wider, fixed lights either side stand on the same
+    kick panels and carry their bars at the leaves' heights. A transom bar runs over the
+    leaves, with a transom light above (and under an arch the fanlight). The window grid and
+    its glass never cross a leaf. A stone threshold runs through the reveal."""
+    (a, b), (c, d) = o['u'], o['z']
+    n0, n1 = -.20, -.14
+    mid = (n0 + n1) / 2
+    w, stile = .06, .07
+    top = o['arch'][0] if 'arch' in o else d
     cu = (a + b) / 2
-    n = -.14 - .03
-    for u in (cu - leaf / 2, cu, cu + leaf / 2):
-        face.box(clay, 'steel', u - .05, u + .05, n - .05, n + .05, c, c + 2.40)
-    face.box(clay, 'steel', cu - leaf / 2, cu + leaf / 2, n - .05, n + .05, c + 2.35, c + 2.45)
-    face.box(clay, 'steel', cu - leaf / 2, cu + leaf / 2, n - .05, n + .05, c + .85, c + .95)                 # push bar
-    face.box(clay, 'stone', a - .02, b + .02, -WALL, .05, c - .02, c + .005)
+    pair = door_pair(o)
+    l0, l1 = cu - pair / 2, cu + pair / 2
+    head = c + DOOR_H
+    glass_top = head - stile
+    rails = [c + KICK + (glass_top - c - KICK) * k / 4 for k in range(1, 4)]
+    face.box(clay, 'steel', a + .0005, a + w, n0, n1, c + .0005, top)                       # frame jambs
+    face.box(clay, 'steel', b - w, b - .0005, n0, n1, c + .0005, top)
+    face.box(clay, 'steel', a + w, b - w, n0, n1, top - w / 2, top + w / 2)                 # head, or the bar at the springing
+    face.box(clay, 'steel', a + w, b - w, n0 - .01, n1 + .01, head, head + .10)             # transom bar over the leaves
+
+    def panel(u0, u1, glass_to):
+        """A kick panel, its rail, glass to `glass_to` and the shared glazing bars."""
+        face.box(clay, 'steel', u0, u1, -.19, -.15, c, c + KICK - .06)
+        face.box(clay, 'steel', u0, u1, n0, n1, c + KICK - .06, c + KICK)
+        face.quad(clay, 'glass', u0, u1, mid, c + KICK, glass_to)
+        for z in rails:
+            face.box(clay, 'steel', u0, u1, n0 + .005, n1 - .005, z - MUNTIN / 2, z + MUNTIN / 2)
+
+    verticals = []
+    if l0 > a + w + .2:                                                                   # fixed lights either side
+        for u0, u1 in ((a + w, l0 - w), (l1 + w, b - w)):
+            panel(u0, u1, head)
+        face.box(clay, 'steel', l0 - w, l0, n0 - .01, n1 + .01, c + .0005, head)             # door frame between light and leaf
+        face.box(clay, 'steel', l1, l1 + w, n0 - .01, n1 + .01, c + .0005, head)
+        verticals += [(l0 - w / 2, w / 2), (l1 + w / 2, w / 2)]
+    for p, q in ((l0, cu), (cu, l1)):                                                     # the two leaves
+        face.box(clay, 'steel', p, p + stile, n0, n1, c, head)
+        face.box(clay, 'steel', q - stile, q, n0, n1, c, head)
+        face.box(clay, 'steel', p + stile, q - stile, n0, n1, glass_top, head)
+        panel(p + stile, q - stile, glass_top)
+        m = (p + q) / 2
+        face.box(clay, 'steel', m - MUNTIN / 2, m + MUNTIN / 2, n0 + .005, n1 - .005, c + KICK, glass_top)
+        verticals.append((m, MUNTIN / 2))
+    verticals.append((cu, .05))
+    for s in (-1, 1):                                                                     # pull handles on the meeting stiles
+        face.box(clay, 'steel', cu + s * .05, cu + s * .02, n1, n1 + .04, c + 1.00, c + 1.35)
+    upper = head + .10                                                                    # the transom light, and the fanlight
+    bar_top = fanlight(clay, face, o, n0, n1) if 'arch' in o else (lambda u: top - w / 2)
+    face.quad(clay, 'glass', a + w, b - w, mid, upper, top - w / 2)
+    for u, half in verticals:
+        face.box(clay, 'steel', u - half, u + half, n0 + .005, n1 - .005, upper, bar_top(u))
+    rows = max(1, round((top - w / 2 - upper) / LITE_H))
+    for k in range(1, rows):
+        z = upper + (top - w / 2 - upper) * k / rows
+        face.box(clay, 'steel', a + w, b - w, n0 + .005, n1 - .005, z - MUNTIN / 2, z + MUNTIN / 2)
+    face.box(clay, 'stone', a - .02, b + .02, -WALL - .02, .05, c - .02, c + .005)              # threshold
 
 
 def loading_door(clay, face, o):
@@ -352,7 +412,7 @@ def loading_door(clay, face, o):
     while z < d - .05:
         face.box(clay, 'panel_dark', a + .02, b - .02, n, n + .01, z - .01, z + .01)
         z += .20
-    face.box(clay, 'stone', a - .02, b + .02, -WALL, .05, c - .02, c + .005)
+    face.box(clay, 'stone', a - .02, b + .02, -WALL - .02, .05, c - .02, c + .005)
 
 
 # ---- walls -----------------------------------------------------------------------
@@ -365,19 +425,19 @@ def wall_material(u, z):
 def walls(clay):
     cuts = (PLINTH, FL2, FL3, ROOF)
     front, east, back = OPENINGS['front'], OPENINGS['east'], OPENINGS['back']
-    skin(clay, FRONT, 0.0, WIDTH, 0.0, WALL_TOP, front, wall_material, cuts=((), cuts), inner=(GROUND, ROOF - .40), inner_u=(WALL, WIDTH - WALL), heads_below=FL2)
-    skin(clay, EAST, 0.0, DEPTH, 0.0, WALL_TOP, east, wall_material, cuts=((), cuts), inner=(GROUND, ROOF - .40), inner_u=(WALL, DEPTH - WALL), heads_below=FL2)
-    skin(clay, BACK, 0.0, WIDTH, 0.0, WALL_TOP, back, wall_material, cuts=((), cuts), inner=(GROUND, ROOF - .40), inner_u=(WALL, WIDTH - WALL))
-    skin(clay, WEST, 0.0, DEPTH, 0.0, WALL_TOP, [], wall_material, cuts=((), cuts))
+    skin(clay, FRONT, 0.0, WIDTH, 0.0, WALL_TOP, front, wall_material, cuts=((), cuts), inner=(GROUND, TOP_CEILING), inner_u=(WALL, WIDTH - WALL), heads_below=FL2)
+    skin(clay, EAST, 0.0, DEPTH, 0.0, WALL_TOP, east, wall_material, cuts=((), cuts), inner=(GROUND, TOP_CEILING), inner_u=(WALL, DEPTH - WALL), heads_below=FL2)
+    skin(clay, BACK, 0.0, WIDTH, 0.0, WALL_TOP, back, wall_material, cuts=((), cuts), inner=(GROUND, TOP_CEILING), inner_u=(WALL, WIDTH - WALL))
+    skin(clay, WEST, 0.0, DEPTH, 0.0, WALL_TOP, [], wall_material, cuts=((), cuts), inner=(GROUND, TOP_CEILING), inner_u=(WALL, DEPTH - WALL))
     for face, items in ((FRONT, front), (EAST, east), (BACK, back)):
         for o in items:
             if o['kind'] == 'loading':
                 loading_door(clay, face, o)
                 continue
-            steel(clay, face, o)
             if o['kind'] == 'door':
-                door_leaves(clay, face, o, leaf=2.40 if 'arch' in o else 1.60)
+                door_bay(clay, face, o)
             else:
+                steel(clay, face, o)
                 (a, b), (c, d) = o['u'], o['z']
                 face.box(clay, 'stone', a - .08, b + .08, -.06, .07, c - .09, c + .002)                 # sill
             if 'arch' not in o and o['z'][1] < ROOF:
@@ -406,34 +466,54 @@ def brick_block(clay, x0, x1, y0, y1, z0, z1, skip=()):
 
 
 def pilasters(clay):
-    """Brick pilasters at every pier, from the plinth to the corbelled frieze; the corner
-    piers wrap the corner. Each carries the wall's bed joints."""
+    """Brick pilasters at every pier, from the plinth up through the frieze to the coping;
+    the corner piers wrap the corner. Each carries the wall's bed joints and stands on a
+    stone base that returns round it 30 mm proud, like the base course on the walls. The
+    back pilasters are inferred and stop under the corbel table."""
     w, out = PILASTER
-    z0, z1 = PLINTH, CORBEL[0][0]
+    z0, z1, s = PLINTH, WALL_TOP, .03
+
+    def pier(x0, x1, y0, y1, skip, top=z1):
+        brick_block(clay, x0, x1, y0, y1, z0, top, skip=skip)
+        clay.box('stone', x0 - (0 if 'w' in skip else s), x1 + (0 if 'e' in skip else s),
+                 y0 - (0 if 's' in skip else s), y1 + (0 if 'n' in skip else s), 0.0, z0)
     for x in FRONT_PIERS[1:-1]:
-        brick_block(clay, x - w / 2, x + w / 2, -out, 0.0, z0, z1, skip='n')
-    brick_block(clay, 0.0, w, -out, 0.0, z0, z1, skip='n')                    # west end of the front
-    brick_block(clay, WIDTH - w, WIDTH + out, -out, w, z0, z1)                 # south-east corner, both faces
+        pier(x - w / 2, x + w / 2, -out, 0.0, 'n')
+    pier(0.0, w, -out, 0.0, 'n')                                    # west end of the front
+    pier(WIDTH - w, WIDTH + out, -out, 0.0, 'n')                    # south-east corner: an L outside the walls,
+    pier(WIDTH, WIDTH + out, 0.0, w, 'ws')                          # the street leg and the side-street leg
     for y in EAST_PIERS[1:-1]:
-        brick_block(clay, WIDTH, WIDTH + out, y - w / 2, y + w / 2, z0, z1, skip='w')
-    brick_block(clay, WIDTH, WIDTH + out, DEPTH - w, DEPTH, z0, z1, skip='w')    # north end of the side
-    back = out * .6
-    for x in FRONT_PIERS[1:-1]:                                               # back pilasters, inferred
-        brick_block(clay, x - w / 2, x + w / 2, DEPTH, DEPTH + back, z0, z1, skip='s')
+        pier(WIDTH, WIDTH + out, y - w / 2, y + w / 2, 'w')
+    pier(WIDTH, WIDTH + out, DEPTH - w, DEPTH, 'w')                 # north end of the side
+    for x in FRONT_PIERS[1:-1]:
+        pier(x - w / 2, x + w / 2, DEPTH, DEPTH + out * .6, 's', top=CORBEL[0][0])
+    clay.box('stone', -s, 0.0, DEPTH, DEPTH + s, 0.0, z0)            # close the north-west corner of the base course
+
+
+def bays(piers, w, first, last):
+    """The stretches of wall between pier faces: `first` and `last` are the inner faces of
+    the end piers."""
+    edges = [first] + [v for p in piers[1:-1] for v in (p - w / 2, p + w / 2)] + [last]
+    return list(zip(edges[::2], edges[1::2]))
 
 
 def corbels(clay):
-    """The corbelled frieze: three courses stepping out under the parapet on the street, the
-    side street and the back, and the stone coping over the wall."""
-    for z0, z1, out in CORBEL:
-        clay.box('brick_dark', 0.0, WIDTH + out, -out, 0.0, z0, z1)                 # front
-        clay.box('brick_dark', WIDTH, WIDTH + out, 0.0, DEPTH + out, z0, z1)          # east
-        clay.box('brick_dark', 0.0, WIDTH, DEPTH, DEPTH + out, z0, z1)                # back
-    c = .05
-    clay.box('stone', -c, WIDTH + c, -c, WALL + c, WALL_TOP, COPING)
-    clay.box('stone', WIDTH - WALL - c, WIDTH + c, WALL + c, DEPTH - WALL - c, WALL_TOP, COPING)
+    """The corbelled frieze in pier-and-panel: three courses of the wall brick stepping out
+    between the piers on the street and the side street, the piers rising past them to the
+    coping; a continuous table on the inferred back. The stone coping overhangs the piers
+    and the outermost course."""
+    w, out = PILASTER
+    for z0, z1, step in CORBEL:
+        for x0, x1 in bays(FRONT_PIERS, w, w, WIDTH - w):
+            brick_block(clay, x0, x1, -step, 0.0, z0, z1, skip='nwe')
+        for y0, y1 in bays(EAST_PIERS, w, w, DEPTH - w):
+            brick_block(clay, WIDTH, WIDTH + step, y0, y1, z0, z1, skip='wsn')
+        brick_block(clay, 0.0, WIDTH, DEPTH, DEPTH + step, z0, z1, skip='s')
+    c, o = .05, out + .05
+    clay.box('stone', -c, WIDTH + o, -o, WALL + c, WALL_TOP, COPING)
+    clay.box('stone', WIDTH - WALL - c, WIDTH + o, WALL + c, DEPTH - WALL - c, WALL_TOP, COPING)
     clay.box('stone', -c, WALL + c, WALL + c, DEPTH - WALL - c, WALL_TOP, COPING)
-    clay.box('stone', -c, WIDTH + c, DEPTH - WALL - c, DEPTH + c, WALL_TOP, COPING)
+    clay.box('stone', -c, WIDTH + o, DEPTH - WALL - c, DEPTH + o, WALL_TOP, COPING)
 
 
 # ---- roof ------------------------------------------------------------------------
@@ -469,6 +549,19 @@ def roof(clay):
     while z < ROOF + h - .5:
         face.box(clay, 'steel', .6, y1 - y0 - .6, 0.0, .02, z, z + .03)
         z += .12
+    south = Face((x0, y0), (1.0, 0.0))                                  # a framed louvre on the south face
+    lo, hi = ROOF + 1.00, ROOF + 2.60
+    for u0, u1, z0, z1 in ((.50, .56, lo, hi), (x1 - x0 - .56, x1 - x0 - .50, lo, hi), (.56, x1 - x0 - .56, lo, lo + .06), (.56, x1 - x0 - .56, hi - .06, hi)):
+        south.box(clay, 'steel', u0, u1, 0.0, .04, z0, z1)
+    z = lo + .14
+    while z < hi - .1:
+        south.box(clay, 'steel', .56, x1 - x0 - .56, 0.0, .025, z, z + .03)
+        z += .12
+    for face, length in ((Face((x1, y0), (0.0, 1.0)), y1 - y0), (Face((x1, y1), (-1.0, 0.0)), x1 - x0)):
+        k = 1.25
+        while k < length - .4:                                          # panel joints
+            face.box(clay, 'steel', k - .01, k + .01, 0.0, .01, ROOF + .05, ROOF + h - .05)
+            k += 1.25
     for x in (29.70, 31.20):
         clay.box('equipment', x - .45, x + .45, 20.50, 21.30, ROOF, ROOF + .85)
         clay.box('steel', x - .32, x + .32, 20.49, 20.50, ROOF + .15, ROOF + .70)
@@ -501,44 +594,52 @@ def addition(clay):
             face.box(clay, 'panel_dark', k - .01, k + .01, 0.0, .01, ROOF + .05, top - .05)
             k += 1.2
     clay.box('panel', x0 - .15, x1 + .15, y0 - .15, y1 + .15, top, top + .15)
+    clay.quad('floor', (x0, y0, ROOF + .15), (x1, y0, ROOF + .15), (x1, y1, ROOF + .15), (x0, y1, ROOF + .15), facing=(0, 0, 1))   # a raised floor inside
 
 
 def pergola(clay):
-    """Heavy timber posts along the deck's front with knee braces, a beam on them and a
-    ledger on the addition, rafters 0.6 m apart across both, a timber deck and a solid
-    timber guard along the deck's front and ends."""
+    """Five heavy timber posts along the deck's front with knee braces and a beam on them, a
+    ledger on the addition's south wall below its roof slab, rafters 0.10 by 0.30 m about
+    1.2 m apart from the beam to the ledger (stopping short of the slab edge), a timber deck
+    and a solid timber guard along the deck's front and ends."""
     x0, x1, y0, y1, h = PERGOLA
     deck = ROOF + .20
     clay.box('deck', x0, x1, y0, y1, ROOF, deck)
     for gx0, gx1, gy0, gy1 in ((x0, x1, y0, y0 + .10), (x0, x0 + .10, y0 + .10, y1), (x1 - .10, x1, y0 + .10, y1)):
         clay.box('timber', gx0, gx1, gy0, gy1, deck, deck + 1.10)
-    posts = 7
     top = deck + h
-    for k in range(posts):
-        x = x0 + .30 + (x1 - x0 - .60) * k / (posts - 1)
-        clay.box('timber', x - .13, x + .13, y0 + .20, y0 + .46, deck, top)
+    for k in range(POSTS):
+        x = x0 + .30 + (x1 - x0 - .60) * k / (POSTS - 1)
+        clay.box('timber', x - .15, x + .15, y0 + .18, y0 + .48, deck, top)
         for s in (-1, 1):
-            if x0 + .5 < x + s * .9 < x1 - .5:
-                along_box(clay, 'timber', (x + s * .13, y0 + .33, top - .95), (x + s * .95, y0 + .33, top - .13), .14, .07, .07)
-    clay.box('timber', x0, x1, y0 + .18, y0 + .48, top, top + .40)                     # beam on the posts
-    clay.box('timber', x0, x1, y1 - .30, y1, top, top + .40)                           # ledger on the addition
-    x = x0 + .10
-    while x < x1:
-        clay.box('timber', x - .04, x + .04, y0 - .20, y1, top + .40, top + .65)
-        x += .60
+            if x0 + .5 < x + s * 1.1 < x1 - .5:
+                along_box(clay, 'timber', (x + s * .15, y0 + .33, top - 1.06), (x + s * 1.15, y0 + .33, top - .06), .16, .08, .08)
+    clay.box('timber', x0, x1, y0 + .16, y0 + .50, top, top + .40)                     # beam on the posts
+    clay.box('timber', x0, x1, y1 - .30, y1, top, top + .40)                           # ledger on the addition's wall
+    count = round((x1 - x0 - .20) / RAFTER_PITCH)
+    for k in range(count + 1):
+        x = x0 + .10 + (x1 - x0 - .20) * k / count
+        clay.box('timber', x - .05, x + .05, y0 - .30, y1 - .16, top + .40, top + .70)
 
 
 # ---- site and rooms --------------------------------------------------------------
 def site(clay):
-    clay.box('paving', 0.0, WIDTH + APRON, -APRON, 0.0, 0.0, .02)
-    clay.box('paving', WIDTH, WIDTH + APRON, 0.0, DEPTH, 0.0, .02)
+    """Paving 20 mm high along the street and the side street: its top and its outer edges.
+    It has no underside and no face against the building, so nothing of it lies in a plane
+    with the pier bases or the walls."""
+    t, x1 = .02, WIDTH + APRON
+    clay.quad('paving', (0.0, -APRON, t), (x1, -APRON, t), (x1, 0.0, t), (0.0, 0.0, t), facing=(0, 0, 1))
+    clay.quad('paving', (WIDTH, 0.0, t), (x1, 0.0, t), (x1, DEPTH, t), (WIDTH, DEPTH, t), facing=(0, 0, 1))
+    for a, b, f in (((0.0, -APRON), (x1, -APRON), (0, -1, 0)), ((x1, -APRON), (x1, DEPTH), (1, 0, 0)),
+                    ((x1, DEPTH), (WIDTH, DEPTH), (0, 1, 0)), ((0.0, 0.0), (0.0, -APRON), (-1, 0, 0))):
+        clay.quad('paving', (*a, 0.0), (*b, 0.0), (*b, t), (*a, t), facing=f)
 
 
 def rooms(clay):
     """Three open loft floors with their ceilings and a timber frame of posts and beams,
     seen through the big windows."""
     i0, i1, j0, j1 = WALL, WIDTH - WALL, WALL, DEPTH - WALL
-    for fl, ceiling in ((GROUND + .01, FL2 - .40), (FL2, FL3 - .40), (FL3, ROOF - .40)):
+    for fl, ceiling in ((GROUND + .01, FL2 - .40), (FL2, FL3 - .40), (FL3, TOP_CEILING)):
         clay.quad('floor', (i0, j0, fl), (i1, j0, fl), (i1, j1, fl), (i0, j1, fl), facing=(0, 0, 1))
         clay.quad('interior', (i0, j0, ceiling), (i0, j1, ceiling), (i1, j1, ceiling), (i1, j0, ceiling), facing=(0, 0, -1))
         for y in (8.50, 16.50, 24.50):                    # on the side-street pier lines, clear of every window
@@ -582,12 +683,12 @@ def entrances():
     for o in OPENINGS['front']:
         if o['kind'] == 'door':
             doors.append({'kind': 'street doors', 'facade': 'street', 'centre_xy_m': [round(sum(o['u']) / 2, 3), 0.0], 'route_direction': [0, -1],
-                          'clear_width_m': 2.30, 'door_height_m': 2.40, 'threshold_top_m': GROUND, 'rise_m': GROUND,
-                          'note': 'a pair of glazed steel doors under a segmental arch; one 0.15 m step up from the paving'})
+                          'clear_width_m': round(door_pair(o) - .14, 2), 'door_height_m': DOOR_H, 'threshold_top_m': GROUND, 'rise_m': GROUND,
+                          'note': 'a pair of glazed steel doors with kick panels between fixed lights, under a transom and a segmental-arched fanlight; one 0.15 m step up from the paving'})
     for o in OPENINGS['east']:
         if o['kind'] == 'door':
             doors.append({'kind': 'side doors', 'facade': 'east (side street)', 'centre_xy_m': [WIDTH, round(sum(o['u']) / 2, 3)], 'route_direction': [1, 0],
-                          'clear_width_m': 1.50, 'door_height_m': 2.40, 'threshold_top_m': GROUND, 'rise_m': GROUND, 'note': 'a pair of glazed steel doors'})
+                          'clear_width_m': round(door_pair(o) - .14, 2), 'door_height_m': DOOR_H, 'threshold_top_m': GROUND, 'rise_m': GROUND, 'note': 'a pair of glazed steel doors with kick panels under a transom light'})
     for o in OPENINGS['back']:
         if o['kind'] == 'loading':
             doors.append({'kind': 'loading door', 'facade': 'back', 'centre_xy_m': [round(WIDTH - sum(o['u']) / 2, 3), DEPTH], 'route_direction': [0, 1],
@@ -613,25 +714,27 @@ def prework(candidate):
                 'front': ['Street view from across the street, south-east of the corner.',
                           'Six bays between brick pilasters; on the ground floor segmental arches with rowlock rings, glazed steel doors under two of them and steel windows under the rest.',
                           'Upper floors: one large steel window of small lites per bay, with a heavy central mullion, a brick lintel and a stone sill.',
-                          'A corbelled brick frieze under a stone coping; the timber pergola shows above the parapet.',
+                          'The piers rise to the coping; between them corbel tables step out under a plain parapet band; the timber pergola shows above the parapet.',
+                          'The entrances are pairs of glazed steel leaves with solid kick panels, their lights lining up with the fixed lights beside them.',
                           'Side street: seven narrower bays with one window per floor, flat heads on the ground floor.'],
                 'oblique': ['High view from the south-east.',
                             'The roof carries a light grey addition toward the back, a timber pergola over a deck in front of it with a solid timber guard, and a grey mechanical enclosure at its east end.',
                             'A lower brick building stands against the west wall.'],
-                'top': ['Steep view from above, street at the bottom. The addition spans most of the width toward the back; the pergola runs in front of it; the enclosure stands east of both with two condensing units north of it.']},
+                'top': ['Steep view from above, street at the bottom. The addition spans most of the width toward the back, about 0.7 m from the west parapet; the pergola runs in front of it nearly to the west parapet, on five posts with about twenty rafters; the enclosure stands east of both with two condensing units north of it.']},
             'source_conflicts': ['Depth. The oblique fit gives 28.7 m against the catalogue 28 m; built 28.5 m.',
-                                 'The side-street bays are read from the oblique, where seven columns show; the street view is too foreshortened to count them.'],
+                                 'Side-street bays. Built seven, read from columns in the oblique; an independent count of the oblique found six wider windows, and the street view is too foreshortened to settle it. Left open.',
+                                 'Rooftop position. v003 stood the addition and pergola about 2 m too far east against the roof view; v004 moves their west ends to 1.2 m and 0.75 m and keeps the east ends.'],
             'hidden_assumptions': ['The west face is a blank party wall; a lower building stands against it in the oblique.',
                                    'The back face is inferred: one window per bay on every floor and a roll-up loading door.',
                                    'Interiors are three open loft floors with a timber frame of posts and beams, as the street view shows through the windows.',
                                    'People, the bicycle, trees, trucks, the rail yard and the neighbours belong to the site; only the paving is modelled.']},
-        'roof_contract': {'form': 'flat membrane roof behind a parapet with a corbelled frieze and stone coping; a rooftop addition, a timber pergola over a deck, a mechanical enclosure',
+        'roof_contract': {'form': 'flat membrane roof on a 0.6 m build-up over the top-floor ceiling, behind a parapet with piers, corbel tables and a stone coping; a rooftop addition, a timber pergola over a deck, a mechanical enclosure',
                           'weathering': 'one closed roof; the coping covers the parapet'},
         'material_contract': {'profile': 'texture-free source-palette architectural clay', 'generic_texture_fallback': False,
                               'roles': {role: settings['colour'] for role, settings in PALETTE.items()},
-                              'note': 'mortar bed joints everywhere and head joints on the ground floor of the street faces are thin geometry strips; steel lites are muntin bars over one glass plane'},
+                              'note': 'mortar bed joints everywhere and head joints on the ground floor of the street faces are thin geometry strips; window lites are muntin bars over one glass plane; each door leaf has its own glass between its stiles'},
         'identity_contract': ['three-storey red-brick factory on a corner, six bays by seven between brick pilasters', 'segmental-arched ground-floor openings with rowlock rings and glazed steel doors',
-                              'large steel windows of small lites with central mullions, brick lintels and stone sills', 'corbelled brick frieze under a stone coping',
+                              'large steel windows of small lites with central mullions, brick lintels and stone sills', 'piers rising through a corbelled brick frieze to a stone coping',
                               'rooftop addition with a heavy-timber pergola over a deck in front of it', 'grey mechanical enclosure on the roof'],
         'programme_contract': {'storeys': 3, 'use': 'converted loft: live-work and creative offices'},
         'contact_contract': {'base_datum_m': 0.0, 'lowest_geometry_m': 0.0, 'threshold_rise_m': GROUND,
