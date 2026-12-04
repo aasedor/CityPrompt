@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "candidate": "brick-main-street-victorian-clay-v004",
+    "family": "rlasm-clay-brick-main-street",
+    "archetype_id": "historical_brick_main_street",
+    "archetype_label": "Historical Brick Main Street",
+    "variant_id": "historical_brick_victorian",
+    "variant_label": "Victorian Polychrome",
+    "runtime_enabled": true,
+    "native_floors": 2,
+    "design_dimensions_m": {
+      "width": 15.72,
+      "depth": 20.58,
+      "height": 11.351
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0.png",
+        "bytes": 1236824,
+        "sha256": "59ac091c291264733db8bad792475ca2007a0a0256c29061366f9a4fb0d958a4"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0_angle_60.jpg",
+        "bytes": 881485,
+        "sha256": "85195d57bdebe52a3be1ea16439650a3127bc20640e1a141878107cd36a592bf"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0_angle_90.jpg",
+        "bytes": 796651,
+        "sha256": "ebe5689fa9d21a6d5f5ae69aaa57828fb01cd4bc47003b219bda213b2edce0a3"
+      }
+    ],
+    "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_brick_main_street_pilot.",
+    "limitations": [
+      "Fixed native assembly, 15.72 m by 20.58 m including 2.5 m of paving along the street; the block is 15 m by 18 m, two storeys, coping at 9.80 m, chimney to 11.35 m. No resizing and no repetition.",
+      "A lane-corner building: the banded west wall with its windows and chimney assumes a lane on the west side; the east wall is a blank party wall.",
+      "The catalogue describes a concealed flat roof and suggests 10 m of frontage; the images show a hipped iron roof in an L round a deck and a front of about 15 m, the catalogue maximum, and the images govern.",
+      "The back face is inferred; interiors are schematic shops and upper rooms.",
+      "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_brick_main_street_pilot/integration/runtime-review.md.",
+      "Independent review: pending for v004."
+    ],
+    "picker": {
+      "id": "historical_brick_main_street_victorian",
+      "description": "Two-storey Victorian main-street block: red brick banded in cream, a green cast-iron shopfront for two shops, arched windows above.",
+      "group_id": "shops",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Move and rotate the complete building. It keeps its authored size.",
+      "width": 16.0,
+      "depth": 21.0,
+      "max_size": 60.0
+    }
+  },
+  "model_file": "brick-main-street-victorian-clay-v004.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  },
+  "human_decisions": []
+}

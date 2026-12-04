@@ -1,0 +1,66 @@
+{
+  "candidate": "brick-main-street-victorian-clay-v004",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/bm/v004 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "56b22e99fb960685b765f96b7f630298b2e4df4d5ca8813d89da2e94f14e2d28",
+  "model_bytes": 2197776,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.36,
+      0.0,
+      -18.08
+    ],
+    [
+      15.36,
+      11.351,
+      2.5
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 15.72,
+    "depth": 20.58,
+    "height": 11.351
+  },
+  "heights_m": {
+    "ground_floor": 0.15,
+    "upper_floor": 4.85,
+    "shop_cornice_top": 4.65,
+    "cornice_top": 8.95,
+    "coping": 9.8,
+    "pedestal_cap": 10.2,
+    "ridge": 10.4622,
+    "chimney_top": 11.35
+  },
+  "footprint_m": {
+    "width": 15.0,
+    "depth": 18.0,
+    "shops": 2,
+    "upper_windows_on_the_street": 6
+  },
+  "runtime": {
+    "path": "brick-main-street-victorian-clay-v004.glb",
+    "bytes": 2197776,
+    "sha256": "56b22e99fb960685b765f96b7f630298b2e4df4d5ca8813d89da2e94f14e2d28",
+    "meshes": 18,
+    "materials": 18,
+    "textures": 0,
+    "images": 0,
+    "triangles": 43173
+  },
+  "entrances": {
+    "shop door": 1,
+    "shop doors": 1,
+    "back door": 2
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pending"
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}

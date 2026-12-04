@@ -1,0 +1,25 @@
+{
+  "frame": "authoring: x east along the street front, y north toward the back (the street is at -y, the lane at -x), z up, metres",
+  "fitted": "match_front and match_oblique are a joint least-squares pinhole fit: the street view to the front corners at grade, shop cornice, frieze cornice and parapet and the lane wall's far visible edge; the oblique to the front and back corners; the shop cornice held at 4.60 m. match_top is orthographic, scaled to the roof width",
+  "camera_note": "The roof view is tilted toward the street; match_top registers the roof width and centre only.",
+  "views": {
+    "front": {"pos": [7.5, -95, 5.0], "target": [7.5, 9.0, 5.0], "fov": 17, "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "front_corner": {"pos": [-12.0, -20.0, 1.7], "target": [6.0, 2.0, 5.5], "fov": 50, "sun": [-0.6, -0.5, 0.55], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "aerial": {"pos": [-22.0, -26.0, 30.0], "target": [7.5, 9.0, 4.0], "fov": 40, "sun": [-0.6, -0.5, 0.55], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "top": {"pos": [7.5, 7.75, 80], "target": [7.5, 7.75, 0], "up": [0, 1, 0], "ortho": 15.5, "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "left_side": {"pos": [-90, 9.0, 5.0], "target": [7.5, 9.0, 5.0], "fov": 17, "sun": [-0.6, -0.5, 0.55], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "right_side": {"pos": [105, 9.0, 5.0], "target": [7.5, 9.0, 5.0], "fov": 17, "sun": [0.6, -0.5, 0.55], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "rear": {"pos": [7.5, 110, 5.0], "target": [7.5, 9.0, 5.0], "fov": 17, "sun": [0.3, 0.7, 0.5], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "rear_side": {"pos": [-20.0, 40.0, 25.0], "target": [7.5, 10.0, 4.0], "fov": 42, "sun": [-0.5, 0.6, 0.55], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "facade_close": {"pos": [7.5, -12.0, 1.7], "target": [7.5, 0.0, 4.6], "fov": 62, "sun": [-0.6, -0.5, 0.55], "shadow": 14, "centre": [7.5, 0, 4]},
+    "shopfront_close": {"pos": [4.6, -4.2, 1.6], "target": [4.0, 0.5, 2.0], "fov": 58, "sun": [-0.6, -0.5, 0.55], "shadow": 8, "centre": [4, 0, 2]},
+    "window_close": {"pos": [3.2, -4.0, 6.6], "target": [2.8, 0.0, 6.5], "fov": 52, "sun": [-0.6, -0.5, 0.55], "shadow": 8, "centre": [2.8, 0, 6.5]},
+    "entrance_contact": {"pos": [10.6, -4.2, 1.5], "target": [9.8, 0.6, 1.7], "fov": 58, "sun": [-0.6, -0.5, 0.55], "shadow": 8, "centre": [9.8, 0, 2]},
+    "cornice_close": {"pos": [-3.0, -5.0, 10.6], "target": [2.0, 0.0, 9.0], "fov": 52, "sun": [-0.6, -0.5, 0.55], "shadow": 8, "centre": [1, 0, 9]},
+    "lane_close": {"pos": [-8.0, 15.5, 2.5], "target": [0.0, 11.5, 3.6], "fov": 58, "sun": [-0.6, -0.5, 0.55], "shadow": 12, "centre": [0, 12, 4]},
+    "roof_contact": {"pos": [16.5, 21.0, 14.5], "target": [8.5, 10.5, 9.4], "fov": 52, "sun": [-0.6, -0.5, 0.55], "shadow": 14, "centre": [9, 11, 9.5]},
+    "match_front": {"pos": [-14.89, -26.08, 0.57], "target": [-8.54, -18.47, 1.89], "up": [-0.0669, -0.1168, 0.9909], "fov": 33.02, "w": 1024, "h": 768, "sun": [0.45, -0.75, 0.5], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "match_oblique": {"pos": [-7.05, -7.01, 14.47], "target": [-0.94, -0.75, 9.61], "up": [0.3079, 0.3777, 0.8732], "fov": 65.66, "w": 1195, "h": 896, "sun": [-0.6, -0.5, 0.55], "shadow": 30, "centre": [7.5, 9.0, 5.0]},
+    "match_top": {"pos": [7.36, 7.7, 120], "target": [7.36, 7.7, 0], "up": [0, 1, 0], "ortho": 14.4, "w": 1195, "h": 896, "sun": [-0.6, -0.5, 0.6], "shadow": 30, "centre": [7.5, 9.0, 5.0]}
+  }
+}
