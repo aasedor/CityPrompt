@@ -109,8 +109,13 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/junction-co
 - Builder review: pass (`evidence/builder-pixel-review.json`).
 - Independent architectural-clay review: v003 refused with two P1s (an interior plane in the
   west parapet's inner face, and door frames laid over the window grid) and eight P2s
-  (`evidence/independent-review-v003.json`). v004 answers both P1s and six of the P2s, in
-  whole or in part; its review is pending.
+  (`evidence/independent-review-v003.json`). v004 passes: no P0, no P1 and seven P2s
+  (`evidence/independent-review-v004.json`). Three P2s carry over: seven side-street bays
+  against about six in the oblique, the brick bond and its moiré at overview distance, and
+  the addition's thin walls and empty room. Four are new: the addition sits about 2 m north
+  of the roof reference, the pergola braces are square-cut, the stone base skin is open at
+  its top, and faint girder lines show through the roof in one aerial. The review approves
+  the asset only, not runtime use or publication.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.

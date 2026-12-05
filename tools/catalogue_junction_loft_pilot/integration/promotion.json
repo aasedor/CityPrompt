@@ -39,7 +39,7 @@
       "A corner building: the side-street doors and windows assume a street on the east side.",
       "The back face is inferred and the west face is a blank party wall; interiors are open loft floors.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_junction_loft_pilot/integration/runtime-review.md.",
-      "Independent review: v003 refused (two P1s, eight P2s); v004 answers both P1s and is pending review."
+      "Independent review: v004 passes (no P0 or P1, seven P2s); v003 was refused with two P1s."
     ],
     "picker": {
       "id": "junction_loft_red_brick_factory",

@@ -60,7 +60,12 @@
     "decision": "builder_pass"
   },
   "independent_review": {
-    "status": "pending",
+    "status": "pass",
+    "file": "evidence/independent-review-v004.json",
+    "decision": "architectural_clay_pass",
+    "p0": 0,
+    "p1": 0,
+    "p2": 7,
     "history": [
       {
         "candidate": "junction-red-brick-loft-clay-v003",

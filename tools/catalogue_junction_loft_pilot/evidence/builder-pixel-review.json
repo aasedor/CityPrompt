@@ -3,7 +3,7 @@
  "model_sha256": "a776d77e181c3e0f5ba935e371237064d22b967226aa439d03db4b4a166a5039",
  "reviewer": "builder (the agent session that wrote the generator)",
  "builder_visual_review": "pass",
- "independent_approval": "pending",
+ "independent_approval": "pass: evidence/independent-review-v004.json (architectural_clay_pass, 0 P0, 0 P1, 7 P2)",
  "views_inspected": {
   "v003": [
    "boards/phone-street.png",
@@ -47,6 +47,10 @@
   "P2-02 left open: seven side-street bays, read from the oblique; an independent count found six wider windows. The street view cannot settle it.",
   "P2-05 left open: head joints only on the ground floor of the street faces, and the 10 mm mortar strips alias into moire at overview distance, most on the blank west wall.",
   "P2-08 in part: the addition's walls are still single planes and there is no stair or lift head on the roof.",
-  "The back face is inferred; the west face is a blank party wall."
+  "The back face is inferred; the west face is a blank party wall.",
+  "Independent review of v004 (P2, open): the rooftop addition reads about 2.1 m north of the roof reference, the pergola about 1 m deep and the enclosure about 2 m long at its north end (JL4-P2-04).",
+  "Independent review of v004 (P2, open): the pergola knee braces are square-cut, touching the beam at one corner and crossing the post face (JL4-P2-05).",
+  "Independent review of v004 (P2, open): the stone base-course skin is open at the top, leaving a 3 cm slot against the brick (JL4-P2-06).",
+  "Independent review of v004 (P2, open): faint girder lines through the roof in the east aerial under the review renderer's anti-aliasing; check in the runtime renderer (JL4-P2-07)."
  ]
 }
