@@ -1,0 +1,207 @@
+{
+  "candidate": "light-rail-stop-steel-glass-clay-v001",
+  "title": "Steel & Glass Shelter",
+  "method": "RLASM v6.1 clay-first",
+  "representation_kind": "architectural_clay",
+  "archetype_id": "urban_light_rail_stop",
+  "variant_id": "stop_steel_glass_shelter",
+  "variant_index": 0,
+  "state": "prework",
+  "keeper_claimed": false,
+  "runtime_seed_allowed": false,
+  "sources": [
+    {
+      "role": "front",
+      "repo_path": "frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0.png",
+      "bytes": 1149384,
+      "sha256": "2929640d8ec904ccb6891fadcb78ab2340b2e8dc0cc0286ef2ddbbc51eee1121"
+    },
+    {
+      "role": "oblique",
+      "repo_path": "frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0_angle_60.jpg",
+      "bytes": 811427,
+      "sha256": "7f2895eafe1bf3c06f6bdfd45367af04a3413238844f07ff2f200210aad31ea7"
+    },
+    {
+      "role": "top",
+      "repo_path": "frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0_angle_90.jpg",
+      "bytes": 818117,
+      "sha256": "548cdf349a4cac1726e7564dd56b4bf443f3d883ad4ab1a93de0b67e1c65976a"
+    }
+  ],
+  "gate_a": {
+    "front_oblique_top_coherent": true,
+    "note": "The street view, oblique and roof view show one shelter: the same stadium-shaped glass canopy on one line of stainless columns, the ticket machine, bench, map case, two displays and patterned end screens, on an island platform between a street and the tracks."
+  },
+  "measurement_contract": {
+    "dimensions_m": {
+      "platform": [
+        30.0,
+        4.4,
+        0.3
+      ],
+      "ramps": 3.6,
+      "canopy": [
+        18.5,
+        4.3
+      ],
+      "canopy_edge_and_crown_above_platform": [
+        3.25,
+        3.45
+      ],
+      "beam_above_platform": [
+        3.05,
+        3.25
+      ],
+      "column_line_from_track_edge": 2.88,
+      "columns_along_canopy": [
+        3.7,
+        5.8,
+        7.7,
+        10.8,
+        12.7,
+        14.8
+      ],
+      "ribs_along_canopy": [
+        2.15,
+        3.7,
+        5.8,
+        7.7,
+        10.8,
+        12.7,
+        14.8,
+        16.35
+      ],
+      "displays": [
+        [
+          4.1,
+          6.0
+        ],
+        [
+          7.95,
+          10.55
+        ]
+      ],
+      "machine": [
+        6.53,
+        7.4,
+        0.3,
+        1.85
+      ],
+      "bench": [
+        8.0,
+        11.6,
+        0.4
+      ],
+      "map": [
+        11.72,
+        12.52
+      ]
+    },
+    "storeys": 1,
+    "storey_policy": "fixed_authored_assembly",
+    "scale_basis": "No image carries a ruler. The street view and the oblique both show people-scale furniture: the ticket machine is taken as 1.85 m high and 0.87 m wide, the bench seat 0.45 m high. On that scale the street view gives a canopy 18.5 m long and 4.3 m wide, with its edges 3.25 m and its crown 3.45 m above the platform, and the column line 1.47 m in from the street-side edge; the roof view gives the same length-to-width ratio, 4.3. The platform is the catalogue's 30 m long, 4.4 m wide as the roof view shows it against the canopy, and 0.30 m high.",
+    "observations": {
+      "front": [
+        "Street view from the track side, low, looking across the platform at the shelter.",
+        "A glass canopy on a line of slender stainless columns toward the back, ribs radiating to its edge with warm light strips under them.",
+        "Two amber real-time displays hang from the beam; a navy ticket machine, a timber bench and a framed network map stand under it; glass screens with an inlaid pattern of nested rectangles close the ends.",
+        "Tactile strips run along both edges of the platform."
+      ],
+      "oblique": [
+        "High view from the track side, the tracks in front.",
+        "The canopy is a stadium in plan with a stainless edge ring; the glass is clear with transverse ribs; the street side has glass panels between the columns behind the bench and the map."
+      ],
+      "top": [
+        "Plan from above: the canopy covers nearly the whole width of the platform, eight transverse members, a member along the middle, tactile strips along both edges."
+      ]
+    },
+    "source_conflicts": [
+      "Scale. The roof view's rails would give about 26 pixels to the metre and a canopy about 35 m long; the furniture in the street view gives 50 and 18.5 m. The roof view's own lanes and windows do not agree with its rails either. The furniture in two views governs.",
+      "Size in the oblique. Fitted alone, the oblique cannot separate size from distance: the built size fits it as well as a canopy a fifth or more shorter. The street view governs.",
+      "Furniture depth. Fitted alone, the street view puts the ticket machine and the bench on or behind the column line; the oblique and the roof view show them in front of it, against the columns. Built with the machine's back 0.06 m and the bench's 0.18 m in front of the column line.",
+      "Columns. The street view shows five or six uprights at uneven spacing. Built six columns symmetrical about the middle, with a wider middle bay over the bench; the ribs stand over the columns and at the ends of the straight."
+    ],
+    "hidden_assumptions": [
+      "The ramps are inferred: the images do not show the platform ends.",
+      "The display text, the map and the machine's branding are flat colour; clay carries no lettering.",
+      "Rails, the road, the buildings, cars and the traffic light belong to the site and are not modelled."
+    ]
+  },
+  "roof_contract": {
+    "form": "stadium-shaped laminated glass canopy, vaulted 0.2 m across, on transverse ribs and one beam",
+    "weathering": "one closed glass surface inside a stainless edge ring"
+  },
+  "material_contract": {
+    "profile": "texture-free source-palette architectural clay",
+    "generic_texture_fallback": false,
+    "roles": {
+      "paving": "#b9b5ad",
+      "kerb": "#a19d96",
+      "tactile": "#c9a43a",
+      "steel": "#a9adb0",
+      "led": "#f4e2b4",
+      "display": "#202326",
+      "amber": "#d08a2a",
+      "machine": "#283651",
+      "screen": "#3a5d7c",
+      "timber": "#9c6b43",
+      "map": "#e4e0d3",
+      "glass": "#3d464f"
+    },
+    "note": "LED strips and display faces are flat colour, not emissive"
+  },
+  "identity_contract": [
+    "island platform with tactile strips along both edges",
+    "stadium-shaped curved glass canopy with a stainless edge ring and lit ribs",
+    "one line of slender stainless columns toward the street side",
+    "two hung real-time displays",
+    "navy ticket machine, timber bench, network map",
+    "glass windscreens, the end screens patterned with nested rectangles"
+  ],
+  "programme_contract": {
+    "storeys": 1,
+    "use": "tram or light rail stop"
+  },
+  "contact_contract": {
+    "base_datum_m": 0.0,
+    "lowest_geometry_m": 0.0,
+    "threshold_rise_m": 0.3,
+    "ground": "the platform stands on the road at z = 0 and ramps down to it at both ends; nothing below grade"
+  },
+  "camera_roster": [
+    "front",
+    "front_corner",
+    "aerial",
+    "top",
+    "left_side",
+    "right_side",
+    "rear",
+    "rear_side",
+    "canopy_under",
+    "machine_close",
+    "bench_close",
+    "end_screen_close",
+    "ramp_contact",
+    "canopy_edge_close",
+    "match_front",
+    "match_oblique",
+    "match_top"
+  ],
+  "mandatory_review_views": [
+    "front.png",
+    "front_corner.png",
+    "aerial.png",
+    "top.png",
+    "left_side.png",
+    "right_side.png",
+    "rear.png",
+    "rear_side.png",
+    "canopy_under.png",
+    "machine_close.png",
+    "bench_close.png",
+    "end_screen_close.png",
+    "ramp_contact.png",
+    "canopy_edge_close.png"
+  ]
+}

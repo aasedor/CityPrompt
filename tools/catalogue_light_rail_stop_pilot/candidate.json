@@ -1,0 +1,64 @@
+{
+  "candidate": "light-rail-stop-steel-glass-clay-v001",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/lr/v001 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec",
+  "model_bytes": 207860,
+  "delivered_bounds_gltf_m": [
+    [
+      0.0,
+      0.0,
+      -4.4
+    ],
+    [
+      30.0,
+      3.78,
+      -0.0
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 30.0,
+    "depth": 4.4,
+    "height": 3.78
+  },
+  "heights_m": {
+    "platform_top": 0.3,
+    "beam_underside": 3.35,
+    "canopy_edge": 3.55,
+    "canopy_crown": 3.75,
+    "edge_ring_top": 3.78
+  },
+  "footprint_m": {
+    "platform_length": 30.0,
+    "platform_width": 4.4,
+    "ramps": 3.6,
+    "canopy_length": 18.5,
+    "canopy_width": 4.3,
+    "columns": 6
+  },
+  "runtime": {
+    "path": "light-rail-stop-steel-glass-clay-v001.glb",
+    "bytes": 207860,
+    "sha256": "ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec",
+    "meshes": 12,
+    "materials": 12,
+    "textures": 0,
+    "images": 0,
+    "triangles": 3688
+  },
+  "entrances": {
+    "ramp": 2,
+    "boarding edge": 1
+  },
+  "entrance_note": "Both ramps and the boarding edge are listed with their positions in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pending"
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one shelter"
+}
