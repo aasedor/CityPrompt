@@ -58,8 +58,8 @@ COPING = 9.80
 PEDESTAL, CAP, FINIAL = 10.05, 10.20, .28     # pedestal top, cap top, half-round finial radius
 PIERS = ((0.00, .75), (7.10, 7.90), (14.25, 15.00))
 PIER_OUT = .12
-BANDS = ((.74, 1.06), (1.53, 1.85), (2.32, 2.64), (3.11, 3.43), (4.36, 4.68), (5.10, 5.42), (5.76, 6.08),   # cream brick bands,
-         (6.55, 6.72), (6.84, 7.18), (7.50, 7.86), (8.20, 8.50), (8.90, 9.20))                         # measured on the lane wall and front
+BANDS = ((.74, .97), (1.53, 1.76), (2.32, 2.55), (3.11, 3.34), (4.36, 4.59), (5.10, 5.33), (5.76, 5.99),   # cream brick bands, three
+         (6.55, 6.72), (6.84, 7.07), (7.50, 7.73), (8.20, 8.43), (8.90, 9.13))                     # courses deep, from the starts measured on the lane wall and front
 UPPER = ((1.40, 2.40), (2.85, 3.85), (5.25, 6.25), (8.75, 9.75), (11.15, 12.15), (12.60, 13.60))
 UP_SILL, UP_SPRING = 5.30, 6.85   # round heads: radius half the 1.0 m width, crowns at 7.35
 COLONNETTES = (2.625, 12.375)     # twisted colonnettes between each pair
@@ -100,8 +100,8 @@ PALETTE = {  # role -> flat colour (sRGB), in node order
     'iron': {'colour': '#2f3b33', 'module': 'arches, lacework and the column', 'roughness': .5},
     'frame': {'colour': '#323e35', 'module': 'window sashes and doors', 'roughness': .55},
     'mosaic': {'colour': '#a69d90', 'module': 'tiled entry floors'},
-    'roofing': {'colour': '#9e9b95', 'module': 'corrugated iron', 'roughness': .55},
-    'rib': {'colour': '#b8b5ae', 'module': 'corrugation ribs', 'roughness': .55},
+    'roofing': {'colour': '#7b7974', 'module': 'corrugated iron', 'roughness': .55},
+    'rib': {'colour': '#908d88', 'module': 'corrugation ribs', 'roughness': .55},
     'metal': {'colour': '#c4c3bf', 'module': 'flashings, hatches and vents', 'roughness': .45},
     'deck': {'colour': '#7f7a71', 'module': 'gravel roof deck'},
     'floor': {'colour': '#8a7258', 'module': 'rooms'},
@@ -328,10 +328,16 @@ def head_joints(clay, face, ua, ub, za, zb, n=.003):
 
 
 # ---- solid brick pieces ------------------------------------------------------------
-def banded_block(clay, x0, x1, y0, y1, z0, z1, skip=(), bands=True):
+def banded_block(clay, x0, x1, y0, y1, z0, z1, skip=(), bands=True, flue=None):
     """A brick prism whose sides change to cream in the bands, with bed joints on its brick
-    and cream; `skip` names sides that stand against a wall ('s', 'n', 'w', 'e')."""
-    clay.quad('brick', (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), facing=(0, 0, 1))
+    and cream; `skip` names sides that stand against a wall ('s', 'n', 'w', 'e'). With `flue`
+    (x0, x1, y0, y1) the top is a frame round that opening."""
+    if flue:
+        fx0, fx1, fy0, fy1 = flue
+        for a, b, c, d in ((x0, fx0, y0, y1), (fx1, x1, y0, y1), (fx0, fx1, y0, fy0), (fx0, fx1, fy1, y1)):
+            clay.quad('brick', (a, c, z1), (b, c, z1), (b, d, z1), (a, d, z1), facing=(0, 0, 1))
+    else:
+        clay.quad('brick', (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), facing=(0, 0, 1))
     clay.quad('brick', (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), facing=(0, 0, -1))
     zs = sorted({z0, z1, *(band_cuts(z0, z1) if bands else ())})
     sides = {'s': Face((x0, y0), (1.0, 0.0)), 'e': Face((x1, y0), (0.0, 1.0)), 'n': Face((x1, y1), (-1.0, 0.0)), 'w': Face((x0, y1), (0.0, -1.0))}
@@ -488,12 +494,13 @@ def upper_front(clay):
     """The street front above the shop: banded piers, the string course, small panels at the
     pier feet, the ornamental frieze with dentils, brackets at the piers, the stepped cornice,
     and pedestals with finials over the piers."""
-    clay.box('stone', -.06, WIDTH + .06, -.06, 0.0, SHOP_TOP, STRING)
+    clay.box('stone', -.06, WIDTH, -.06, 0.0, SHOP_TOP, STRING)                 # returns on the lane, stops at the party wall
     for k, (a, b) in enumerate(PIERS):
         banded_block(clay, a, b, -PIER_OUT, 0.0, STRING, FRIEZE[0] - .15, skip='n')
         clay.box('stone', a - .03, b + .03, -PIER_OUT - .04, 0.0, FRIEZE[0] - .15, FRIEZE[0])           # capital
         clay.box('stone', a + .18, b - .18, -PIER_OUT - .015, -PIER_OUT, STRING + .12, STRING + .34)  # panel at the foot
         c = (a + b) / 2
+        clay.box('stone', a, b, -PIER_OUT, 0.0, FRIEZE[0], FRIEZE[1])                                 # the frieze over the pier
         clay.box('stone', c - .17, c + .17, -.30, -PIER_OUT, FRIEZE[0], FRIEZE[0] + .25)              # bracket
         clay.box('stone', c - .20, c + .20, -.40, -PIER_OUT, FRIEZE[0] + .25, FRIEZE[1])
     for a, b in ((PIERS[0][1], PIERS[1][0]), (PIERS[1][1], PIERS[2][0])):
@@ -507,7 +514,7 @@ def upper_front(clay):
             clay.box('stone', x - .03, x + .03, -.11, -.05, FRIEZE[1] - .08, FRIEZE[1])
             x += .14
     for z0, z1, out in CORNICE:
-        clay.box('stone', -out, WIDTH + out, -out, 0.0, z0, z1)
+        clay.box('stone', -out, WIDTH, -out, 0.0, z0, z1)
     for k, (a, b) in enumerate(PIERS):
         lo, hi = (a - (.03 if k == 0 else 0.0), b + (.03 if k == 2 else 0.0))
         banded_block(clay, lo, hi, -.14, WALL + .10, CORNICE[-1][1], PEDESTAL, bands=False)
@@ -561,7 +568,7 @@ def shop_arch(clay, a, b):
     """An iron arch at the front of a recess: a rib along the arc, lacework of fine bars
     between it and the head, and a ring in each upper corner."""
     o = opening(a, b, GROUND, HEAD, 'arch', arch=(SPRING, CROWN - SPRING))
-    pts, (cu, cz, radius, _) = arc(o, steps=16)
+    pts, (cu, cz, radius, _) = arc(o, steps=32)
     for (ua, za), (ub, zb) in pairwise(pts):
         along_box(clay, 'iron', FRONT.p(ua, -.05, za), FRONT.p(ub, -.05, zb), .08, .045, .045)
     u = a + .06
@@ -594,7 +601,7 @@ def shopfront(clay):
                                (a + .25, a + .29, SHOP_HEAD + .12, FASCIA - .12), (b - .29, b - .25, SHOP_HEAD + .12, FASCIA - .12)):
             clay.box('shopfront', u0, u1, -.07, -.05, z0, z1)
     for z0, z1, out in ((FASCIA, FASCIA + .13, .15), (FASCIA + .13, FASCIA + .27, .25), (FASCIA + .27, SHOP_TOP, .35)):
-        clay.box('shopfront', -out, WIDTH + out, -out, WALL, z0, z1)
+        clay.box('shopfront', -out, WIDTH, -out, WALL, z0, z1)
     x = .20
     while x < WIDTH - .1:                                                                      # modillions
         if not any(a - .2 < x < b + .2 for a, b in PIERS[1:2]):
@@ -751,24 +758,38 @@ def roof(clay):
     for (ax, ay), (bx, by), f in (((I0, J0), (I1, J0), (0, 1, 0)), ((I1, J0), (I1, J1), (-1, 0, 0)), ((I1, J1), (I0, J1), (0, -1, 0)), ((I0, J1), (I0, J0), (1, 0, 0))):
         clay.quad('brick', (ax, ay, e), (bx, by, e), (bx, by, WALL_TOP), (ax, ay, WALL_TOP), facing=f)
     c = .05
-    clay.box('stone', -c, WIDTH + c, -c, WALL + c, WALL_TOP, COPING)
-    clay.box('stone', WIDTH - WALL - c, WIDTH + c, WALL + c, DEPTH - WALL - c, WALL_TOP, COPING)
+    clay.box('stone', -c, WIDTH, -c, WALL + c, WALL_TOP, COPING)
+    clay.box('stone', WIDTH - WALL - c, WIDTH, WALL + c, DEPTH - WALL - c, WALL_TOP, COPING)
     clay.box('stone', -c, WALL + c, WALL + c, CHIMNEY[2], WALL_TOP, COPING)
     clay.box('stone', -c, WALL + c, CHIMNEY[3], DEPTH - WALL - c, WALL_TOP, COPING)
-    clay.box('stone', -c, WIDTH + c, DEPTH - WALL - c, DEPTH + c, WALL_TOP, COPING)
+    clay.box('stone', -c, WIDTH, DEPTH - WALL - c, DEPTH + c, WALL_TOP, COPING)
     for x0 in (-c, WIDTH - .50 + c):                                                 # caps on the back corners
         clay.box('stone', x0, x0 + .50, DEPTH - .50 + c, DEPTH + c, COPING, COPING + .18)
     chimney(clay)
     deck_items(clay, faces)
 
 
+FLUE = (CHIMNEY[0] + .22, CHIMNEY[1] - .22, CHIMNEY[2] + .30, CHIMNEY[3] - .30)   # the open flue in the top of the stack
+FLUE_DEPTH = .30
+
+
 def chimney(clay):
+    """The stack on the lane wall with a stone band, a corbelled head and a stone cap, open
+    over a flue lined in dark brick FLUE_DEPTH deep."""
     x0, x1, y0, y1, top = CHIMNEY
+    fx0, fx1, fy0, fy1 = FLUE
     banded_block(clay, x0, x1, y0, y1, CORNICE[-1][1], top, bands=False)
     clay.box('stone', x0 - .06, x1 + .06, y0 - .06, y1 + .06, top, top + .15)
-    banded_block(clay, x0, x1, y0, y1, top + .15, top + .40, bands=False)
-    clay.box('stone', x0 - .05, x1 + .05, y0 - .05, y1 + .05, top + .40, top + .50)
-    clay.quad('brick_dark', (x0 + .22, y0 + .30, top + .501), (x1 - .22, y0 + .30, top + .501), (x1 - .22, y1 - .30, top + .501), (x0 + .22, y1 - .30, top + .501), facing=(0, 0, 1))
+    banded_block(clay, x0, x1, y0, y1, top + .15, top + .40, bands=False, flue=FLUE)
+    z1 = top + .50
+    for a, b, c, d in ((x0 - .05, fx0, y0 - .05, y1 + .05), (fx1, x1 + .05, y0 - .05, y1 + .05), (fx0, fx1, y0 - .05, fy0), (fx0, fx1, fy1, y1 + .05)):
+        clay.box('stone', a, b, c, d, top + .40, z1)                               # the cap, round the flue
+    zf, zt = z1 - FLUE_DEPTH, top + .40                                             # the lining, below the cap's own reveal
+    clay.quad('brick_dark', (fx0, fy0, zf), (fx1, fy0, zf), (fx1, fy1, zf), (fx0, fy1, zf), facing=(0, 0, 1))
+    clay.quad('brick_dark', (fx0, fy0, zf), (fx1, fy0, zf), (fx1, fy0, zt), (fx0, fy0, zt), facing=(0, 1, 0))
+    clay.quad('brick_dark', (fx0, fy1, zf), (fx1, fy1, zf), (fx1, fy1, zt), (fx0, fy1, zt), facing=(0, -1, 0))
+    clay.quad('brick_dark', (fx0, fy0, zf), (fx0, fy1, zf), (fx0, fy1, zt), (fx0, fy0, zt), facing=(1, 0, 0))
+    clay.quad('brick_dark', (fx1, fy0, zf), (fx1, fy1, zf), (fx1, fy1, zt), (fx1, fy0, zt), facing=(-1, 0, 0))
 
 
 def wedge(clay, role, x0, x1, y0, y1, z0, zs, zn):
@@ -936,7 +957,7 @@ def prework(candidate):
                 'front': ['Street view from across the street, south-west of the building, looking along the lane wall and the front.',
                           'Ground floor: two shops between four green pilasters; on the left a display, a recessed entry under an arch of iron lacework and a display; on the right a lobby behind two arches with a column between them, and a display.',
                           'Upper floor: six round-arched windows 1.0 m wide, sills at 5.3 m and crowns at 7.35 m, a pair, a single, a single and a pair, symmetrical about the middle pier; twisted colonnettes between the pairs.',
-                          'Red brick with cream bands, measured: about 0.78 m apart below the shop cornice on the lane wall, irregular between 5.1 and 7.9 m on the front; banded piers at the ends and the middle; frieze 8.0 to 8.55 m, cornice to 8.95 m, parapet to 9.8 m, pedestals to about 10.3 m.',
+                          'Red brick with cream bands three courses deep, measured: about 0.78 m apart below the shop cornice on the lane wall, irregular between 5.1 and 7.9 m on the front; banded piers at the ends and the middle; frieze 8.0 to 8.55 m, cornice to 8.95 m, parapet to 9.8 m, pedestals to about 10.3 m.',
                           'The lane wall shows no openings in its first 9.8 m or so, as far as the neighbour in front of it allows; the chimney rises from it about 7 m back.'],
                 'oblique': ['High view from the south-west over the lane.',
                             'The lane wall has three round-arched windows on the ground floor and two flat-headed windows above, the first pair about 9 m back.',

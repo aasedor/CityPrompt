@@ -13,8 +13,8 @@ not approved for publication.
   load-bearing brick 0.35 m thick on a bluestone base course.
   - The ground floor at 0.15 m, the upper floor at 4.85 m; a frieze from 8.00 to 8.55 m, a
     stepped cornice to 8.95 m, a brick parapet to 9.65 m and a stone coping at 9.80 m.
-  - Red brick banded in cream at the measured heights: about every 0.78 m below the shop
-    cornice, irregular between 5.1 and 7.9 m on the front.
+  - Red brick banded in cream three courses deep at the measured heights: about every 0.78 m
+    below the shop cornice, irregular between 5.1 and 7.9 m on the front.
   - Mortar bed joints on every brick and cream face; head joints on the lane wall below the
     shop cornice.
 - **Shopfront:** a green cast-iron and timber front for two shops between four pilasters, under
@@ -28,10 +28,10 @@ not approved for publication.
   pair, symmetrical about the middle pier.
   - Cream archivolts with keystones, sills and twisted colonnettes between the pairs.
   - Banded piers at the ends and the middle carry three pedestals with half-round finials above
-    the parapet; the parapet has fourteen sunk panels.
+    the parapet; the frieze runs unbroken over the piers, and the parapet has fourteen sunk panels.
 - **Lane wall (west):** banded like the front, with three round-arched windows on the ground
   floor and two flat-headed windows above, from 9.7 m back; the chimney rises from it about
-  7 m back.
+  7 m back, open at the top over a lined flue.
 - **Back and east:** the back is inferred, with a door for each shop, two ground-floor windows
   and four upper windows. The east face is a blank party wall of plain brick.
 - **Roof:** an L of hipped corrugated-iron ranges along the street and the lane, round a gravel
@@ -42,8 +42,9 @@ not approved for publication.
     hatch, a smoke hatch and vents on the deck.
 - **Inside:** two shops with back rooms and two upper suites with front rooms, seen through the
   windows.
-- **Size:** with 2.5 m of paving along the street the model is 15.7 m by 20.6 m by 11.35 m to
-  the chimney top, with about 43,200 triangles in 18 clay roles, 2.2 MB, and no textures.
+- **Size:** with 2.5 m of paving along the street the model is 15.4 m by 20.6 m by 11.35 m to
+  the chimney top, with about 44,000 triangles in 18 clay roles, 2.2 MB, and no textures. The
+  cornices return round the lane corner and stop at the party wall on the east.
 
 ## Sources and conflicts
 
@@ -80,7 +81,7 @@ The three images show one building, so Gate A passes. Scale and conflicts:
 | `review.html`, `render.cjs` | Review renders in headless Chromium |
 | `boards.py` | Four 1080 by 1920 phone boards: street, oblique, roof and construction |
 | `verify.py` | 80 deterministic delivery checks; writes `delivery-verification.json` |
-| `test_brick_main_street.py` | Generator tests: byte-for-byte rebuild, container, openings, joints, round heads, window rhythm, bands, party wall, roof and doors |
+| `test_brick_main_street.py` | Generator tests: byte-for-byte rebuild, container, openings, joints, round heads, window rhythm, bands, party wall, roof, frieze, flue and doors |
 | `candidate.json` | The recorded candidate: hash, bounds, heights, doors and review status |
 | `evidence/` | Builder review, delivery verification and independent review records |
 | `integration/` | The unapproved promotion package and the runtime review (every gate NOT TESTED) |
@@ -88,11 +89,11 @@ The three images show one building, so Gate A passes. Scale and conflicts:
 ## Reproduce
 
 ```bash
-python3 tools/catalogue_brick_main_street_pilot/build.py --output artifacts/bm/v004 --version 4
+python3 tools/catalogue_brick_main_street_pilot/build.py --output artifacts/bm/v005 --version 5
 python3 -m http.server 8765 --bind 127.0.0.1 &          # from the repository root
-node tools/catalogue_brick_main_street_pilot/render.cjs artifacts/bm/v004/brick-main-street-victorian-clay-v004.glb artifacts/bm/v004/renders
-python3 tools/catalogue_brick_main_street_pilot/boards.py artifacts/bm/v004
-python3 tools/catalogue_brick_main_street_pilot/verify.py artifacts/bm/v004
+node tools/catalogue_brick_main_street_pilot/render.cjs artifacts/bm/v005/brick-main-street-victorian-clay-v005.glb artifacts/bm/v005/renders
+python3 tools/catalogue_brick_main_street_pilot/boards.py artifacts/bm/v005
+python3 tools/catalogue_brick_main_street_pilot/verify.py artifacts/bm/v005
 python3 -m pytest tools/catalogue_brick_main_street_pilot
 ```
 
@@ -103,7 +104,11 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/historical_
 ## Checkpoints
 
 - Builder review: pass (`evidence/builder-pixel-review.json`).
-- Independent architectural-clay review: pending.
+- Independent architectural-clay review: v004 refused with two P1s (open slots through the
+  frieze beside the piers, and a flat flue quad 1 mm over the chimney cap that flickered from
+  afar) and six P2s (`evidence/independent-review-v004.json`). v005 answers both P1s and four
+  of the P2s; bed joints without head joints above the ground floor and a few panes set 1 to
+  5 mm over solid stay open. Its review is pending.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.

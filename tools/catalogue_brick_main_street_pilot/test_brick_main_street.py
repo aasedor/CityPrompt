@@ -118,7 +118,8 @@ def test_cream_bands_follow_the_measured_heights():
             assert build.band(z), (key, z)
     lows = [b for b in build.BANDS if b[1] < build.SHOP_TOP]
     gaps = [round(b[0] - a[0], 2) for a, b in pairwise(lows)]
-    assert all(.75 <= g <= .81 for g in gaps[:4]), gaps
+    assert all(.75 <= g <= .81 for g in gaps[:3]), gaps
+    assert all(b[1] - b[0] <= 3 * build.COURSE + .005 for b in build.BANDS), 'bands are at most three courses deep'
 
 
 def test_the_party_wall_is_plain_brick():
@@ -157,3 +158,34 @@ def test_entrances():
     assert all(d['clear_width_m'] >= .9 for d in doors)
     street = [d for d in doors if d['facade'] == 'street']
     assert all(0 < d['centre_xy_m'][1] <= 1.5 for d in street), 'street doors stand at the back of their recesses'
+
+
+def test_frieze_is_closed_over_every_pier():
+    """Street-facing stone fills the frieze band across the whole front, piers included."""
+    covered = []
+    for t in tris('stone'):
+        ys = {round(p[1], 6) for p in t}
+        zs = [p[2] for p in t]
+        if len(ys) == 1 and min(zs) <= build.FRIEZE[0] + 1e-6 and max(zs) >= build.FRIEZE[1] - 1e-6 and -.40 <= ys.pop() <= 0.0:
+            covered.append((min(p[0] for p in t), max(p[0] for p in t)))
+    x = 0.0
+    for a, b in sorted(covered):
+        if a > x + 1e-6:
+            break
+        x = max(x, b)
+    assert x >= build.WIDTH - 1e-6, f'the frieze is open from x = {x}'
+
+
+def test_chimney_has_an_open_lined_flue():
+    fx0, fx1, fy0, fy1 = build.FLUE
+    top = build.CHIMNEY[4] + .50
+    lining = [p for t in tris('brick_dark') for p in t if fx0 - 1e-6 <= p[0] <= fx1 + 1e-6 and fy0 - 1e-6 <= p[1] <= fy1 + 1e-6 and p[2] > build.CORNICE[-1][1]]
+    assert abs(min(p[2] for p in lining) - (top - build.FLUE_DEPTH)) < 1e-6
+    over = [t for role in ('stone', 'brick') for t in tris(role)
+            if all(fx0 + 1e-6 < p[0] < fx1 - 1e-6 and fy0 + 1e-6 < p[1] < fy1 - 1e-6 for p in t) and min(p[2] for p in t) > top - build.FLUE_DEPTH]
+    assert not over, 'nothing closes the flue'
+
+
+def test_nothing_large_oversails_the_party_wall():
+    _, hi = CLAY.bounds()
+    assert hi[0] <= build.WIDTH + .08 + 1e-6, hi[0]

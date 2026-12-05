@@ -1,5 +1,5 @@
 {
-  "candidate": "brick-main-street-victorian-clay-v004",
+  "candidate": "brick-main-street-victorian-clay-v005",
   "title": "Victorian Polychrome",
   "method": "RLASM v6.1 clay-first",
   "representation_kind": "architectural_clay",
@@ -97,31 +97,31 @@
       "bands": [
         [
           0.74,
-          1.06
+          0.97
         ],
         [
           1.53,
-          1.85
+          1.76
         ],
         [
           2.32,
-          2.64
+          2.55
         ],
         [
           3.11,
-          3.43
+          3.34
         ],
         [
           4.36,
-          4.68
+          4.59
         ],
         [
           5.1,
-          5.42
+          5.33
         ],
         [
           5.76,
-          6.08
+          5.99
         ],
         [
           6.55,
@@ -129,19 +129,19 @@
         ],
         [
           6.84,
-          7.18
+          7.07
         ],
         [
           7.5,
-          7.86
+          7.73
         ],
         [
           8.2,
-          8.5
+          8.43
         ],
         [
           8.9,
-          9.2
+          9.13
         ]
       ],
       "chimney": [
@@ -160,7 +160,7 @@
         "Street view from across the street, south-west of the building, looking along the lane wall and the front.",
         "Ground floor: two shops between four green pilasters; on the left a display, a recessed entry under an arch of iron lacework and a display; on the right a lobby behind two arches with a column between them, and a display.",
         "Upper floor: six round-arched windows 1.0 m wide, sills at 5.3 m and crowns at 7.35 m, a pair, a single, a single and a pair, symmetrical about the middle pier; twisted colonnettes between the pairs.",
-        "Red brick with cream bands, measured: about 0.78 m apart below the shop cornice on the lane wall, irregular between 5.1 and 7.9 m on the front; banded piers at the ends and the middle; frieze 8.0 to 8.55 m, cornice to 8.95 m, parapet to 9.8 m, pedestals to about 10.3 m.",
+        "Red brick with cream bands three courses deep, measured: about 0.78 m apart below the shop cornice on the lane wall, irregular between 5.1 and 7.9 m on the front; banded piers at the ends and the middle; frieze 8.0 to 8.55 m, cornice to 8.95 m, parapet to 9.8 m, pedestals to about 10.3 m.",
         "The lane wall shows no openings in its first 9.8 m or so, as far as the neighbour in front of it allows; the chimney rises from it about 7 m back."
       ],
       "oblique": [
@@ -207,8 +207,8 @@
       "iron": "#2f3b33",
       "frame": "#323e35",
       "mosaic": "#a69d90",
-      "roofing": "#9e9b95",
-      "rib": "#b8b5ae",
+      "roofing": "#7b7974",
+      "rib": "#908d88",
       "metal": "#c4c3bf",
       "deck": "#7f7a71",
       "floor": "#8a7258",

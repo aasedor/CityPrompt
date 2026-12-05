@@ -1,11 +1,11 @@
 {
-  "candidate": "brick-main-street-victorian-clay-v004",
+  "candidate": "brick-main-street-victorian-clay-v005",
   "method": "RLASM 6.1",
   "scope": "architectural clay; local pilot only",
   "canonical_promotion_approved": false,
-  "external_directory": "artifacts/bm/v004 (ignored by Git; rebuild with build.py)",
-  "model_sha256": "56b22e99fb960685b765f96b7f630298b2e4df4d5ca8813d89da2e94f14e2d28",
-  "model_bytes": 2197776,
+  "external_directory": "artifacts/bm/v005 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228",
+  "model_bytes": 2242692,
   "delivered_bounds_gltf_m": [
     [
       -0.36,
@@ -13,15 +13,15 @@
       -18.08
     ],
     [
-      15.36,
-      11.351,
+      15.08,
+      11.35,
       2.5
     ]
   ],
   "native_dimensions_m": {
-    "width": 15.72,
+    "width": 15.44,
     "depth": 20.58,
-    "height": 11.351
+    "height": 11.35
   },
   "heights_m": {
     "ground_floor": 0.15,
@@ -40,14 +40,14 @@
     "upper_windows_on_the_street": 6
   },
   "runtime": {
-    "path": "brick-main-street-victorian-clay-v004.glb",
-    "bytes": 2197776,
-    "sha256": "56b22e99fb960685b765f96b7f630298b2e4df4d5ca8813d89da2e94f14e2d28",
+    "path": "brick-main-street-victorian-clay-v005.glb",
+    "bytes": 2242692,
+    "sha256": "3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228",
     "meshes": 18,
     "materials": 18,
     "textures": 0,
     "images": 0,
-    "triangles": 43173
+    "triangles": 44013
   },
   "entrances": {
     "shop door": 1,
@@ -60,7 +60,17 @@
     "decision": "builder_pass"
   },
   "independent_review": {
-    "status": "pending"
+    "status": "pending",
+    "history": [
+      {
+        "candidate": "brick-main-street-victorian-clay-v004",
+        "file": "evidence/independent-review-v004.json",
+        "decision": "architectural_clay_refused",
+        "p0": 0,
+        "p1": 2,
+        "p2": 6
+      }
+    ]
   },
   "gate_a": "pass: the street view, oblique and roof view show one building"
 }
