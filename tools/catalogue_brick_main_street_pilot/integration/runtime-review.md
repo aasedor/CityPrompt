@@ -11,12 +11,12 @@ No pass is carried over from any other archetype.
 
 - Kind: building
 - Archetype ID and exact variant ID: `historical_brick_main_street` / `historical_brick_victorian` (variant 0, "Victorian Polychrome")
-- Model SHA-256 or procedural recipe ID/revision/hash: `3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228`, candidate `brick-main-street-victorian-clay-v005`, 2242692 bytes. Rebuilt byte for byte by `tools/catalogue_brick_main_street_pilot/build.py`
+- Model SHA-256 or procedural recipe ID/revision/hash: `a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc`, candidate `brick-main-street-victorian-clay-v006`, 2211116 bytes. Rebuilt byte for byte by `tools/catalogue_brick_main_street_pilot/build.py`
 - Runtime source commit and integration-checklist version: not run. Branch based on `deployment-version`; checklist as at that commit
 - Reviewer, date, project URL, viewport/device/input: none. No project was opened
 - Vacant test site, protected reference, disposable test project: none
 - Mixed-scene project and separate oversized-candidate project, if applicable: none
-- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the lane is -X. The origin is at grade at the west end of the street front. Base datum Y = 0; nothing lies below it. Complete native envelope 15.44 m by 20.58 m by 11.35 m, including 2.5 m of paving along the street. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 16 m by 21 m with a lane on the west side. The catalogue suggests 10 m by 18 m; the images show a front of about 15 m
+- Supported plot dimensions, axes/base datum, reshape/repetition behavior: declared, not tested. Metres. In the GLB, Y is up, the street front faces +Z and the lane is -X. The origin is at grade at the west end of the street front. Base datum Y = 0; nothing lies below it. Complete native envelope 15.363 m by 20.58 m by 11.35 m, including 2.5 m of paving along the street. `fixed_native`: move and rotate only, no stretch, no repetition. Suggested plot 16 m by 21 m with a lane on the west side. The catalogue suggests 10 m by 18 m; the images show a front of about 15 m
 - Authored storey programme: exact source/module hashes, shared whole-source origin, complete-assembly bounds centre, native-lock flag, and any bounded uniform-scale opt-in: one complete two-storey block: two shops on the ground floor, offices or flats above, a hipped iron roof round a deck; `fixed_authored_assembly`. No storey edits are advertised. Centre it by its whole-model bounds; native lock required; no scale opt-in
 - Supported terrain modes and connection capabilities: not tested. On the street, a shop door at the back of the recessed left entry and a pair of doors at the back of the lobby; two back doors; each one 0.15 m step above the paving
 - Public-realm detail: metric plant height/footprint, paving scale, instance/texture budgets, and native close/aerial evidence: paving only; no trees, street lights or street furniture
@@ -27,7 +27,7 @@ No pass is carried over from any other archetype.
 - Reference-image fidelity: exact image hashes, observed amenity cues, borrowed/inferred details, native before/after views and separately exported reusable amenity modules: three references locked by hash in `prework-manifest.json`; all three show one building (Gate A pass). The back face is inferred and the east face is a party wall. No amenity modules
 - Native park seams and raised/cycle access: full-width closed-loop/bend support, local-origin furniture transforms, measured ramp/landing or track-entry height continuity; separate offline contacts from runtime slope walking: N/A: building only; the model contains no such element
 - Street asset handoff: metric band widths, metre-scale paving phase, supported full-width endpoints, native amenity contacts, and flush versus raised boarding/kerb limitations: N/A: building only; the model contains no such element
-- Asset review status and separate publication/activation status: Independent architectural-clay review: v004 refused; v005 pending. That is asset review only. Publication and activation: not authorized
+- Asset review status and separate publication/activation status: Independent architectural-clay review: v004 and v005 refused; v006 pending. That is asset review only. Publication and activation: not authorized
 - Model Library storage check, configured bucket and result (building GLBs): NOT RUN. The GLB is not in the model library
 - Fresh installation: exact binding/recipe/module seed, byte readback, conflict preservation and disposable DB/bucket evidence: NOT RUN
 - Evidence manifest location and hashes; durable shared location for delivery: `tools/catalogue_brick_main_street_pilot/evidence/` and `candidate.json`. Renders and boards exist only in the build session's ignored `artifacts/` directory, which is not durable shared storage; `evidence/phone-oblique.jpg` is the one board kept in Git
@@ -66,7 +66,7 @@ to each N/A. Use the shared checklist for each gate's full meaning.
 For fixed-native buildings, record Q/E and rotation-field evidence at the actual
 site latitude: metre dimensions/right angles preserved, exact model retained
 after save/reopen. A displayed angle alone does not prove detailed-model fit.
-| B1 Native placement | NOT TESTED | Needs the whole 15.44 m by 20.58 m envelope with a lane on the west; suggested plot 16 m by 21 m |
+| B1 Native placement | NOT TESTED | Needs the whole 15.363 m by 20.58 m envelope with a lane on the west; suggested plot 16 m by 21 m |
 | B2 Measured entrance evidence | NOT TESTED | Native measurements recorded below from the model's own numbers. Not installed and not checked in the app |
 | B3 Entrance authoring | NOT TESTED | |
 | B4 Approach and setback recovery | NOT TESTED | |
@@ -225,7 +225,7 @@ recipes and the preview assembly separately. Record material-aware route ray
 checks on the reimported GLB, full-envelope bounds and static/instance budgets.
 These checks cannot prefill runtime terrain, access or edit/recovery passes.
 
-- Focused test commands/results and reused shared-test evidence: `python3 -m pytest tools/catalogue_brick_main_street_pilot` passes (16 tests); these are generator tests, not runtime tests
+- Focused test commands/results and reused shared-test evidence: `python3 -m pytest tools/catalogue_brick_main_street_pilot` passes (17 tests); these are generator tests, not runtime tests
 - Type-check/lint or relevant backend/compiler checks for source changes: no application source was changed. `ruff check tools/catalogue_brick_main_street_pilot` passes
 - Console/network failures and recovery: not run
 - Original fixture preservation and final disposable-project state: no project was created
@@ -239,7 +239,7 @@ These checks cannot prefill runtime terrain, access or edit/recovery passes.
 - Whole-site graph matches road-only graph; bounded road-ground recovery after new tiles:
 - Open failures, untested advertised features, owner and next bounded action: everything above marked NOT TESTED. Next bounded action: a local install with `--local-trial` and the student trial in `docs/BUILDING_CATALOGUE_WORKFLOW.md`, on a prepared level plot of at least 16 m by 21 m with a lane on the west
 - Runtime integration decision: NOT REVIEWED
-- Asset visual decision (separate): builder pass. Independent architectural-clay review: v004 refused; v005 pending.
+- Asset visual decision (separate): builder pass. Independent architectural-clay review: v004 and v005 refused; v006 pending.
 - Publication/activation authorization (separate; cite actual authorization): none given
 
 A passing solver, successful compiler, CLI preflight, or attractive screenshot

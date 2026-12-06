@@ -186,6 +186,18 @@ def test_chimney_has_an_open_lined_flue():
     assert not over, 'nothing closes the flue'
 
 
-def test_nothing_large_oversails_the_party_wall():
-    _, hi = CLAY.bounds()
-    assert hi[0] <= build.WIDTH + .08 + 1e-6, hi[0]
+def test_nothing_crosses_the_party_wall():
+    for role, faces in CLAY.triangles.items():
+        reach = max(p[0] for face in faces for p in face[:3])
+        assert reach <= build.WIDTH + (.004 if role == 'mortar' else 1e-6), (role, reach)
+
+
+def test_the_partition_never_shares_a_face_with_the_lobby_return():
+    """The lobby's west return is the partition below the shop head; the partition proper
+    starts above it, so no interior face lies on the return's west face."""
+    x = build.PARTITION[0]
+    _, _, depth = build.LOBBY
+    for t in CLAY.triangles['interior']:
+        pts = t[:3]
+        if all(abs(p[0] - x) < 1e-6 for p in pts) and all(p[1] <= depth + 1e-6 for p in pts):
+            assert min(p[2] for p in pts) >= build.HEAD - 1e-6, pts

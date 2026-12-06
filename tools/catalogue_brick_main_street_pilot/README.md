@@ -43,8 +43,8 @@ not approved for publication.
 - **Inside:** two shops with back rooms and two upper suites with front rooms, seen through the
   windows.
 - **Size:** with 2.5 m of paving along the street the model is 15.4 m by 20.6 m by 11.35 m to
-  the chimney top, with about 44,000 triangles in 18 clay roles, 2.2 MB, and no textures. The
-  cornices return round the lane corner and stop at the party wall on the east.
+  the chimney top, with about 43,600 triangles in 18 clay roles, 2.2 MB, and no textures. The
+  cornices return round the lane corner; on the east, everything stops at the party-wall line.
 
 ## Sources and conflicts
 
@@ -81,7 +81,7 @@ The three images show one building, so Gate A passes. Scale and conflicts:
 | `review.html`, `render.cjs` | Review renders in headless Chromium |
 | `boards.py` | Four 1080 by 1920 phone boards: street, oblique, roof and construction |
 | `verify.py` | 80 deterministic delivery checks; writes `delivery-verification.json` |
-| `test_brick_main_street.py` | Generator tests: byte-for-byte rebuild, container, openings, joints, round heads, window rhythm, bands, party wall, roof, frieze, flue and doors |
+| `test_brick_main_street.py` | Generator tests: byte-for-byte rebuild, container, openings, joints, round heads, window rhythm, bands, party wall, partition, roof, frieze, flue and doors |
 | `candidate.json` | The recorded candidate: hash, bounds, heights, doors and review status |
 | `evidence/` | Builder review, delivery verification and independent review records |
 | `integration/` | The unapproved promotion package and the runtime review (every gate NOT TESTED) |
@@ -89,11 +89,11 @@ The three images show one building, so Gate A passes. Scale and conflicts:
 ## Reproduce
 
 ```bash
-python3 tools/catalogue_brick_main_street_pilot/build.py --output artifacts/bm/v005 --version 5
+python3 tools/catalogue_brick_main_street_pilot/build.py --output artifacts/bm/v006 --version 6
 python3 -m http.server 8765 --bind 127.0.0.1 &          # from the repository root
-node tools/catalogue_brick_main_street_pilot/render.cjs artifacts/bm/v005/brick-main-street-victorian-clay-v005.glb artifacts/bm/v005/renders
-python3 tools/catalogue_brick_main_street_pilot/boards.py artifacts/bm/v005
-python3 tools/catalogue_brick_main_street_pilot/verify.py artifacts/bm/v005
+node tools/catalogue_brick_main_street_pilot/render.cjs artifacts/bm/v006/brick-main-street-victorian-clay-v006.glb artifacts/bm/v006/renders
+python3 tools/catalogue_brick_main_street_pilot/boards.py artifacts/bm/v006
+python3 tools/catalogue_brick_main_street_pilot/verify.py artifacts/bm/v006
 python3 -m pytest tools/catalogue_brick_main_street_pilot
 ```
 
@@ -106,9 +106,13 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/historical_
 - Builder review: pass (`evidence/builder-pixel-review.json`).
 - Independent architectural-clay review: v004 refused with two P1s (open slots through the
   frieze beside the piers, and a flat flue quad 1 mm over the chimney cap that flickered from
-  afar) and six P2s (`evidence/independent-review-v004.json`). v005 answers both P1s and four
-  of the P2s; bed joints without head joints above the ground floor and a few panes set 1 to
-  5 mm over solid stay open. Its review is pending.
+  afar) and six P2s (`evidence/independent-review-v004.json`). v005 resolved both and was
+  refused with one P1: the shop partition shared a face with the lobby's west return, which
+  flickered through the display glass (`evidence/independent-review-v005.json`). v006 removes
+  that face, makes the shopfront arches one piece, stops everything at the party-wall line and
+  greys the roof cappings. Open P2s: bed joints only above the ground floor, door and skylight
+  glass 1 to 5 mm over solid, simplified lacework and the missing rear-corner piers. v006's
+  review is pending.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.

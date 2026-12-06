@@ -102,7 +102,7 @@ PALETTE = {  # role -> flat colour (sRGB), in node order
     'mosaic': {'colour': '#a69d90', 'module': 'tiled entry floors'},
     'roofing': {'colour': '#7b7974', 'module': 'corrugated iron', 'roughness': .55},
     'rib': {'colour': '#908d88', 'module': 'corrugation ribs', 'roughness': .55},
-    'metal': {'colour': '#c4c3bf', 'module': 'flashings, hatches and vents', 'roughness': .45},
+    'metal': {'colour': '#9a9893', 'module': 'flashings, hatches and vents', 'roughness': .45},
     'deck': {'colour': '#7f7a71', 'module': 'gravel roof deck'},
     'floor': {'colour': '#8a7258', 'module': 'rooms'},
     'interior': {'colour': '#ddd6ca', 'module': 'rooms'},
@@ -497,7 +497,7 @@ def upper_front(clay):
     clay.box('stone', -.06, WIDTH, -.06, 0.0, SHOP_TOP, STRING)                 # returns on the lane, stops at the party wall
     for k, (a, b) in enumerate(PIERS):
         banded_block(clay, a, b, -PIER_OUT, 0.0, STRING, FRIEZE[0] - .15, skip='n')
-        clay.box('stone', a - .03, b + .03, -PIER_OUT - .04, 0.0, FRIEZE[0] - .15, FRIEZE[0])           # capital
+        clay.box('stone', a - .03, min(b + .03, WIDTH), -PIER_OUT - .04, 0.0, FRIEZE[0] - .15, FRIEZE[0])  # capital, flush at the party wall
         clay.box('stone', a + .18, b - .18, -PIER_OUT - .015, -PIER_OUT, STRING + .12, STRING + .34)  # panel at the foot
         c = (a + b) / 2
         clay.box('stone', a, b, -PIER_OUT, 0.0, FRIEZE[0], FRIEZE[1])                                 # the frieze over the pier
@@ -516,9 +516,9 @@ def upper_front(clay):
     for z0, z1, out in CORNICE:
         clay.box('stone', -out, WIDTH, -out, 0.0, z0, z1)
     for k, (a, b) in enumerate(PIERS):
-        lo, hi = (a - (.03 if k == 0 else 0.0), b + (.03 if k == 2 else 0.0))
+        lo, hi = a - (.03 if k == 0 else 0.0), b                         # the east pedestal stops at the party wall
         banded_block(clay, lo, hi, -.14, WALL + .10, CORNICE[-1][1], PEDESTAL, bands=False)
-        clay.box('stone', lo - .05, hi + .05, -.19, WALL + .15, PEDESTAL, CAP)
+        clay.box('stone', lo - .05, min(hi + .05, WIDTH), -.19, WALL + .15, PEDESTAL, CAP)
         c = (a + b) / 2
         pts = [(r6(c + FINIAL * math.cos(math.pi * j / 10)), r6(CAP + FINIAL * math.sin(math.pi * j / 10))) for j in range(11)]
         FRONT.extrude(clay, 'stone', pts, .12, -(WALL - .05))
@@ -527,10 +527,11 @@ def upper_front(clay):
 # ---- shopfront ---------------------------------------------------------------------
 def pilaster(clay, x0, x1):
     """A panelled cast-iron pilaster through the wall, its base, capital and a bracket over it
-    under the shop cornice."""
+    under the shop cornice. At the party wall it stops flush with the line."""
+    xb = x1 if x1 >= WIDTH else x1 + .04
     clay.box('shopfront', x0, x1, -.15, WALL, 0.0, SHOP_HEAD)
-    clay.box('shopfront', x0 - .04, x1 + .04, -.19, WALL, 0.0, .40)
-    clay.box('shopfront', x0 - .04, x1 + .04, -.19, WALL, SHOP_HEAD - .20, SHOP_HEAD)
+    clay.box('shopfront', x0 - .04, xb, -.19, WALL, 0.0, .40)
+    clay.box('shopfront', x0 - .04, xb, -.19, WALL, SHOP_HEAD - .20, SHOP_HEAD)
     a, b, c, d = x0 + .12, x1 - .12, .58, SHOP_HEAD - .38
     for u0, u1, z0, z1 in ((a, b, c, c + .05), (a, b, d - .05, d), (a, a + .05, c, d), (b - .05, b, c, d)):
         clay.box('shopfront', u0, u1, -.17, -.15, z0, z1)
@@ -569,8 +570,12 @@ def shop_arch(clay, a, b):
     between it and the head, and a ring in each upper corner."""
     o = opening(a, b, GROUND, HEAD, 'arch', arch=(SPRING, CROWN - SPRING))
     pts, (cu, cz, radius, _) = arc(o, steps=32)
-    for (ua, za), (ub, zb) in pairwise(pts):
-        along_box(clay, 'iron', FRONT.p(ua, -.05, za), FRONT.p(ub, -.05, zb), .08, .045, .045)
+    rings = []                                                          # the rib, one continuous piece along the arc
+    for u, z in pts:
+        t = math.atan2(z - cz, u - cu)
+        rings.append([tuple(r6(v) for v in FRONT.p(cu + rr * math.cos(t), n, cz + rr * math.sin(t)))
+                      for rr, n in ((radius - .045, -.09), (radius + .045, -.09), (radius + .045, -.01), (radius - .045, -.01))])
+    clay.loft('iron', rings)
     u = a + .06
     while u < b - .05:
         z = cz + math.sqrt(max(radius * radius - (u - cu) ** 2, 0.0))
@@ -590,12 +595,12 @@ def shop_arch(clay, a, b):
 
 def shopfront(clay):
     for a, b in PIERS:
-        pilaster(clay, a - (.03 if a == 0 else 0.0), b + (.03 if b == WIDTH else 0.0))
+        pilaster(clay, a - (.03 if a == 0 else 0.0), b)
     for a, b in DISPLAYS:                                               # displays in the street line
         bulkhead(clay, FRONT, a, b, -WALL + .05, 0.0)
         glazing(clay, FRONT, a, b, -.10, posts=(a not in (PIERS[0][1], PIERS[1][1]), b not in (PIERS[1][0], PIERS[2][0])))
         clay.box('shopfront', a, b, -.02, WALL, HEAD, SHOP_HEAD)
-    clay.box('shopfront', -.03, WIDTH + .03, -.05, WALL, SHOP_HEAD, FASCIA)                     # fascia
+    clay.box('shopfront', -.03, WIDTH, -.05, WALL, SHOP_HEAD, FASCIA)                           # fascia, stopping at the party wall
     for a, b in ((PIERS[0][1], PIERS[1][0]), (PIERS[1][1], PIERS[2][0])):                        # its sign panel moulding
         for u0, u1, z0, z1 in ((a + .25, b - .25, SHOP_HEAD + .12, SHOP_HEAD + .16), (a + .25, b - .25, FASCIA - .16, FASCIA - .12),
                                (a + .25, a + .29, SHOP_HEAD + .12, FASCIA - .12), (b - .29, b - .25, SHOP_HEAD + .12, FASCIA - .12)):
@@ -763,8 +768,8 @@ def roof(clay):
     clay.box('stone', -c, WALL + c, WALL + c, CHIMNEY[2], WALL_TOP, COPING)
     clay.box('stone', -c, WALL + c, CHIMNEY[3], DEPTH - WALL - c, WALL_TOP, COPING)
     clay.box('stone', -c, WIDTH, DEPTH - WALL - c, DEPTH + c, WALL_TOP, COPING)
-    for x0 in (-c, WIDTH - .50 + c):                                                 # caps on the back corners
-        clay.box('stone', x0, x0 + .50, DEPTH - .50 + c, DEPTH + c, COPING, COPING + .18)
+    for x0, x1 in ((-c, .50 - c), (WIDTH - .50, WIDTH)):                              # caps on the back corners, flush at the party wall
+        clay.box('stone', x0, x1, DEPTH - .50 + c, DEPTH + c, COPING, COPING + .18)
     chimney(clay)
     deck_items(clay, faces)
 
@@ -878,7 +883,7 @@ def rooms(clay):
         role = 'floor' if f > 0 else 'interior'
         clay.quad(role, (I0, J0, z), (I1, J0, z), (I1, J1, z), (I0, J1, z), facing=(0, 0, f))
     clay.box('interior', PARTITION[0], PARTITION[1], d2, J1, GROUND, CEIL1)
-    clay.box('interior', PARTITION[0], PARTITION[1], WALL, d2, GROUND, HEAD)
+    clay.box('interior', PARTITION[0], PARTITION[1], WALL, d2, HEAD, CEIL1)        # above the lobby's west return, which is the partition below
     clay.box('interior', PARTITION[0], PARTITION[1], J0, J1, STRING, CEIL2)
     for x0, x1, gap in ((I0, PARTITION[0], (3.00, 3.90)), (PARTITION[1], I1, (11.00, 11.90))):   # front rooms upstairs
         for u0, u1 in ((x0, gap[0]), (gap[1], x1)):

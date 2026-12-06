@@ -1,6 +1,6 @@
 {
-  "candidate": "brick-main-street-victorian-clay-v005",
-  "model_sha256": "3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228",
+  "candidate": "brick-main-street-victorian-clay-v006",
+  "model_sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
   "independent_approval": "pending for v005; v004 refused (evidence/independent-review-v004.json)",
@@ -47,6 +47,28 @@
       "renders/lane_close.png",
       "renders/roof_contact.png",
       "ad hoc: chimney top close and far, frieze at the west and middle piers, east end"
+    ],
+    "v006": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-roof.png",
+      "boards/phone-construction.png",
+      "renders/front.png",
+      "renders/front_corner.png",
+      "renders/aerial.png",
+      "renders/top.png",
+      "renders/left_side.png",
+      "renders/right_side.png",
+      "renders/rear.png",
+      "renders/rear_side.png",
+      "renders/facade_close.png",
+      "renders/shopfront_close.png",
+      "renders/window_close.png",
+      "renders/entrance_contact.png",
+      "renders/cornice_close.png",
+      "renders/lane_close.png",
+      "renders/roof_contact.png",
+      "ad hoc: chimney top close and far, frieze at the west and middle piers, east end"
     ]
   },
   "iterations": [
@@ -54,7 +76,8 @@
     "v002: the roof rebuilt from the oblique and roof view: street and lane slopes at 28 degrees with the ridges 3.1 m in, hipped ends of 2.0 m (east) and 2.25 m (back), flatter slopes falling 4.1 m to the deck. Cream bands set to the heights measured on the lane wall (about 0.78 m apart below the shop cornice) and the front (irregular between 5.1 and 7.9 m). Plain brick parapet between the pedestals.",
     "v003: brick, cream and green calibrated against median colours in the street view and oblique; the first pair of lane windows moved from 9.0 m to 9.7 m back and the second from 12.5 m to 13.0 m, so the street view keeps its plain wall to about 9.8 m while the oblique still reads within its fit error; the street-view camera lit from the front right as in the reference.",
     "v004: the brick one step deeper, between the two references, which are lit differently; the plan view re-centred and widened so the paving stays in frame (render re-made from the same model).",
-    "v005: answers the v004 independent review. BM4-P1-01: the frieze is closed over all three piers by a stone block 0.12 m proud between the capital and the cornice, so no street or lane ray passes the facade plane. BM4-P1-02: the chimney cap is a frame round an open flue 0.43 by 0.60 m, lined in dark brick 0.30 m deep; no flat quad lies on the cap. BM4-P2-01: the cream bands are three courses deep at the measured starts. BM4-P2-04: the roof iron and its ribs about a fifth darker. BM4-P2-05: the string course, frieze cornice, shop cornice and copings stop at the party wall instead of returning past it. BM4-P2-06: the shopfront arches in 32 segments instead of 16. New tests cover the frieze, the flue and the party-wall line."
+    "v005: answers the v004 independent review. BM4-P1-01: the frieze is closed over all three piers by a stone block 0.12 m proud between the capital and the cornice, so no street or lane ray passes the facade plane. BM4-P1-02: the chimney cap is a frame round an open flue 0.43 by 0.60 m, lined in dark brick 0.30 m deep; no flat quad lies on the cap. BM4-P2-01: the cream bands are three courses deep at the measured starts. BM4-P2-04: the roof iron and its ribs about a fifth darker. BM4-P2-05: the string course, frieze cornice, shop cornice and copings stop at the party wall instead of returning past it. BM4-P2-06: the shopfront arches in 32 segments instead of 16. New tests cover the frieze, the flue and the party-wall line.",
+    "v006: answers the v005 independent review. BM5-P1-01: the partition between the shops no longer runs inside the lobby's west return below the shop head, where the two shared a face 2.8 m square at x = 7.40; the return is the partition there, and the partition proper starts at the head. Also: the shopfront arch rib is one continuous piece along the arc instead of 32 boxes with seams (BM5-P2-04, in part); the east pilaster, its base and capital, the east pier capital, pedestal and cap, the fascia and the back-east corner cap stop at the party-wall line (BM5-P2-03); ridge and hip cappings and roof equipment in weathered grey instead of near-white (BM5-P2-06). A same-facing scan at 6 mm between different materials finds only the mortar joints 3 mm proud, door and skylight glass 1 to 5 mm over solid, tile lines 2 mm over the entry floors and bottom faces at grade."
   ],
   "findings": [
     "Street view: the four green pilasters and two shops, the lacework arches over the left entry and the lobby, the six round-arched windows (pair, single, single, pair) with archivolts, keystones and twisted colonnettes, the frieze, stepped cornice, parapet with sunk panels and three pedestals with finials land on their counterparts. The lane wall is plain in the part the reference shows.",
@@ -68,7 +91,6 @@
     "The upper front reads lighter than the street view close up, because the measured cream bands there are wide and close together.",
     "The back face is inferred and the east face is a blank party wall; interiors are schematic.",
     "Brick colour is a compromise between the street view (lit from the front right) and the oblique (lit from the lane).",
-    "Left open from the v004 independent review: BM4-P2-02 (bed joints only above the ground floor, 3 mm proud; moir\u00e9 on large walls) and BM4-P2-03 (some panes and joint strips 1 to 5 mm over solid carriers; no flicker seen).",
-    "The east pilaster base, capital and the east pedestal still stand up to 0.08 m past the party-wall line."
+    "Left open from the v005 independent review: BM5-P2-01 (bed joints only above the ground floor, 3 mm proud; moire on large walls), BM5-P2-02 (door and skylight glass 1 to 5 mm over solid; skylights without a visible curb), BM5-P2-04 in part (the lacework is bars and rings, not filigree) and BM5-P2-05 (the rear-corner piers with round caps in the roof view are not built)."
   ]
 }

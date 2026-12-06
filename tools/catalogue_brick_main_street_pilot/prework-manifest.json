@@ -1,5 +1,5 @@
 {
-  "candidate": "brick-main-street-victorian-clay-v005",
+  "candidate": "brick-main-street-victorian-clay-v006",
   "title": "Victorian Polychrome",
   "method": "RLASM v6.1 clay-first",
   "representation_kind": "architectural_clay",
@@ -209,7 +209,7 @@
       "mosaic": "#a69d90",
       "roofing": "#7b7974",
       "rib": "#908d88",
-      "metal": "#c4c3bf",
+      "metal": "#9a9893",
       "deck": "#7f7a71",
       "floor": "#8a7258",
       "interior": "#ddd6ca",

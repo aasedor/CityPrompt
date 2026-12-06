@@ -1,6 +1,6 @@
 {
   "status": "PASS_DELIVERY_CHECKS",
-  "candidate": "brick-main-street-victorian-clay-v005",
+  "candidate": "brick-main-street-victorian-clay-v006",
   "checks": {
     "source front": true,
     "source oblique": true,
@@ -83,8 +83,8 @@
     "phone-roof.png": true,
     "phone-construction.png": true
   },
-  "model_sha256": "3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228",
-  "model_bytes": 2242692,
+  "model_sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
+  "model_bytes": 2211116,
   "delivered_bounds_gltf_m": [
     [
       -0.36,
@@ -92,15 +92,15 @@
       -18.08
     ],
     [
-      15.08,
+      15.003,
       11.35,
       2.5
     ]
   ],
-  "triangles": 44013,
+  "triangles": 43641,
   "script_sha256": {
     "clay_kit.py": "6237cadfb42ecbabc4c849a5305416e8a7657d71387ce2c7baa18bc7b1b71dcd",
-    "build.py": "368de0c37cc384b8e47c61bfaa3ffe5a5d0f136af585072aecbaa34fa1b322e5",
+    "build.py": "0eb92d931364d9c59ab67d9b8bea7fcd85657027d2616953555bcd5d32200970",
     "cameras.json": "6562da9d340a4a8316538fb1f268cbbe3ab78405dec015e80d2d6aa6e66daa6c",
     "review.html": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f",
     "render.cjs": "4d9706c4573cb31e2ec63fa11c5db20a2d0346868c0475043338639f2edfac88"

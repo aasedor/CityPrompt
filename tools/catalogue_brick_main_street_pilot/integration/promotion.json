@@ -1,6 +1,6 @@
 {
   "entry": {
-    "candidate": "brick-main-street-victorian-clay-v005",
+    "candidate": "brick-main-street-victorian-clay-v006",
     "family": "rlasm-clay-brick-main-street",
     "archetype_id": "historical_brick_main_street",
     "archetype_label": "Historical Brick Main Street",
@@ -9,7 +9,7 @@
     "runtime_enabled": true,
     "native_floors": 2,
     "design_dimensions_m": {
-      "width": 15.44,
+      "width": 15.363,
       "depth": 20.58,
       "height": 11.35
     },
@@ -35,12 +35,12 @@
     ],
     "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_brick_main_street_pilot.",
     "limitations": [
-      "Fixed native assembly, 15.44 m by 20.58 m including 2.5 m of paving along the street; the block is 15 m by 18 m, two storeys, coping at 9.80 m, chimney to 11.35 m. No resizing and no repetition.",
+      "Fixed native assembly, 15.363 m by 20.58 m including 2.5 m of paving along the street; the block is 15 m by 18 m, two storeys, coping at 9.80 m, chimney to 11.35 m. No resizing and no repetition.",
       "A lane-corner building: the banded west wall with its windows and chimney assumes a lane on the west side; the east wall is a blank party wall.",
       "The catalogue describes a concealed flat roof and suggests 10 m of frontage; the images show a hipped iron roof in an L round a deck and a front of about 15 m, the catalogue maximum, and the images govern.",
       "The back face is inferred; interiors are schematic shops and upper rooms.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_brick_main_street_pilot/integration/runtime-review.md.",
-      "Independent review: v004 refused (two P1s, six P2s); v005 answers both P1s and is pending review."
+      "Independent review: v004 refused (two P1s), v005 refused (one P1, six P2s); v006 answers the P1 and is pending review."
     ],
     "picker": {
       "id": "historical_brick_main_street_victorian",
@@ -53,7 +53,7 @@
       "max_size": 60.0
     }
   },
-  "model_file": "brick-main-street-victorian-clay-v005.glb",
+  "model_file": "brick-main-street-victorian-clay-v006.glb",
   "review_file": "independent-review.json",
   "approval": {
     "authorized_by": "",

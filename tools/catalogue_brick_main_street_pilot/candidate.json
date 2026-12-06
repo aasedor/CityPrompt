@@ -1,11 +1,11 @@
 {
-  "candidate": "brick-main-street-victorian-clay-v005",
+  "candidate": "brick-main-street-victorian-clay-v006",
   "method": "RLASM 6.1",
   "scope": "architectural clay; local pilot only",
   "canonical_promotion_approved": false,
-  "external_directory": "artifacts/bm/v005 (ignored by Git; rebuild with build.py)",
-  "model_sha256": "3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228",
-  "model_bytes": 2242692,
+  "external_directory": "artifacts/bm/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
+  "model_bytes": 2211116,
   "delivered_bounds_gltf_m": [
     [
       -0.36,
@@ -13,13 +13,13 @@
       -18.08
     ],
     [
-      15.08,
+      15.003,
       11.35,
       2.5
     ]
   ],
   "native_dimensions_m": {
-    "width": 15.44,
+    "width": 15.363,
     "depth": 20.58,
     "height": 11.35
   },
@@ -40,14 +40,14 @@
     "upper_windows_on_the_street": 6
   },
   "runtime": {
-    "path": "brick-main-street-victorian-clay-v005.glb",
-    "bytes": 2242692,
-    "sha256": "3f3edb555f59a3f553f71003aba8d5b3d9d8f9ceb5ef3fae96525bb27eef9228",
+    "path": "brick-main-street-victorian-clay-v006.glb",
+    "bytes": 2211116,
+    "sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
     "meshes": 18,
     "materials": 18,
     "textures": 0,
     "images": 0,
-    "triangles": 44013
+    "triangles": 43641
   },
   "entrances": {
     "shop door": 1,
@@ -68,6 +68,14 @@
         "decision": "architectural_clay_refused",
         "p0": 0,
         "p1": 2,
+        "p2": 6
+      },
+      {
+        "candidate": "brick-main-street-victorian-clay-v005",
+        "file": "evidence/independent-review-v005.json",
+        "decision": "architectural_clay_refused",
+        "p0": 0,
+        "p1": 1,
         "p2": 6
       }
     ]
