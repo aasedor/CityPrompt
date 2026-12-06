@@ -3,7 +3,7 @@
   "model_sha256": "5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
-  "independent_approval": "pending",
+  "independent_approval": "pass",
   "views_inspected": {
     "v001": [
       "boards/phone-street.png",
@@ -65,6 +65,9 @@
     "Display text, the network map and the machine branding are flat colour.",
     "The ramps are inferred; the references do not show the platform ends.",
     "The LED strips and the display text are flat colour, not emissive; the reference is lit at dusk with them glowing.",
-    "The glass rests on the edge ring 12 mm above the ribs (LR1-05, not visible in renders)."
+    "LR2-P2-01 (independent review, v002): the canopy glass is one sheet resting on the ring 12 mm above the ribs and spine, with no panel joints or clamps at the ribs; not visible in renders.",
+    "LR2-P2-02: the round canopy ends cantilever 3.7 m past the end columns; the references show round end posts rising to the canopy and a spine stub through each tip.",
+    "LR2-P2-03: the LED strips are flat colour, 40 mm wide, under the ribs; they barely read in the street view where the references make them the brightest lines.",
+    "LR2-P2-04: the column tubes and the edge ring are flat-shaded; facets show close up, not at phone scale."
   ]
 }

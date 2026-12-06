@@ -40,7 +40,7 @@
       "The catalogue suggests a 7 m deep plot; the references show a 4.4 m platform, and the images govern.",
       "Lettering, the network map and machine branding are flat colour; the LED strips and displays do not glow.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_light_rail_stop_pilot/integration/runtime-review.md.",
-      "Independent review: v001 refused (two P1s, five P2s); v002 answers both P1s and is pending review."
+      "Independent review: v001 refused (two P1s); v002 passes with no P0, no P1 and four P2s (evidence/independent-review-v002.json). Asset review only."
     ],
     "picker": {
       "id": "urban_light_rail_stop_steel_glass",

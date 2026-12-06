@@ -104,10 +104,11 @@ the ignored `artifacts/lr/`. The references are Git LFS files:
 - Independent architectural-clay review: v001 refused with two P1s (a display pierced by a
   column, and display faces, the machine screen and the slot laid 1 mm over their housings,
   which flickered at range) and five P2s (`evidence/independent-review-v001.json`). v002
-  answers both P1s and five P2s in part or whole: dark displays with amber text, lighter LED
-  strips, even ribs and a spine to both tips, a smoother ring, screens to 2.85 m on the
-  columns, round columns and the machine against its column. The glass still rests 12 mm above
-  the ribs. v002 is pending review.
+  passes: no P0, no P1 and four P2s (`evidence/independent-review-v002.json`). The canopy
+  glass is one sheet on the ring with no joints or clamps at the ribs; the round ends
+  cantilever 3.7 m with no end posts; the LED strips barely read in the street view; and the
+  tubes and ring are flat-shaded close up. The review approves the asset only, not runtime
+  use or publication.
 - Gate A: pass (the three images show one shelter).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.

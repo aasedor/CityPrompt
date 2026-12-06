@@ -58,7 +58,12 @@
     "decision": "builder_pass"
   },
   "independent_review": {
-    "status": "pending",
+    "status": "pass",
+    "file": "evidence/independent-review-v002.json",
+    "decision": "architectural_clay_pass",
+    "p0": 0,
+    "p1": 0,
+    "p2": 4,
     "history": [
       {
         "candidate": "light-rail-stop-steel-glass-clay-v001",
