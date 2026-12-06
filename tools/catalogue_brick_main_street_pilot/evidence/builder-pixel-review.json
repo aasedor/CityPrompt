@@ -3,7 +3,7 @@
   "model_sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
   "reviewer": "builder (the agent session that wrote the generator)",
   "builder_visual_review": "pass",
-  "independent_approval": "pending for v005; v004 refused (evidence/independent-review-v004.json)",
+  "independent_approval": "pass",
   "views_inspected": {
     "v004": [
       "boards/phone-street.png",
@@ -91,6 +91,12 @@
     "The upper front reads lighter than the street view close up, because the measured cream bands there are wide and close together.",
     "The back face is inferred and the east face is a blank party wall; interiors are schematic.",
     "Brick colour is a compromise between the street view (lit from the front right) and the oblique (lit from the lane).",
-    "Left open from the v005 independent review: BM5-P2-01 (bed joints only above the ground floor, 3 mm proud; moire on large walls), BM5-P2-02 (door and skylight glass 1 to 5 mm over solid; skylights without a visible curb), BM5-P2-04 in part (the lacework is bars and rings, not filigree) and BM5-P2-05 (the rear-corner piers with round caps in the roof view are not built)."
+    "BM6-P2-01 (independent review, v006): Brick mortar is bed joints only above the lane ground floor; reads as siding close up and moires on the east and rear walls",
+    "BM6-P2-02 (independent review, v006): Door glazing is a film over solid leaves; skylight glazing sits 5 mm over solid metal",
+    "BM6-P2-03 (independent review, v006): Shopfront lacework is bars and rings, not filigree",
+    "BM6-P2-04 (independent review, v006): Rear-corner piers with rounded caps are missing",
+    "BM6-P2-05 (independent review, v006): New coplanar flicker at the SE pedestal on x = 15.00 (regression from the BM5-P2-03 fix)",
+    "BM6-P2-06 (independent review, v006): Black slot in the shopfront head above the right shop's column",
+    "BM6-P2-07 (independent review, v006): Crown and dressings simplified at close range; colonnette bases overhang"
   ]
 }

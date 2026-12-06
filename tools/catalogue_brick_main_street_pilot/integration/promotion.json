@@ -40,7 +40,7 @@
       "The catalogue describes a concealed flat roof and suggests 10 m of frontage; the images show a hipped iron roof in an L round a deck and a front of about 15 m, the catalogue maximum, and the images govern.",
       "The back face is inferred; interiors are schematic shops and upper rooms.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_brick_main_street_pilot/integration/runtime-review.md.",
-      "Independent review: v004 refused (two P1s), v005 refused (one P1, six P2s); v006 answers the P1 and is pending review."
+      "Independent review: v004 and v005 refused; v006 passes with no P0, no P1 and seven P2s (evidence/independent-review-v006.json). Asset review only."
     ],
     "picker": {
       "id": "historical_brick_main_street_victorian",

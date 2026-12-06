@@ -105,14 +105,16 @@ files: `git lfs pull --include="frontend/public/archetypes/buildings/historical_
 
 - Builder review: pass (`evidence/builder-pixel-review.json`).
 - Independent architectural-clay review: v004 refused with two P1s (open slots through the
-  frieze beside the piers, and a flat flue quad 1 mm over the chimney cap that flickered from
-  afar) and six P2s (`evidence/independent-review-v004.json`). v005 resolved both and was
-  refused with one P1: the shop partition shared a face with the lobby's west return, which
-  flickered through the display glass (`evidence/independent-review-v005.json`). v006 removes
-  that face, makes the shopfront arches one piece, stops everything at the party-wall line and
-  greys the roof cappings. Open P2s: bed joints only above the ground floor, door and skylight
-  glass 1 to 5 mm over solid, simplified lacework and the missing rear-corner piers. v006's
-  review is pending.
+  frieze beside the piers, and a flat flue quad that flickered from afar;
+  `evidence/independent-review-v004.json`). v005 refused with one P1 (the shop partition
+  sharing a face with the lobby return; `evidence/independent-review-v005.json`). v006
+  passes: no P0, no P1 and seven P2s (`evidence/independent-review-v006.json`). Open: bed
+  joints only above the ground floor, with moiré on the east and back walls; door glass 1 mm
+  and skylight glass 5 mm over solid; sparse lacework; the rear-corner piers not built; the
+  coping end and the south-east pedestal sharing the party-wall plane at x = 15.00 over
+  0.075 m², high up, which flickers close up; a small dark slot in the shopfront head over the
+  right shop's column; and simplified parapet panels, frieze consoles and colonnette bases.
+  The review approves the asset only, not runtime use or publication.
 - Gate A: pass (the three images show one building).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.
