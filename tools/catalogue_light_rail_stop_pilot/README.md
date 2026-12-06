@@ -16,18 +16,25 @@ local pilot: not in the catalogue, not runtime-tested and not approved for publi
 - **Canopy:** laminated glass 18.5 m by 4.3 m, a stadium in plan, vaulted gently across: 3.25 m
   above the platform at the edges and 3.45 m at the crown.
   - A stainless edge ring with a small upstand.
-  - Eight transverse ribs, one over each column and one at each end of the straight, tapering
-    from the beam to the ring, each with a warm LED strip under it.
-  - A member under the crown and a beam on the columns, its underside 3.05 m above the platform.
-- **Columns:** six slender stainless columns on one line 1.47 m in from the street-side edge,
-  symmetrical about the middle, with a wider bay in the middle over the bench.
+  - Seven transverse ribs evenly spaced, about 2.37 m apart, tapering from the beam to the
+    ring, each with a warm LED strip under it.
+  - A spine 0.12 m wide under the crown from tip to tip, its ends inside the ring, with its own
+    LED strip.
+  - A beam on the columns, its underside 3.05 m above the platform, carrying the ribs.
+- **Columns:** six slender round stainless columns, 0.11 m across, on one line 1.47 m in from
+  the street-side edge, symmetrical about the middle, with a wider bay in the middle over the
+  bench.
 - **Furniture:**
-  - Two real-time displays hung from the beam on rods, amber on both faces.
-  - A navy ticket machine and a timber bench against the columns; a network map in a steel case.
-  - Glass windscreens on the street side between the columns.
-  - Patterned screens across both ends, with three nested rectangles inlaid on each.
-- **Size:** 30.0 m by 4.4 m by 3.78 m to the top of the edge ring, 3,688 triangles in 12 clay
-  roles, 0.2 MB, and no textures.
+  - Two real-time displays hung from the beam on rods, each inside its bay: dark faces set back
+    in a bezel on both sides, with two lines of amber blocks for the text.
+  - A navy ticket machine against its column and a timber bench in front of the columns; a
+    network map in a steel case.
+  - Glass windscreens on the street side, 2.85 m high, their frames on the backs of the columns.
+  - Patterned screens across both ends, with three nested rectangles of bars set through the
+    glass.
+- **Size:** 30.0 m by 4.4 m by 3.78 m to the top of the edge ring, 5,058 triangles in 12 clay
+  roles, 0.3 MB, and no textures. Every flat-colour face is a solid block: nothing lies on
+  another surface.
 
 ## Sources and conflicts
 
@@ -52,7 +59,9 @@ The three images show one shelter, so Gate A passes. Scale and conflicts:
    line.
 4. **Columns.** The street view shows five or six uprights at uneven spacing. Built six columns
    symmetrical about the middle, so the right end of the street view reads about one bay off.
-5. **Catalogue depth.** The catalogue suggests a 7 m deep plot; the references show a 4.4 m
+5. **Ribs.** The roof view shows seven ribs evenly spaced and independent of the columns, and a
+   spine along the middle to both tips. Built so; the beam carries the ribs between columns.
+6. **Catalogue depth.** The catalogue suggests a 7 m deep plot; the references show a 4.4 m
    platform. The images govern.
 
 `prework-manifest.json` records the locks, measurements, conflicts and assumptions. The ramps
@@ -68,7 +77,7 @@ machine's branding are flat colour.
 | `review.html`, `render.cjs` | Review renders in headless Chromium |
 | `boards.py` | Four 1080 by 1920 phone boards: street, oblique, roof and construction |
 | `verify.py` | 76 deterministic delivery checks; writes `delivery-verification.json` |
-| `test_light_rail_stop.py` | Generator tests: byte-for-byte rebuild, container, platform and ramps, tactile strips, canopy, columns and beam, ribs, furniture, displays, end screens and entrances |
+| `test_light_rail_stop.py` | Generator tests: byte-for-byte rebuild, container, platform and ramps, tactile strips, canopy, round columns and beam, even ribs and the spine, furniture, displays clear of the columns, solid faces, windscreens, end screens and entrances |
 | `candidate.json` | The recorded candidate: hash, bounds, heights, entrances and review status |
 | `evidence/` | Builder review, delivery verification and independent review records |
 | `integration/` | The unapproved promotion package and the runtime review (every gate NOT TESTED) |
@@ -76,11 +85,11 @@ machine's branding are flat colour.
 ## Reproduce
 
 ```bash
-python3 tools/catalogue_light_rail_stop_pilot/build.py --output artifacts/lr/v001 --version 1
+python3 tools/catalogue_light_rail_stop_pilot/build.py --output artifacts/lr/v002 --version 2
 python3 -m http.server 8765 --bind 127.0.0.1 &          # from the repository root
-node tools/catalogue_light_rail_stop_pilot/render.cjs artifacts/lr/v001/light-rail-stop-steel-glass-clay-v001.glb artifacts/lr/v001/renders
-python3 tools/catalogue_light_rail_stop_pilot/boards.py artifacts/lr/v001
-python3 tools/catalogue_light_rail_stop_pilot/verify.py artifacts/lr/v001
+node tools/catalogue_light_rail_stop_pilot/render.cjs artifacts/lr/v002/light-rail-stop-steel-glass-clay-v002.glb artifacts/lr/v002/renders
+python3 tools/catalogue_light_rail_stop_pilot/boards.py artifacts/lr/v002
+python3 tools/catalogue_light_rail_stop_pilot/verify.py artifacts/lr/v002
 python3 -m pytest tools/catalogue_light_rail_stop_pilot
 ```
 
@@ -92,7 +101,13 @@ the ignored `artifacts/lr/`. The references are Git LFS files:
 ## Checkpoints
 
 - Builder review: pass (`evidence/builder-pixel-review.json`).
-- Independent architectural-clay review: pending.
+- Independent architectural-clay review: v001 refused with two P1s (a display pierced by a
+  column, and display faces, the machine screen and the slot laid 1 mm over their housings,
+  which flickered at range) and five P2s (`evidence/independent-review-v001.json`). v002
+  answers both P1s and five P2s in part or whole: dark displays with amber text, lighter LED
+  strips, even ribs and a spine to both tips, a smoother ring, screens to 2.85 m on the
+  columns, round columns and the machine against its column. The glass still rests 12 mm above
+  the ribs. v002 is pending review.
 - Gate A: pass (the three images show one shelter).
 - Runtime integration: NOT TESTED. Publication and activation: not authorized. Only a
   person can activate the model.

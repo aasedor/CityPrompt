@@ -1,6 +1,6 @@
 {
   "status": "PASS_DELIVERY_CHECKS",
-  "candidate": "light-rail-stop-steel-glass-clay-v001",
+  "candidate": "light-rail-stop-steel-glass-clay-v002",
   "checks": {
     "source front": true,
     "source oblique": true,
@@ -79,8 +79,8 @@
     "phone-roof.png": true,
     "phone-construction.png": true
   },
-  "model_sha256": "ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec",
-  "model_bytes": 207860,
+  "model_sha256": "5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3",
+  "model_bytes": 280992,
   "delivered_bounds_gltf_m": [
     [
       0.0,
@@ -93,10 +93,10 @@
       -0.0
     ]
   ],
-  "triangles": 3688,
+  "triangles": 5058,
   "script_sha256": {
     "clay_kit.py": "6237cadfb42ecbabc4c849a5305416e8a7657d71387ce2c7baa18bc7b1b71dcd",
-    "build.py": "9014c37deab86f2469feb693fc72f52b33688aca7e86e31831c1d5116d3b3751",
+    "build.py": "37a4e21c7aefe22ca7a318539a1c9c49579c894fed39d77355f4ac9cf9a8c8a8",
     "cameras.json": "71405bc5b53b5f7c826e629814ac367c734f9a574747cb4468fde4ecf3dffc83",
     "review.html": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f",
     "render.cjs": "18c13e65bb8c01cca2ca31bbbdb4be0a862c5bdc8f8a26295d5fe295e52343bc"

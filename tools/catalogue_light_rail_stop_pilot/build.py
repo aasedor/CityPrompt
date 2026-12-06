@@ -4,8 +4,8 @@ Exact variant: `urban_light_rail_stop` / `stop_steel_glass_shelter` (variant 0).
 The three locked images show one island tram stop between a street and the tracks: a raised
 concrete platform with tactile strips along both edges, and on it a long shelter whose
 glass canopy is a stadium in plan, gently vaulted across, with a stainless edge ring,
-transverse ribs carrying warm LED strips, and a beam on one line of slender stainless
-columns set toward the street side. Under it: two real-time displays hung from the beam,
+transverse ribs carrying warm LED strips, a lit spine along the middle, and a beam on one
+line of slender round stainless columns set toward the street side. Under it: two real-time displays hung from the beam,
 a navy ticket machine, a timber bench, a map case, glass windscreens between the columns
 on the street side, and patterned end screens. The model is plain constructive geometry
 written with the shared `clay_kit`.
@@ -49,30 +49,32 @@ C0, C1 = 5.75, 24.25             # canopy ends along x: 18.5 m long
 CY, R = 2.20, 2.15               # canopy centre line and the radius of its round ends: 4.3 m wide
 EDGE_H, CROWN_H = 3.25, 3.45     # glass at the canopy edge and at the crown, above the platform
 RING_W, RING_DOWN, RING_UP = .08, .10, .03   # edge ring: width, depth below the glass, upstand above it
+SPINE_W, SPINE_D, SPINE_END = .12, .08, .04   # the spine under the crown: width, depth, and its ends 0.04 m in from the tips, inside the ring
 YC = CY + R - 1.47               # column line, 1.47 m in from the street-side edge of the canopy
 BEAM = (3.05, 3.25)              # beam underside and top, above the platform
 COLUMNS = (3.70, 5.80, 7.70, 10.80, 12.70, 14.80)   # along the canopy from its west end; symmetrical, a wide middle bay
-RIBS = (2.15, 3.70, 5.80, 7.70, 10.80, 12.70, 14.80, 16.35)  # one over each column and one at each end of the straight
-COLUMN_W = .16
-DISPLAYS = ((4.10, 6.00), (7.95, 10.55))           # real-time displays hung from the beam
+RIBS = tuple(round(2.15 + (16.35 - 2.15) * k / 6, 4) for k in range(7))   # seven, evenly spaced along the straight, about 2.37 m apart
+COLUMN_W = .11                                     # round stainless tubes, 0.11 m across
+DISPLAYS = ((3.95, 5.55), (7.95, 10.55))           # real-time displays hung from the beam, each inside its bay
 DISPLAY_Z = (2.66, 3.00)
-MACHINE = (6.53, 7.40, .30, 1.85)                  # x from, x to, centre in front of the column line, height: its back against the columns
+DISPLAY_Y = -.02                                   # the displays hang a little toward the track, clear of the windscreens
+MACHINE = (6.76, 7.63, .30, 1.85)                  # x from, x to, centre in front of the column line, height: against the column at 7.70
 BENCH = (8.00, 11.60, .40)                         # x from, x to, centre in front of the column line: its back just clear of them
 MAP = (11.72, 12.52)                               # the map case, clear of the column at 12.70
 SCREENS = ((5.80, 7.70), (7.70, 10.80), (10.80, 12.70), (2.00, 3.70), (14.80, 16.50))  # glass on the street side
 END_SCREENS = (2.00, 16.50)                        # patterned end screens across the shelter, at these x
 END_SCREEN_REACH = 1.60                            # how far an end screen runs from the column line toward the track
-SCREEN_Z = (.10, 2.20)
-ENDS = 16                                          # segments in each round end of the canopy
+SCREEN_Z = (.10, 2.85)
+ENDS = 32                                          # segments in each round end of the canopy
 
 PALETTE = {  # role -> flat colour (sRGB), in node order
     'paving': {'colour': '#b9b5ad', 'module': 'platform concrete'},
     'kerb': {'colour': '#a19d96', 'module': 'platform faces and the track-edge coping'},
     'tactile': {'colour': '#c9a43a', 'module': 'tactile warning strips'},
     'steel': {'colour': '#a9adb0', 'module': 'stainless columns, beam, ribs, ring and frames', 'roughness': .35},
-    'led': {'colour': '#f4e2b4', 'module': 'LED strips under the ribs', 'roughness': .4},
-    'display': {'colour': '#202326', 'module': 'real-time display housings', 'roughness': .5},
-    'amber': {'colour': '#d08a2a', 'module': 'display faces', 'roughness': .4},
+    'led': {'colour': '#fff6dc', 'module': 'LED strips under the ribs', 'roughness': .4},
+    'display': {'colour': '#202326', 'module': 'real-time display housings and their dark faces', 'roughness': .5},
+    'amber': {'colour': '#e39a2e', 'module': 'the lit lines on the display faces', 'roughness': .4},
     'machine': {'colour': '#283651', 'module': 'ticket machine', 'roughness': .45},
     'screen': {'colour': '#3a5d7c', 'module': 'ticket machine screen and keypad', 'roughness': .3},
     'timber': {'colour': '#9c6b43', 'module': 'bench seat'},
@@ -180,8 +182,8 @@ def ring(clay):
 
 def ribs(clay):
     """Transverse ribs under the glass at RIBS, tapering from the beam to the edge ring, each
-    with an LED strip under it; a longitudinal rib under the crown; and the beam on the
-    columns, running the length of the straight."""
+    with an LED strip under it; a spine under the crown from tip to tip, its ends inside the
+    edge ring, with its own LED strip; and the beam on the columns, carrying the ribs."""
     w = .08
     for u in RIBS:
         x = X(u)
@@ -196,8 +198,9 @@ def ribs(clay):
             ring_ = [P(x - .02, ya, ta - da - .015), P(x + .02, ya, ta - da - .015), P(x + .02, ya, ta - da), P(x - .02, ya, ta - da)]
             ring_b = [P(x - .02, yb, tb - db - .015), P(x + .02, yb, tb - db - .015), P(x + .02, yb, tb - db), P(x - .02, yb, tb - db)]
             clay.loft('led', [ring_, ring_b], caps=(ya == ys[0], yb == ys[-1]))
-    crown = gz(CY) - .012
-    clay.box('steel', X(RIBS[0]), X(RIBS[-1]), CY - .03, CY + .03, crown - .09, crown)
+    top, length = gz(CY) - .015, C1 - C0
+    clay.box('steel', X(SPINE_END), X(length - SPINE_END), CY - SPINE_W / 2, CY + SPINE_W / 2, top - SPINE_D, top)
+    clay.box('led', X(RING_W + .05), X(length - RING_W - .05), CY - .02, CY + .02, top - SPINE_D - .015, top - SPINE_D)
     clay.box('steel', X(RIBS[0]) - .05, X(RIBS[-1]) + .05, YC - .09, YC + .09, PLATFORM + BEAM[0], PLATFORM + BEAM[1])
 
 
@@ -205,27 +208,53 @@ def columns(clay):
     half = COLUMN_W / 2
     for u in COLUMNS:
         x = X(u)
-        clay.box('steel', x - half, x + half, YC - half, YC + half, PLATFORM, PLATFORM + BEAM[0])
-        clay.box('steel', x - .16, x + .16, YC - .16, YC + .16, PLATFORM, PLATFORM + .02)     # base plate
+        clay.cylinder('steel', x, YC, PLATFORM, PLATFORM + BEAM[0], half, steps=16)
+        clay.cylinder('steel', x, YC, PLATFORM, PLATFORM + .02, .09, steps=16)               # base plate
 
 
 # ---- furniture -------------------------------------------------------------------
+DISPLAY_TEXT = (((0, .07), (.10, .55), (.80, .96)), ((0, .07), (.10, .42), (.80, .96)))   # two lines of amber blocks: route, destination, minutes
+
+
 def displays(clay):
-    """Two real-time displays hung from the beam on two rods each, with an amber face on
-    both sides."""
+    """Two real-time displays hung from the beam on two rods each: a dark housing with a
+    bezel round a face set 10 mm back on both sides, the face dark with two lines of amber
+    blocks for the text. Every face is its own box, so nothing lies on another surface."""
     z0, z1 = PLATFORM + DISPLAY_Z[0], PLATFORM + DISPLAY_Z[1]
+    yc, half, recess, bezel = YC + DISPLAY_Y, .06, .01, (.06, .07)
     for a, b in DISPLAYS:
         x0, x1 = X(a), X(b)
-        clay.box('display', x0, x1, YC - .06, YC + .06, z0, z1)
-        for y, f in ((YC - .061, -1), (YC + .061, 1)):
-            clay.quad('amber', P(x0 + .06, y, z0 + .07), P(x1 - .06, y, z0 + .07), P(x1 - .06, y, z1 - .07), P(x0 + .06, y, z1 - .07), facing=(0, f, 0))
+        fx0, fx1, fz0, fz1 = x0 + bezel[0], x1 - bezel[0], z0 + bezel[1], z1 - bezel[1]
+        y0, y1 = yc - half, yc + half
+        clay.box('display', x0, x1, y0, y1, z0, fz0)                 # bezel, full depth
+        clay.box('display', x0, x1, y0, y1, fz1, z1)
+        clay.box('display', x0, fx0, y0, y1, fz0, fz1)
+        clay.box('display', fx1, x1, y0, y1, fz0, fz1)
+        fy0, fy1 = y0 + recess, y1 - recess                         # the face block, set back on both sides
+        rows = (fz0 + .035, fz0 + .085, fz1 - .085, fz1 - .035)     # two lines of text
+        cuts = [fz0, *rows, fz1]
+        for k, (za, zb) in enumerate(pairwise(cuts)):
+            if k not in (1, 3):
+                clay.box('display', fx0, fx1, fy0, fy1, za, zb)
+                continue
+            line = DISPLAY_TEXT[0 if k == 3 else 1]
+            edges = [0.0]
+            for u0, u1 in line:
+                edges += [u0, u1]
+            edges.append(1.0)
+            xs = [fx0 + .04 + (fx1 - fx0 - .08) * e for e in edges]
+            xs[0], xs[-1] = fx0, fx1
+            for i, (xa, xb) in enumerate(pairwise(xs)):
+                if xb - xa > 1e-6:
+                    clay.box('amber' if i % 2 else 'display', xa, xb, fy0, fy1, za, zb)
         for x in (x0 + .25, x1 - .25):
-            clay.box('steel', x - .015, x + .015, YC - .015, YC + .015, z1, PLATFORM + BEAM[0])
+            clay.box('steel', x - .015, x + .015, yc - .015, yc + .015, z1, PLATFORM + BEAM[0])
 
 
 def machine(clay):
     """The ticket machine in front of the column line: a navy body on a steel plinth with
-    steel cheeks, a hood, a screen and a keypad panel facing the track side."""
+    steel cheeks, a hood, a screen and a keypad panel facing the track side, standing against
+    its column."""
     a, b, off, h = MACHINE
     x0, x1, yc = X(a), X(b), YC - off
     y0, y1 = yc - .24, yc + .24
@@ -235,9 +264,9 @@ def machine(clay):
     for xa, xb in ((x0, x0 + .05), (x1 - .05, x1)):
         clay.box('steel', xa, xb, y0 - .01, y1, z + .10, z + h - .10)
     clay.box('machine', x0, x1, y0 - .04, y1, z + h - .10, z + h)
-    clay.quad('screen', P(x0 + .18, y0 - .001, z + 1.25), P(x1 - .18, y0 - .001, z + 1.25), P(x1 - .18, y0 - .001, z + 1.55), P(x0 + .18, y0 - .001, z + 1.55), facing=(0, -1, 0))
+    clay.box('screen', x0 + .18, x1 - .18, y0 - .015, y0, z + 1.25, z + 1.55)          # the screen, 15 mm proud
     clay.box('screen', x0 + .22, x1 - .22, y0 - .06, y0, z + .95, z + 1.15)
-    clay.quad('steel', P(x0 + .30, y0 - .001, z + .55), P(x1 - .30, y0 - .001, z + .55), P(x1 - .30, y0 - .001, z + .65), P(x0 + .30, y0 - .001, z + .65), facing=(0, -1, 0))
+    clay.box('steel', x0 + .30, x1 - .30, y0 - .012, y0, z + .55, z + .65)             # the ticket slot plate, 12 mm proud
 
 
 def bench(clay):
@@ -262,12 +291,12 @@ def map_case(clay):
     for x in (x0 + .03, x1 - .03):
         clay.box('steel', x - .03, x + .03, y0 + .01, y1 - .01, z, z + .45)
     clay.box('steel', x0, x1, y0, y1, z + .45, z + 2.05)
-    clay.quad('map', P(x0 + .06, y0 - .002, z + .55), P(x1 - .06, y0 - .002, z + .55), P(x1 - .06, y0 - .002, z + 1.95), P(x0 + .06, y0 - .002, z + 1.95), facing=(0, -1, 0))
+    clay.box('map', x0 + .06, x1 - .06, y0 - .008, y0, z + .55, z + 1.95)               # the map panel, 8 mm proud
 
 
 def screen_panel(clay, a, b, y, along_x=True, pattern=False):
     """A glass windscreen in a stainless frame from a to b (along x at y, or along y at x=y),
-    with three nested rectangles of thin steel inlaid on the track-facing side if `pattern`."""
+    with three nested rectangles of thin steel bars set through the glass if `pattern`."""
     z0, z1 = PLATFORM + SCREEN_Z[0], PLATFORM + SCREEN_Z[1]
     f = .04
 
@@ -294,16 +323,19 @@ def screen_panel(clay, a, b, y, along_x=True, pattern=False):
             if u1 - u0 < .1:
                 break
             for su0, su1, sza, szb in ((u0, u1, za, za + .012), (u0, u1, zb - .012, zb), (u0, u0 + .012, za, zb), (u1 - .012, u1, za, zb)):
-                box(su0, su1, -.012, -.004, sza, szb)
+                box(su0, su1, -.012, .004, sza, szb)                   # inlaid: the bars pass through the glass
+
+
+SCREEN_Y = YC + COLUMN_W / 2 + .02                 # windscreen plane: the frames bear on the backs of the columns
 
 
 def screens(clay):
+    """Windscreens on the street side, their frames fixed to the backs of the columns from
+    centre to centre, and the end screens across the shelter meeting them."""
     for a, b in SCREENS:
-        lo = a + (COLUMN_W / 2 if a in COLUMNS else 0.0)
-        hi = b - (COLUMN_W / 2 if b in COLUMNS else 0.0)
-        screen_panel(clay, X(lo), X(hi), YC + COLUMN_W / 2 + .03, pattern=(a, b) in ((2.00, 3.70), (14.80, 16.50)))
+        screen_panel(clay, X(a), X(b), SCREEN_Y, pattern=(a, b) in ((2.00, 3.70), (14.80, 16.50)))
     for u in END_SCREENS:
-        screen_panel(clay, YC - END_SCREEN_REACH, YC + COLUMN_W / 2 + .03 - .02, X(u), along_x=False, pattern=True)
+        screen_panel(clay, YC - END_SCREEN_REACH, SCREEN_Y - .02, X(u), along_x=False, pattern=True)
 
 
 def build():
@@ -375,7 +407,7 @@ def prework(candidate):
                           'Tactile strips run along both edges of the platform.'],
                 'oblique': ['High view from the track side, the tracks in front.',
                             'The canopy is a stadium in plan with a stainless edge ring; the glass is clear with transverse ribs; the street side has glass panels between the columns behind the bench and the map.'],
-                'top': ['Plan from above: the canopy covers nearly the whole width of the platform, eight transverse members, a member along the middle, tactile strips along both edges.']},
+                'top': ['Plan from above: the canopy covers nearly the whole width of the platform, seven evenly spaced transverse ribs, a spine along the middle to both tips, tactile strips along both edges.']},
             'source_conflicts': [
                 ('Scale. The roof view\'s rails would give about 26 pixels to the metre and a canopy about 35 m long; the furniture in the street view gives 50 and 18.5 m. '
                 'The roof view\'s own lanes and windows do not agree with its rails either. The furniture in two views governs.'),
@@ -383,19 +415,20 @@ def prework(candidate):
                  'a fifth or more shorter. The street view governs.'),
                 ('Furniture depth. Fitted alone, the street view puts the ticket machine and the bench on or behind the column line; the oblique '
                  'and the roof view show them in front of it, against the columns. Built with the machine\'s back 0.06 m and the bench\'s 0.18 m '
-                 'in front of the column line.'),
-                ('Columns. The street view shows five or six uprights at uneven spacing. Built six columns symmetrical about the middle, with a wider middle bay over the bench; '
-                'the ribs stand over the columns and at the ends of the straight.'),
+                 'in front of the column line, the machine against its column.'),
+                ('Columns. The street view shows five or six uprights at uneven spacing. Built six columns symmetrical about the middle, with a wider middle bay over the bench.'),
+                ('Ribs. The roof view shows seven transverse ribs evenly spaced, about 2.4 m apart, independent of the columns, and a spine along the middle to both tips. '
+                 'Built so: the beam carries the ribs between the columns.'),
             ],
             'hidden_assumptions': ['The ramps are inferred: the images do not show the platform ends.',
                                    'The display text, the map and the machine\'s branding are flat colour; clay carries no lettering.',
                                    'Rails, the road, the buildings, cars and the traffic light belong to the site and are not modelled.']},
-        'roof_contract': {'form': 'stadium-shaped laminated glass canopy, vaulted 0.2 m across, on transverse ribs and one beam', 'weathering': 'one closed glass surface inside a stainless edge ring'},
+        'roof_contract': {'form': 'stadium-shaped laminated glass canopy, vaulted 0.2 m across, on seven transverse ribs, a central spine and one beam', 'weathering': 'one closed glass surface inside a stainless edge ring'},
         'material_contract': {'profile': 'texture-free source-palette architectural clay', 'generic_texture_fallback': False,
                               'roles': {role: settings['colour'] for role, settings in PALETTE.items()},
-                              'note': 'LED strips and display faces are flat colour, not emissive'},
+                              'note': 'LED strips and display text are flat colour, not emissive'},
         'identity_contract': ['island platform with tactile strips along both edges', 'stadium-shaped curved glass canopy with a stainless edge ring and lit ribs',
-                              'one line of slender stainless columns toward the street side', 'two hung real-time displays',
+                              'one line of slender round stainless columns toward the street side', 'two hung real-time displays',
                               'navy ticket machine, timber bench, network map', 'glass windscreens, the end screens patterned with nested rectangles'],
         'programme_contract': {'storeys': 1, 'use': 'tram or light rail stop'},
         'contact_contract': {'base_datum_m': 0.0, 'lowest_geometry_m': 0.0, 'threshold_rise_m': PLATFORM,

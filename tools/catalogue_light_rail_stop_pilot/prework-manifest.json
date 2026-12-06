@@ -1,5 +1,5 @@
 {
-  "candidate": "light-rail-stop-steel-glass-clay-v001",
+  "candidate": "light-rail-stop-steel-glass-clay-v002",
   "title": "Steel & Glass Shelter",
   "method": "RLASM v6.1 clay-first",
   "representation_kind": "architectural_clay",
@@ -64,18 +64,17 @@
       ],
       "ribs_along_canopy": [
         2.15,
-        3.7,
-        5.8,
-        7.7,
-        10.8,
-        12.7,
-        14.8,
+        4.5167,
+        6.8833,
+        9.25,
+        11.6167,
+        13.9833,
         16.35
       ],
       "displays": [
         [
-          4.1,
-          6.0
+          3.95,
+          5.55
         ],
         [
           7.95,
@@ -83,8 +82,8 @@
         ]
       ],
       "machine": [
-        6.53,
-        7.4,
+        6.76,
+        7.63,
         0.3,
         1.85
       ],
@@ -113,14 +112,15 @@
         "The canopy is a stadium in plan with a stainless edge ring; the glass is clear with transverse ribs; the street side has glass panels between the columns behind the bench and the map."
       ],
       "top": [
-        "Plan from above: the canopy covers nearly the whole width of the platform, eight transverse members, a member along the middle, tactile strips along both edges."
+        "Plan from above: the canopy covers nearly the whole width of the platform, seven evenly spaced transverse ribs, a spine along the middle to both tips, tactile strips along both edges."
       ]
     },
     "source_conflicts": [
       "Scale. The roof view's rails would give about 26 pixels to the metre and a canopy about 35 m long; the furniture in the street view gives 50 and 18.5 m. The roof view's own lanes and windows do not agree with its rails either. The furniture in two views governs.",
       "Size in the oblique. Fitted alone, the oblique cannot separate size from distance: the built size fits it as well as a canopy a fifth or more shorter. The street view governs.",
-      "Furniture depth. Fitted alone, the street view puts the ticket machine and the bench on or behind the column line; the oblique and the roof view show them in front of it, against the columns. Built with the machine's back 0.06 m and the bench's 0.18 m in front of the column line.",
-      "Columns. The street view shows five or six uprights at uneven spacing. Built six columns symmetrical about the middle, with a wider middle bay over the bench; the ribs stand over the columns and at the ends of the straight."
+      "Furniture depth. Fitted alone, the street view puts the ticket machine and the bench on or behind the column line; the oblique and the roof view show them in front of it, against the columns. Built with the machine's back 0.06 m and the bench's 0.18 m in front of the column line, the machine against its column.",
+      "Columns. The street view shows five or six uprights at uneven spacing. Built six columns symmetrical about the middle, with a wider middle bay over the bench.",
+      "Ribs. The roof view shows seven transverse ribs evenly spaced, about 2.4 m apart, independent of the columns, and a spine along the middle to both tips. Built so: the beam carries the ribs between the columns."
     ],
     "hidden_assumptions": [
       "The ramps are inferred: the images do not show the platform ends.",
@@ -129,7 +129,7 @@
     ]
   },
   "roof_contract": {
-    "form": "stadium-shaped laminated glass canopy, vaulted 0.2 m across, on transverse ribs and one beam",
+    "form": "stadium-shaped laminated glass canopy, vaulted 0.2 m across, on seven transverse ribs, a central spine and one beam",
     "weathering": "one closed glass surface inside a stainless edge ring"
   },
   "material_contract": {
@@ -140,21 +140,21 @@
       "kerb": "#a19d96",
       "tactile": "#c9a43a",
       "steel": "#a9adb0",
-      "led": "#f4e2b4",
+      "led": "#fff6dc",
       "display": "#202326",
-      "amber": "#d08a2a",
+      "amber": "#e39a2e",
       "machine": "#283651",
       "screen": "#3a5d7c",
       "timber": "#9c6b43",
       "map": "#e4e0d3",
       "glass": "#3d464f"
     },
-    "note": "LED strips and display faces are flat colour, not emissive"
+    "note": "LED strips and display text are flat colour, not emissive"
   },
   "identity_contract": [
     "island platform with tactile strips along both edges",
     "stadium-shaped curved glass canopy with a stainless edge ring and lit ribs",
-    "one line of slender stainless columns toward the street side",
+    "one line of slender round stainless columns toward the street side",
     "two hung real-time displays",
     "navy ticket machine, timber bench, network map",
     "glass windscreens, the end screens patterned with nested rectangles"

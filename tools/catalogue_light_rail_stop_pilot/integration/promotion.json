@@ -1,6 +1,6 @@
 {
   "entry": {
-    "candidate": "light-rail-stop-steel-glass-clay-v001",
+    "candidate": "light-rail-stop-steel-glass-clay-v002",
     "family": "rlasm-clay-light-rail-stop",
     "archetype_id": "urban_light_rail_stop",
     "archetype_label": "Urban Light Rail Stop",
@@ -40,7 +40,7 @@
       "The catalogue suggests a 7 m deep plot; the references show a 4.4 m platform, and the images govern.",
       "Lettering, the network map and machine branding are flat colour; the LED strips and displays do not glow.",
       "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_light_rail_stop_pilot/integration/runtime-review.md.",
-      "Independent review: pending for v001."
+      "Independent review: v001 refused (two P1s, five P2s); v002 answers both P1s and is pending review."
     ],
     "picker": {
       "id": "urban_light_rail_stop_steel_glass",
@@ -53,7 +53,7 @@
       "max_size": 60.0
     }
   },
-  "model_file": "light-rail-stop-steel-glass-clay-v001.glb",
+  "model_file": "light-rail-stop-steel-glass-clay-v002.glb",
   "review_file": "independent-review.json",
   "approval": {
     "authorized_by": "",

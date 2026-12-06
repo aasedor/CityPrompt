@@ -69,7 +69,7 @@ def test_tactile_strips_run_along_both_edges():
 def test_canopy_is_a_stadium_on_the_vault():
     length, width = build.C1 - build.C0, 2 * build.R
     glass = points('glass')
-    canopy = [p for p in glass if p[2] > 3.0]
+    canopy = [p for p in glass if p[2] > build.PLATFORM + build.EDGE_H - .05]   # not the windscreens below
     xs, ys = [p[0] for p in canopy], [p[1] for p in canopy]
     assert abs(max(xs) - min(xs) - (length - 2 * build.RING_W)) < .02 and abs(max(ys) - min(ys) - (width - 2 * build.RING_W)) < .02
     assert abs(length / width - 4.3) < .02, 'the roof view gives the same length-to-width ratio'
@@ -87,11 +87,21 @@ def test_columns_are_symmetrical_and_carry_the_beam():
     assert all(abs(a + b - 2 * middle) < 1e-9 for a, b in zip(build.COLUMNS, reversed(build.COLUMNS)))
     gaps = [round(b - a, 3) for a, b in pairwise(build.COLUMNS)]
     assert gaps[2] == max(gaps), 'the wide bay is the middle one, over the bench'
-    assert set(build.COLUMNS) <= set(build.RIBS), 'a rib stands over every column'
     for u in build.COLUMNS:
         x = build.X(u)
         shafts = [t for t in tris('steel') if all(abs(p[0] - x) <= build.COLUMN_W / 2 + 1e-6 and abs(p[1] - build.YC) <= build.COLUMN_W / 2 + 1e-6 for p in t)]
         assert max(p[2] for t in shafts for p in t) == build.PLATFORM + build.BEAM[0]
+        assert len({round(p[0], 4) for t in shafts for p in t}) > 8, 'a round tube, not a box'
+
+
+def test_ribs_are_evenly_spaced_on_the_beam_and_a_spine_runs_tip_to_tip():
+    gaps = [b - a for a, b in pairwise(build.RIBS)]
+    assert len(build.RIBS) == 7 and max(gaps) - min(gaps) < 1e-3 and 2.3 <= gaps[0] <= 2.45
+    beam = [p for t in tris('steel') for p in t if abs(p[2] - (build.PLATFORM + build.BEAM[1])) < 1e-9 and abs(abs(p[1] - build.YC) - .09) < 1e-9]
+    assert min(p[0] for p in beam) < build.X(build.RIBS[0]) and max(p[0] for p in beam) > build.X(build.RIBS[-1]), 'the beam carries every rib'
+    spine = [p for t in tris('steel') for p in t if abs(abs(p[1] - build.CY) - build.SPINE_W / 2) < 1e-9 and p[2] > build.PLATFORM + 3.3]
+    assert abs(min(p[0] for p in spine) - build.X(build.SPINE_END)) < 1e-9 and abs(max(p[0] for p in spine) - build.X(build.C1 - build.C0 - build.SPINE_END)) < 1e-9
+    assert build.SPINE_END < build.RING_W, 'the spine ends inside the edge ring at both tips'
 
 
 def test_ribs_land_on_the_beam_and_stay_under_the_glass():
@@ -118,6 +128,8 @@ def test_furniture_stands_on_the_platform_under_the_canopy_and_clear_of_the_colu
             x, h = build.X(u), build.COLUMN_W / 2
             assert x + h <= x0 or x - h >= x1 or build.YC - h >= y1 + .05, (name, u)
     assert build.BENCH[0] < build.COLUMNS[3] < build.BENCH[1], 'the bench runs past the column in the wide bay'
+    face = build.X(build.COLUMNS[2]) - build.COLUMN_W / 2
+    assert 0 < face - build.X(build.MACHINE[1]) <= .02, 'the ticket machine stands against its column'
 
 
 def test_displays_hang_under_the_beam_above_head_height():
@@ -125,6 +137,35 @@ def test_displays_hang_under_the_beam_above_head_height():
     assert min(p[2] for p in pts) >= build.PLATFORM + 2.5
     assert max(p[2] for p in pts) <= build.PLATFORM + build.BEAM[0]
     assert len({round(p[0], 3) for p in pts}) >= 4
+
+
+
+def test_displays_hang_inside_their_bays_clear_of_the_columns():
+    for a, b in build.DISPLAYS:
+        for u in build.COLUMNS:
+            assert u + build.COLUMN_W / 2 <= a or u - build.COLUMN_W / 2 >= b, (a, b, u)
+    for a, b in build.DISPLAYS:
+        x0, x1 = build.X(a), build.X(b)
+        hung = [p for role in ('display', 'amber') for t in tris(role) for p in t if x0 - 1e-6 <= p[0] <= x1 + 1e-6]
+        assert max(p[1] for p in hung) < build.SCREEN_Y - .02 - 1e-6, 'clear of the windscreen frames behind'
+
+
+def test_faces_are_solid_and_set_off_their_carriers():
+    """No flat colour lies on another surface: the display text is set back in a bezel,
+    and the machine screen, slot and map stand proud of their bodies."""
+    yc = build.YC + build.DISPLAY_Y
+    amber = points('amber')
+    assert amber and min(p[1] for p in amber) >= yc - .06 + .01 - 1e-9 and max(p[1] for p in amber) <= yc + .06 - .01 + 1e-9
+    assert len(tris('amber')) % 12 == 0, 'every lit block is a closed box'
+    front = build.YC - build.MACHINE[2] - .24
+    screen = [p for p in points('screen') if p[2] > build.PLATFORM + 1.2]
+    assert min(p[1] for p in screen) <= front - .01
+    assert len(tris('map')) == 12 and len(tris('screen')) == 24
+
+
+def test_screens_run_nearly_to_the_canopy_and_bear_on_the_columns():
+    assert build.SCREEN_Z[1] >= 2.8
+    assert abs(build.SCREEN_Y - .02 - (build.YC + build.COLUMN_W / 2)) < 1e-9, 'the frames bear on the backs of the columns'
 
 
 def test_end_screens_are_patterned_and_cross_the_shelter():

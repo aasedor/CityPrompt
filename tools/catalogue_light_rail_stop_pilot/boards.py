@@ -40,7 +40,7 @@ def main():
                       'Check: the stadium-shaped canopy and its edge ring, the transverse\nribs, glass screens on the street side, the end screens, the machine\n'
                       'and bench in front of the columns. Fitted camera at the built size;\nthe oblique alone cannot fix the size (recorded conflict).')
     shared.comparison(directory, report, 'phone-roof.png', 'Roof plan', source['top'], 'match_top',
-                      'Check: the stadium outline, eight transverse ribs, the crown member,\nthe platform width and tactile strips. Orthographic, scaled to the\n'
+                      'Check: the stadium outline, seven evenly spaced ribs, the spine,\nthe platform width and tactile strips. Orthographic, scaled to the\n'
                       'canopy length; the rails and road are site, not model.')
     construction(directory, report)
     print(json.dumps({'boards': sorted(path.name for path in (directory / 'boards').iterdir())}))

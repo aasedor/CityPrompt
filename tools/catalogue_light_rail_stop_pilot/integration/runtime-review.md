@@ -11,7 +11,7 @@ No pass is carried over from any other archetype.
 
 - Kind: building
 - Archetype ID and exact variant ID: `urban_light_rail_stop` / `stop_steel_glass_shelter` (variant 0, "Steel & Glass Shelter")
-- Model SHA-256 or procedural recipe ID/revision/hash: `ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec`, candidate `light-rail-stop-steel-glass-clay-v001`, 207860 bytes. Rebuilt byte for byte by `tools/catalogue_light_rail_stop_pilot/build.py`
+- Model SHA-256 or procedural recipe ID/revision/hash: `5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3`, candidate `light-rail-stop-steel-glass-clay-v002`, 280992 bytes. Rebuilt byte for byte by `tools/catalogue_light_rail_stop_pilot/build.py`
 - Runtime source commit and integration-checklist version: not run. Branch based on `deployment-version`; checklist as at that commit
 - Reviewer, date, project URL, viewport/device/input: none. No project was opened
 - Vacant test site, protected reference, disposable test project: none
@@ -27,7 +27,7 @@ No pass is carried over from any other archetype.
 - Reference-image fidelity: exact image hashes, observed amenity cues, borrowed/inferred details, native before/after views and separately exported reusable amenity modules: three references locked by hash in `prework-manifest.json`; all three show one shelter (Gate A pass). The ramps are inferred; lettering is flat colour. No amenity modules
 - Native park seams and raised/cycle access: full-width closed-loop/bend support, local-origin furniture transforms, measured ramp/landing or track-entry height continuity; separate offline contacts from runtime slope walking: N/A: building only; the model contains no such element
 - Street asset handoff: metric band widths, metre-scale paving phase, supported full-width endpoints, native amenity contacts, and flush versus raised boarding/kerb limitations: N/A as a street asset: it is catalogued as a building. The platform is raised 0.30 m for level boarding with a coping on the track edge and ramps to the road at both ends; it does not join a drawn street, kerb or rails
-- Asset review status and separate publication/activation status: Independent architectural-clay review: pending for v001. That is asset review only. Publication and activation: not authorized
+- Asset review status and separate publication/activation status: Independent architectural-clay review: v001 refused; v002 pending. That is asset review only. Publication and activation: not authorized
 - Model Library storage check, configured bucket and result (building GLBs): NOT RUN. The GLB is not in the model library
 - Fresh installation: exact binding/recipe/module seed, byte readback, conflict preservation and disposable DB/bucket evidence: NOT RUN
 - Evidence manifest location and hashes; durable shared location for delivery: `tools/catalogue_light_rail_stop_pilot/evidence/` and `candidate.json`. Renders and boards exist only in the build session's ignored `artifacts/` directory, which is not durable shared storage; `evidence/phone-oblique.jpg` is the one board kept in Git
@@ -225,7 +225,7 @@ recipes and the preview assembly separately. Record material-aware route ray
 checks on the reimported GLB, full-envelope bounds and static/instance budgets.
 These checks cannot prefill runtime terrain, access or edit/recovery passes.
 
-- Focused test commands/results and reused shared-test evidence: `python3 -m pytest tools/catalogue_light_rail_stop_pilot` passes (12 tests); these are generator tests, not runtime tests
+- Focused test commands/results and reused shared-test evidence: `python3 -m pytest tools/catalogue_light_rail_stop_pilot` passes (16 tests); these are generator tests, not runtime tests
 - Type-check/lint or relevant backend/compiler checks for source changes: no application source was changed. `ruff check tools/catalogue_light_rail_stop_pilot` passes
 - Console/network failures and recovery: not run
 - Original fixture preservation and final disposable-project state: no project was created
@@ -239,7 +239,7 @@ These checks cannot prefill runtime terrain, access or edit/recovery passes.
 - Whole-site graph matches road-only graph; bounded road-ground recovery after new tiles:
 - Open failures, untested advertised features, owner and next bounded action: everything above marked NOT TESTED. Next bounded action: a local install with `--local-trial` and the student trial in `docs/BUILDING_CATALOGUE_WORKFLOW.md`, on a prepared level plot of at least 31 m by 5 m beside a track
 - Runtime integration decision: NOT REVIEWED
-- Asset visual decision (separate): builder pass. Independent architectural-clay review: pending for v001.
+- Asset visual decision (separate): builder pass. Independent architectural-clay review: v001 refused; v002 pending.
 - Publication/activation authorization (separate; cite actual authorization): none given
 
 A passing solver, successful compiler, CLI preflight, or attractive screenshot

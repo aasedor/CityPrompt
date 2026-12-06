@@ -1,11 +1,11 @@
 {
-  "candidate": "light-rail-stop-steel-glass-clay-v001",
+  "candidate": "light-rail-stop-steel-glass-clay-v002",
   "method": "RLASM 6.1",
   "scope": "architectural clay; local pilot only",
   "canonical_promotion_approved": false,
-  "external_directory": "artifacts/lr/v001 (ignored by Git; rebuild with build.py)",
-  "model_sha256": "ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec",
-  "model_bytes": 207860,
+  "external_directory": "artifacts/lr/v002 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3",
+  "model_bytes": 280992,
   "delivered_bounds_gltf_m": [
     [
       0.0,
@@ -39,14 +39,14 @@
     "columns": 6
   },
   "runtime": {
-    "path": "light-rail-stop-steel-glass-clay-v001.glb",
-    "bytes": 207860,
-    "sha256": "ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec",
+    "path": "light-rail-stop-steel-glass-clay-v002.glb",
+    "bytes": 280992,
+    "sha256": "5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3",
     "meshes": 12,
     "materials": 12,
     "textures": 0,
     "images": 0,
-    "triangles": 3688
+    "triangles": 5058
   },
   "entrances": {
     "ramp": 2,
@@ -58,7 +58,17 @@
     "decision": "builder_pass"
   },
   "independent_review": {
-    "status": "pending"
+    "status": "pending",
+    "history": [
+      {
+        "candidate": "light-rail-stop-steel-glass-clay-v001",
+        "file": "evidence/independent-review-v001.json",
+        "decision": "architectural_clay_refused",
+        "p0": 0,
+        "p1": 2,
+        "p2": 5
+      }
+    ]
   },
   "gate_a": "pass: the street view, oblique and roof view show one shelter"
 }
