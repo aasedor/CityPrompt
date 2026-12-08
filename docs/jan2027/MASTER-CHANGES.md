@@ -83,7 +83,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | ID | Change | Source | Package item | Owner | Status |
 |---|---|---|---|---|---|
 | X1 | Error messages disappear too fast; keep them until read | F17 | PRESENT X1 | Claude | **done** (`330aab13`): 12 s errors, close button, no duplicates. Browser check by Codex |
-| X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Claude + Codex | **part done** (see X2 commit): the globe reads the GPU name and samples frame rate once per visit; on software drawing or under 20 frames/s it shows a one-time tip with "Use Economy 3D detail" and graphics-card steps (`gpuAdvice.tsx`). Codex: put `GpuSteps` in Help (H1) and test on an integrated-GPU laptop |
+| X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Claude + Codex | **part done** (`71ad37ff`): the globe reads the GPU name and samples frame rate once per visit; on software drawing or under 20 frames/s it shows a one-time tip with "Use Economy 3D detail" and graphics-card steps (`gpuAdvice.tsx`). Codex: put `GpuSteps` in Help (H1) and test on an integrated-GPU laptop |
 | X3 | Lux Modus release process (GitHub updates, LFS, migrations, seeding) | L-E2 | PRESENT X3 | Codex + Andrew + Lux | todo |
 
 ## Feedback noted, no code change
