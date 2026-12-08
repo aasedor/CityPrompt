@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "candidate": "light-rail-stop-steel-glass-clay-v002",
+    "family": "rlasm-clay-light-rail-stop",
+    "archetype_id": "urban_light_rail_stop",
+    "archetype_label": "Urban Light Rail Stop",
+    "variant_id": "stop_steel_glass_shelter",
+    "variant_label": "Steel & Glass Shelter",
+    "runtime_enabled": true,
+    "native_floors": 1,
+    "design_dimensions_m": {
+      "width": 30.0,
+      "depth": 4.4,
+      "height": 3.78
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0.png",
+        "bytes": 1149384,
+        "sha256": "2929640d8ec904ccb6891fadcb78ab2340b2e8dc0cc0286ef2ddbbc51eee1121"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0_angle_60.jpg",
+        "bytes": 811427,
+        "sha256": "7f2895eafe1bf3c06f6bdfd45367af04a3413238844f07ff2f200210aad31ea7"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0_angle_90.jpg",
+        "bytes": 818117,
+        "sha256": "548cdf349a4cac1726e7564dd56b4bf443f3d883ad4ab1a93de0b67e1c65976a"
+      }
+    ],
+    "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_light_rail_stop_pilot.",
+    "limitations": [
+      "Fixed native assembly, 30.0 m by 4.4 m by 3.78 m: a 0.30 m island platform with 1:12 ramps at both ends and an 18.5 m by 4.3 m glass canopy. No resizing and no repetition.",
+      "The platform is raised 0.30 m for level boarding onto a low-floor tram along the track side (-y in the authoring frame); it does not join a drawn street kerb, rails or road.",
+      "The catalogue suggests a 7 m deep plot; the references show a 4.4 m platform, and the images govern.",
+      "Lettering, the network map and machine branding are flat colour; the LED strips and displays do not glow.",
+      "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_light_rail_stop_pilot/integration/runtime-review.md.",
+      "Independent review: v001 refused (two P1s); v002 passes with no P0, no P1 and four P2s (evidence/independent-review-v002.json). Asset review only."
+    ],
+    "picker": {
+      "id": "urban_light_rail_stop_steel_glass",
+      "description": "Island tram stop: a 30 m raised platform with ramps, a curved glass canopy on stainless columns, displays, ticket machine and bench.",
+      "group_id": "infrastructure",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Move and rotate the complete stop. It keeps its authored size.",
+      "width": 31.0,
+      "depth": 5.0,
+      "max_size": 60.0
+    }
+  },
+  "model_file": "light-rail-stop-steel-glass-clay-v002.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  },
+  "human_decisions": []
+}

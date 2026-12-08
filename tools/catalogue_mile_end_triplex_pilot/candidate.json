@@ -1,0 +1,94 @@
+{
+  "candidate": "mile-end-cafe-triplex-clay-v006",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/me/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+  "model_bytes": 1967176,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.03,
+      0.0,
+      -14.05
+    ],
+    [
+      15.7,
+      12.9,
+      1.5
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 15.73,
+    "depth": 15.55,
+    "height": 12.9
+  },
+  "heights_m": {
+    "ground_floor": 0.15,
+    "upper_floors": [
+      3.4,
+      6.5
+    ],
+    "roof_slab_underside": 9.65,
+    "roof_slab_top": 9.95,
+    "roof": 10.2,
+    "parapet": 10.72,
+    "stair_house": 12.9
+  },
+  "footprint_m": {
+    "width": 14.2,
+    "depth": 14.0,
+    "parapet_setback": 0.7
+  },
+  "runtime": {
+    "path": "mile-end-cafe-triplex-clay-v006.glb",
+    "bytes": 1967176,
+    "sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+    "meshes": 17,
+    "materials": 17,
+    "textures": 0,
+    "images": 0,
+    "triangles": 36079
+  },
+  "entrances": {
+    "cultural centre doors": 1,
+    "cafe doors": 1,
+    "residential door": 1,
+    "back door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pass",
+    "decision": "architectural_clay_pass",
+    "candidate": "mile-end-cafe-triplex-clay-v006",
+    "file": "evidence/independent-review-v006.json",
+    "sha256": "bf027c1e52b658e75cba7427e67410cf2deed061998111f366168dcf805743a7",
+    "reviewed_utc": "2026-12-03T00:37:10Z",
+    "counts": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 2
+    },
+    "open_p2": [
+      "MEV6-P2-01: Azulejo panels (loggia wall and under the side windows) read as plain near-white panels with a few blue stripes",
+      "MEV6-P2-02: Roof slab edge sits about 0.2 m higher than the street-view reading"
+    ],
+    "scope": "architectural clay only; not keeper, runtime or publication approval",
+    "previous": {
+      "v005": {
+        "file": "evidence/independent-review-v005.json",
+        "decision": "architectural_clay_refused",
+        "unresolved": {
+          "P0": 0,
+          "P1": 2,
+          "P2": 8
+        }
+      }
+    }
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}

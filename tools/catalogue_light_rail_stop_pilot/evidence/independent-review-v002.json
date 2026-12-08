@@ -1,0 +1,109 @@
+{
+ "schema": "cityprompt.rlasm-independent-review@1",
+ "candidate": "light-rail-stop-steel-glass-clay-v002",
+ "archetype_id": "urban_light_rail_stop",
+ "variant_id": "stop_steel_glass_shelter",
+ "variant_index": 0,
+ "variant_label": "Steel & Glass Shelter",
+ "model_path": "artifacts/lr/v002/light-rail-stop-steel-glass-clay-v002.glb",
+ "model_sha256": "5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3",
+ "model_bytes": 280992,
+ "model_triangles": 5058,
+ "reviewer": "Independent AI reviewer with no builder context. Opened: the exact GLB (hash, bytes and 5,058 triangles verified); the three locked references frontend/public/archetypes/buildings/urban_light_rail_stop/variant_0.png, variant_0_angle_60.jpg and variant_0_angle_90.jpg (hashes verified); docs/RLASM_LATEST_METHOD.md; the urban_light_rail_stop entry of frontend/src/data/buildingArchetypes.json through a read-only load; tools/catalogue_light_rail_stop_pilot/review.html (source read, page driven with my own Playwright script); two builder phone boards (artifacts/lr/v002/boards/phone-oblique.png and phone-construction.png), treated as claims only; and the earlier independent review scripts in artifacts/lr/v001/independent-review/scripts/ (loader, renderer, coplanar scanner, ray caster, camera fitter), copied and adapted under artifacts/lr/v002/independent-review/scripts/. Listed but did not open the builder renders in artifacts/lr/v002/renders/. Did not open: build.py, verify.py, boards.py, render.cjs, cameras.json, the test file, README.md, candidate.json, prework-manifest.json, evidence/ or integration/ in tools/catalogue_light_rail_stop_pilot/; any build-report.json, prework-manifest.json or delivery-verification.json under artifacts/lr/; the v001 review record; the builder boards phone-roof.png and phone-street.png; tools/archetype_compiler/rlasm_method.json. All findings rest on my own renders of the exact GLB and direct measurement of it.",
+ "reviewed_utc": "2026-12-06T00:48:59Z",
+ "method": "RLASM 6.1",
+ "scope": "Holistic architectural-clay review of the exact GLB against the three locked references: identity, massing, proportion, construction plausibility, contacts and clearances, coplanar overlap (1 mm and 6 mm, same- and opposite-facing), and finish at phone scale and close up, from 46 renders of my own (whole views from four sides and above, orthographic elevations, aerials, eye-level, under-canopy and close views of every advertised feature, and camera views fitted to each reference) plus phone boards. Not runtime integration, keeper, textured-keeper or publication review.",
+ "holistic_review_performed": true,
+ "decision": "architectural_clay_pass",
+ "architectural_clay_pass": true,
+ "keeper_approval": false,
+ "runtime_approval": false,
+ "publication_approval": false,
+ "unresolved_p0": 0,
+ "unresolved_p1": 0,
+ "unresolved_p2": 4,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 4,
+  "prior_findings": 7,
+  "prior_resolved": 5,
+  "prior_improved": 2,
+  "prior_open": 0
+ },
+ "summary": "Decision: architectural_clay_pass with 0 P0, 0 P1 and 4 P2. The exact GLB (Y up, origin at grade at the west end of the track edge, 30.00 x 4.40 x 3.78 m, no images or textures, no emissive materials) reads as the locked Steel & Glass Shelter at phone scale and close up: a 30 m platform 0.30 m high with 1:12 ramps, coping and tactile strips; an 18.5 x 4.3 m stadium canopy vaulted 0.185 m across inside a stainless ring; seven evenly spaced ribs on a column-line beam; a centred spine with LED strip; six round 0.11 m columns, symmetric with a 3.1 m middle bay; two hung displays with dark faces and amber text; a ticket machine against column 3; a bench; a map case; 2.85 m windscreens and patterned end screens. Fitted views reproduce the plan, rib cadence, furniture order and canopy outline of all three references. No floating, sunk or interpenetrating element was found apart from the hidden 15 mm LED/beam overlap; the coplanar scan finds no cross-material same-facing overlap. Prior findings: LR1-01 (P1) resolved - display 1 now sits 0.195 m clear of both columns; LR1-02 (P1) resolved - every flat-colour face is a solid recessed or proud block and no visible coplanar flicker remains; LR1-03 improved - displays resolved, LED still faint (LR2-03); LR1-04 resolved - even ribs and a centred spine match the roof view; LR1-05 improved - ring and spine now carry the ends, but the glass still sits 12 mm clear of the ribs (LR2-01) and the ends cantilever 3.7 m without the reference end posts (LR2-02); LR1-06 resolved - screens 2.85 m high, frames bear on the column backs, pattern through the glass; LR1-07 resolved - round columns and the machine against its column. Remaining P2s: unjointed glass not bearing on the ribs, missing end posts and spine stubs, faint non-emissive LED lines, and flat-shaded round tubes. This pass is the architectural-clay checkpoint only; keeper, runtime and publication approvals are not granted.",
+ "prior_findings": [
+  {
+   "id": "LR1-01",
+   "severity_then": "P1",
+   "status": "resolved",
+   "evidence": "Display 1 housing now spans x 9.70-11.30 (1.60 m), centred at x 10.50, the centre of the bay between column 1 (east face x 9.505) and column 2 (west face x 11.495), with 0.195 m clear on each side; display 2 spans x 13.70-16.30 with 0.195 m clear of columns 3 and 4. Two 30 mm hangers per display (x 9.95/11.05 and 13.95/16.05) run from the housing top (z 3.30) to the beam underside (z 3.35). The 2 mm cross-material interpenetration screen finds no display/steel overlap. artifacts/lr/v002/independent-review/renders/k_display1_track.png: column faces at px 468 and 1132, housing ends at px 532 and 1068 (z 3.13); artifacts/lr/v002/independent-review/renders/k_display1_oblique.png shows both displays hanging clear inside their bays."
+  },
+  {
+   "id": "LR1-02",
+   "severity_then": "P1",
+   "status": "resolved",
+   "evidence": "Display faces (y 2.81) sit 10 mm behind the housing front (y 2.80) inside a bezel; the amber and dark text tiles are 100 mm deep blocks filling two slots through the face, flush with it and not overlapping it. Machine screen 15 mm proud (y 2.325-2.340), keypad 60 mm, card slot 12 mm, map face 8 mm proud of its case, all with side faces. Whole-GLB coplanar scans at 1 mm and 6 mm (artifacts/lr/v002/independent-review/measurements/coplanar_1mm.json, coplanar_6mm.json, coplanar_same_facing_detail.txt) find no same-facing overlap between different materials. The only same-facing overlaps are steel on steel: the column bottom caps on their base plates at z 0.300 facing down onto the platform (hidden) and the 12-16 mm corner overlaps of the pattern-bar rings (same colour and normal, so no visible flicker). Every other overlap is an opposite-facing hidden contact face. artifacts/lr/v002/independent-review/renders/k_machine_column.png shows the screen, keypad and slot as solid blocks."
+  },
+  {
+   "id": "LR1-03",
+   "severity_then": "P2",
+   "status": "improved",
+   "evidence": "Displays resolved: faces are near-black (base colour 0.014-0.019 linear) with two rows of amber blocks and read as departure boards in the fitted street view (artifacts/lr/v002/independent-review/renders/m_street.png, display 1 px 234-372 x 225-275, display 2 px 552-717 x 252-298) and at phone scale (artifacts/lr/v002/independent-review/crops/phone_street.png). LED strips are lighter (1.0, 0.92, 0.72) and read as thin cream lines from below in close and under-canopy views (artifacts/lr/v002/independent-review/renders/e_under_canopy_up.png, k_rib_beam_node.png), but they are still 1-2 px at the fitted street scale and hidden from above; carried forward as LR2-03."
+  },
+  {
+   "id": "LR1-04",
+   "severity_then": "P2",
+   "status": "resolved",
+   "evidence": "Seven ribs at x 7.900, 10.267, 12.633, 15.000, 17.367, 19.733, 22.100 (even 2.367 m spacing, symmetric about x 15.0, first and last on the stadium tangents) bear on the beam; a 0.12 m spine at y 2.20 (the canopy centre line) runs x 5.79-24.21 with its own LED strip. In the roof pair (artifacts/lr/v002/independent-review/crops/pair_roof_zoom.png) the model ribs sit at px 242-952 every 118.3 px (2.367 m at 50 px/m) against reference ribs at about px 262, 395, 515, 635, 755, 872, 945 (about 2.4 m, with one short last bay), and the spine is the dominant longitudinal member as in the reference. The column-line beam (y 2.79-2.97, z 3.35-3.55) remains visible through the glass as a secondary line (px 598,414); this is consistent with the street reference, where the displays hang from a column-line member."
+  },
+  {
+   "id": "LR1-05",
+   "severity_then": "P2",
+   "status": "improved",
+   "evidence": "The ring now has 30 segments per semicircle (sagitta 2.9 mm on r 2.15) and the spine runs to both tips, ending inside the ring band (spine x 5.79-24.21 against ring x 5.75-24.25; ring at the tip z 3.65-3.78, spine z 3.655-3.735), so the rounded ends are carried by ring, spine and rib 1/7. The glazing still does not bear on the ribs: a constant 12 mm gap over every rib and the spine, single unjointed sheet edge-housed in the ring (LR2-01). The ends still cantilever 3.7 m from the end columns without the end posts the references show (LR2-02)."
+  },
+  {
+   "id": "LR1-06",
+   "severity_then": "P2",
+   "status": "resolved",
+   "evidence": "Windscreen and end-screen frames now stand 2.85 m above the platform (top z 3.15), glass z 0.44-3.11. Screen height over beam-underside height is 2.85/3.05 = 0.93, matching the street reference (top rail at about px 212, canopy underside about px 185, platform about px 620: 0.93). Windscreen frames (y 2.935-2.975) touch the column backs at the tangent y 2.935 (artifacts/lr/v002/independent-review/renders/k_col_frame_top.png, k_machine_column.png); the end-screen frames meet the windscreen frames at x 7.75/22.25, y 2.935. Pattern bars (12 x 16 mm) span the glass plane (y 2.943-2.959 around glass y 2.955; x 7.738-7.754 around glass x 7.75)."
+  },
+  {
+   "id": "LR1-07",
+   "severity_then": "P2",
+   "status": "resolved",
+   "evidence": "Columns are 16-sided tubes of radius 0.055 m (0.11 m across) on 0.18 m square 20 mm base plates, z 0.30-3.35. The ticket machine (x 12.51-13.38, y 2.30-2.82) stands 15 mm from the west tangent of column 3 and 5 mm in front of its front tangent (nearest corner 37 mm) and reads as standing against it (artifacts/lr/v002/independent-review/renders/k_machine_column.png, machine east face px 667,639 beside the column at px 906,475). Remaining flat-shading of the round tubes is recorded as LR2-04."
+  }
+ ],
+ "findings": [
+  {
+   "id": "LR2-01",
+   "severity": "P2",
+   "title": "Canopy glass is one unjointed sheet that does not bear on the ribs",
+   "evidence": "Vertical ray sections (artifacts/lr/v002/independent-review/measurements/canopy_sections.txt) at x 15.00 and 10.27 give glass/rib-top z of 3.5664/3.5542 (y 0.14), 3.6249/3.6126 (y 0.50), 3.6875/3.6744 (y 1.00), 3.7482/3.7350 (y 2.00), 3.7500/3.7380 (y 2.20) and 3.5664/3.5542 (y 4.26): a constant 12-13 mm clear gap over all seven ribs and over the spine (top z 3.735). The glass is one zero-thickness sheet (508 triangles, one boundary loop, 72.6 m2, x 5.83-24.17, y 0.13-4.27) whose edge lies on the ring inner face (r 2.07; y 0.13 and 4.27) 28-30 mm below the ring top, with no panel joints, pads, clamps or point fixings. The roof reference shows panel joints on every rib and along the spine (artifacts/lr/v002/independent-review/crops/ref_roof_canopy_2x.png) and the oblique reference shows clamped panels (artifacts/lr/v002/independent-review/crops/ref_oblique_west_grid4x.png, fixings at about px 215,245 and 690,490 of that crop). The gap cannot be resolved in any of my renders (artifacts/lr/v002/independent-review/renders/k_rib_glass_graze.png, rib 4 at px 760-890 x 440-915; k_spine_rib_above.png), so it is not a visible defect, but the glazing support remains nominal: an 18.3 m by 4.1 m sheet carried only at its edge.",
+   "required_change": "Seat the glass on the ribs and spine (no gap, or modelled 10 mm pads) and divide it into panels at the ribs and spine with clamp plates or point fixings, as in the references; keep the edge housed in the ring."
+  },
+  {
+   "id": "LR2-02",
+   "severity": "P2",
+   "title": "Rounded canopy ends cantilever 3.7 m with no end posts; the reference end frames rise to the canopy",
+   "evidence": "The tips (x 5.75 and 24.25) lie 3.70 m beyond columns 1 and 6 (x 9.45 and 20.55). The beam cantilevers 1.60 m to x 7.85/22.15 to carry ribs 1 and 7, and the 120 x 80 mm spine and the ring carry the last 2.15 m. The end screens at x 7.75/22.25 stop at z 3.15, 0.20 m under the beam end and 2.0 m inboard of the tips (artifacts/lr/v002/independent-review/renders/k_screen_top_gap.png: beam-end underside at px 633,512, screen corner-post top at px 587,586; artifacts/lr/v002/independent-review/renders/k_canopy_tip_west_below.png: free ring and spine beyond rib 1, beam end at px 922,720). In the oblique reference the west end bay is framed by two round posts that rise from the platform to the canopy, one under a spine bracket projecting through the tip (artifacts/lr/v002/independent-review/crops/pair_oblique_west_end_2x.png left half; reference px x about 185-200 and 350-375, y 505-780). In the street reference the far-left post (reference px x about 20) continues above the screen top rail (y about 212) to the canopy (artifacts/lr/v002/independent-review/crops/ref_street_west_end_2x.png). The roof reference shows the spine stub beyond the ring at both tips and the end screens about 1.0 m from the tips (reference px x about 190 and 1010 against tips at 142 and 1067, 50 px/m). In the fitted oblique (artifacts/lr/v002/independent-review/renders/m_oblique.png, model tip at px 121,468 against reference 130,452) the model end reads as an open overhang above a short screen. The load path (spine, rib 1, beam cantilever, column 1) is legible and plausible, so this is a fidelity and structural-expression difference, not a blocker.",
+   "required_change": "Carry the end-screen corner post, or a pair of round end posts, up to the beam end or the ring as the references show, and run the spine through the tip as a bracket stub; or record the 3.7 m cantilever as a deliberate interpretation and move the end screens toward the tips."
+  },
+  {
+   "id": "LR2-03",
+   "severity": "P2",
+   "title": "LED lighting does not read as the references' dominant canopy line work",
+   "evidence": "Rib LED strips are 40 mm wide and 15 mm deep under the 80 mm ribs (y 0.13-4.27, z 3.407-3.592) and the spine strip is 40 mm wide (y 2.18-2.22, z 3.640-3.655), flat colour (1.0, 0.92, 0.72) and not emissive. From above they are fully covered by the ribs and spine (ray at x 15.0, y 1.0: glass 3.6875, rib 3.6744-3.5566, LED 3.5566-3.5416), so the fitted oblique (artifacts/lr/v002/independent-review/renders/m_oblique.png, rib 4 at px 804,349, spine at px 727,333) and the roof view (artifacts/lr/v002/independent-review/renders/m_roof.png) show grey ribs only, while the oblique and street references show bright lines along every rib and the spine as the most luminous canopy element. In the fitted street view the strips are 1-2 px cream lines (artifacts/lr/v002/independent-review/renders/m_street.png, rib 4 strip from px 699,228 to 823,227; zoom artifacts/lr/v002/independent-review/crops/m_street_canopy_2x.png). Each rib strip's lower 15 mm is also buried in the beam top at its crossing (artifacts/lr/v002/independent-review/measurements/clash_cross_material_2mm.txt: 91 samples on 49 LED triangles, x 7.88-22.12, y 2.82-2.96, z 3.533-3.549), hidden in all views.",
+   "required_change": "Make the lighting legible within the flat-colour clay profile, for example by giving the rib and spine soffits or side faces the LED colour over their full width so the lines read from above through the glass and from below at phone scale, and stop each strip at the beam faces; or record the faint LED as an accepted clay limitation."
+  },
+  {
+   "id": "LR2-04",
+   "severity": "P2",
+   "title": "Round tubes and the edge ring are flat-shaded",
+   "evidence": "The 16-sided columns have vertex normals equal to their face normals (11.25 degrees from radial at every vertex; artifacts/lr/v002/independent-review/measurements/glass_loops_normals.txt), and the ring's 30 segments per semicircle are also flat-shaded. Close up, the columns show vertical facet bands (artifacts/lr/v002/independent-review/renders/k_rib_beam_node.png, right column at about px 1340-1490 x 370-1000; k_col_frame_top.png) and the ring outer face shows faint bands (artifacts/lr/v002/independent-review/renders/k_canopy_tip_west_below.png). Not visible at phone scale.",
+   "required_change": "Give the column tubes and the ring shared radial vertex normals, keeping hard edges at the caps; or accept as clay finish."
+  }
+ ]
+}

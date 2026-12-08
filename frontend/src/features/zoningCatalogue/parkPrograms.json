@@ -428,5 +428,218 @@
     "conditions": [
       "Confirm public access, operator and the proposed activities. Shelters, structures, access, servicing and site conditions require separate review."
     ]
+  },
+  "native-park:student_stormwater_pond_v1--native-v1": {
+    "variantId": "student_stormwater_pond_v1",
+    "revision": "d141d628c3378e7c37e847229c06fc88b56f36c51229f9b71e58aa5f5f5fe526",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored pond, pathway loop and planting. The geometry alone does not establish a stormwater facility, its drainage function, ownership or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Stormwater Pond & Pathway Loop exact native layout in nativeParks.json; build notes in docs/STORMWATER_POND_PARK_2026-11-19.md. No operating use has been established."
+    },
+    "review": "Confirm the drainage authority, public access and water safety measures before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_prairie_bowl_skate_park_v1--native-v1": {
+    "variantId": "student_prairie_bowl_skate_park_v1",
+    "revision": "28dd97ec98d22cdb3731e634b15c98166c7d32bbc3efa1bcfe2049912588883a",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored prairie bowl skate park. The geometry alone does not establish its ownership, operation or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Bowl Skate Park exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_1_2026-11-21.md. No operating use has been established."
+    },
+    "review": "Confirm ownership, public access and operating responsibility before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_parkour_calisthenics_yard_v1--native-v1": {
+    "variantId": "student_parkour_calisthenics_yard_v1",
+    "revision": "089c65f5fefab4857b2d77b2bd9bb8c313efc1a032d5236e6327fcb339b9d2f9",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored parkour & calisthenics yard. The geometry alone does not establish its ownership, operation or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Parkour & Calisthenics Yard exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_1_2026-11-21.md. No operating use has been established."
+    },
+    "review": "Confirm ownership, public access and operating responsibility before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_walled_memorial_garden_v1--native-v1": {
+    "variantId": "student_walled_memorial_garden_v1",
+    "revision": "03956eb6ea3bb001df8302f29981de8e17416f805d339b28209200fa6e9cba99",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored walled memorial garden. The geometry alone does not establish its ownership, operation or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Walled Memorial Garden exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_1_2026-11-21.md. No operating use has been established."
+    },
+    "review": "Confirm ownership, public access and operating responsibility before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_community_ball_diamond_v1--native-v1": {
+    "variantId": "student_community_ball_diamond_v1",
+    "revision": "99921820ac461f1bebe11f7ef995eb06575b7564611f0372e2b4eac8b3e0bb0f",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor ball diamond for organised and casual play; spectator seating, dugouts and field lights are part of the outdoor grounds, not a stadium.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Community Ball Diamond exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_2_2026-11-21.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, field lighting and hours of play. Dugouts, lights, fences, access, servicing and site conditions require separate review."
+    ]
+  },
+  "native-park:student_community_track_field_v1--native-v1": {
+    "variantId": "student_community_track_field_v1",
+    "revision": "9b7f12a5bd3962267dc3ac1b91fa59ea7b0946d5252a26002240284b7e36d010",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor athletics track and sports field for school and community use; no enclosed recreation centre or spectator stadium assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Community Track & Field exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_2_2026-11-21.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, scheduling and any lighting. Shelters, structures, access, servicing and site conditions require separate review."
+    ]
+  },
+  "native-park:student_village_green_cricket_v1--native-v1": {
+    "variantId": "student_village_green_cricket_v1",
+    "revision": "ebd51ad3aef3bb01b1f133b5e47c468d67acfec06142aa79fbd37a6a976208e0",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor cricket ground for club and community play; the pavilion is treated as an accessory clubhouse, not a separate assembly or commercial use.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Village Green Cricket Ground exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_2_2026-11-21.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator and the pavilion’s uses. The pavilion, fences, access, servicing and site conditions require separate review."
+    ]
+  },
+  "native-park:student_calgary_prairie_plaza_v1--native-v1": {
+    "variantId": "student_calgary_prairie_plaza_v1",
+    "revision": "861efd8d38862f7a7a355a092fc46108c38b487b8dd8806575de5fd152902c68",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Public plaza for gathering and seasonal markets; the market stalls are treated as temporary market use, not permanent retail.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Wind Plaza exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_3_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator and any market permits. Market stalls, shade structures, the wind screen and the reflecting pool require separate review."
+    ]
+  },
+  "native-park:student_clover_neighbourhood_park_v1--native-v1": {
+    "variantId": "student_clover_neighbourhood_park_v1",
+    "revision": "dc11eee4590c01a53235b6fb88a7b36f5c464ec8cd83b0000966b25d0db08342",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Neighbourhood park for informal play, picnics and children’s play; no organised sports facility assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Clover Neighbourhood Park exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_3_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access and operator. The playground, shelter, fencing, access and site conditions require separate review."
+    ]
+  },
+  "native-park:student_prairie_sports_complex_v1--native-v1": {
+    "variantId": "student_prairie_sports_complex_v1",
+    "revision": "6a65f770eec529b05bb6ff652cc1a7c58709430bc2b70e57b2b20532d4f2b46e",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor sports fields for league and community play; the fieldhouse is treated as accessory washrooms, storage and concession, not a recreation centre.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Sports Complex exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_3_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, field lighting and hours of play. The fieldhouse, lights, fences, parking, access and servicing require separate review."
+    ]
+  },
+  "native-park:student_creekside_mini_golf_v1--native-v1": {
+    "variantId": "student_creekside_mini_golf_v1",
+    "revision": "6c42838d5da4766390a9844049be150ae74d26af9a7d1e3b498163daa64b28d3",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor miniature golf course for public recreation; the starter hut is treated as an accessory kiosk, not retail.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Creekside Mini Golf exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_4_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, fees and hours. The hut, creek, bridges, access and servicing require separate review."
+    ]
+  },
+  "native-park:student_boulder_block_park_v1--native-v1": {
+    "variantId": "student_boulder_block_park_v1",
+    "revision": "6f49865ba091d9a6f31ee44e12943d1f67cca5a3c2f90b431b6f0ece64113eae",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Free outdoor bouldering for public recreation; no climbing gym or commercial instruction assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Boulder Block Park exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_4_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator and supervision. The blocks, fall surfacing, access and site conditions require separate review."
+    ]
+  },
+  "native-park:student_prairie_pollinator_meadow_v1--native-v1": {
+    "variantId": "student_prairie_pollinator_meadow_v1",
+    "revision": "cc9c8fcde6faa8f9b7f3c4a25b2d40d910c847046c625843833c21e1bc67bc5d",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Naturalized park meadow for public enjoyment and pollinator habitat; no restricted natural-area status assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Pollinator Meadow exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_4_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access and maintenance. Planting establishment, bee hotels, access and site conditions require separate review."
+    ]
   }
 }

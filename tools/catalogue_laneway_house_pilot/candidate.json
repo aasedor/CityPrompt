@@ -1,0 +1,92 @@
+{
+  "candidate": "laneway-garden-studio-clay-v007",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/laneway-garden-studio/v007 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "945f61fec07dafec4f6d5ae94ffb8525a35e4c3fce394ad79c7785e77053236c",
+  "model_bytes": 340136,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.57,
+      0.0,
+      -9.55
+    ],
+    [
+      8.47,
+      7.8783,
+      2.7
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 9.04,
+    "depth": 12.25,
+    "height": 7.8783
+  },
+  "storeys": 2,
+  "dwellings": 1,
+  "runtime": {
+    "path": "laneway-garden-studio-clay-v007.glb",
+    "bytes": 340136,
+    "sha256": "945f61fec07dafec4f6d5ae94ffb8525a35e4c3fce394ad79c7785e77053236c",
+    "meshes": 17,
+    "materials": 17,
+    "textures": 0,
+    "images": 0,
+    "triangles": 6748
+  },
+  "entrances": {
+    "front door": 1,
+    "garden door": 1,
+    "garage door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pass",
+    "decision": "architectural_clay_pass",
+    "file": "evidence/independent-review-v007.json",
+    "sha256": "d697508aa4265612360d21ce193c67cd1788e6eb68a48f8a7a3f364b4759301f",
+    "reviewed_utc": "2026-11-20T05:49:27Z",
+    "unresolved_p0": 0,
+    "unresolved_p1": 0,
+    "unresolved_p2": 8,
+    "reviewer": "Independent AI reviewer with no builder context; not a human",
+    "note": "RLASM Gate G passed on the third review (v004 refused with three P1, v006 with one). Not keeper approval, not runtime activation and not publication; a person must activate it."
+  },
+  "superseded": {
+    "laneway-garden-studio-clay-v001": {
+      "status": "builder review: rework",
+      "model_sha256": "c74e512b9f735d6dbb6cc6c44a734f981c2680b7f2bc1ad755463bc06a09d068",
+      "reason": "Corner window drawn as a box on the street face only, with a separate narrow lane window; panel band too narrow and too far back; brick and roof colours off the reference; balcony end screen too tall; downpipes on the back wall."
+    },
+    "laneway-garden-studio-clay-v002": {
+      "status": "builder review: rework",
+      "model_sha256": "358cf3f08809c47e1b66720a9b861fd7015640e0d00a3263dfcb065933fab072",
+      "reason": "Fitted cameras left about 20 px RMS residual: garage door, brick block and corner window offset by 0.3 to 0.45 m, eaves 0.15 m too deep, roof about 0.45 m too low."
+    },
+    "laneway-garden-studio-clay-v003": {
+      "status": "builder review: rework",
+      "model_sha256": "5eb3e14a60b57ccb4392e76b5b56a06b58b126e5fe789a6ba334689b7d05890c",
+      "reason": "The corner window box ran along the lane face to the panel band, because the lane pane height was read as its width. Brick read as plain brown with no coursing."
+    },
+    "laneway-garden-studio-clay-v004": {
+      "status": "independent review: visual_rework_required, 0 P0, 3 P1, 10 P2 (evidence/independent-review-v004.json)",
+      "model_sha256": "64ef0bc10b154be531f7de59914526d935f5cbb01be9cbc069be6356c12ddc15",
+      "reason": "P1: the ridge was 0.7 m where both roof views show about 2 m; the corner window lane glass sat 0.33 m inside its box and read as a black return; the lane ground window and band slots were half to a third of their reference widths."
+    },
+    "laneway-garden-studio-clay-v005": {
+      "status": "builder review: rework",
+      "model_sha256": "c781864d2ef8a44b74bb5255ddf7bdd0a790d02dacc80dfb384f0e156af2bc7b",
+      "reason": "The corner window lane glass still sat 0.145 m inside the box face; the review asked for 0.05 to 0.10 m."
+    },
+    "laneway-garden-studio-clay-v006": {
+      "status": "independent review: visual_rework_required, 0 P0, 1 P1, 8 P2 (evidence/independent-review-v006.json)",
+      "model_sha256": "e9a767c3c2eddc68031ea7f9400c5abe0d56a0542856ece4b824a46a9cdb24e3",
+      "reason": "P1: the lane-face ground window and band slots had the right widths but their glass sat 0.135 m back, so from the reference cameras they read as dark slits. P2 regression: the garage lining reached the street face on the upper storey too."
+    }
+  }
+}

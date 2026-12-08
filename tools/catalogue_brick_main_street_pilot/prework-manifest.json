@@ -1,0 +1,276 @@
+{
+  "candidate": "brick-main-street-victorian-clay-v006",
+  "title": "Victorian Polychrome",
+  "method": "RLASM v6.1 clay-first",
+  "representation_kind": "architectural_clay",
+  "archetype_id": "historical_brick_main_street",
+  "variant_id": "historical_brick_victorian",
+  "variant_index": 0,
+  "state": "prework",
+  "keeper_claimed": false,
+  "runtime_seed_allowed": false,
+  "sources": [
+    {
+      "role": "front",
+      "repo_path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0.png",
+      "bytes": 1236824,
+      "sha256": "59ac091c291264733db8bad792475ca2007a0a0256c29061366f9a4fb0d958a4"
+    },
+    {
+      "role": "oblique",
+      "repo_path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0_angle_60.jpg",
+      "bytes": 881485,
+      "sha256": "85195d57bdebe52a3be1ea16439650a3127bc20640e1a141878107cd36a592bf"
+    },
+    {
+      "role": "top",
+      "repo_path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0_angle_90.jpg",
+      "bytes": 796651,
+      "sha256": "ebe5689fa9d21a6d5f5ae69aaa57828fb01cd4bc47003b219bda213b2edce0a3"
+    }
+  ],
+  "gate_a": {
+    "front_oblique_top_coherent": true,
+    "note": "The street view, oblique and roof view show one building: the same banded two-storey front with six arched windows in pairs and singles, the green shopfront of two shops, the parapet with three pedestals, the banded lane wall with its chimney, and the hipped iron roof round a deck."
+  },
+  "measurement_contract": {
+    "dimensions_m": {
+      "width": 15.0,
+      "depth": 18.0,
+      "wall": 0.35,
+      "shop_head": 3.5,
+      "shop_cornice_top": 4.65,
+      "upper_floor": 4.85,
+      "frieze": [
+        8.0,
+        8.55
+      ],
+      "cornice_top": 8.95,
+      "eaves": 9.0,
+      "parapet_brick_top": 9.65,
+      "coping": 9.8,
+      "pedestal_top": 10.05,
+      "ridge": 10.4622,
+      "street_and_lane_pitch_deg": 28,
+      "piers": [
+        [
+          0.0,
+          0.75
+        ],
+        [
+          7.1,
+          7.9
+        ],
+        [
+          14.25,
+          15.0
+        ]
+      ],
+      "upper_windows": [
+        [
+          1.4,
+          2.4
+        ],
+        [
+          2.85,
+          3.85
+        ],
+        [
+          5.25,
+          6.25
+        ],
+        [
+          8.75,
+          9.75
+        ],
+        [
+          11.15,
+          12.15
+        ],
+        [
+          12.6,
+          13.6
+        ]
+      ],
+      "upper_sill": 5.3,
+      "upper_spring": 6.85,
+      "bands": [
+        [
+          0.74,
+          0.97
+        ],
+        [
+          1.53,
+          1.76
+        ],
+        [
+          2.32,
+          2.55
+        ],
+        [
+          3.11,
+          3.34
+        ],
+        [
+          4.36,
+          4.59
+        ],
+        [
+          5.1,
+          5.33
+        ],
+        [
+          5.76,
+          5.99
+        ],
+        [
+          6.55,
+          6.72
+        ],
+        [
+          6.84,
+          7.07
+        ],
+        [
+          7.5,
+          7.73
+        ],
+        [
+          8.2,
+          8.43
+        ],
+        [
+          8.9,
+          9.13
+        ]
+      ],
+      "chimney": [
+        -0.02,
+        0.85,
+        6.65,
+        7.85,
+        10.85
+      ]
+    },
+    "storeys": 2,
+    "storey_policy": "fixed_authored_assembly",
+    "scale_basis": "No image carries a scale. The catalogue allows 6 to 15 m of frontage and 14 to 25 m of depth. A pinhole camera pair fitted jointly to the street view (front corners at grade, shop cornice, frieze and parapet, and the far edge of the lane wall) and the oblique (front and back corners) with the shop cornice held at 4.60 m gives a frontage of 15.0 m, a depth of 18.2 m, a frieze cornice at 8.84 m and a parapet at 9.81 m. Windows, piers, entries and bands were then read off the street view by back-projection onto the facade plane, and the lane windows and chimney off the oblique.",
+    "source_measurements": {
+      "front": [
+        "Street view from across the street, south-west of the building, looking along the lane wall and the front.",
+        "Ground floor: two shops between four green pilasters; on the left a display, a recessed entry under an arch of iron lacework and a display; on the right a lobby behind two arches with a column between them, and a display.",
+        "Upper floor: six round-arched windows 1.0 m wide, sills at 5.3 m and crowns at 7.35 m, a pair, a single, a single and a pair, symmetrical about the middle pier; twisted colonnettes between the pairs.",
+        "Red brick with cream bands three courses deep, measured: about 0.78 m apart below the shop cornice on the lane wall, irregular between 5.1 and 7.9 m on the front; banded piers at the ends and the middle; frieze 8.0 to 8.55 m, cornice to 8.95 m, parapet to 9.8 m, pedestals to about 10.3 m.",
+        "The lane wall shows no openings in its first 9.8 m or so, as far as the neighbour in front of it allows; the chimney rises from it about 7 m back."
+      ],
+      "oblique": [
+        "High view from the south-west over the lane.",
+        "The lane wall has three round-arched windows on the ground floor and two flat-headed windows above, the first pair about 9 m back.",
+        "Behind the parapet, a hipped roof of corrugated iron in an L along the front and the lane side, round a gravel deck with a brick upstand, a hatch, a smoke hatch and vents."
+      ],
+      "top": [
+        "Steep view from above, street at the bottom. The front range is hipped at its east end, the lane range at its back end; the deck fills the back-east quarter; skylights in the slopes facing the deck; the chimney on the west parapet."
+      ]
+    },
+    "source_conflicts": [
+      "Roof. The catalogue says a concealed flat roof behind the parapet; the oblique and roof view show hipped corrugated-iron ranges in an L round a flat deck. The images govern.",
+      "Frontage. The catalogue suggests 10 m; the fit gives 15 m, the catalogue maximum, with six windows at ordinary widths. Built 15 m.",
+      "Chimney position. The street view puts the chimney about 6 to 8 m back, the oblique about 5 to 7 m, the roof view about 8 to 10 m. Built 6.65 to 7.85 m.",
+      "Lane windows. The oblique puts the first pair near 9 m back; the street view shows plain wall to about 9.8 m. Built at 9.7 m, within the oblique fit's known error toward the back (about 5 percent of depth).",
+      "Roof pitch. The street and lane slopes read steeper than the slopes falling to the deck in the oblique, and the ridges stand nearer the street and the lane than the deck in the roof view. Built 28 degrees outside with the ridges 3.1 m in; the inner slopes run 4.1 m to the deck edge."
+    ],
+    "hidden_assumptions": [
+      "The east wall is a party wall, plain brick without bands or openings: a lower neighbour stands against it in the street view and oblique.",
+      "The back wall is inferred: plain brick with a back door for each shop, two ground-floor windows and four upper windows.",
+      "Inside: two shops divided at the middle pier with back rooms, and two upper suites with front rooms.",
+      "The street, cars, trees, people and neighbours belong to the site; only the footpath paving is modelled."
+    ]
+  },
+  "roof_contract": {
+    "form": "L-shaped hipped corrugated-iron roof behind a parapet, round a gravel deck",
+    "street_and_lane_pitch_deg": 28,
+    "note": "the street and lane slopes rise 2.75 m to the ridges; the slopes falling to the deck run about 4.1 m, so they are flatter",
+    "weathering": "one closed roof; the coping covers the parapets; flashings on every ridge and hip and a gutter in the valley"
+  },
+  "material_contract": {
+    "profile": "texture-free source-palette architectural clay",
+    "generic_texture_fallback": false,
+    "roles": {
+      "paving": "#b3aea4",
+      "plinth": "#625e59",
+      "brick": "#a8644b",
+      "cream": "#d0b78b",
+      "mortar": "#c2b4a1",
+      "brick_dark": "#74402e",
+      "stone": "#d7c59e",
+      "shopfront": "#3f4d41",
+      "iron": "#2f3b33",
+      "frame": "#323e35",
+      "mosaic": "#a69d90",
+      "roofing": "#7b7974",
+      "rib": "#908d88",
+      "metal": "#9a9893",
+      "deck": "#7f7a71",
+      "floor": "#8a7258",
+      "interior": "#ddd6ca",
+      "glass": "#3d464f"
+    },
+    "note": "mortar bed joints on every brick and cream face and head joints on the lane wall below the shop cornice are thin geometry strips; corrugations are rib strips",
+    "calibration": "brick, cream and shopfront green were set by rendering the fitted views and comparing median colours with the street view and oblique under similar light; the brick sits between the two references, which are lit differently"
+  },
+  "identity_contract": [
+    "two-storey Victorian commercial block of red brick banded in cream",
+    "green cast-iron shopfront of two shops between four pilasters, recessed entries under arches of iron lacework",
+    "six round-arched upper windows (pair, single, single, pair) with cream archivolts, keystones and twisted colonnettes",
+    "ornamental frieze, bracketed stepped cornice, brick parapet with sunk panels and three pedestals with finials",
+    "banded lane wall with arched windows and a chimney",
+    "hipped corrugated-iron roof in an L round a gravel deck"
+  ],
+  "programme_contract": {
+    "storeys": 2,
+    "use": "two shops with offices or flats above"
+  },
+  "contact_contract": {
+    "base_datum_m": 0.0,
+    "lowest_geometry_m": 0.0,
+    "threshold_rise_m": 0.15,
+    "ground": "footpath paving 20 mm high, 2.5 m deep, along the street; nothing below grade"
+  },
+  "camera_roster": [
+    "front",
+    "front_corner",
+    "aerial",
+    "top",
+    "left_side",
+    "right_side",
+    "rear",
+    "rear_side",
+    "facade_close",
+    "shopfront_close",
+    "window_close",
+    "entrance_contact",
+    "cornice_close",
+    "lane_close",
+    "roof_contact",
+    "match_front",
+    "match_oblique",
+    "match_top"
+  ],
+  "mandatory_review_views": [
+    "front.png",
+    "front_corner.png",
+    "aerial.png",
+    "top.png",
+    "left_side.png",
+    "right_side.png",
+    "rear.png",
+    "rear_side.png",
+    "facade_close.png",
+    "shopfront_close.png",
+    "window_close.png",
+    "entrance_contact.png",
+    "cornice_close.png",
+    "lane_close.png",
+    "roof_contact.png"
+  ]
+}

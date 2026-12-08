@@ -1,0 +1,82 @@
+{
+  "entry": {
+    "candidate": "mile-end-cafe-triplex-clay-v006",
+    "family": "rlasm-clay-mile-end-triplex",
+    "archetype_id": "mile_end_cultural_triplex",
+    "archetype_label": "Mile End Cultural Triplex",
+    "variant_id": "mile_end_cafe_ground",
+    "variant_label": "Cafe Ground Floor",
+    "runtime_enabled": true,
+    "native_floors": 3,
+    "design_dimensions_m": {
+      "width": 15.73,
+      "depth": 15.55,
+      "height": 12.9
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0.png",
+        "bytes": 1440416,
+        "sha256": "d6741c3b18e42f5b8c060e1b0794e616d5be12ecd512f0eaed22b1ba4eb14bc7"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0_angle_60.jpg",
+        "bytes": 959229,
+        "sha256": "59680ae760643211bf7502dd28774da39651524e1875ce588ac20b9f059b96f9"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0_angle_90.jpg",
+        "bytes": 852918,
+        "sha256": "0befc272b06628b3e36723dd78278b0002e09e02dc96ea91f56f1b874d16f351"
+      }
+    ],
+    "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_mile_end_triplex_pilot.",
+    "limitations": [
+      "Fixed native assembly, 15.73 m by 15.55 m including 1.5 m of paving on the street and side street; the block is 14.2 m by 14 m, three storeys, parapet at 10.72 m. No resizing and no repetition.",
+      "A corner building: the cafe, the corner loggia and the side-street windows assume a street on the east side.",
+      "The catalogue describes a narrow triplex with an exterior spiral stair; the images show a three-storey corner block about 14 m wide, and the images govern.",
+      "The back face is inferred and the west face is a blank party wall; interiors are schematic.",
+      "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_mile_end_triplex_pilot/integration/runtime-review.md.",
+      "Independent review: v005 was refused (0 P0, 2 P1, 8 P2; evidence/independent-review-v005.json); v006 answers it and passed on 2026-12-03 with zero P0, zero P1 and two optional P2 (evidence/independent-review-v006.json): the tile panels read paler than the references' dense blue pattern, and the roof slab sits about 0.2 m high."
+    ],
+    "picker": {
+      "id": "mile_end_cultural_triplex_cafe",
+      "description": "Three-storey brick corner block: a cafe and a cultural centre at street level, a tile mural, recessed and corner balconies.",
+      "group_id": "mixed",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Move and rotate the complete building. It keeps its authored size.",
+      "width": 19.0,
+      "depth": 19.0,
+      "max_size": 70.0
+    }
+  },
+  "model_file": "mile-end-cafe-triplex-clay-v006.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  },
+  "human_decisions": []
+}

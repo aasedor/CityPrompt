@@ -709,8 +709,11 @@ export function resolvePilotStreetSectionProfile(
     renderCurbs: nativePilot.id === 'student_main_street_v1',
     // Native model X is right of travel. Profiles run in increasing
     // left-normal offset, the same convention used to build street ribbons.
+    // A band may name its zone type and surface outright; rail track beds do,
+    // so they are never described as paving or planting.
     zones: [...nativePilot.sections].sort((first, second) => second.x - first.x).map(section => ({
-      type: nativePilot.program?.adapter === 'narrow-pathway-v1' ? 'multi_use_pathway'
+      type: 'zoneType' in section && section.zoneType ? section.zoneType
+        : nativePilot.program?.adapter === 'narrow-pathway-v1' ? 'multi_use_pathway'
         : section.name === 'tracks' ? 'rail_lane'
         : /shared.*lane/.test(section.name) ? 'shared_lane'
         : section.name.includes('walk') || section.name.includes('furniture') ? 'sidewalk'
@@ -720,7 +723,8 @@ export function resolvePilotStreetSectionProfile(
           : ['grass','soil'].includes(section.material) ? 'boulevard' : 'multi_use_pathway',
       width_m: section.width,
       label: section.name.replace(/_/g, ' '),
-      surface: section.material === 'asphalt' ? 'fine asphalt'
+      surface: 'surface' in section && section.surface ? section.surface
+        : section.material === 'asphalt' ? 'fine asphalt'
           : ['grass','soil'].includes(section.material) ? 'planting'
           : nativePilot.junctionSurface === 'brick' ? 'brick paving'
         : nativePilot.junctionSurface === 'cobble' ? 'stone cobble paving' : 'architectural stone paving',

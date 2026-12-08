@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "candidate": "junction-red-brick-loft-clay-v004",
+    "family": "rlasm-clay-junction-loft",
+    "archetype_id": "junction_converted_industrial_loft",
+    "archetype_label": "Junction Converted Industrial Loft",
+    "variant_id": "classic_red_brick_factory",
+    "variant_label": "Classic Red-Brick Factory Conversion",
+    "runtime_enabled": true,
+    "native_floors": 3,
+    "design_dimensions_m": {
+      "width": 38.05,
+      "depth": 30.7,
+      "height": 17.8
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0.png",
+        "bytes": 1484104,
+        "sha256": "992b4eab8cc948a5baabf6879dae0b0a6c8e3d4f7bc0a65cc17cce67c59a74d4"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0_angle_60.jpg",
+        "bytes": 916020,
+        "sha256": "79e535950320d6827c1c241fadc622eb027d69f5ee687a2bf472186840e638c5"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0_angle_90.jpg",
+        "bytes": 810256,
+        "sha256": "85378d0d782511f5a7f8603cfea39939e3df11ecdbf5f5a46a410bbbba8bc384"
+      }
+    ],
+    "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_junction_loft_pilot.",
+    "limitations": [
+      "Fixed native assembly, 38.05 m by 30.7 m including 2 m of paving on the street and side street; the factory is 36 m by 28.5 m, three storeys, parapet coping at 14.75 m, rooftop to 17.8 m. No resizing and no repetition.",
+      "A corner building: the side-street doors and windows assume a street on the east side.",
+      "The back face is inferred and the west face is a blank party wall; interiors are open loft floors.",
+      "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_junction_loft_pilot/integration/runtime-review.md.",
+      "Independent review: v004 passes (no P0 or P1, seven P2s); v003 was refused with two P1s."
+    ],
+    "picker": {
+      "id": "junction_loft_red_brick_factory",
+      "description": "Three-storey red-brick factory turned lofts: arched ground floor, big steel windows, a timber pergola on the roof.",
+      "group_id": "industry",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Move and rotate the complete building. It keeps its authored size.",
+      "width": 41.5,
+      "depth": 34.0,
+      "max_size": 120.0
+    }
+  },
+  "model_file": "junction-red-brick-loft-clay-v004.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  },
+  "human_decisions": []
+}

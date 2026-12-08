@@ -1,0 +1,81 @@
+{
+  "entry": {
+    "candidate": "vancouver-special-1970s-clay-v006",
+    "family": "rlasm-clay-vancouver-special",
+    "archetype_id": "vancouver_special",
+    "archetype_label": "Vancouver Special",
+    "variant_id": "special_original_1970s",
+    "variant_label": "Original 1970s",
+    "runtime_enabled": true,
+    "native_floors": 2,
+    "design_dimensions_m": {
+      "width": 13.32,
+      "depth": 17.42,
+      "height": 7.6142
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/vancouver-special/variant_0.png",
+        "bytes": 1198511,
+        "sha256": "d35ea463c540674c43ba6c8d2162a7dfad9b21be7d4924dbd008054519bf7a28"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/vancouver-special/variant_0_angle_60.jpg",
+        "bytes": 869740,
+        "sha256": "052e9e31318baf4bf7e87f6b0e5145554646ce8908145baf91209ae160863236"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/vancouver-special/variant_0_angle_90.jpg",
+        "bytes": 846284,
+        "sha256": "4eb1722a8e99aee70058e16088affb1097b1cd6e18de1d3165dab7ee76d96c19"
+      }
+    ],
+    "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_vancouver_special_pilot.",
+    "limitations": [
+      "Fixed native assembly, 13.32 m by 17.42 m including the landings, steps and walks; the house is 11.5 m by 12.5 m at the brick, ridge at 7.8 m. No resizing and no repetition.",
+      "Scale comes from a joint camera fit of the street view and oblique with the front door frame taken as 2.1 m; the catalogue suggests 10 by 12 m. The images govern.",
+      "The back and west faces are inferred; interiors are schematic.",
+      "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_vancouver_special_pilot/integration/runtime-review.md.",
+      "Independent review: v004 was refused with one P1 (evidence/independent-review-v004.json); v006 answers it and passed on 2026-12-02 with zero P0, zero P1 and two P2 (evidence/independent-review-v006.json): faint far-range lines on the east stucco where hidden partitions show through, and hidden coplanar inner faces."
+    ],
+    "picker": {
+      "id": "vancouver_special_original_1970s",
+      "description": "A 1970s Vancouver Special: brick ground floor raised five steps, stucco upper storey with a shallow balcony, very shallow front gable.",
+      "group_id": "detached",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Move and rotate the complete house. It keeps its authored size.",
+      "width": 16.5,
+      "depth": 20.5,
+      "max_size": 60.0
+    }
+  },
+  "model_file": "vancouver-special-1970s-clay-v006.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  },
+  "human_decisions": []
+}

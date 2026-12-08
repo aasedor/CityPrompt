@@ -687,10 +687,10 @@
     "src/utils/zoneIdentity.ts"
   ],
   "coverage": {
-    "explicitReferenceCount": 4279,
+    "explicitReferenceCount": 4331,
     "dynamicCollectionCount": 7,
-    "requiredFileCount": 6063,
-    "requiredLogicalBytes": 13186796816,
+    "requiredFileCount": 6115,
+    "requiredLogicalBytes": 13320392117,
     "missingReferenceCount": 0
   },
   "explicitReferences": [
@@ -11577,6 +11577,7 @@
       "url": "/archetypes/openspaces/baseball-softball-diamond/variant_0.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1418983,
@@ -11952,6 +11953,7 @@
       "url": "/archetypes/openspaces/calgary-prairie-urban-plaza/variant_2.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1453934,
@@ -12774,6 +12776,7 @@
       "url": "/archetypes/openspaces/cricket-ground/variant_0.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1431030,
@@ -14219,6 +14222,7 @@
       "url": "/archetypes/openspaces/memorial-garden/variant_3.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1458757
@@ -14263,6 +14267,7 @@
       "url": "/archetypes/openspaces/mini-golf-putting-course/variant_3.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1628421,
@@ -14552,6 +14557,7 @@
       "url": "/archetypes/openspaces/neighborhood-park/variant_0.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/classroomStarter.json",
         "src/data/neighborhoodParkV0StickerKit.json",
         "src/data/openSpaceArchetypes.json",
@@ -14812,6 +14818,7 @@
       "url": "/archetypes/openspaces/outdoor-climbing-bouldering-wall/variant_0.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1270987,
@@ -14866,6 +14873,7 @@
       "url": "/archetypes/openspaces/outdoor-fitness-circuit/variant_1.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1474154,
@@ -15163,6 +15171,7 @@
       "url": "/archetypes/openspaces/pollinator-meadow-wildflower-garden/variant_1.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1469353,
@@ -15771,6 +15780,7 @@
       "url": "/archetypes/openspaces/running-track-athletic-oval/variant_1.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1397298,
@@ -15877,6 +15887,7 @@
       "url": "/archetypes/openspaces/skate-park/variant_2.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1311110
@@ -15964,6 +15975,7 @@
       "url": "/archetypes/openspaces/sports-field-complex/variant_0.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1313384
@@ -16184,6 +16196,7 @@
       "url": "/archetypes/openspaces/stormwater-retention-pond/hero.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
         "src/data/openSpaceArchetypes.json"
       ],
       "logicalBytes": 1320760
@@ -20142,6 +20155,43 @@
       "lfsOid": "1f610fa970ed3a06be6f6385ea91de27a80d1f50e04a051367a19db8a5d6b9f8"
     },
     {
+      "url": "/archetypes/streets/high-speed-rail-corridor/hero.png",
+      "sources": [
+        "src/data/archetypeReferenceAvailability.json",
+        "src/data/streetPathArchetypes.json"
+      ],
+      "logicalBytes": 565964,
+      "lfsOid": "8654d543033da56a325d1d78ad6fbcfd3f936c70b676161eaeb6cc6e130ae2ae"
+    },
+    {
+      "url": "/archetypes/streets/high-speed-rail-corridor/student_high_speed_rail_line_v1.png",
+      "sources": [
+        "src/data/catalogueHeroImages.json",
+        "src/data/classroomExpansion.json",
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 565964,
+      "lfsOid": "8654d543033da56a325d1d78ad6fbcfd3f936c70b676161eaeb6cc6e130ae2ae"
+    },
+    {
+      "url": "/archetypes/streets/high-speed-rail-corridor/variant_0.png",
+      "sources": [
+        "src/data/archetypeReferenceAvailability.json",
+        "src/data/streetPathArchetypes.json"
+      ],
+      "logicalBytes": 565964,
+      "lfsOid": "8654d543033da56a325d1d78ad6fbcfd3f936c70b676161eaeb6cc6e130ae2ae"
+    },
+    {
+      "url": "/archetypes/streets/high-speed-rail-corridor/variant_0.webp",
+      "sources": [
+        "src/data/archetypeReferenceAvailability.json",
+        "src/data/streetPathArchetypes.json"
+      ],
+      "logicalBytes": 68138,
+      "lfsOid": "e351b96646fb1b91ef9c491dfddfae35e8a21d9882ad67f892fb7b96e091e3a7"
+    },
+    {
       "url": "/archetypes/streets/highway-freeway/hero.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
@@ -20524,6 +20574,26 @@
         "src/data/streetPathArchetypes.json"
       ],
       "logicalBytes": 1359607
+    },
+    {
+      "url": "/archetypes/streets/light-rail-tram-avenue/student_lrt_right_of_way_v1.png",
+      "sources": [
+        "src/data/catalogueHeroImages.json",
+        "src/data/classroomExpansion.json",
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 709448,
+      "lfsOid": "aaaf1c2ba91dfc45d161cbb3e87ca93b63b6620e72aa8c27e34bfa05ff312018"
+    },
+    {
+      "url": "/archetypes/streets/light-rail-tram-avenue/student_median_lrt_avenue_v1.png",
+      "sources": [
+        "src/data/catalogueHeroImages.json",
+        "src/data/classroomExpansion.json",
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 888285,
+      "lfsOid": "87d79f66d27f2f85d1db0f6175392d22a548bf1a7858f5a147a2584dafe507f0"
     },
     {
       "url": "/archetypes/streets/light-rail-tram-avenue/variant_0.png",
@@ -23578,6 +23648,9 @@
       "url": "/archetypes/streets/stephen-avenue-pedestrian-mall/variant_2.png",
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
+        "src/data/catalogueHeroImages.json",
+        "src/data/classroomExpansion.json",
+        "src/data/nativeStreetPilots.json",
         "src/data/streetPathArchetypes.json"
       ],
       "logicalBytes": 1497286,
@@ -25544,12 +25617,37 @@
       "lfsOid": "ba4afc44e21c53307eedc3798aa90a848411023705084ff6a01e240fd6ad32c7"
     },
     {
+      "url": "/native-park-assets/019cc0b1884cd17132b29c216e0ebd38283243dba891b32cb9a819670c9d7dc5.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1461914,
+      "lfsOid": "019cc0b1884cd17132b29c216e0ebd38283243dba891b32cb9a819670c9d7dc5"
+    },
+    {
       "url": "/native-park-assets/02ce66e57b40653d578aa41389040b9925d1f0c38944a87807176882b3388b6f.glb",
       "sources": [
         "src/data/nativeParks.json"
       ],
       "logicalBytes": 22524492,
       "lfsOid": "02ce66e57b40653d578aa41389040b9925d1f0c38944a87807176882b3388b6f"
+    },
+    {
+      "url": "/native-park-assets/08fab3e99c6b68540868ea7a17050348b1167d78600c114ab01c491aed271a9a.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 11411116,
+      "lfsOid": "08fab3e99c6b68540868ea7a17050348b1167d78600c114ab01c491aed271a9a"
+    },
+    {
+      "url": "/native-park-assets/0af3427d166369a11dd1584cb7543992ebc0123b8d1f0699c6b88999d09a4f87.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 6239808,
+      "lfsOid": "0af3427d166369a11dd1584cb7543992ebc0123b8d1f0699c6b88999d09a4f87"
     },
     {
       "url": "/native-park-assets/0c9ec7226f1fc1aeaf204fa618e5880b9534fa21b88bd8be080a8574b4b03ab8.glb",
@@ -25605,6 +25703,15 @@
       "logicalBytes": 10011292
     },
     {
+      "url": "/native-park-assets/231011286dfcc964e662f2e4d30713fd3c5563f5571d1e1aaaae02773adb5f5c.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1217777,
+      "lfsOid": "231011286dfcc964e662f2e4d30713fd3c5563f5571d1e1aaaae02773adb5f5c"
+    },
+    {
       "url": "/native-park-assets/2333fa81b824f1851a8730f0b96bc3ec2334717b56aa4869e753936450fc5504.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25629,6 +25736,15 @@
       ],
       "logicalBytes": 1519665,
       "lfsOid": "28f48edec3db15c108b3ec4dac265f74dbd453b75cbd4d8efb58fbaa64ef5934"
+    },
+    {
+      "url": "/native-park-assets/2964e74fac14fd6755eb6bad1151b324e68e50ae496cee4390b98b61f1ba0cd1.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 996528,
+      "lfsOid": "2964e74fac14fd6755eb6bad1151b324e68e50ae496cee4390b98b61f1ba0cd1"
     },
     {
       "url": "/native-park-assets/2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73.glb",
@@ -25669,6 +25785,14 @@
       ],
       "logicalBytes": 2731116,
       "lfsOid": "3482efa2b69276a5ae88229288bc5f288fdcfebac9bd2aa5c1fb878d05dc47ac"
+    },
+    {
+      "url": "/native-park-assets/3819fe8dada57fcfabc096a5b24badeac38bd42895ddcb119c28fe439f56de65.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 9010032,
+      "lfsOid": "3819fe8dada57fcfabc096a5b24badeac38bd42895ddcb119c28fe439f56de65"
     },
     {
       "url": "/native-park-assets/3933e3b09b9b2dd00567d63b9b26af04e3449d5efa6ad209a28e4178cd0eef28.glb",
@@ -25755,6 +25879,15 @@
       "logicalBytes": 4310376
     },
     {
+      "url": "/native-park-assets/55f4cfc1303ef28bcfaa6f62a68400510d49624a27b335194a1f06b27595d796.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1343865,
+      "lfsOid": "55f4cfc1303ef28bcfaa6f62a68400510d49624a27b335194a1f06b27595d796"
+    },
+    {
       "url": "/native-park-assets/597aa18495bccb0dade8f3539aa3a28f0e46202e99629e34ebb30d9cb13c8490.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25772,6 +25905,15 @@
       "lfsOid": "59fe473e5c81769c0bbae532851d162a335f0522c887f70183b3de3301f70212"
     },
     {
+      "url": "/native-park-assets/5a49b6e2ba85769b08a0d0e90efb61d27bf5b08ab37122a35863ea0d1f103816.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1350951,
+      "lfsOid": "5a49b6e2ba85769b08a0d0e90efb61d27bf5b08ab37122a35863ea0d1f103816"
+    },
+    {
       "url": "/native-park-assets/5d2ac31189fb9ba489af4445549c8a551895d4c5b90280fa0d82925a5d32e327.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25786,6 +25928,14 @@
       ],
       "logicalBytes": 448768,
       "lfsOid": "5e3150afb5b14183172cd4aef5551f66627eab33ec6aefc58a697fb7dd458259"
+    },
+    {
+      "url": "/native-park-assets/63f17b45b72cfd215efaac152232ee60dba2c2a7b282e05133edb8e1bfda5b0f.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 10072412,
+      "lfsOid": "63f17b45b72cfd215efaac152232ee60dba2c2a7b282e05133edb8e1bfda5b0f"
     },
     {
       "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506-local-preview.webp",
@@ -25855,6 +26005,15 @@
       "lfsOid": "6e91cf1c1429a773244db0fac3f8dd984bd39e794f8c42d4bf01e3fe7663ea87"
     },
     {
+      "url": "/native-park-assets/7143f78d2759187ae19c87cf9ede8499962b24287d432bb697e93e0bfc931fe6.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1584547,
+      "lfsOid": "7143f78d2759187ae19c87cf9ede8499962b24287d432bb697e93e0bfc931fe6"
+    },
+    {
       "url": "/native-park-assets/75fa2fcf105f678bdafbe3d72c348f73e3ca0a892ee563fb871439a51a1b00f5.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25872,12 +26031,37 @@
       "lfsOid": "798dd2f3c036e1d143163e01d85e3b816d54cb9a7a06f53f7e318cfd1ef0b6ce"
     },
     {
+      "url": "/native-park-assets/8755c197c586fef875d47f52528fb1e9901e8a18a7a4c918ec0dbe651c097506.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1288898,
+      "lfsOid": "8755c197c586fef875d47f52528fb1e9901e8a18a7a4c918ec0dbe651c097506"
+    },
+    {
+      "url": "/native-park-assets/877c904330878935f318be6b2830b68cca0905c2253c6cb545cb5119991dcc72.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1804964
+    },
+    {
       "url": "/native-park-assets/8e89485ba931a223f7ae334db5018bce1958f8c6f669a8d525e50d141ab0e30a.glb",
       "sources": [
         "src/data/nativeParks.json"
       ],
       "logicalBytes": 4757428,
       "lfsOid": "8e89485ba931a223f7ae334db5018bce1958f8c6f669a8d525e50d141ab0e30a"
+    },
+    {
+      "url": "/native-park-assets/983a00d5aa8a812714df19aaa0cdb36cf6688ec9ab4b91b4a0b57da9e286c6f5.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 10649608,
+      "lfsOid": "983a00d5aa8a812714df19aaa0cdb36cf6688ec9ab4b91b4a0b57da9e286c6f5"
     },
     {
       "url": "/native-park-assets/985726fcef5a5964c0038088ceff65b21072e07456844d07994d509ff8493d5e.glb",
@@ -25911,12 +26095,37 @@
       "logicalBytes": 3202436
     },
     {
+      "url": "/native-park-assets/9f883c823d0677b74a516a0758857e17551f27eb45b64ac4a0959bb7377ac593.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 6458896,
+      "lfsOid": "9f883c823d0677b74a516a0758857e17551f27eb45b64ac4a0959bb7377ac593"
+    },
+    {
+      "url": "/native-park-assets/a320a1aa781522dc4264cce884920eda79c263c6c8a52848fabfab4d5ecc63ad.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 8743796,
+      "lfsOid": "a320a1aa781522dc4264cce884920eda79c263c6c8a52848fabfab4d5ecc63ad"
+    },
+    {
       "url": "/native-park-assets/a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd.glb",
       "sources": [
         "src/data/nativeParks.json"
       ],
       "logicalBytes": 2200212,
       "lfsOid": "a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd"
+    },
+    {
+      "url": "/native-park-assets/ab01a0c48470fc4615a8a78e17a2b8e6091042c300af0bd610dcb61ce6a8bebb.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1111229,
+      "lfsOid": "ab01a0c48470fc4615a8a78e17a2b8e6091042c300af0bd610dcb61ce6a8bebb"
     },
     {
       "url": "/native-park-assets/ac659213d630db8ccd43ac979b925ed10ad91580fd5ddc3377c276e0be7e97ae.glb",
@@ -25956,6 +26165,14 @@
       ],
       "logicalBytes": 4056296,
       "lfsOid": "b4280c800244f05b035aea3a01ed954ec87740001b91130792f01a0bb19316b3"
+    },
+    {
+      "url": "/native-park-assets/b61324564012769e401dcf5a38b591202790591703f8f0b92c7fb123ee8f04f3.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 10260144,
+      "lfsOid": "b61324564012769e401dcf5a38b591202790591703f8f0b92c7fb123ee8f04f3"
     },
     {
       "url": "/native-park-assets/b8264e62966be8443a2eb2184d502f13851e607f947faf2e9a67121ec3ab75e1.png",
@@ -26026,6 +26243,13 @@
       "lfsOid": "c94401f7b526e450c194f5ce46fb9976486aca83256fb30e192cc9802b3bd9fd"
     },
     {
+      "url": "/native-park-assets/c989175c73f3cb0d1c554ba672694ee4e9785e7fedf1ae418e1c695a04fb6179.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 6493464
+    },
+    {
       "url": "/native-park-assets/c99516036b3f990387b91311d34786b3d65b0899c177a00c75e8df684a0de63e.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -26040,6 +26264,13 @@
       ],
       "logicalBytes": 2344324,
       "lfsOid": "ce8d1198b654d8bb8ba3e050d3a540fd48077fe5d635b39377de58fff3f06220"
+    },
+    {
+      "url": "/native-park-assets/d157f0792eb8499deb484d55d5fbe7e415301bed875fe7915c5b036f0d8f6f65.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 7857924
     },
     {
       "url": "/native-park-assets/d164bee7af12da298a0e507122bd080143a73346dd0521955715e41a6063515e.glb",
@@ -26058,6 +26289,14 @@
       "lfsOid": "d4c6735bf653130f28ce81c87fcf228e31410e992b28a6ae8bf0b9263afbd477"
     },
     {
+      "url": "/native-park-assets/d57eb057cad35ac0ab448c5f1fb102041b298fa83941b788732ade94db96a88c.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1137727
+    },
+    {
       "url": "/native-park-assets/d8b77d0d4d75c4e166d3ca34499ed50b94b045e4fd80cf3be71fb90d2c3812d6.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -26066,12 +26305,45 @@
       "lfsOid": "d8b77d0d4d75c4e166d3ca34499ed50b94b045e4fd80cf3be71fb90d2c3812d6"
     },
     {
+      "url": "/native-park-assets/d9434bae810de52030aba1ffee5039a5e126ffd395d57bb4563cd7775ee333b5.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 3808596
+    },
+    {
       "url": "/native-park-assets/da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2.glb",
       "sources": [
         "src/data/nativeParks.json"
       ],
       "logicalBytes": 790796,
       "lfsOid": "da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2"
+    },
+    {
+      "url": "/native-park-assets/de2750ea0b4c35009f6073354107dae6568eb5248da69de62db18818dcb33e47.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1358931,
+      "lfsOid": "de2750ea0b4c35009f6073354107dae6568eb5248da69de62db18818dcb33e47"
+    },
+    {
+      "url": "/native-park-assets/de904793cef32f06eca7e786563864d192bdf011a537553d794b15c9506cd20e.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 6612740,
+      "lfsOid": "de904793cef32f06eca7e786563864d192bdf011a537553d794b15c9506cd20e"
+    },
+    {
+      "url": "/native-park-assets/e618a54393b8cae82132a8c1da36c63ae4ecffa11ad093dbe113f8ec7389d3a0.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1468638,
+      "lfsOid": "e618a54393b8cae82132a8c1da36c63ae4ecffa11ad093dbe113f8ec7389d3a0"
     },
     {
       "url": "/native-park-assets/ea80cb09b3effdec7a7c041d46dd4adf94998cf081751a80f243be1674d78338.glb",
@@ -26113,6 +26385,14 @@
       "lfsOid": "fab4a16d62e10ff56bd0a48ed78d13059ecb37b2e2f0a60d192cbeddd92a2018"
     },
     {
+      "url": "/native-park-assets/fbfc279068e6bdfb0b8f35064dcda46d7851a7f8cf514599637e0611464325f2.glb",
+      "sources": [
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 7660748,
+      "lfsOid": "fbfc279068e6bdfb0b8f35064dcda46d7851a7f8cf514599637e0611464325f2"
+    },
+    {
       "url": "/native-park-assets/fd97634afc1783e77f0941d40c07f5f6cfef509073b5a17d5eb082f3cb9e3945.png",
       "sources": [
         "src/data/classroomExpansion.json",
@@ -26120,6 +26400,14 @@
       ],
       "logicalBytes": 1331414,
       "lfsOid": "fd97634afc1783e77f0941d40c07f5f6cfef509073b5a17d5eb082f3cb9e3945"
+    },
+    {
+      "url": "/native-park-assets/fdcbbcae40b6876737714bb8d5a067ee84c9c135ae63608837eee4fbd22577bf.png",
+      "sources": [
+        "src/data/classroomExpansion.json",
+        "src/data/nativeParks.json"
+      ],
+      "logicalBytes": 1432965
     },
     {
       "url": "/park-kits/baseball-youth-pinwheel/baseball-backstop.glb",
@@ -35323,6 +35611,38 @@
       "lfsOid": "d29da10a583df058606b5ebb7385b50f4e76eb12e4c0a3789c2377e7453832cc"
     },
     {
+      "url": "/street-kits/pilots/student_high_speed_rail_line_v1/etcs_marker.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 5352,
+      "lfsOid": "98f3e26bd1e0af803f642478f7b1c27ed1a89e0ebcfd1ebb2241b584ccccdfae"
+    },
+    {
+      "url": "/street-kits/pilots/student_high_speed_rail_line_v1/hsr_mast.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 88244,
+      "lfsOid": "eeab8f7b293c9106af6bdc312be2ebcf1153cf601f86afd90c84c8f39f08c8f9"
+    },
+    {
+      "url": "/street-kits/pilots/student_high_speed_rail_line_v1/security_fence.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 31236,
+      "lfsOid": "c79b5f1422b4ec2e5eb215ef1f732b97cc1541e9ca748f57c8e2cb995f4c0d9d"
+    },
+    {
+      "url": "/street-kits/pilots/student_high_speed_rail_line_v1/trackside_cabinet.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 21696,
+      "lfsOid": "39b0429c902ac7fbddea68fc4d39b12b16268fc5ff135ec64bb86e83df08b891"
+    },
+    {
       "url": "/street-kits/pilots/student_london_cobbled_mews_v1/autumn_flower_planter.glb",
       "sources": [
         "src/data/nativeStreetPilots.json",
@@ -35365,6 +35685,62 @@
       ],
       "logicalBytes": 1534359,
       "lfsOid": "04c3f1daa1f434fb2057548c9c5d3dd018572b9a0d5878d6dfc93399cdcdd24e"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/aspen_clump.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 1057036,
+      "lfsOid": "479c14263f5e30d2f06ab05ad890fa32ab5ff02c24f63811d8465563a51fb3a2"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/bench.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 16184,
+      "lfsOid": "2f1b4b4d4d9da2a6c120b76cbcfa661b7b35c76a2e6af4a2d0be6fc9127b226e"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/litter_bin.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 18948,
+      "lfsOid": "8d9c7a154c910660fa9f2e905ddd1120705d3fba9c3e96e0e74b15fecb558217"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/pathway_light.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 20804,
+      "lfsOid": "e041a7f5814811901fb116c5fe0bc3b3884e1156afe5a46f6a152c694d6eec4c"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/relay_case.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 21680,
+      "lfsOid": "cbeb4fc329eff632cf8627cc8d1d76070eb24cae0a9b29251e5cc1c0148c9572"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/row_fence.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 35336,
+      "lfsOid": "8c39ac306cdacb32ab4a628fb802febb85e93db063cc15fa075123ee2d55230c"
+    },
+    {
+      "url": "/street-kits/pilots/student_lrt_right_of_way_v1/side_mast.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 54064,
+      "lfsOid": "80be3411e914956502d2df19056504a2690206c629912c7280b492be608bdf62"
     },
     {
       "url": "/street-kits/pilots/student_main_street_v1/bench.glb",
@@ -35513,6 +35889,38 @@
       ],
       "logicalBytes": 115896,
       "lfsOid": "263b17b8a091f076e8e5f784c3315eff9270f3c5516124b02e162877e6de12aa"
+    },
+    {
+      "url": "/street-kits/pilots/student_median_lrt_avenue_v1/boulevard_tree.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 896708,
+      "lfsOid": "baf075f40b6d698e66de146846284586ea464b55ea58426c68400f38516ddaab"
+    },
+    {
+      "url": "/street-kits/pilots/student_median_lrt_avenue_v1/centre_pole.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 98768,
+      "lfsOid": "22ebd4011536e79cc0a2627a63f450df477d782af216837e79085170246d9ac5"
+    },
+    {
+      "url": "/street-kits/pilots/student_median_lrt_avenue_v1/median_fence.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 32600,
+      "lfsOid": "490b73bfc630843c2d84ffc425ee3217a413be7d2dd3a91e812e151487358192"
+    },
+    {
+      "url": "/street-kits/pilots/student_median_lrt_avenue_v1/street_light.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 25352,
+      "lfsOid": "b65a08a96af4840ef03d226786a4848d012b89ef3190c7254b3fff6848269bf4"
     },
     {
       "url": "/street-kits/pilots/student_neighbourhood_cycle_street_v1/flowering_perennial.glb",
@@ -35917,6 +36325,46 @@
       ],
       "logicalBytes": 367296,
       "lfsOid": "d29da10a583df058606b5ebb7385b50f4e76eb12e4c0a3789c2377e7453832cc"
+    },
+    {
+      "url": "/street-kits/pilots/student_stephen_avenue_mall_v1/bench.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 18928,
+      "lfsOid": "9216caab5937a6bd54eba1dd9d1c33a2620a98f4b95af60f886d853476920458"
+    },
+    {
+      "url": "/street-kits/pilots/student_stephen_avenue_mall_v1/cafe_patio.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 342728,
+      "lfsOid": "fa404a3925df2107633f91800b21923206c03712ba3b4621cc85840fbaf8a255"
+    },
+    {
+      "url": "/street-kits/pilots/student_stephen_avenue_mall_v1/heritage_lamp.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 47264,
+      "lfsOid": "b70bc55607f9da276f33fdd34dd3f6044a11f3eb05d78fdc835eaea7cc64a077"
+    },
+    {
+      "url": "/street-kits/pilots/student_stephen_avenue_mall_v1/linden_grate.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 839316,
+      "lfsOid": "4c03206d38c9dec47a01f467b91b87755b8c20933fdf70254eb0876585aced65"
+    },
+    {
+      "url": "/street-kits/pilots/student_stephen_avenue_mall_v1/litter_bin.glb",
+      "sources": [
+        "src/data/nativeStreetPilots.json"
+      ],
+      "logicalBytes": 24416,
+      "lfsOid": "29305d6598e7e841ccc58f20e175bd1f9726ce0838da2b3971a64243d51d2519"
     },
     {
       "url": "/street-kits/pilots/student_vine_pergola_promenade_v1/bench.glb",
@@ -36858,6 +37306,56 @@
   ],
   "dynamicCollections": [
     {
+      "name": "public-realm-kits",
+      "roots": [
+        "/park-kits/"
+      ],
+      "reason": "Kit filenames are selected from typed park recipes and composed into URLs at runtime.",
+      "fileCount": 1003,
+      "logicalBytes": 529621740,
+      "pathDigest": "2275ce8e2b2c95d3a9f94d34e2d0ec7de206319aa0826c90a813d40c10d7bbc1"
+    },
+    {
+      "name": "neighbourhood-park-pilot",
+      "roots": [
+        "/landscape-pilots/neighborhood-rustic-v5/"
+      ],
+      "reason": "Reviewed park components selected by the adaptive neighbourhood park renderer.",
+      "fileCount": 11,
+      "logicalBytes": 4729349,
+      "pathDigest": "50318e6f6dff65d2d5a7fce21d29bd08909f6f26336756b8942ac9b4cf99af2f"
+    },
+    {
+      "name": "public-realm-skins",
+      "roots": [
+        "/park-skins/"
+      ],
+      "reason": "Park skin roles and adaptive sizes are composed into URLs at runtime.",
+      "fileCount": 1317,
+      "logicalBytes": 74323427,
+      "pathDigest": "ac31a5a6dd8a23a65ecc4630e09e7375cdcbc83c665c10b6287f3e17ca9fbc2b"
+    },
+    {
+      "name": "native-street-modules",
+      "roots": [
+        "/street-kits/pilots/"
+      ],
+      "reason": "Versioned native street modules and locked references; module URLs are resolved from the delivery manifest.",
+      "fileCount": 228,
+      "logicalBytes": 128753401,
+      "pathDigest": "48ae73b8b686375b1ae9af6acc1876009407b61f6dee0c8325b046f9775ea459"
+    },
+    {
+      "name": "sports-park-modules",
+      "roots": [
+        "/landscape-pilots/sports-parks-v1/"
+      ],
+      "reason": "Sports equipment including the classroom basketball court is selected dynamically by park programme.",
+      "fileCount": 3,
+      "logicalBytes": 1591472,
+      "pathDigest": "7810637a0bbc6d46ca41576ee2bb191c8810b08b949bacefd6840ac02e09ab00"
+    },
+    {
       "name": "lego-building-families",
       "roots": [
         "/families/adaptive-reuse-warehouse-lofts/",
@@ -36959,36 +37457,6 @@
       "pathDigest": "ff5bd7bf8999437b4c1b7b5e57a3805d620eb9b48705a027482bd495f8fa9a4f"
     },
     {
-      "name": "public-realm-kits",
-      "roots": [
-        "/park-kits/"
-      ],
-      "reason": "Kit filenames are selected from typed park recipes and composed into URLs at runtime.",
-      "fileCount": 1003,
-      "logicalBytes": 529621740,
-      "pathDigest": "2275ce8e2b2c95d3a9f94d34e2d0ec7de206319aa0826c90a813d40c10d7bbc1"
-    },
-    {
-      "name": "public-realm-skins",
-      "roots": [
-        "/park-skins/"
-      ],
-      "reason": "Park skin roles and adaptive sizes are composed into URLs at runtime.",
-      "fileCount": 1317,
-      "logicalBytes": 74323427,
-      "pathDigest": "ac31a5a6dd8a23a65ecc4630e09e7375cdcbc83c665c10b6287f3e17ca9fbc2b"
-    },
-    {
-      "name": "neighbourhood-park-pilot",
-      "roots": [
-        "/landscape-pilots/neighborhood-rustic-v5/"
-      ],
-      "reason": "Reviewed park components selected by the adaptive neighbourhood park renderer.",
-      "fileCount": 11,
-      "logicalBytes": 4729349,
-      "pathDigest": "50318e6f6dff65d2d5a7fce21d29bd08909f6f26336756b8942ac9b4cf99af2f"
-    },
-    {
       "name": "park-trio",
       "roots": [
         "/landscape-pilots/park-trio-v3/"
@@ -36997,26 +37465,6 @@
       "fileCount": 7,
       "logicalBytes": 3837824,
       "pathDigest": "4284fcb5070dedde6ab09ccbb174bcee161813f4ecfecbf3ecbac654daecdd03"
-    },
-    {
-      "name": "native-street-modules",
-      "roots": [
-        "/street-kits/pilots/"
-      ],
-      "reason": "Versioned native street modules and locked references; module URLs are resolved from the delivery manifest.",
-      "fileCount": 208,
-      "logicalBytes": 125056741,
-      "pathDigest": "5029539d73b8dff9db060df41226c3d895fe867248341e5609e12966b895420b"
-    },
-    {
-      "name": "sports-park-modules",
-      "roots": [
-        "/landscape-pilots/sports-parks-v1/"
-      ],
-      "reason": "Sports equipment including the classroom basketball court is selected dynamically by park programme.",
-      "fileCount": 3,
-      "logicalBytes": 1591472,
-      "pathDigest": "7810637a0bbc6d46ca41576ee2bb191c8810b08b949bacefd6840ac02e09ab00"
     }
   ],
   "cleanupCandidates": {

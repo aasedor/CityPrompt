@@ -13,6 +13,16 @@ const approvedBuildingIds = [
   'london_crescent_terrace_bath_stone', 'plus15_brutalist_concrete_office',
   'rlasm_folded_roof_market_hall', 'rlasm_passage_tower', 'rlasm_terraced_science_centre',
 ];
+// Explicitly added pilots, listed by exact placement so the recorded
+// fingerprints below still protect every older choice unchanged.
+const addedPilotIds = ['native-park:student_stormwater_pond_v1--native-v1', 'student_stephen_avenue_mall_v1',
+  'student_median_lrt_avenue_v1', 'student_lrt_right_of_way_v1', 'student_high_speed_rail_line_v1',
+  'native-park:student_prairie_bowl_skate_park_v1--native-v1', 'native-park:student_parkour_calisthenics_yard_v1--native-v1',
+  'native-park:student_walled_memorial_garden_v1--native-v1', 'native-park:student_community_ball_diamond_v1--native-v1',
+  'native-park:student_community_track_field_v1--native-v1', 'native-park:student_village_green_cricket_v1--native-v1',
+  'native-park:student_calgary_prairie_plaza_v1--native-v1', 'native-park:student_clover_neighbourhood_park_v1--native-v1',
+  'native-park:student_prairie_sports_complex_v1--native-v1', 'native-park:student_creekside_mini_golf_v1--native-v1',
+  'native-park:student_boulder_block_park_v1--native-v1', 'native-park:student_prairie_pollinator_meadow_v1--native-v1'];
 const digest = values => createHash('sha256').update([...values].sort().join('\n')).digest('hex');
 
 // These are the source-roster fingerprints recorded before this additive
@@ -113,7 +123,10 @@ describe('published native twisting tower in production', () => {
     for (const choice of profile.retiredBridgeChoices) {
       expect(profile.choices.some(current => current.id === choice.id)).toBe(false);
     }
-    const previous = [...profile.choices.filter(choice => choice.id !== choiceId && !additions.includes(choice) && !bridges.includes(choice)),
+    const pilots = profile.choices.filter(choice => choice.placements.some(id => addedPilotIds.includes(id)));
+    expect(pilots.flatMap(choice => choice.placements).sort()).toEqual([...addedPilotIds].sort());
+    const previous = [...profile.choices.filter(choice => choice.id !== choiceId && !additions.includes(choice) && !bridges.includes(choice)
+      && !pilots.includes(choice)),
       ...profile.retiredBridgeChoices];
     expect(previous).toHaveLength(expected.count);
     expect(digest(previous.map(choice => choice.id))).toBe(expected.choices);

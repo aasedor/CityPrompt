@@ -1,0 +1,73 @@
+{
+  "candidate": "light-rail-stop-steel-glass-clay-v002",
+  "model_sha256": "5437edced131345c29d794c4fca7c5bd6d76aa0f25963b885c48c04d92151fc3",
+  "reviewer": "builder (the agent session that wrote the generator)",
+  "builder_visual_review": "pass",
+  "independent_approval": "pass",
+  "views_inspected": {
+    "v001": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-roof.png",
+      "boards/phone-construction.png",
+      "renders/front.png",
+      "renders/front_corner.png",
+      "renders/aerial.png",
+      "renders/top.png",
+      "renders/left_side.png",
+      "renders/right_side.png",
+      "renders/rear.png",
+      "renders/rear_side.png",
+      "renders/canopy_under.png",
+      "renders/machine_close.png",
+      "renders/bench_close.png",
+      "renders/end_screen_close.png",
+      "renders/ramp_contact.png",
+      "renders/canopy_edge_close.png"
+    ],
+    "v002": [
+      "boards/phone-street.png",
+      "boards/phone-oblique.png",
+      "boards/phone-roof.png",
+      "boards/phone-construction.png",
+      "renders/front.png",
+      "renders/front_corner.png",
+      "renders/aerial.png",
+      "renders/top.png",
+      "renders/left_side.png",
+      "renders/right_side.png",
+      "renders/rear.png",
+      "renders/rear_side.png",
+      "renders/canopy_under.png",
+      "renders/machine_close.png",
+      "renders/bench_close.png",
+      "renders/end_screen_close.png",
+      "renders/ramp_contact.png",
+      "renders/canopy_edge_close.png"
+    ]
+  },
+  "iterations": [
+    "Trial builds (not recorded): the canopy, ribs, beam, columns and furniture laid out from the street view at the furniture scale (machine 1.85 m high and 0.87 m wide, bench seat 0.45 m); the machine 0.62 m and the bench 0.75 m in front of the column line.",
+    "Camera fits: the street view, fitted level with the horizon at y = 391, put the machine and bench on or behind the column line; the oblique and the roof view show them against the columns. Both moved toward the columns (machine 0.30 m, bench 0.40 m in front), which cut the street-view residual from 36 to 26 pixels with the columns held symmetrical; whole views reframed to keep the platform in shot.",
+    "v001: the first recorded build, from the same generator.",
+    "v002, after the independent review of v001 refused it (two P1s, five P2s): display 1 shortened to 1.6 m and recentred inside its bay, clear of the column that passed through it; every flat-colour face made a solid block (the display faces set 10 mm back in a bezel, the machine screen 15 mm, the slot 12 mm and the map 8 mm proud), so nothing lies on another surface; the display faces dark with two lines of amber blocks, and lighter LED strips; seven ribs evenly spaced about 2.37 m apart on the beam, and a spine 0.12 m wide with its own LED strip from tip to tip, its ends inside the edge ring; round columns 0.11 m across; the ticket machine against its column; windscreens and end screens raised to 2.85 m, their frames bearing on the backs of the columns, and the pattern bars set through the glass; 32 segments in each round end of the ring. A same-facing scan at 6 mm finds only steel touching steel."
+  ],
+  "findings": [
+    "Street view: the canopy edge, the two hung displays, the ticket machine between the second and third columns, the bench running past the column in the wide middle bay, the map case, the patterned street-side screens at both ends and the end screens all land on their counterparts in the fitted overlay.",
+    "Oblique: the stadium outline and edge ring, the transverse ribs, the machine and bench in front of the columns, the street-side glass and the end screens register; the platform edge and tactile strips run parallel to the reference.",
+    "Roof view: the stadium outline, seven evenly spaced ribs, the spine from tip to tip, the furniture in the middle band and the tactile strips along both edges match at the canopy-length scale.",
+    "Close views: the ribs land on the beam and stay under the glass; the LED strips run under every rib; the displays hang on rods from the beam; the end screens carry three nested rectangles; the machine has a hood, screen, keypad and plinth; the bench has five slats on three frames; the ramps fall at 1:12 with the tactile strips running down them.",
+    "Not modelled on purpose: rails, road, the buildings, cars, the traffic light, and all lettering.",
+    "v002 close views: the displays hang inside their bays with both rods on the beam, dark with amber lines; the machine stands against its column; the windscreens run nearly to the beam; the spine reads along the middle of the roof view."
+  ],
+  "open_notes": [
+    "The street view shows five or six uprights at uneven spacing; the model has six columns symmetrical about the middle, so the right end of the street view reads about one bay off.",
+    "Display text, the network map and the machine branding are flat colour.",
+    "The ramps are inferred; the references do not show the platform ends.",
+    "The LED strips and the display text are flat colour, not emissive; the reference is lit at dusk with them glowing.",
+    "LR2-P2-01 (independent review, v002): the canopy glass is one sheet resting on the ring 12 mm above the ribs and spine, with no panel joints or clamps at the ribs; not visible in renders.",
+    "LR2-P2-02: the round canopy ends cantilever 3.7 m past the end columns; the references show round end posts rising to the canopy and a spine stub through each tip.",
+    "LR2-P2-03: the LED strips are flat colour, 40 mm wide, under the ribs; they barely read in the street view where the references make them the brightest lines.",
+    "LR2-P2-04: the column tubes and the edge ring are flat-shaded; facets show close up, not at phone scale."
+  ]
+}

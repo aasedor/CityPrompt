@@ -1,0 +1,92 @@
+{
+  "candidate": "vancouver-special-1970s-clay-v006",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/vs/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
+  "model_bytes": 598416,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.72,
+      0.0,
+      -14.82
+    ],
+    [
+      12.6,
+      7.6142,
+      2.6
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 13.32,
+    "depth": 17.42,
+    "height": 7.6142
+  },
+  "heights_m": {
+    "ground_floor": 0.82,
+    "brick_top": 3.2,
+    "upper_floor": 3.45,
+    "wall_plate": 6.1,
+    "eave_top": 6.4,
+    "ridge": 7.5642
+  },
+  "footprint_m": {
+    "width": 11.5,
+    "depth": 12.5,
+    "west_bay_forward": 0.3,
+    "west_bay_to_x": 4.4,
+    "balcony_depth": 0.95
+  },
+  "runtime": {
+    "path": "vancouver-special-1970s-clay-v006.glb",
+    "bytes": 598416,
+    "sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
+    "meshes": 17,
+    "materials": 17,
+    "textures": 0,
+    "images": 0,
+    "triangles": 10899
+  },
+  "entrances": {
+    "front door": 1,
+    "side door": 1,
+    "back door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pass",
+    "decision": "architectural_clay_pass",
+    "candidate": "vancouver-special-1970s-clay-v006",
+    "file": "evidence/independent-review-v006.json",
+    "sha256": "bf4c6a5317e049c538a579e79fe98b2f1a577cc3fbc1d9b062b32f638238b961",
+    "reviewed_utc": "2026-12-02T18:28:47Z",
+    "counts": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 2
+    },
+    "open_p2": [
+      "VS6-IR-P2-01: Faint 1-px vertical lines still show on the east stucco at long range where the lower interior partition meets the wall",
+      "VS6-IR-P2-02: Hidden coplanar inner faces remain (shell inner faces vs interior linings); frame-to-reveal slots now 0.5 mm (hygiene only)"
+    ],
+    "scope": "architectural clay only; not keeper, runtime or publication approval",
+    "previous": [
+      {
+        "candidate": "vancouver-special-1970s-clay-v004",
+        "decision": "architectural_clay_refused",
+        "counts": {
+          "P0": 0,
+          "P1": 1,
+          "P2": 8
+        },
+        "file": "evidence/independent-review-v004.json"
+      }
+    ]
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}

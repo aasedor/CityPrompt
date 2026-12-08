@@ -1,0 +1,102 @@
+{
+  "entry": {
+    "candidate": "wte-ski-slope-clay-v010",
+    "family": "rlasm-clay-waste-to-energy-ski-slope",
+    "archetype_id": "waste_to_energy_plant",
+    "archetype_label": "Waste-to-Energy Plant",
+    "variant_id": "wte_ski_slope",
+    "variant_label": "Ski Slope WtE",
+    "runtime_enabled": true,
+    "native_floors": 10,
+    "design_dimensions_m": {
+      "width": 183.0,
+      "depth": 111.0,
+      "height": 100.0
+    },
+    "references": [
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/waste_to_energy_plant/variant_0_angle_60.jpg",
+        "bytes": 821500,
+        "sha256": "e38a05544af556bbd76891a78ef21c865d955039a0cab0b8c3253709dbe225ab"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/waste_to_energy_plant/variant_0_angle_90.jpg",
+        "bytes": 784225,
+        "sha256": "bf306556df51d63961c11777b100fbb0bd9347fde0796c8ea1ae574a4df21faf"
+      }
+    ],
+    "excluded_references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/waste_to_energy_plant/variant_0.png",
+        "bytes": 1265959,
+        "sha256": "ecef4b4013ab8d50a585f6d37b77f786eac1bf1d93e7e27410cf40b7b4a03b4a",
+        "reason": "grey render of the old LEGO model",
+        "ruling": {
+          "decision": "Gate A for waste_to_energy_plant / wte_ski_slope: the oblique (variant_0_angle_60.jpg) and the roof view (variant_0_angle_90.jpg) govern. The street view (variant_0.png, sha256 ecef4b4013ab...) is a grey render of the old LEGO model, not this building; it stays excluded and no replacement street view is required.",
+          "authorized_by": "human_user",
+          "quote": "Make the Gate A ruling for the concert hall, the ski-slope plant and the silo cluster. I accept.",
+          "date": "2026-11-23"
+        }
+      }
+    ],
+    "external_evidence": "Not yet in durable storage. Renders and boards were made in the build session and can be regenerated from tools/catalogue_ski_slope_plant_pilot.",
+    "limitations": [
+      "Fixed native assembly, 183.0 m by 111.0 m including a 4 m apron; the main block is 60 m by 159 m and the stack 100 m high. No resizing and no repetition.",
+      "Gate A accepted by a person on 2026-11-23: the variant's street view (variant_0.png) is a grey render of the old LEGO model and stays excluded; the oblique and roof views govern.",
+      "Heights come from a camera fitted to the oblique: summit parapet 80.2 m, low end 39.5 m, wing roof 29.8 m. The roof view draws the stack leaning; its base position comes from the roof view and its height from the oblique.",
+      "The catalogue suggests a 160 by 70 m footprint; the images show wings that make the whole 103 m wide, and the images govern.",
+      "The west and north faces, the wings' southern end and all interiors are inferred. The plant's process equipment is not modelled.",
+      "Terrain fit, entrance routing and every runtime gate are untested; see tools/catalogue_ski_slope_plant_pilot/integration/runtime-review.md.",
+      "Independent review: v007 was refused with four P1 (evidence/independent-review-v007.json); v009 passed with five P2; v010 answers them and passed on 2026-11-22 with zero P0, zero P1 and three P2 (evidence/independent-review-v010.json). Open P2: the festoon lines are flat ribbons without lamps; hidden coplanar contact faces (plant enclosure against the pavilion, door slats, rooftop units); a one-pixel edge crack where the wing-roof gravel meets the main wall in high oblique views."
+    ],
+    "picker": {
+      "id": "waste_to_energy_plant_ski_slope",
+      "description": "Waste-to-energy plant in aluminium brick with a green ski slope over its roof, a climbing wall and a twin-flue stack.",
+      "group_id": "infrastructure",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Move and rotate the complete building. It keeps its authored size.",
+      "width": 190.0,
+      "depth": 115.0,
+      "max_size": 600.0
+    }
+  },
+  "model_file": "wte-ski-slope-clay-v010.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  },
+  "human_decisions": [
+    {
+      "decision": "Gate A for waste_to_energy_plant / wte_ski_slope: the oblique (variant_0_angle_60.jpg) and the roof view (variant_0_angle_90.jpg) govern. The street view (variant_0.png, sha256 ecef4b4013ab...) is a grey render of the old LEGO model, not this building; it stays excluded and no replacement street view is required.",
+      "answers": "README \"Sources and conflicts\" Gate A item; prework-manifest.json gate_a (front_oblique_top_coherent false); builder-pixel-review.json Gate A note",
+      "authorized_by": "human_user",
+      "quote": "Make the Gate A ruling for the concert hall, the ski-slope plant and the silo cluster. I accept.",
+      "context": "Reply to the builder recommending that the oblique and roof views be accepted as governing for all three buildings, since each street view shows the old LEGO model rather than the new building.",
+      "date": "2026-11-23",
+      "grants": "This settles the source question only. It is not keeper approval, runtime activation or publication."
+    }
+  ]
+}

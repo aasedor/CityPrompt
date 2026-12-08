@@ -8156,6 +8156,82 @@
       "constructionYear": null,
       "referenceReviewed": false
     },
+    "native-park:student_stormwater_pond_v1--native-v1": {
+      "eraIds": [
+        "contemporary"
+      ],
+      "designPeriod": "Contemporary design reference, broadly 2000–present",
+      "eraRationale": "The authored layout follows current practice for wet stormwater ponds in new neighbourhoods; no actual construction year is supplied.",
+      "canadianContext": "Compare how a wet pond holds runoff and also serves as neighbourhood open space, with a walking loop, planting and wildlife.",
+      "internationalContext": "Stormwater ponds and constructed wetlands are used internationally; their landscape, access and safety design varies widely.",
+      "sourceIds": [
+        "ecology",
+        "picturesque",
+        "place",
+        "cmhc_catalogue"
+      ],
+      "placementId": "native-park:student_stormwater_pond_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "stormwater_retention_pond",
+      "variantId": "student_stormwater_pond_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "d141d628c3378e7c37e847229c06fc88b56f36c51229f9b71e58aa5f5f5fe526",
+      "status": "classified",
+      "profileId": "contemporary",
+      "formId": "water",
+      "styleIds": [
+        "ecological_landscape",
+        "naturalistic"
+      ],
+      "planningIds": [
+        "ecology",
+        "landscape"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A wet stormwater pond with cattail shallows, a pathway loop, a viewing dock and inlet and outlet structures.",
+      "referenceReviewed": false,
+      "priorStyleConfidence": "Medium"
+    },
+    "student_stephen_avenue_mall_v1": {
+      "eraIds": [
+        "late_twentieth",
+        "contemporary"
+      ],
+      "designPeriod": "Late-twentieth-century downtown pedestrian mall, drawn as a contemporary teaching section",
+      "eraRationale": "Downtown pedestrian malls were a late-twentieth-century response to car-oriented cores; this section follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare how a car-free downtown street supports patios, events and walking, and what it needs from the buildings and +15 network around it.",
+      "internationalContext": "Pedestrian malls were built in many North American and European cities; some thrived and some were later reopened to traffic.",
+      "sourceIds": [
+        "place",
+        "cip_history",
+        "complete",
+        "shared"
+      ],
+      "placementId": "student_stephen_avenue_mall_v1",
+      "domain": "street_pathway",
+      "archetypeId": "stephen_avenue_pedestrian_mall",
+      "variantId": "student_stephen_avenue_mall_v1",
+      "modelMethod": "native_street_modules_v1",
+      "modelRevision": "dfb96f981f6ab0cf919787bafa51546fbfca7ec73ec5aef99421ae3aaab5f0f2",
+      "status": "classified",
+      "profileId": "current_street",
+      "formId": "active",
+      "styleIds": [
+        "heritage_street",
+        "contemporary_street"
+      ],
+      "planningIds": [
+        "place",
+        "active",
+        "heritage"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A 20 m pedestrian mall: granite promenade between brick frontage zones, with lindens, heritage lamps and cafe patios.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
     "rlasm_terraced_science_centre": {
       "placementId": "rlasm_terraced_science_centre",
       "domain": "building",
@@ -8255,6 +8331,558 @@
       "planningIds": [],
       "constructionYear": null,
       "referenceReviewed": false
+    },
+    "student_median_lrt_avenue_v1": {
+      "eraIds": [
+        "late_twentieth",
+        "contemporary"
+      ],
+      "status": "classified",
+      "profileId": "transit_recent",
+      "formId": "transit",
+      "styleIds": [
+        "contemporary_street"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "referenceReviewed": false,
+      "priorStyleConfidence": "Medium",
+      "designPeriod": "Late-twentieth-century and current light rail, drawn as a contemporary teaching section",
+      "eraRationale": "Median light rail on arterials is a late-twentieth-century and current transit form; this section is generic, not a dated design.",
+      "canadianContext": "Calgary's light rail, opened in 1981, runs largely at grade. Compare how a fenced median line affects crossings, turns and the streets either side.",
+      "internationalContext": "Many North American cities run light rail in arterial medians; European tramways more often share the street or run on grass track.",
+      "sourceIds": [
+        "tod",
+        "complete",
+        "shared"
+      ],
+      "planningIds": [
+        "tod",
+        "complete"
+      ],
+      "designEvidence": "A 34 m arterial with fenced ballasted double light-rail track and centre catenary poles in its median.",
+      "placementId": "student_median_lrt_avenue_v1",
+      "domain": "street_pathway",
+      "archetypeId": "light_rail_tram_avenue",
+      "variantId": "student_median_lrt_avenue_v1",
+      "modelMethod": "native_street_modules_v1",
+      "modelRevision": "34bb8e4b41284d04ac7309da44bd7e27685f28d551c60fdbeb4236e770934303"
+    },
+    "student_lrt_right_of_way_v1": {
+      "eraIds": [
+        "late_twentieth",
+        "contemporary"
+      ],
+      "status": "classified",
+      "profileId": "transit_recent",
+      "formId": "transit",
+      "styleIds": [
+        "contemporary_street"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "referenceReviewed": false,
+      "priorStyleConfidence": "Medium",
+      "designPeriod": "Late-twentieth-century and current light rail, drawn as a contemporary teaching section",
+      "eraRationale": "Light rail on its own right-of-way beside roads and rail corridors is a late-twentieth-century and current form; this section is generic.",
+      "canadianContext": "Calgary's light rail, opened in 1981, often runs on its own corridor beside major roads, with regional pathways alongside. Compare its barrier effect with a median line.",
+      "internationalContext": "Separate rights-of-way let light rail run faster and more reliably than street running, at the cost of fewer crossing points.",
+      "sourceIds": [
+        "tod",
+        "complete",
+        "ecology"
+      ],
+      "planningIds": [
+        "tod",
+        "active"
+      ],
+      "designEvidence": "A 20 m fenced corridor: ballasted double light-rail track with side masts, a regional pathway and a drainage swale.",
+      "placementId": "student_lrt_right_of_way_v1",
+      "domain": "street_pathway",
+      "archetypeId": "light_rail_tram_avenue",
+      "variantId": "student_lrt_right_of_way_v1",
+      "modelMethod": "native_street_modules_v1",
+      "modelRevision": "7c92751871f0f8bc2898373fa671269fabe264e06602e83b9ffc082b600bf5b7"
+    },
+    "student_high_speed_rail_line_v1": {
+      "eraIds": [
+        "postwar",
+        "contemporary"
+      ],
+      "status": "classified",
+      "profileId": "transit_recent",
+      "formId": "transit",
+      "styleIds": [
+        "contemporary_street"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "referenceReviewed": false,
+      "priorStyleConfidence": "Medium",
+      "designPeriod": "High-speed rail since 1964, drawn as a contemporary slab-track section",
+      "eraRationale": "Japan opened the first high-speed line in 1964; slab track, paired masts and security fencing reflect current practice.",
+      "canadianContext": "Canada has no high-speed line in service; links such as Calgary to Edmonton have been studied for decades. Compare station access with the corridor's barrier effect.",
+      "internationalContext": "Japan, Europe and China run large high-speed networks; lines are fully fenced and grade-separated, with no level crossings.",
+      "sourceIds": [
+        "tod",
+        "complete"
+      ],
+      "planningIds": [
+        "tod",
+        "compact"
+      ],
+      "designEvidence": "A 30 m fenced corridor: double slab track on a low embankment with paired overhead-line masts, ditches and a maintenance road.",
+      "placementId": "student_high_speed_rail_line_v1",
+      "domain": "street_pathway",
+      "archetypeId": "high_speed_rail_corridor",
+      "variantId": "student_high_speed_rail_line_v1",
+      "modelMethod": "native_street_modules_v1",
+      "modelRevision": "58e46729244ce89be0eeb4f6e051c5d7af85f3d45af90c8a3ce3ae69b3bf1c32"
+    },
+    "native-park:student_prairie_bowl_skate_park_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Concrete bowl parks date from the 1970s; this section follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare where a city places a skate park: beside play fields and transit, with sightlines, seating and planting, or on leftover land.",
+      "internationalContext": "Skate parks have moved from fenced add-ons to designed public spaces that welcome spectators and other park users.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_prairie_bowl_skate_park_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "skate_park",
+      "variantId": "student_prairie_bowl_skate_park_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "28dd97ec98d22cdb3731e634b15c98166c7d32bbc3efa1bcfe2049912588883a",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation",
+        "naturalistic"
+      ],
+      "planningIds": [
+        "place",
+        "child"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "Linked concrete bowls and a snake run in prairie planting, with timber terraces and a street plaza.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_parkour_calisthenics_yard_v1--native-v1": {
+      "eraIds": [
+        "contemporary"
+      ],
+      "designPeriod": "Contemporary design reference, broadly 2000–present",
+      "eraRationale": "Outdoor calisthenics and parkour parks are a recent type; the layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare free outdoor fitness in a neighbourhood park with indoor recreation centres: who it serves, in which seasons, and how close to home.",
+      "internationalContext": "Calisthenics parks spread worldwide from the 2010s, often built with local movement communities.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_parkour_calisthenics_yard_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "outdoor_fitness_circuit",
+      "variantId": "student_parkour_calisthenics_yard_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "089c65f5fefab4857b2d77b2bd9bb8c313efc1a032d5236e6327fcb339b9d2f9",
+      "status": "classified",
+      "profileId": "contemporary",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation",
+        "contemporary_landscape"
+      ],
+      "planningIds": [
+        "place",
+        "active"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A rubber movement floor with vault walls, a climbing wall, a pull-up rig, a hex frame and a planted path loop.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_walled_memorial_garden_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Walled gardens and reflecting pools are a long garden tradition; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare how a quiet, enclosed memorial garden differs from an open park: its entrances, its edges and what it asks visitors to do.",
+      "internationalContext": "Memorial gardens range from formal walled enclosures to open landscapes; their design shapes how people remember together.",
+      "sourceIds": [
+        "picturesque",
+        "place"
+      ],
+      "placementId": "native-park:student_walled_memorial_garden_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "memorial_garden",
+      "variantId": "student_walled_memorial_garden_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "03956eb6ea3bb001df8302f29981de8e17416f805d339b28209200fa6e9cba99",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "gardens",
+      "styleIds": [
+        "formal_garden"
+      ],
+      "planningIds": [
+        "place",
+        "heritage"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A walled garden with a reflecting pool on its axis, hedged beds, columnar trees, a rose arbour and blank plaques.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_community_ball_diamond_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Neighbourhood ball diamonds are a long-standing part of North American park planning; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare how Calgary diamonds share school and community park sites, and how lights, fences and parking meet neighbouring homes.",
+      "internationalContext": "Ball diamonds range from fenced club grounds to open fields shared with other park users between games.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_community_ball_diamond_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "baseball_softball_diamond",
+      "variantId": "student_community_ball_diamond_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "99921820ac461f1bebe11f7ef995eb06575b7564611f0372e2b4eac8b3e0bb0f",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation"
+      ],
+      "planningIds": [
+        "active",
+        "place",
+        "child"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A Little League diamond with a backstop, dugouts, bleachers, field lights and a scoreboard, ringed by a path and trees.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_community_track_field_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "The 400 m oval is an athletics convention rather than a period style; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare tracks on school sites that open to the neighbourhood after hours with tracks in major athletics parks.",
+      "internationalContext": "Community tracks increasingly double as walking loops and open green space between events.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_community_track_field_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "running_track_oval",
+      "variantId": "student_community_track_field_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "9b7f12a5bd3962267dc3ac1b91fa59ea7b0946d5252a26002240284b7e36d010",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation",
+        "contemporary_landscape"
+      ],
+      "planningIds": [
+        "active",
+        "place",
+        "child"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A six-lane 400 m track round a soccer pitch, with jumps and throws, a shelter and a walking loop.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_village_green_cricket_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Village cricket grounds follow a long English tradition; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare cricket grounds within shared Calgary parks with fenced club grounds, and how they serve growing cricket communities.",
+      "internationalContext": "Village greens combine sport with common open space; urban grounds add stands, nets and larger pavilions.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_village_green_cricket_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "cricket_pitch_oval",
+      "variantId": "student_village_green_cricket_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "ebd51ad3aef3bb01b1f133b5e47c468d67acfec06142aa79fbd37a6a976208e0",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation",
+        "traditional_inspired"
+      ],
+      "planningIds": [
+        "active",
+        "place",
+        "heritage"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A fenced village cricket ground with a square, sight screens and a timber-framed pavilion among shade trees.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_calgary_prairie_plaza_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Prairie plazas pair civic paving with native grassland planting; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare Calgary plazas that shelter people from wind and frame mountain views with open downtown squares.",
+      "internationalContext": "Contemporary plazas increasingly use native planting and flexible market space instead of formal lawns and fountains.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_calgary_prairie_plaza_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "calgary_prairie_plaza",
+      "variantId": "student_calgary_prairie_plaza_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "861efd8d38862f7a7a355a092fc46108c38b487b8dd8806575de5fd152902c68",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "plazas",
+      "styleIds": [
+        "contemporary_landscape",
+        "naturalistic"
+      ],
+      "planningIds": [
+        "place",
+        "complete"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "A sandstone wind-rose circle in prairie grass crescents, with shade sails, a reflecting pool, market stalls and a wind screen.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_clover_neighbourhood_park_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "A lawn, playground and shelter within walking distance is a long-standing neighbourhood park type; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare how Calgary neighbourhood parks combine an open field, a playground and a shelter within a short walk of homes.",
+      "internationalContext": "Neighbourhood parks balance open lawns for free play with equipped play and shaded places to gather.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_clover_neighbourhood_park_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "neighborhood_park",
+      "variantId": "student_clover_neighbourhood_park_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "dc11eee4590c01a53235b6fb88a7b36f5c464ec8cd83b0000966b25d0db08342",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "neighbourhood",
+      "styleIds": [
+        "recreation",
+        "naturalistic"
+      ],
+      "planningIds": [
+        "place",
+        "child",
+        "complete_neighbourhoods"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "An oval play lawn ringed by a walk, with a timber playground, a picnic shelter, a nature-play corner and shade trees.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_prairie_sports_complex_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Multi-field complexes gather sports facilities for leagues and tournaments; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare district athletic parks, where pitches and diamonds share lights and a fieldhouse, with fields spread through neighbourhoods.",
+      "internationalContext": "Sports complexes range from edge-of-town tournament sites to compact urban hubs near transit.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_prairie_sports_complex_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "sports_field_complex",
+      "variantId": "student_prairie_sports_complex_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "6a65f770eec529b05bb6ff652cc1a7c58709430bc2b70e57b2b20532d4f2b46e",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation"
+      ],
+      "planningIds": [
+        "active",
+        "place",
+        "child"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "Two soccer pitches and two ball diamonds round a central plaza and fieldhouse, with bleachers and field lights.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_creekside_mini_golf_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Miniature golf is a long-standing leisure attraction; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare mini golf run as a seasonal attraction in a city park with courses on private commercial sites.",
+      "internationalContext": "Newer courses often use natural materials, water and planting instead of novelty set pieces.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_creekside_mini_golf_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "mini_golf_course",
+      "variantId": "student_creekside_mini_golf_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "6c42838d5da4766390a9844049be150ae74d26af9a7d1e3b498163daa64b28d3",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation",
+        "naturalistic"
+      ],
+      "planningIds": [
+        "place",
+        "child"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "Nine organic carpet greens along a rock-lined creek, with timber footbridges and a sod-roof starter hut.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_boulder_block_park_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Public outdoor bouldering is a recent park amenity; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare free public bouldering in parks with climbing in commercial gyms, and who each one serves.",
+      "internationalContext": "Cities increasingly add bouldering blocks to parks and plazas as free, unsupervised sport.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_boulder_block_park_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "climbing_bouldering_wall",
+      "variantId": "student_boulder_block_park_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "6f49865ba091d9a6f31ee44e12943d1f67cca5a3c2f90b431b6f0ece64113eae",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "play_sport",
+      "styleIds": [
+        "recreation",
+        "contemporary_landscape"
+      ],
+      "planningIds": [
+        "active",
+        "place"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "Angular cast and panel bouldering blocks with coloured holds in a rubber fall zone, with a timber seat edge.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
+    },
+    "native-park:student_prairie_pollinator_meadow_v1--native-v1": {
+      "eraIds": [
+        "context_dependent"
+      ],
+      "designPeriod": "Landscape tradition/component; one era is not established",
+      "eraRationale": "Pollinator meadows reflect recent ecological planting practice; this layout follows the catalogue images, not a dated design.",
+      "canadianContext": "Compare native prairie meadows that replace mown turf in Calgary parks with ornamental flower beds.",
+      "internationalContext": "Cities plant pollinator meadows and corridors to support bees, butterflies and other insects.",
+      "sourceIds": [
+        "picturesque",
+        "place",
+        "cnu",
+        "complete"
+      ],
+      "placementId": "native-park:student_prairie_pollinator_meadow_v1--native-v1",
+      "domain": "park_plaza",
+      "archetypeId": "pollinator_meadow",
+      "variantId": "student_prairie_pollinator_meadow_v1",
+      "modelMethod": "native_park_v2",
+      "modelRevision": "cc9c8fcde6faa8f9b7f3c4a25b2d40d910c847046c625843833c21e1bc67bc5d",
+      "status": "classified",
+      "profileId": "landscape",
+      "formId": "gardens",
+      "styleIds": [
+        "naturalistic",
+        "ecological_landscape"
+      ],
+      "planningIds": [
+        "ecology",
+        "landscape",
+        "place"
+      ],
+      "constructionYear": null,
+      "dateBasis": "approximate_design_association",
+      "designEvidence": "Drifts of native prairie flowers and grasses with a winding walk, a mown loop, bee hotels and lecterns.",
+      "referenceReviewed": true,
+      "priorStyleConfidence": "Medium"
     }
   }
 }
