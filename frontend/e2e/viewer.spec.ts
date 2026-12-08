@@ -159,7 +159,9 @@ test.describe('Integrated project workspace', () => {
     await revealPlanningTools(page);
 
     await expect(page.getByText('3D appears automatically', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Render this view', exact: true }).click();
+    // Rendering lives only in the Present step; Design has no render shortcut.
+    await expect(page.getByRole('button', { name: 'Render this view', exact: true })).toHaveCount(0);
+    await page.locator('[data-tour="workflow-present"]').click();
     await expect(page.getByRole('button', { name: 'Image', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Video preview · free', exact: true })).toBeVisible();
     // An empty design must explain what is missing before offering capture.

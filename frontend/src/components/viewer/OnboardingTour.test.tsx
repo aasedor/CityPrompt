@@ -13,7 +13,7 @@ describe('Quick-start guide', () => {
     const action = vi.fn();
     const finish = vi.fn();
     render(<><button data-tour="workflow-site" onClick={action}>Site</button>
-      <button data-tour="ai-render-btn" onClick={action}>Render this view</button>
+      <button data-tour="workflow-present" onClick={action}>Present</button>
       <OnboardingTour placementMode forceShow onComplete={finish} /></>);
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Choose your site');
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
