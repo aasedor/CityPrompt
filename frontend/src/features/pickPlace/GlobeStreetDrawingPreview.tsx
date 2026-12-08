@@ -8,6 +8,7 @@ import { getRepresentativeTerrainHeight } from '@/components/viewer/globe/globeT
 import { resolvePilotStreetSectionProfile } from '@/components/viewer/globe/streetSectionProfiles';
 import { streetDrawingGeometry, streetPreviewPoints } from './streetDrawingGeometry';
 import type { PublicRoadContext } from './publicRoadSuggestions';
+import { StreetJunctionPreview } from './StreetJunctionPreview';
 import { PublicRoadSuggestionMarker } from './PublicRoadSuggestionMarker';
 import { resolvePreparedSiteTerrainForZone } from '@/components/viewer/globe/sitePreparationSurface';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
@@ -87,6 +88,7 @@ export function GlobeStreetDrawingPreview({ points, pointHeights, properties, zo
   useEffect(() => () => onStatusChange?.(null), [onStatusChange]);
   return zone ? <group name="street-drawing-preview" userData={{ editorPreview: true }}>
     {!problem && <GlobeStreetDraft zone={zone} zones={zones} terrainHeight={height} profile={profile} />}
+    {!skipSnapping && !problem && !zone.suggestion && <StreetJunctionPreview zone={zone} zones={zones} height={height}/>}
     {zone.suggestion && <PublicRoadSuggestionMarker suggestion={zone.suggestion}
       height={resolvePreparedSiteTerrainForZone(boundary ?? zone, zones, height) ?? height} />}
   </group> : null;

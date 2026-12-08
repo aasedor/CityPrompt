@@ -50,7 +50,7 @@ export function canonicalStreetForZone(zone: Pick<SiteZone, 'zone_type' | 'prope
 }
 
 /** Centreline, identity and buffered footprint must change in one undoable write. */
-export function streetDesignUpdate(zone: SiteZone, asset: StreetAsset): { coordinates: number[][]; properties: SiteZoneProperties } {
+export function streetDesignUpdate(zone: SiteZone, asset: Pick<StreetAsset, 'properties' | 'sectionWidth'>): { coordinates: number[][]; properties: SiteZoneProperties } {
   if (isFixedNativeScene(zone.properties)) throw new Error('Fixed native scenes cannot adopt a procedural street preset.');
   const savedControls = parsePersistedCenterline(zone.properties?.plan_route_controls);
   const controls = savedControls ?? extractZoneCenterline(zone);
@@ -59,6 +59,6 @@ export function streetDesignUpdate(zone: SiteZone, asset: StreetAsset): { coordi
     : controls;
   return { coordinates: isSurfacePath({zone_type:'road',properties:asset.properties})
     ? bufferPathwayToPolygon(line,asset.sectionWidth) : bufferLineToPolygon(line, asset.sectionWidth),
-    properties: { ...zone.properties, ...asset.properties, procedural_road: 0, public_realm_lego: undefined,
+    properties: { ...zone.properties, custom_street_section: undefined, ...asset.properties, procedural_road: 0, public_realm_lego: undefined,
       plan_centerline: line, plan_route_controls: savedControls ?? undefined } };
 }

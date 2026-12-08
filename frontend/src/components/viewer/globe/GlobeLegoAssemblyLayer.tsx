@@ -469,7 +469,7 @@ function LegoStackInstance({
         const scene = sceneByUrl.get(resolveApiFileUrl(instance.model_url));
         if (!scene) return null;
         const buildingOnly = prepareBuildingOnlyScene(scene, instance.model_url);
-        const landscape = zone && isArchitecturalClayPlan(recipe)
+        const landscape = zone && landscapeGround?.texture && isArchitecturalClayPlan(recipe)
           ? prepareReviewBuildingLandscape(buildingOnly.clone, zone, landscapeGround,
             reviewBuildingLandscapePlacement(zone, building, buildingOnly.clone, index)) : null;
         const prepared = prepareArchitecturalClone(landscape?.clone ?? buildingOnly.clone, {

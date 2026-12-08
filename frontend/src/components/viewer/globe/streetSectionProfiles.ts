@@ -1,3 +1,4 @@
+import { readCustomSection, sectionParts, CUSTOM_STREET_ID } from '@/features/pickPlace/customStreetSection';
 import manualStreets from '@/data/streetManual.json';
 import streetPathCatalog from '@/data/streetPathArchetypes.json';
 import type { SiteZone } from '@/types';
@@ -595,7 +596,14 @@ export function resolvePilotStreetSectionProfile(
   }, true);
   const contract = resolveStreetLegoContract(zoneOrId);
   const normalized = contract.sourceArchetypeId;
-  const entry: CatalogEntry | undefined = CATALOG.find((candidate) => normalized === candidate.id)
+  const custom = typeof zoneOrId === 'string' ? undefined : readCustomSection(zoneOrId.properties);
+  const customEntry: CatalogEntry | undefined = custom && {
+    id: CUSTOM_STREET_ID, title: custom.name,
+    section: { row_m: custom.rightOfWay, zones: custom.bands.map(({ type, width }) => ({
+      type, width_m: width, surface: sectionParts[type].surface, label: sectionParts[type].label,
+    })) },
+  };
+  const entry: CatalogEntry | undefined = customEntry ?? CATALOG.find((candidate) => normalized === candidate.id)
     ?? CATALOG
       .filter((candidate) => normalized.startsWith(`${candidate.id}_`))
       .sort((left, right) => right.id.length - left.id.length)[0]
@@ -617,6 +625,7 @@ export function resolvePilotStreetSectionProfile(
     : undefined;
   const withVariant = <T extends StreetSectionProfile>(profile: T): T => ({
     ...profile,
+    ...(custom ? { metricWidthLocked: true } : {}),
     bands: manual ? profile.bands : applyFamilyAppearance(profile.bands, appearance),
     ...(appearance?.id === 'modern_minimalist_v1' ? {
       curbOffsetsM: [],
@@ -698,8 +707,12 @@ export function resolvePilotStreetSectionProfile(
   const nativeSection: SyntheticSection | undefined = nativePilot && {
     rowM: nativePilot.widthM,
     renderCurbs: nativePilot.id === 'student_main_street_v1',
-    zones: nativePilot.sections.map(section => ({
+    // Native model X is right of travel. Profiles run in increasing
+    // left-normal offset, the same convention used to build street ribbons.
+    zones: [...nativePilot.sections].sort((first, second) => second.x - first.x).map(section => ({
       type: nativePilot.program?.adapter === 'narrow-pathway-v1' ? 'multi_use_pathway'
+        : section.name === 'tracks' ? 'rail_lane'
+        : /shared.*lane/.test(section.name) ? 'shared_lane'
         : section.name.includes('walk') || section.name.includes('furniture') ? 'sidewalk'
         : section.name.includes('parking') ? 'parking'
           : section.material === 'asphalt' ? 'travel_lane'
@@ -758,6 +771,7 @@ export function resolvePilotStreetSectionProfile(
       centerM: (startM + endM) / 2,
       widthM,
       ...bandStyle(kind, zone.surface ?? ''),
+      ...(custom && { liftM: PUBLIC_REALM_STREET_ROAD_SURFACE_LIFT_METERS + (custom.bands[index].raised ? 0.15 : 0) }),
       ...(manual && sourceType === 'ditch' ? { color: '#73845e', liftM: PUBLIC_REALM_GROUND_SURFACE_LIFT_METERS + .01 } : {}),
       ...(manual && (kind === 'path' || kind === 'cycle') ? {
         color: kind === 'cycle' ? '#606768' : '#666a67', liftM: PUBLIC_REALM_STREET_SIDEWALK_SURFACE_LIFT_METERS,
@@ -773,7 +787,7 @@ export function resolvePilotStreetSectionProfile(
     ? []
     : bands.slice(0, -1).flatMap((band, index) => {
       const next = bands[index + 1];
-      return (manual ? Math.abs(band.liftM - next.liftM) > .04 : drivableKinds.has(band.kind) !== drivableKinds.has(next.kind))
+      return (manual || custom ? Math.abs(band.liftM - next.liftM) > .04 : drivableKinds.has(band.kind) !== drivableKinds.has(next.kind))
         ? [band.endM]
         : [];
     });

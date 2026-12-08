@@ -27,7 +27,7 @@ const customSourceFields = new Set([
   'secondary_material', 'roof_style', 'roof_material', 'description_text',
   'planting_structure', 'tree_density', 'skate_spectator_edge', 'paving_type',
   'planting_type', 'water_features', 'street_role', 'lane_count', 'surface_type',
-  'material', 'plan_centerline', 'generation_style_inputs',
+  'material', 'custom_street_section', 'plan_centerline', 'generation_style_inputs',
 ]);
 
 export function authoredPlacementKey(zones: SiteZone[], includeRuntimeEntrance = true): string {

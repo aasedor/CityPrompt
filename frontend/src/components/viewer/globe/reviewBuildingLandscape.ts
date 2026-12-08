@@ -107,12 +107,14 @@ export function reviewBuildingLandscapePlacement(zone: SiteZone, building?: Buil
  * Split broad ground triangles at path edges, so a large source triangle can
  * carry both the site lawn and a continuous paved entrance approach. */
 export function prepareReviewBuildingLandscape(source: THREE.Object3D, zone: SiteZone,
-  ground: GroundFinish | null, placement = reviewBuildingLandscapePlacement(zone, undefined, source)): {
+  ground: GroundFinish | null, placement?: ReviewBuildingLandscapePlacement | null): {
     clone: THREE.Object3D; ownedGeometries: THREE.BufferGeometry[]; ownedMaterials: THREE.Material[];
   } {
   const clone = source.clone(true), ownedGeometries: THREE.BufferGeometry[] = [], ownedMaterials: THREE.Material[] = [];
+  if (!ground?.texture) return { clone, ownedGeometries, ownedMaterials };
+  if (placement === undefined) placement = reviewBuildingLandscapePlacement(zone, undefined, source);
   const contract = groundContract(source, zone);
-  if (!contract || !ground?.texture || !placement) return { clone, ownedGeometries, ownedMaterials };
+  if (!contract || !placement) return { clone, ownedGeometries, ownedMaterials };
   const paths = contract.paths.length
     ? polygonClipping.union([rectangle(contract.paths[0])], ...contract.paths.slice(1).map(r => [rectangle(r)])) : null;
   const texture = ground.texture;

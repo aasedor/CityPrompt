@@ -1,3 +1,5 @@
+import { customStreetProperties, type CustomSection } from '@/features/pickPlace/customStreetSection';
+import { streetConnectionProblem } from '@/features/pickPlace/streetConnectionProblem';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 
@@ -8,6 +10,7 @@ import { detectConnectedStreetIntersections, detectFourWayStreetIntersections } 
 import { resolveStreetJunctionLayout } from './streetJunctionGeometry';
 import { buildSectionJunctionGeometry } from './streetJunctionGeometry';
 import { nativeStreetPilot } from './nativeStreetPilot';
+import { buildNativeStreetProgram } from './nativeStreetProgram';
 import { validateStreetRecipeProperties } from './streetLegoContract';
 
 function street(
@@ -88,7 +91,7 @@ describe('review-only mixed native pedestrian junctions', () => {
     const layout = resolveStreetJunctionLayout(nodes[0], zones);
     expect(layout?.pedestrianAxes).toEqual([false, true]);
     const geometry = buildSectionJunctionGeometry(layout!);
-    expect(geometry.crosswalks.getAttribute('position').count).toBe(7 * 6 * 2);
+    expect(geometry.crosswalks.getAttribute('position').count).toBe(13 * 6 * 2);
     const covers = (surface: THREE.BufferGeometry, x: number, y: number) => {
       const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
       const hit = new THREE.Raycaster(new THREE.Vector3(x, y, 10), new THREE.Vector3(0, 0, -1))
@@ -121,7 +124,7 @@ describe('review-only mixed native pedestrian junctions', () => {
     expect(layout?.pedestrianAxes).toEqual([true, false]);
     expect(layout?.surfaceZoneId).toBe('market');
     const geometry = buildSectionJunctionGeometry(layout!);
-    expect(geometry.crosswalks.getAttribute('position').count).toBe(7 * 6 * 2);
+    expect(geometry.crosswalks.getAttribute('position').count).toBe(13 * 6 * 2);
     expect(geometry.promenadePaving.getAttribute('position').count).toBeGreaterThan(0);
     expect(geometry.pavement.getAttribute('position').count).toBeGreaterThan(0);
     Object.values(geometry).forEach(item => item.dispose());
@@ -359,6 +362,50 @@ describe('bounded connected T graph', () => {
   });
 });
 
+describe('asymmetric native junctions', () => {
+  it.each([32.7, 90, 144].flatMap(angle => [[angle, false], [angle, true]] as const))(
+    'matches the rendered carriageway at %s° with the through route reversed=%s',
+    (angle, reversed) => {
+      const point = (x: number, y: number) => [-114.1 + x / (111_320 * Math.cos(51 * Math.PI / 180)), 51 + y / 111_320];
+      const radians = angle * Math.PI / 180;
+      const native = nativeStreetPilot('student_cycle_avenue_v1')!;
+      const mainLine = [point(-150, 0), point(150, 0)];
+      const through = nativeCandidateStreet('through', reversed ? mainLine.reverse() : mainLine, native.id);
+      const stemLine = [point(140 * Math.cos(radians), 140 * Math.sin(radians)), point(0, 0)];
+      const stem = street('stem', stemLine, 16);
+      stem.properties!.plan_centerline = stemLine;
+      const zones = [through, stem];
+      const [node] = detectConnectedStreetIntersections(zones);
+      expect(node?.armCount).toBe(3);
+      const layout = resolveStreetJunctionLayout(node, zones)!;
+      const junction = buildSectionJunctionGeometry(layout);
+      const source = buildNativeStreetProgram(native.program!, native.widthM, native.fixtureLengthM,
+        [{ x: reversed ? 150 : -150, y: 0 }, { x: reversed ? -150 : 150, y: 0 }]);
+      const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+      const covers = (geometry: THREE.BufferGeometry, u: number, worldY: number) => {
+        const cosine = Math.cos(layout.bearing), sine = Math.sin(layout.bearing);
+        const v = (worldY - u * sine) / (cosine + (layout.shear ?? 0) * sine);
+        const x = (u + (layout.shear ?? 0) * v) * cosine - v * sine;
+        return new THREE.Raycaster(new THREE.Vector3(x, worldY, 10), new THREE.Vector3(0, 0, -1))
+          .intersectObject(new THREE.Mesh(geometry, material)).length > 0;
+      };
+      try {
+        const u = layout.rowB + 1;
+        const roadY = reversed ? 2.5 : -2.5;
+        const cycleY = reversed ? -4.5 : 4.5;
+        expect(covers(source.find(part => part.material === 'asphalt')!.geometry, u, roadY)).toBe(true);
+        expect(covers(source.find(part => part.material === 'cycle')!.geometry, u, cycleY)).toBe(true);
+        expect(covers(junction.pavement, u, roadY)).toBe(true);
+        expect(covers(junction.pavement, u, cycleY)).toBe(false);
+      } finally {
+        material.dispose();
+        Object.values(junction).forEach(geometry => geometry.dispose());
+        source.forEach(part => part.geometry.dispose());
+      }
+    },
+  );
+});
+
 
 it('does not disguise a bent through street as an orthogonal T by grouping bearings', () => {
   const zones = [street('west', [[-114.101, 50.9999], [-114.1, 51]], 16),
@@ -374,4 +421,32 @@ it('does not extend a tiny T stem beyond its authored footprint to fit a junctio
   const [node] = detectConnectedStreetIntersections(zones);
   expect(node?.armCount).toBe(3);
   expect(resolveStreetJunctionLayout(node, zones)).toBeNull();
+});
+
+describe('project-authored corridors', () => {
+  it.each([220, 2000, 5000])('joins a %i m route with bends, a T and a four-way crossing', length => {
+    const point = (x: number, y: number) => [-114 + x / (111320 * Math.cos(51 * Math.PI / 180)), 51 + y / 111320];
+    const section: CustomSection = {version:1, name:'Studio corridor', rightOfWay:14, bands:[
+      {type:'sidewalk',width:4,raised:true}, {type:'travel_lane',width:3,direction:'forward'},
+      {type:'travel_lane',width:3,direction:'reverse'}, {type:'sidewalk',width:4,raised:true},
+    ]};
+    const lines = [
+      roundStreetCenterline([point(0,0),point(65,0),point(110,30),point(length,30)], 21),
+      [point(30,-60),point(30,0)], [point(length-40,-30),point(length-40,90)],
+    ];
+    const zones = lines.map((line,i) => ({
+      ...street('custom-'+i,line,14), properties:{...customStreetProperties(section),plan_centerline:line},
+    }));
+    expect(streetConnectionProblem(zones[1], [zones[0]])).toBeNull();
+    expect(streetConnectionProblem(zones[2], zones.slice(0,2))).toBeNull();
+    const nodes = detectConnectedStreetIntersections(zones);
+    expect(nodes.map(n=>n.armCount).sort()).toEqual([3,4]);
+    for(const node of nodes) {
+      const layout=resolveStreetJunctionLayout(node,zones);
+      expect(layout?.sections).toHaveLength(2);
+      const geometry=buildSectionJunctionGeometry(layout!);
+      expect(geometry.crosswalks.getAttribute('position').count).toBe(node.armCount*7*6);
+      Object.values(geometry).forEach(g=>g.dispose());
+    }
+  });
 });

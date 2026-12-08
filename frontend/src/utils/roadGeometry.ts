@@ -1,3 +1,4 @@
+import { readCustomSection } from '@/features/pickPlace/customStreetSection';
 import type { SiteZone, SiteZoneProperties } from '@/types';
 
 /**
@@ -150,6 +151,8 @@ export function bufferLineToPolygon(points: number[][], widthMeters: number): nu
  * Compute the effective road width from properties (width + lane minimum).
  */
 export function effectiveRoadWidth(props: SiteZoneProperties | undefined): number {
+  const custom = readCustomSection(props);
+  if (custom) return custom.rightOfWay;
   const width = Number(props?.width) > 0 ? Number(props?.width) : 10;
   const lanes = Number.isFinite(Number(props?.lane_count))
     ? Math.max(0, Number(props?.lane_count))

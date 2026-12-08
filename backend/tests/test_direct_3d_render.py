@@ -5283,7 +5283,7 @@ def test_connected_junction_keeps_public_road_connection_as_one_authored_arm():
     assert direct_api._validate_junction_topology(streets, streets, topology)
 
 
-@pytest.mark.parametrize("change", ["count", "anchor", "source_revision", "skew"])
+@pytest.mark.parametrize("change", ["count", "anchor", "source_revision", "short_skew"])
 def test_connected_junction_rejects_false_or_stale_claims_before_generation(change):
     streets = _tee_street_zones()
     topology = _junction_topology(streets)
@@ -5294,7 +5294,7 @@ def test_connected_junction_rejects_false_or_stale_claims_before_generation(chan
     elif change == "source_revision":
         streets[0].properties["community_3d"]["source_hash"] = "f" * 64
     else:
-        streets[1].properties["plan_centerline"][1][0] += 0.003
+        streets[1].properties["plan_centerline"][1] = [-114.0799, 51.04001]
     request = _connected_junction_request(streets, topology)
     with pytest.raises(HTTPException, match="topology, anchor, or source revision") as error:
         direct_api._bind_instance_manifest_to_server_zones(request, streets, streets)
