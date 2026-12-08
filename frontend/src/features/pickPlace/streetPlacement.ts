@@ -115,6 +115,20 @@ export function reshapeStreetPoint(coordinates: number[][], index: number, point
   return bufferLineToPolygon(line, width);
 }
 
+const VEHICLE_MODES = new Set(['automobile', 'car', 'truck', 'transit', 'bus', 'tram', 'rail']);
+/** A route with only walking and/or cycling modes (no vehicles or transit). */
+export function isActiveOnlyRoute(properties?: SiteZone['properties']): boolean {
+  const modes = Array.isArray(properties?.transport_modes) ? properties.transport_modes.map(mode => String(mode).toLowerCase()) : [];
+  return modes.length > 0 && modes.every(mode => ['walking', 'bicycle', 'cycling', 'wheeling'].includes(mode))
+    && !modes.some(mode => VEHICLE_MODES.has(mode));
+}
+/** Vehicle streets keep a full section width between route points. Walking and
+ * cycling routes allow a quarter of the width, never under 3 m. */
+export function minimumRoutePointSpacing(width: number, properties?: SiteZone['properties']): number {
+  return isActiveOnlyRoute(properties) ? Math.min(width, Math.max(3, width / 4)) : width;
+}
+const formatSpacing = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(1);
+
 export function streetRouteProblem(
   coordinates: number[][],
   width = CALGARY_LOCAL_WIDTH_M,
@@ -136,9 +150,12 @@ export function streetRouteProblem(
       ? 'Place the next pathway point a little farther from the previous point.' : null;
   }
   const sampledCurve = !authoredControls && line.length > 6;
-  if (sampledCurve ? segments.reduce((sum, [x, y]) => sum + Math.hypot(x, y), 0) < width
-    : segments.some(([x, y]) => Math.hypot(x, y) < width)) {
-    return `Keep route points at least ${width} m apart so the full street section fits.`;
+  // Walking and cycling routes curve tightly; only vehicle streets need a full
+  // section width between stations (students could not curve a 30 m promenade).
+  const spacing = minimumRoutePointSpacing(width, properties);
+  if (sampledCurve ? segments.reduce((sum, [x, y]) => sum + Math.hypot(x, y), 0) < spacing
+    : segments.some(([x, y]) => Math.hypot(x, y) < spacing)) {
+    return `Keep route points at least ${formatSpacing(spacing)} m apart so the full ${isActiveOnlyRoute(properties) ? 'path' : 'street'} section fits.`;
   }
   if (segments.slice(1).some(([x, y], i) => {
     const [a, b] = segments[i];
