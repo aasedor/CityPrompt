@@ -12,6 +12,7 @@ import { hasFixedBuildingFootprint } from '@/features/pickPlace/buildingFootprin
  */
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { canRemoveCorners, removeCorner } from '@/features/pickPlace/boundaryEdit';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { EastNorthUpFrame, TilesRendererContext } from '3d-tiles-renderer/r3f';
@@ -203,6 +204,7 @@ export function GlobeEditMode({
   const tiles = useContext(TilesRendererContext);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [selectedCorner, setSelectedCorner] = useState<number | null>(null);
   const [liveCoords, setLiveCoords] = useState<number[][] | null>(null);
   const [liveRouteControls, setLiveRouteControls] = useState<number[][] | null>(null);
   const [pendingCommitCoords, setPendingCommitCoords] = useState<number[][] | null>(null);
@@ -221,6 +223,27 @@ export function GlobeEditMode({
       : savedRouteControls ?? extractCenterline(renderedCoords))
     : renderedCoords;
   const zoneCentroid = useMemo(() => computeCentroid(zone.coordinates), [zone.coordinates]);
+  const cornersRemovable = !routeEditing && canRemoveCorners(zone);
+  useEffect(() => { setSelectedCorner(null); }, [zone.id, zone.coordinates]);
+  const removeSelectedCorner = useCallback((index: number) => {
+    const next = removeCorner(zone.coordinates, index);
+    if (!next) return;
+    setSelectedCorner(null);
+    pendingCommitSourceRef.current = zone;
+    setPendingCommitCoords(next);
+    if (onZoneUpdated(zone.id, next) === false) { setPendingCommitCoords(null); setLiveCoords(null); }
+  }, [onZoneUpdated, zone]);
+  useEffect(() => {
+    if (selectedCorner === null || !cornersRemovable) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelectedCorner(selectedCorner); }
+      if (event.key === 'Escape') setSelectedCorner(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cornersRemovable, removeSelectedCorner, selectedCorner]);
 
   // Disable/enable GlobeControls during drag
   const setControlsEnabled = useCallback((enabled: boolean) => {
@@ -683,6 +706,7 @@ export function GlobeEditMode({
     if (isFixedNativeScene(zone.properties)) return;
     e.stopPropagation();
     onInteractionStart?.();
+    setSelectedCorner(index);
     setDragIndex(index);
     setControlsEnabled(false); // Disable globe orbit during vertex drag
     gl.domElement.style.cursor = 'grabbing';
@@ -902,6 +926,7 @@ export function GlobeEditMode({
           </mesh>
           {/* Visible dot via HTML — pointer events ENABLED for reliable click-through */}
           <Html center zIndexRange={GLOBE_SCENE_HTML_Z_INDEX_RANGE}>
+            <div className="relative">
             <div
               className={`rounded-full border-2 shadow-lg transition-transform duration-150 ${
                 dragIndex === i
@@ -919,6 +944,14 @@ export function GlobeEditMode({
               onPointerEnter={() => { setHoveredIndex(i); gl.domElement.style.cursor = 'grab'; }}
               onPointerLeave={() => { if (hoveredIndex === i) setHoveredIndex(null); if (dragIndex === null) gl.domElement.style.cursor = ''; }}
             />
+            {cornersRemovable && selectedCorner === i && dragIndex === null && <button type="button"
+              aria-label={`Remove corner ${i + 1}`} title="Remove this corner (Delete key)"
+              className="absolute left-1/2 top-7 min-h-11 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-white bg-red-700 px-3 text-xs font-bold text-white shadow-lg"
+              onPointerDown={event => event.stopPropagation()}
+              onClick={event => { event.stopPropagation(); removeSelectedCorner(i); }}>
+              Remove corner
+            </button>}
+            </div>
           </Html>
         </EastNorthUpFrame>
       ))}
