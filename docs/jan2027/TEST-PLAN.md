@@ -1,0 +1,81 @@
+# Test plan: build a test community and exercise every change
+
+Run on Andrew's desktop against the **local** stack (localhost frontend, local database and storage), never against Cityprompt.ca or
+Lux Modus. Use a **production build** (`vite build` + preview) for the final pass, and the dev server only while fixing.
+Run it twice: **Phase 1** (merged work only) and **Phase 3** (after the packages).
+
+## Setup
+
+- Three local test accounts: `owner@test.local`, `editor@test.local`, `viewer@test.local` (local database only; never real people).
+- Projects:
+  - **"Jan2027 Test — Anderson"**: the main community. Site: the Anderson LRT Station park-and-ride lands west of Macleod Trail SW and east
+    of Anderson Station Wy SW, the area the Lux testers used. Check that the Land Use Map shows City districts there (expect S-CRI, S-SPR and
+    Direct Control parcels). If it doesn't, pick an equivalent vacant transit-adjacent site, and record which in `PROGRESS.md`.
+  - **"Jan2027 Test — Beltline"**: a downtown/Beltline block, used for overlay, transit and policy-map checks (the testers' downtown site).
+- Evidence: one screenshot per check, saved under `artifacts/jan2027-test/` (ignored by Git). Commit only `TEST-REPORT.md`
+  with the file names, plus small selected images if `scripts/check_repository_blob_policy.py` allows.
+- **Free only.** Use the free capture preview and free video preview. List every check that needs a paid render in the report's
+  "Needs Andrew" section. Don't run paid renders.
+
+## The community to build (Anderson)
+
+1. Site boundary following the parcel, with ~8 corners. Then delete one corner (S11).
+2. Land use study in Land Use Map Studio: rezone two existing parcels by clicking them, draw one custom zone, then edit a vertex on the map (S8).
+3. Streets:
+   - one arterial along the site edge (TAC Arterials),
+   - one collector through the site, with a **custom cross-section** (change a lane width, swap a tree type, add a furnishing),
+   - two local streets and one lane,
+   - a **four-way intersection at about 90°**, a **T at about 60°**, and a **curved collector** junction,
+   - a **walking path with a tight curve** (vertices about 5 m apart) (D10),
+   - a **pedestrian bridge with ramps** connecting two paths at ground level, plus one road bridge (D3c).
+4. Buildings, one or more from each category: Single Detached / Semi-detached, Rowhouse & Townhouse, Multi-Residential (low/mid-rise),
+   Multi-Residential High-Rise, Mixed Use, Retail/Office/Hotel, Civic/Education/Recreation, Parking Structure. Include **each newly
+   approved building** (D1), or each trialled one if approval is pending. Move one rotated building next to another to check that its
+   rotation holds, and set its X/Y and rotation with the new numeric fields (D9).
+5. Parks: at least four of the 13 new native parks (one per batch), plus the stormwater pond.
+6. Ground surfaces: one new surface (must default to the high-contrast hatch, D5), change it to asphalt and compare with the lane's
+   asphalt, then copy and paste it (D5).
+7. Details: benches, trees, the e-scooter corral, **three people** with different actions and **two animals** (D6).
+8. Import: one OBJ, one FBX, one Rhino 3DM (millimetres) and one PLY building. Check scale against a known dimension (D4).
+9. Run **Map cleanup** once, confirm the preview and count, then use the Undo button (D11).
+
+## Checks by package
+
+### Site (Beltline + Anderson)
+- Menu order and sections exactly as S1, in both the Site step and the Map layers drawer.
+- Street names, then Street types: colours, legend and click card (S3).
+- Transit in Site Context; old saved preferences restore; route filter; stop card (S4).
+- Demographics card with density, and community areas drawn as areas, not broken lines (S5).
+- City Data order; permit status colours; property assessment outlines on the ground, not up buildings; the suburban growth layer fixed or removed (S6, S6b).
+- Land Use Map click → District card with uses, height and built-form rules with bylaw sections (S7).
+- Policy maps: record cold/warm load times against the S9 targets; no tile-by-tile patchwork.
+- Fill opacity slider (S11); GIS import button visible and a small Shapefile/GeoJSON imports (S12).
+
+### Design (Anderson)
+- Category labels in bylaw language; TAC street tabs; Freeways contains skeletal/freeway streets (D2, D3).
+- Cross-section builder trial steps from D3a; intersection matrix from D3b (screenshots).
+- Bridges connect at ground level at both ends (D3c).
+- Picker images: the audit contact sheet exists and every building card follows the chosen style (D3d).
+- Render-reference audit CSV shows no gaps for pickable buildings (D3e).
+- No "Render this view" button in Design (D7).
+- Export ZIP: open the DXF (correct position and scale), GeoJSON in QGIS (or validate with a GeoJSON parser), the GLB (scale), and the SVG/PDF plan (D8).
+- Existing 3D buildings hide design objects behind them, from two viewpoints with a tower in front (D12).
+
+### Present (Anderson)
+- Capture frame overlay matches the on-screen view at 1366×768, 1440×900 and a phone size; aerial, oblique and street-level (P1, free capture).
+- Image panel has no scrolling at 1440×900 and 1366×768; Street View pop-up has fewer steps (P3).
+- Plan map legend is short, with no duplicates; renaming a label persists (P4).
+- Free "Export current 3D view" is the first option (P5).
+- Video: draw a route, drag a point, preview, scrub; instructions visible (V1).
+- Share: invite editor and viewer, accept in separate browser profiles, editor edits, viewer can't, revoke one, presentation link labelled view-only (R1).
+- Teammate banner appears in the other browser within 30 s (R1).
+- Save a version, delete half the buildings, restore, then undo the restore; save-as-copy makes an independent project (R1).
+- Planning report generates; overview numbers match the community; indicative value shows its method or "too few comparables";
+  at least one flag each for use, height, setbacks, parking (or "not checked" with a link) and LAP; PDF button works (R2).
+- Error messages stay up 10 s or until dismissed (X1). GPU tip appears when forced to low frame rate (X2).
+- Help tour runs end to end with no missing targets, desktop and phone (H1).
+
+## Report
+
+Write `docs/jan2027/TEST-REPORT.md`: for each check, **pass / fail / blocked / needs Andrew**, with a screenshot name and one line of notes.
+Fix failures before reporting where the fix belongs to an item already in your package. List anything else as a new row in `MASTER-CHANGES.md`.

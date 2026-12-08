@@ -29,6 +29,8 @@ Keep `docs/CLASSROOM_READINESS_PLAN_2026-09-20.md` in mind: independent authorin
 | `CODEX-DESIGN.md` | Design menu work (D1–D12) |
 | `CODEX-PRESENT.md` | Present, report, share, help, and cross-cutting items (P1–P5, V1, R1, R2, H1, X1–X3) |
 | `APPROVALS.md` | Decisions and sign-offs only Andrew can give. Prepare evidence there; never fill in his approval. |
+| `TEST-PLAN.md` | Build a test community and check every change (Phase 1 and Phase 3) |
+| `PROGRESS.md` | Session log. Read it first, append to it last, so work can resume |
 
 ## Branches
 
