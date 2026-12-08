@@ -52,3 +52,14 @@ were not visible there, so S6 asks Codex to CHECK them live.
 Blocked / needs Andrew: nothing new.
 Next: Phase 1 on a hydrated desktop checkout (MERGE-ORDER step 5, `alembic upgrade head`), then browser-check every item marked
 done or part done by Claude in MASTER-CHANGES.md before starting the remaining packages.
+
+## 2026-12-09 01:30 UTC — Phase 0 (Claude items, batch 3) — claude/jan2027-batch2 → claude/jan2027-release (Claude, cloud)
+Done: S12 GIS import in Site Context + S8 rename to Land Use Map Studio (ec589568); S11 remove a boundary corner (see MASTER-CHANGES);
+S7 District rules card (5eb615c8); D4 glTF and Collada import (9961f248); R1 daily/pre-delete automatic versions and plain
+conflict message (6052fe3c).
+CHECK results: Bylaw 1P2007 still in force on 2026-12-08; low-density districts reinstated 4 Aug 2026 (Bylaw 9P2026); R-CG rear-yard
+change (Bylaw 25P2026). Reference import formats confirmed in backend/app/services/reference_import.py.
+Checks: type-check and lint pass; touched Vitest suites pass (zoningCatalogue 42, referenceLayers + projects 177+, projectVersions 11,
+model import 9, corner removal 3, StudioControls 6).
+Blocked / needs Andrew: S11 opacity — surface the existing project-level slider, or add a Design-only one (see MASTER-CHANGES S11).
+Next: Phase 1 on the hydrated desktop checkout, then browser-check every Claude item before starting remaining packages.
