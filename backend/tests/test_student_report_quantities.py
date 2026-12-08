@@ -149,3 +149,26 @@ def test_native_bungalow_programme_resolves_units_and_pending_warning_without_in
     assert any(
         "single-home" in source["title"].lower() for finding in report["findings"] for source in finding["sources"]
     )
+
+
+def test_overview_ratios_use_only_complete_measurements():
+    model = building(residential_units=40)
+    tower = zone("building", floor_count=2)
+    tower.building_id = model.id
+    report = analyze_snapshot(snapshot([zone("site_boundary"), tower, zone("green_space")], [model]))
+    result = values(report)
+    by_key = {m["key"]: m for m in report["metrics"]}
+    assert result["site_area_m2"] and result["gfa_m2"]
+    assert result["floor_area_ratio"] == pytest.approx(result["gfa_m2"] / result["site_area_m2"], abs=0.01)
+    assert result["units_per_hectare"] == pytest.approx(40 / (result["site_area_m2"] / 10_000), abs=0.01)
+    assert result["open_space_share"] == pytest.approx(result["park_area_m2"] / result["site_area_m2"] * 100, abs=0.01)
+    assert "Gross site, not parcel FAR" in by_key["floor_area_ratio"]["derivation"]
+
+
+def test_overview_ratios_stay_unknown_without_a_boundary_or_with_partial_floor_area():
+    unknown_floors = zone("building", development_type="residential")
+    result = values(analyze_snapshot(snapshot([zone("site_boundary"), unknown_floors])))
+    assert result["floor_area_ratio"] is None
+    assert result["units_per_hectare"] is None
+    no_site = values(analyze_snapshot(snapshot([zone("green_space")])))
+    assert no_site["open_space_share"] is None and no_site["floor_area_ratio"] is None

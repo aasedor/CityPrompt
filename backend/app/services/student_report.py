@@ -941,6 +941,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         "Square-foot conversion of the same floor-area estimate (1 m² = 10.7639104167 ft²); the same unknowns and equal-floor-plate assumption apply.",
         0.7,
     )
+    _overview_ratios(metric, {row["key"]: row for row in metrics})
     details = snapshot.get("scene_details")
     for key, label in [
         ("benches", "Placed benches"),
@@ -1149,6 +1150,57 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         "scope_zone_count": len(zones),
         "boundary_name": boundary["name"] if boundary else None,
     }
+
+
+def _overview_ratios(metric, by_key: dict[str, dict]) -> None:
+    """Planning ratios built only from complete measurements in the same report.
+
+    A ratio is reported as unknown when either input is unknown or incomplete,
+    so a partial floor area never looks like a low FAR.
+    """
+    site = (by_key.get("site_area_m2") or {}).get("value")
+    gfa_row = by_key.get("gfa_m2") or {}
+    gfa = gfa_row.get("value") if gfa_row.get("label") == "Floor-area estimate" else None
+    units_row = by_key.get("residential_units") or {}
+    units = units_row.get("value") if "incomplete" not in str(units_row.get("label", "")) else None
+    park = (by_key.get("park_area_m2") or {}).get("value")
+    usable_site = site if site else None
+    metric(
+        "floor_area_ratio",
+        "Floor area ratio (FAR)",
+        gfa / usable_site if gfa is not None and usable_site else None,
+        "",
+        (
+            f"Floor-area estimate ÷ site area = {gfa:,.0f} m² ÷ {usable_site:,.0f} m². Gross site, not parcel FAR; bylaw FAR is measured per parcel."
+            if gfa is not None and usable_site
+            else "Unknown: needs a site boundary and a complete floor-area estimate (no unknown storeys or unresolved allocations)."
+        ),
+        0.7 if gfa is not None and usable_site else 0,
+    )
+    metric(
+        "units_per_hectare",
+        "Dwelling units per hectare",
+        units / (usable_site / 10_000) if units is not None and usable_site else None,
+        "units/ha",
+        (
+            f"Residential units ÷ site area in hectares = {units:,.0f} ÷ {usable_site / 10_000:,.2f} ha. Gross density over the whole site, including streets and parks."
+            if units is not None and usable_site
+            else "Unknown: needs a site boundary and a complete residential unit count."
+        ),
+        0.6 if units is not None and usable_site else 0,
+    )
+    metric(
+        "open_space_share",
+        "Open space share of site",
+        park / usable_site * 100 if park is not None and usable_site else None,
+        "%",
+        (
+            f"Drawn park area ÷ site area = {park:,.0f} m² ÷ {usable_site:,.0f} m². Counts drawn parks and open spaces only, not yards or plazas inside development plots."
+            if park is not None and usable_site
+            else "Unknown: needs a site boundary and measured park geometry."
+        ),
+        0.9 if park is not None and usable_site else 0,
+    )
 
 
 def select_policy_sources(records: list[ChunkRecord], site_facts: dict) -> list[dict]:

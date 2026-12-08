@@ -15,7 +15,7 @@ import { canonicalStreetAsset } from '@/features/pickPlace/canonicalStreetPlacem
 import { streetFacingDegrees } from '@/features/pickPlace/streetFacing';
 import { catalogueZoneForBuilding } from '@/features/pickPlace/catalogueDeletion';
 import { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect, type PointerEvent as ReactPointerEvent } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Camera, CheckCircle, FileDown, Layers3, MapPin, Share2, Sparkles, Trash2, Trees, Video, Wand2, X } from 'lucide-react';
@@ -25,6 +25,9 @@ import { AIGenerateModal } from '@/components/buildings/AIGenerateModal';
 import { LegoAssemblyPreview } from '@/features/legoAssembly/LegoAssemblyPreview';
 import { AddBuildingModal } from '@/components/buildings/AddBuildingModal';
 import { ShareModal } from '@/components/sharing/ShareModal';
+import { SiteMenuSections } from '@/features/projects/SiteMenuSections';
+import { TeammateChangesBanner, VersionsPanel } from '@/features/projectVersions/VersionsPanel';
+import { describeTeammateChanges, useTeammateChanges } from '@/features/projectVersions/teammateChanges';
 import { SitePlannerToolbar } from '@/components/viewer/SitePlannerToolbar';
 import { PlacementPalette } from '@/features/pickPlace/PlacementPalette';
 import { ReshapePanel } from '@/features/pickPlace/ReshapePanel';
@@ -36,7 +39,7 @@ import { duplicateStreet } from '@/features/pickPlace/duplicateStreet';
 import { streetConnectionProblem } from '@/features/pickPlace/streetConnectionProblem';
 import { publicRoadConnectionFits } from '@/features/pickPlace/publicRoadConnection';
 import { ConnectionEditor } from '@/features/pickPlace/ConnectionEditor';
-import {groundSurfaceFor,groundSurfaceProblem} from '@/features/groundSurfaces/groundSurfaces';
+import {NEW_GROUND_SURFACE_PROPERTIES,groundSurfaceFor,groundSurfaceProblem,isUnassignedGroundSurface,chooseGroundSurface} from '@/features/groundSurfaces/groundSurfaces';
 import {GroundSurfacePanel} from '@/features/groundSurfaces/GroundSurfacePanel';
 import { DrawnParkingPanel } from '@/features/parks/DrawnParkingPanel';
 import { drawnParkingProperties, isDrawnParking, parkingOutlineProblem } from '@/features/parks/drawnParking';
@@ -93,7 +96,7 @@ import { useLocalAreaPolicy } from '@/features/policyPlans/useLocalAreaPolicy';
 import { LocalAreaPlanPanel } from '@/features/policyPlans/LocalAreaPlanPanel';
 import { PolicyDetailsCard } from '@/features/policyPlans/PolicyDetailsCard';
 import { useCityPolicyMaps } from '@/features/policyPlans/useCityPolicyMaps';
-import { CityPolicyMapsPanel } from '@/features/policyPlans/CityPolicyMapsPanel';
+import { CityPolicyMapsPanel, POLICY_MAP_GROUPS, TRANSIT_MAP_GROUPS } from '@/features/policyPlans/CityPolicyMapsPanel';
 import { CityPolicyDetailsCard } from '@/features/policyPlans/CityPolicyDetailsCard';
 import { ZoningCatalogueCard } from '@/features/zoningCatalogue/ZoningCatalogueCard';
 import { resolveZoneInspection } from '@/features/zoningCatalogue/zoningInspection';
@@ -101,9 +104,10 @@ import type { ZoneInspection } from '@/features/zoningCatalogue/types';
 import { existingTransport } from '@/features/referenceLayers/existingTransport';
 import { ReferenceLayersPanel } from '@/features/referenceLayers/ReferenceLayersPanel';
 import { usePublicDataLayers } from '@/features/publicData/usePublicDataLayers';
-import { PublicDataLayersPanel } from '@/features/publicData/PublicDataLayersPanel';
+import { CITY_DATASET_IDS, CITY_REFERENCE_IDS, DEMOGRAPHIC_DATASET_IDS, DEMOGRAPHIC_REFERENCE_IDS, PublicDataLayersPanel } from '@/features/publicData/PublicDataLayersPanel';
 import { SiteElevation } from '@/features/referenceLayers/SiteElevation';
 import { ShapefileImportButton } from './ShapefileImportButton';
+import { ProjectExportButton } from '@/features/projectExport/ProjectExportButton';
 import { LayersPanel } from './LayersPanel';
 import { OnboardingTour } from '@/components/viewer/OnboardingTour';
 import type { AIRenderResult } from '@/components/viewer/useAIRender';
@@ -167,6 +171,7 @@ export function ProjectViewPage() {
   const placementPending = useRef(false);
   const [showAddBuilding, setShowAddBuilding] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
   const [showReferenceLayers, setShowReferenceLayers] = useState(false);
   const [showPlanningReport, setShowPlanningReport] = useState(false);
   const [editingBenchDetails, setEditingBenchDetails] = useState(false);
@@ -382,6 +387,8 @@ export function ProjectViewPage() {
     if (zoningSelection?.zone && (!selectedZoning || studyMap.editing || selectedZoneId)) selectZoning(null);
   }, [zoningSelection, selectedZoning, studyMap.editing, selectedZoneId, selectZoning]);
   const { savedVersionReload, reloadSavedVersion } = useZonePropertiesReload(id, selectedZoneId, reloadZones);
+  const navigate = useNavigate();
+  const teammateChanges = useTeammateChanges(id, siteZones, isSaving || pendingDrafts.length > 0);
 
   const initializedSiteToolProjectRef = useRef<string | null>(null);
 
@@ -1147,6 +1154,25 @@ export function ProjectViewPage() {
     project.id,
   );
 
+  // Site menu (S1): one definition shared by the Site step and the Map layers drawer.
+  const siteMenuSections = {
+    'site-context': [
+      <StreetNamesControl key="street-names" state={streetNames} />,
+      <CityPolicyMapsPanel key="transit" state={cityPolicyPanel} groups={TRANSIT_MAP_GROUPS} title="Calgary Transit" intro="Service routes and stops near your site." />,
+      <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} />,
+      <PublicDataLayersPanel key="city-data" state={publicData} title="City Data" datasetIds={CITY_DATASET_IDS} referenceIds={CITY_REFERENCE_IDS} />,
+      <SiteAssessmentPanel key="assessment" zones={siteZones} projectId={id} state={siteAssessment} />,
+    ],
+    'land-use': [
+      <ZoningLabelsControls key="land-use-map" state={zoningLabels} onInspect={inspectZoningLegend} />,
+      <ZoningStudyPanel key="land-use-studio" projectId={project.id} projectName={project.name} zones={siteZones} layers={references.layers} canEdit={references.canEdit} isLoading={references.isLoading} zoningData={zoningLabels.data} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer} mapDrawing={studyMap.controls}/>,
+    ],
+    policy: [
+      <LocalAreaPlanPanel key="laps" state={localPolicyPanel} />,
+      <CityPolicyMapsPanel key="city-plans" state={cityPolicyPanel} groups={POLICY_MAP_GROUPS} />,
+    ],
+  };
+
   // --- Globe mode: full-screen Google 3D Tiles ---
   if (settings.mapMode === 'globe') {
     return (
@@ -1274,7 +1300,7 @@ export function ProjectViewPage() {
             onGlobeReady={setGlobeRefs}
             onModeledBuildingsChange={setModeledBuildingIds}
             measureModeActive={measureActive}
-            interactionPaused={editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
+            interactionPaused={editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showVersions || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
             onMeasureModeChange={handleMeasureModeChange}
           />
         </Suspense>
@@ -1298,21 +1324,12 @@ export function ProjectViewPage() {
               streetAccessNotice={streetAccessNotice}
               landscapeNeedsRefresh={studentLandscapeNeedsRefresh(cityPromptWorkflow.activeBoundary)}
               automatic3DStatus={automatic3D.status} automatic3DMessage={automatic3D.message}
+              unassignedSurfaceCount={siteZones.filter(isUnassignedGroundSurface).length}
+              onUseGrassForAll={() => siteZones.filter(isUnassignedGroundSurface).forEach(zone => updateZone.mutate({ zoneId: zone.id, data: { properties: chooseGroundSurface(zone.properties, 'grass') }, previousData: { properties: zone.properties } }))}
               onSite={() => { setStudentStep('site'); handleSiteBoundary(); }} onDesign={() => changeStudentStep('design')}
               onImage={handleOpenGlobeRender} onVideo={handleOpenVideoRender} onRefreshLandscape={automatic3D.retry} onRetry3D={automatic3D.retry} />}
             {activeStudentStep === 'site' && <div className="mt-3 space-y-3">
-              <details open className="rounded-2xl border border-slate-300 bg-white/95 p-3" aria-label="Site Context">
-                <summary className="min-h-11 cursor-pointer text-sm font-bold">Site Context</summary>
-                <p className="mb-3 text-xs text-slate-600">What exists in and around your site.</p>
-                <div className="space-y-3"><StreetNamesControl state={streetNames}/><ZoningLabelsControls state={zoningLabels} onInspect={inspectZoningLegend}/>
-                  <PublicDataLayersPanel state={publicData}/><SiteAssessmentPanel zones={siteZones} projectId={id} state={siteAssessment}/></div>
-              </details>
-              <details className="rounded-2xl border border-slate-300 bg-white/95 p-3" aria-label="Policy">
-                <summary className="min-h-11 cursor-pointer text-sm font-bold">Policy</summary>
-                <p className="mb-3 text-xs text-slate-600">Plans and policies for your site and its surroundings.</p>
-                <div className="space-y-3"><LocalAreaPlanPanel state={localPolicyPanel}/><CityPolicyMapsPanel state={cityPolicyPanel}/></div>
-              </details>
-              <ZoningStudyPanel projectId={project.id} projectName={project.name} zones={siteZones} layers={references.layers} canEdit={references.canEdit} isLoading={references.isLoading} zoningData={zoningLabels.data} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer} mapDrawing={studyMap.controls}/>
+              <SiteMenuSections sections={siteMenuSections} />
             </div>}
             <div hidden={activeStudentStep !== 'design'}>
             <SitePlannerToolbar
@@ -1325,7 +1342,7 @@ export function ProjectViewPage() {
                   onClick={() => {
                     cancelPlacement(); useViewerStore.getState().setStreetViewActive(false);
                     handleMeasureModeChange(false);
-                    setActiveSitePlannerTool('development_area', { ground_surface_material: 'grass' });
+                    setActiveSitePlannerTool('development_area', NEW_GROUND_SURFACE_PROPERTIES);
                   }}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-2 text-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   title="Draw a ground surface">
@@ -1396,6 +1413,7 @@ export function ProjectViewPage() {
                   <div className="flex flex-col gap-1">
                     {pendingDrafts.length === 0 && !saveError && !siteZonesError && <StudioSaveStatus saving={isSaving} draftCount={0} draftsPersistOnDevice={draftsPersistOnDevice} loadError={false} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
                       discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}
+                    <ProjectExportButton projectName={project.name} zones={siteZones} layers={references.layers} />
                   </div>
                 ) : null
               }
@@ -1406,16 +1424,14 @@ export function ProjectViewPage() {
 
         <div className="absolute right-3 top-16 z-40 max-w-[calc(100vw-1.5rem)] sm:right-4 sm:top-2">
           <StudioControls layersOpen={showReferenceLayers} onLayers={() => { selectZone(null); setShowReferenceLayers((open) => !open); }}
-            onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onHelp={() => setShowTour(true)} />
+            onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onVersions={() => { setActiveSitePlannerTool(null); setShowVersions(true); }} onHelp={() => setShowTour(true)} />
+          {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
+            onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
         </div>
         {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
-          <PublicDataLayersPanel state={publicData} />
-          <ZoningLabelsControls state={zoningLabels} onInspect={inspectZoningLegend} />
-          <LocalAreaPlanPanel state={localPolicyPanel} />
-          <CityPolicyMapsPanel state={cityPolicyPanel} />
-          <ZoningStudyPanel projectId={project.id} projectName={project.name} zones={siteZones} layers={references.layers} canEdit={references.canEdit} isLoading={references.isLoading} zoningData={zoningLabels.data} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer} mapDrawing={studyMap.controls}/>
-          <SiteAssessmentPanel zones={siteZones} projectId={id} state={siteAssessment} />
+          <SiteMenuSections sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
+          <h3 className="pt-1 text-sm font-bold text-slate-900">Project layers</h3>
           <ShapefileImportButton projectId={project.id} />
           <ReferenceLayersPanel layers={references.layers} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer}
             onDelete={references.canEdit ? references.removeLayer : undefined} deletingId={references.deletingId}
@@ -1437,6 +1453,11 @@ export function ProjectViewPage() {
             onSelectZone={(zoneId) => { closePlanningReport(); selectZone(zoneId); }} />
         </StudioDialog>}
         {showShare && <ShareModal projectId={project.id} projectName={project.name} onClose={() => setShowShare(false)} />}
+        {showVersions && <StudioDialog title="Versions" onClose={() => setShowVersions(false)}>
+          <VersionsPanel projectId={project.id} projectName={project.name} hasUnsavedDrawings={pendingDrafts.length > 0}
+            onRestored={async () => { selectZone(null); await Promise.all([reloadZones(), reloadProject()]); }}
+            onOpenCopy={(copyId) => { setShowVersions(false); navigate(`/projects/${copyId}`); }} />
+        </StudioDialog>}
         {showTour && <OnboardingTour placementMode forceShow onComplete={() => setShowTour(false)} />}
 
         {editingProjectDetails && projectDetails.data && <ProjectDetailEditor project={project} zones={siteZones} data={projectDetails.data} onClose={()=>setEditingProjectDetails(false)}/>}

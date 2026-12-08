@@ -688,6 +688,57 @@ export const sharesApi = {
 };
 
 // =============================================================================
+// Project versions (save a version, restore, save as copy)
+// =============================================================================
+
+export interface ProjectVersionInfo {
+  id: string;
+  project_id: string;
+  name: string;
+  note: string | null;
+  kind: 'manual' | 'auto';
+  created_by_name: string | null;
+  zone_count: number;
+  created_at: string | null;
+}
+
+export interface ProjectVersionList {
+  versions: ProjectVersionInfo[];
+  can_edit: boolean;
+  can_delete: boolean;
+}
+
+export interface ProjectActivity {
+  zones: { id: string; updated_at: string | null }[];
+}
+
+export const versionsApi = {
+  list: async (projectId: string): Promise<ProjectVersionList> => {
+    const { data } = await api.get(`/api/v1/projects/${projectId}/versions`);
+    return data;
+  },
+  create: async (projectId: string, name: string, note?: string): Promise<ProjectVersionInfo> => {
+    const { data } = await api.post(`/api/v1/projects/${projectId}/versions`, { name, note: note || null, kind: 'manual' });
+    return data;
+  },
+  restore: async (projectId: string, versionId: string): Promise<{ restored: ProjectVersionInfo; backup: ProjectVersionInfo; zone_count: number }> => {
+    const { data } = await api.post(`/api/v1/projects/${projectId}/versions/${versionId}/restore`);
+    return data;
+  },
+  remove: async (projectId: string, versionId: string): Promise<void> => {
+    await api.delete(`/api/v1/projects/${projectId}/versions/${versionId}`);
+  },
+  copy: async (projectId: string, name?: string): Promise<{ id: string; name: string; zone_count: number }> => {
+    const { data } = await api.post(`/api/v1/projects/${projectId}/copy`, { name: name || null });
+    return data;
+  },
+  activity: async (projectId: string): Promise<ProjectActivity> => {
+    const { data } = await api.get(`/api/v1/projects/${projectId}/activity`);
+    return data;
+  },
+};
+
+// =============================================================================
 // Activity Feed
 // =============================================================================
 

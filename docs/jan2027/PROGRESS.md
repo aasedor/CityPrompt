@@ -28,3 +28,15 @@ Checks: npm run type-check passes. Vitest: OnboardingTour + projects (45/45), re
 Blocked / needs Andrew: nothing new.
 Next: Phase 1 on a hydrated desktop checkout (MERGE-ORDER step 5, including M2b), then the Phase 1 test pass in TEST-PLAN.md.
 Browser-check D3, D7 and X1 during the Phase 1 pass.
+
+## 2026-12-08 22:00 — Phase 0 (Claude items, batch 2) — claude/jan2027-batch2 → claude/jan2027-release (Claude, cloud)
+Done: D8 export ZIP: DXF, GeoJSON, SVG (5ca6a394); D10 path vertex spacing (6005fd6b); D5 unassigned ground surfaces (7badbfda);
+R1 versions backend with migration 034 (bdc67777) and Versions panel, save as copy and teammate notice (63ef0a41);
+lint fix for the Lux benchmark script (ddd4baca); R2 overview ratios (6f80b94d); S1 Site menu order (9aebc19b).
+Checks: npm run type-check passes; npm run lint passes (whole project). Vitest: projectExport 14/14, pickPlace streetPlacement 68/68,
+unassignedSurface, projectVersions 9/9, studentReports 22/22, publicData + policyPlans + projects + referenceLayers 249/249,
+SiteMenuSections 3/3. Pytest: test_project_versions 7/7, student report suites 61/61. No PostGIS here: migration 034 is untested
+against a real database.
+Blocked / needs Andrew: nothing new.
+Next: Phase 1 on a hydrated desktop checkout. Run `alembic upgrade head` (034), then browser-check D5, D8, D10, R1 (two browsers,
+same project) and S1 along with D3, D7 and X1.

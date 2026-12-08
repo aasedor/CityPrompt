@@ -44,11 +44,12 @@ export function StudentWorkflowNav({ step, onChange }: {
   </nav>;
 }
 
-export function StudentStepPanel({ step, hasSite, drawingSite = false, location, siteOptions, walkControls, canRender, renderReason, landscapeNeedsRefresh = false, automatic3DStatus = 'idle', automatic3DMessage = '', onSite, onDesign, onImage, onVideo, onRefreshLandscape, onRetry3D }: {
+export function StudentStepPanel({ step, hasSite, drawingSite = false, location, siteOptions, walkControls, canRender, renderReason, landscapeNeedsRefresh = false, automatic3DStatus = 'idle', automatic3DMessage = '', unassignedSurfaceCount = 0, onUseGrassForAll, onSite, onDesign, onImage, onVideo, onRefreshLandscape, onRetry3D }: {
   step: 'site' | 'present'; hasSite: boolean; location?: string | null;
   drawingSite?: boolean; siteOptions?: ReactNode; walkControls?: ReactNode;
   canRender: boolean; renderReason: string; streetAccessNotice?: string | null; landscapeNeedsRefresh?: boolean;
   automatic3DStatus?: 'idle' | 'updating' | 'ready' | 'error'; automatic3DMessage?: string;
+  unassignedSurfaceCount?: number; onUseGrassForAll?: () => void;
   onSite: () => void; onDesign: () => void; onImage: () => void; onVideo: () => void; onRefreshLandscape: () => void; onRetry3D?: () => void;
 }) {
   const [videoEnabled, setVideoEnabled] = useState(false);
@@ -76,6 +77,11 @@ export function StudentStepPanel({ step, hasSite, drawingSite = false, location,
       {landscapeNeedsRefresh && automatic3DStatus === 'idle' && <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950">
         <p role="status">Your design changed after the last 3D build. Update the site landscape before presenting.</p>
         <button type="button" className="mt-2 min-h-11 font-semibold underline" onClick={onRefreshLandscape}>Update site landscape</button>
+      </div>}
+      {unassignedSurfaceCount > 0 && <div className="rounded-lg border border-cyan-300 bg-cyan-50 p-2 text-xs text-cyan-950">
+        <p role="status">{unassignedSurfaceCount === 1 ? '1 ground surface has' : `${unassignedSurfaceCount} ground surfaces have`} no finish yet. Renders show grass for {unassignedSurfaceCount === 1 ? 'it' : 'them'}.</p>
+        <div className="mt-1 flex flex-wrap gap-x-3"><button type="button" className="min-h-11 font-semibold underline" onClick={onDesign}>Choose finishes</button>
+          {onUseGrassForAll && <button type="button" className="min-h-11 font-semibold underline" onClick={onUseGrassForAll}>Use grass for all</button>}</div>
       </div>}
       {!canRender && automatic3DStatus === 'updating' && <p role="status" className="rounded-lg bg-lime-50 p-2 text-sm">Updating your 3D scene for rendering…</p>}
       {!canRender && automatic3DStatus === 'error' && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm">

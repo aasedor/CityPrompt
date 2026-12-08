@@ -25,7 +25,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 
 | ID | Change | Source | Package item | Owner | Status |
 |---|---|---|---|---|---|
-| S1 | New order: Site Context / Land Use / Policy (both panels) | A | SITE S1 | Codex | todo |
+| S1 | New order: Site Context / Land Use / Policy (both panels) | A | SITE S1 | Claude | **done** (`9aebc19b`): one shared SiteMenuSections for the Site step and the Map layers drawer; transit moved to Site Context; public data split into Demographic Data and City Data (S6 order) with the shared 4-layer cap. Street Typology slot waits for S3. Browser check by Codex |
 | S2 | Street names (keep) | A | SITE S2 | Codex | todo |
 | S3 | Street typology layer from City `CTP_CLASS` | A | SITE S3 | Codex | todo |
 | S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Codex | todo |
@@ -38,7 +38,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | S8 | Land Use Map Studio rename + drawing controls; click a zone to edit vertices at any time | A, L-B5 | SITE S8 | Codex (Andrew confirms list) | todo |
 | S9 | Policy maps load slowly / draw piece by piece | A | SITE S9 | Codex | todo |
 | S10 | Explore more maps (Capital Projects etc.) | A | SITE S10 | Codex | todo |
-| S11 | Site boundary: delete a vertex; opacity slider for the site/ground fill | L-B9, F2, L-E1 | SITE S11 | Codex | todo |
+| S11 | Site boundary: delete a vertex; opacity slider for the site/ground fill | L-B9, F2, L-E1 | SITE S11 | Codex | todo. Note: a site boundary opacity slider already exists (`site_boundary_opacity`, "Site boundary opacity" in ZonePropertiesPanel) but is hard to find. Surface it rather than adding a second one |
 | S12 | GIS import (Shapefile/GeoJSON) made visible in Site; CAD (DXF) linework as stretch | L-E4 | SITE S12 | Codex | todo |
 
 ## Design
@@ -54,12 +54,12 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | D3d | Consistent picker images for buildings | A | DESIGN D3d | Codex → Andrew | todo |
 | D3e | Reference images for every building (used in rendering) | A | DESIGN D3e | Codex → Andrew | todo |
 | D4 | Import more file types (OBJ, FBX, 3DM done on Lux branch; add GLTF, DAE, PLY) | A, C1, L-E4 | DESIGN D4 | Codex | todo |
-| D5 | Ground surface stands out from boundary; asphalt texture matches alley street; copy/paste ground surfaces; custom texture upload (stretch) | A, F7, F7a, L-B3 | DESIGN D5 | Codex | todo |
+| D5 | Ground surface stands out from boundary; asphalt texture matches alley street; copy/paste ground surfaces; custom texture upload (stretch) | A, F7, F7a, L-B3 | DESIGN D5 | Claude + Codex | **part done** (`7badbfda`): new ground surfaces start "unassigned" with a cyan hatch that is kept out of renders, "Choose a finish" in the panel, and a Design notice with "Use grass for all"; development-area colour now #0891B2. Codex: asphalt matching the alley street, copy/paste, custom texture (stretch), browser check |
 | D6 | People and animals render as blobs | A | DESIGN D6 | Codex → Andrew | todo |
 | D7 | Remove "Render this view" from Design | A | DESIGN D7 | Claude | **done** (`ea542717`): tour and e2e updated. Browser check by Codex |
-| D8 | Export: DXF, GeoJSON, GLB, plus SVG/PDF plan for Illustrator | A, F16, L-E5 | DESIGN D8 | Codex | todo |
+| D8 | Export: DXF, GeoJSON, GLB, plus SVG/PDF plan for Illustrator | A, F16, L-E5 | DESIGN D8 | Claude + Codex | **part done** (`5ca6a394`): Design "Export" downloads a ZIP with DXF (R12, layers per zone type), GeoJSON (WGS84) and an SVG plan with Illustrator layers, on Calgary 3TM, UTM 11N or local metres; projection checked against pyproj within 1 cm; DXF opens in ezdxf. Codex: GLB and PDF, then open the DXF in AutoCAD/Rhino and the SVG in Illustrator |
 | D9 | Moving an object near others throws off its rotation; add numeric X/Y and rotation inputs | L-B2 | DESIGN D9 | Codex | todo |
-| D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Codex | todo |
+| D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Claude | **done** (`6005fd6b`): walking and cycling routes allow vertices min(width, max(3 m, width/4)) apart; roads keep the section-width rule. Browser check by Codex |
 | D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Codex | todo |
 | D12 | Existing 3D buildings do not hide (mask) design objects behind them | L-B4 | DESIGN D12 | Codex | todo |
 | D13 | More Calgary buildings, art and icons | F15 | backlog | Andrew | deferred |
@@ -74,8 +74,8 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | P4 | Plan map legend: similar, uneditable colours; duplicate entries; uneditable labels | F9 | PRESENT P4 | Codex | todo |
 | P5 | Render credits: free 3D view export shown first; class credit policy | C2 | PRESENT P5 | Andrew (+ Codex UI) | needs Andrew |
 | V1 | Video: fix route controls; clear "map your own route" instructions; paid video on/off | A, F5 | PRESENT V1 | Codex + Andrew | needs Andrew |
-| R1 | Share (most important), versions, save-as copy, teammate banner; presentation link clearly view-only | A, F16 | PRESENT R1 | Codex | todo |
-| R2 | Planning report fails ("could not be saved or loaded"); PDF button does nothing; overview + value + bylaw flags | A, F10, F11 | PRESENT R2 | Codex | todo |
+| R1 | Share (most important), versions, save-as copy, teammate banner; presentation link clearly view-only | A, F16 | PRESENT R1 | Claude + Codex | **mostly done** (`bdc67777`, `63ef0a41`): migration 034 `project_versions`; Versions button beside Share (save named version, list with who/when, restore with automatic backup first, owner-only delete, save as copy that opens); teammate-change notice from a light `/activity` poll every 25 s. Codex: run migration 034 on a real database, two-browser test, and check that the presentation link is clearly view-only |
+| R2 | Planning report fails ("could not be saved or loaded"); PDF button does nothing; overview + value + bylaw flags | A, F10, F11 | PRESENT R2 | Codex (+ Claude part) | todo. Claude added FAR, units/ha and open-space share to the overview (`6f80b94d`). Step 1 (reproduce the failure) still needs a real host: first check that migration 029 `student_reports` is applied there, since a missing table gives exactly the generic "could not be saved or loaded" message. Indicative value and bylaw flags remain |
 | H1 | Help updated at the end to show the workflow (+ GPU tip) | A, F1 | PRESENT H1 | Codex | todo |
 
 ## Cross-cutting

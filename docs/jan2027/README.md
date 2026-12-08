@@ -49,6 +49,8 @@ Keep `docs/CLASSROOM_READINESS_PLAN_2026-09-20.md` in mind: independent authorin
 3. Run MERGE-ORDER **step 5**: regenerate `runtimeAssetManifest.json`, `npm run type-check`, `npx vitest run`, `vite build`,
    `npm run check-budget`, `python -m tools.catalogue_promotion check`, and touched backend pytest. Fix merge breakage only, then commit.
 4. Work through the packages in the priority order in MERGE-ORDER. Commit one item at a time. Update `MASTER-CHANGES.md` status in the same commit.
+   **Before starting any item, read its row in `MASTER-CHANGES.md`.** Items marked done or part done by Claude are already on this branch:
+   browser-check them and finish only the remainder named in the row. Don't rebuild them.
 
 ## Rules that apply everywhere
 

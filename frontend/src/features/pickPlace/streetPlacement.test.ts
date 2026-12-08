@@ -5,7 +5,7 @@ import { isSurfacePath } from './surfacePath';
 import { pointInside } from '@/components/viewer/globe/parkAccessConnections';
 import { resolvePilotStreetSectionProfile } from '@/components/viewer/globe/streetSectionProfiles';
 import { resolveManualParkAccess } from '@/components/viewer/globe/parkAccessConnections';
-import { addStreetBend, CALGARY_LOCAL_PLACEMENT, reshapeStreetPoint, streetCoordinateUpdate, streetRouteProblem } from './streetPlacement';
+import { addStreetBend, minimumRoutePointSpacing, CALGARY_LOCAL_PLACEMENT, reshapeStreetPoint, streetCoordinateUpdate, streetRouteProblem } from './streetPlacement';
 import { STREET_ASSETS } from './assetRegistry';
 import { isFixedSectionStreet, streetAssetForZone } from './streetPlacement';
 import { roundAuthoredStreetRoute } from '@/utils/streetRouteCurves';
@@ -76,6 +76,19 @@ describe('fixed sections across street types', () => {
     const narrow = { ...zone, coordinates: bufferLineToPolygon([[0,0],[30,0]].map(ll),14), properties: {...asset.properties,plan_centerline:[[0,0],[30,0]].map(ll)} };
     expect(addStreetBend(narrow)).not.toBeNull();
     expect(streetRouteProblem(narrow.coordinates,14)).toBeNull();
+  });
+  it('lets walking and cycling routes curve with tight vertices while vehicle streets keep full-width spacing', () => {
+    const path = { transport_modes: ['walking', 'bicycle'] };
+    expect(minimumRoutePointSpacing(30, path)).toBe(7.5);
+    expect(minimumRoutePointSpacing(5, path)).toBe(3);
+    expect(minimumRoutePointSpacing(2, path)).toBe(2);
+    expect(minimumRoutePointSpacing(30, { transport_modes: ['walking', 'automobile'] })).toBe(30);
+    expect(minimumRoutePointSpacing(30, { transport_modes: ['walking', 'transit'] })).toBe(30);
+    expect(minimumRoutePointSpacing(30, {})).toBe(30);
+    // A 30 m promenade with vertices 8 m apart (student feedback F4).
+    const curve = [[0, 0], [8, 0], [14, 5], [18, 12]].map(ll);
+    expect(streetRouteProblem(bufferLineToPolygon(curve, 30), 30, curve, path)).toBeNull();
+    expect(streetRouteProblem(bufferLineToPolygon(curve, 30), 30, curve, { transport_modes: ['automobile'] })).toContain('30 m');
   });
   it('does not lock an unrelated or changed advanced street to a stale placement marker', () => {
     expect(isFixedSectionStreet({ ...zone, properties: { ...zone.properties, road_archetype_id: 'another_type' } })).toBe(false);
