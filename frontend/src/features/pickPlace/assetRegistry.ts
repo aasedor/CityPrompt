@@ -1,4 +1,4 @@
-import { nativeParkLayouts } from '@/features/parks/nativeParkRegistry';
+import { localNativeParkLayouts, nativeParkLayouts } from '@/features/parks/nativeParkRegistry';
 import validation from '@/data/validationCatalogue.json';
 import expansion from '@/data/classroomExpansion.json';
 import courtOnlySports from '@/data/courtOnlySports.json';
@@ -21,7 +21,7 @@ import manualStreets from '@/data/streetManual.json';
 import { reviewedAssetClassification } from './catalogueClassification';
 import { localTowerStoreyMetadata } from './localTowerStoreyPrograms';
 import { LOCAL_CLAUDE_SAVED_ASSETS } from './claudeAssetLocalTrial';
-import { LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
+import { LOCAL_DELIVERY_BUILDINGS, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
 import { validationNativeBuildingBinding } from './validationNativeBuildingBinding';
 import { CLAUDE_BUILDING_RELEASE_ASSETS } from './claudeBuildingRelease';
 import { PUBLIC_REALM_RELEASE_SAVED_ASSETS } from './publicRealmRelease';
@@ -350,11 +350,50 @@ export function courtOnlySportsAssets(localPilots: boolean): PlaceAsset[] {
   }));
 }
 export const COURT_ONLY_SPORT_ASSETS = courtOnlySportsAssets(import.meta.env.DEV);
+const trialParkCategories: Record<string, string> = {
+  tanner_springs_park: 'ecological_resilience',
+  calgary_riverfront_terrace: 'waterfront_spaces',
+  four_season_hill_skating_trail: 'sports_recreation',
+  landform_playground: 'sports_recreation',
+  green_schoolyard: 'neighborhood_public_realm',
+};
+export const LOCAL_NATIVE_PARK_ASSETS: PlaceAsset[] = localNativeParkLayouts.map(layout => ({
+  id: `native-park:${layout.id}`,
+  kind: 'object',
+  definitionVersion: 2,
+  label: layout.title,
+  description: layout.trialDescription,
+  thumbnail: layout.trialThumbnail,
+  calgaryGuide: classifyCalgaryAsset('park_plaza', {
+    id: layout.archetypeId, spaceType: layout.trialKind, aestheticCategory: trialParkCategories[layout.archetypeId],
+  }),
+  readiness: 'pilot',
+  reshapeMode: 'fixed_native',
+  model: { variantId: layout.variantId, revision: layout.contentRevision, method: 'native_park_v2' },
+  zoneType: 'green_space',
+  preparedLevelOnly: true,
+  width: layout.occupiedWidthM,
+  depth: layout.occupiedDepthM,
+  minWidth: layout.occupiedWidthM,
+  minDepth: layout.occupiedDepthM,
+  maxSize: Math.max(layout.occupiedWidthM, layout.occupiedDepthM),
+  reshapeDescription: 'Move or rotate this fixed-size park. Its authored surfaces align to prepared street grade.',
+  properties: {
+    green_space_archetype_id: layout.archetypeId,
+    green_space_selected_variant_id: layout.variantId,
+    green_space_native_layout_id: layout.id,
+    pick_place_automatic_3d: true,
+  },
+}));
 /** Published native40 is discoverable; alternate height programmes stay local. */
 export const LOCAL_TOWER_ASSETS = CATALOGUE_BUILDING_ASSETS.filter(asset =>
   asset.readiness === 'ready' && asset.id === 'clay_twisting_glass_sky_garden_tower'
   && asset.model.variantId === 'glass_tower_twisted' && asset.model.revision === 'glass-tower-twisted-clay-v005');
-export const CATALOGUE_ASSETS: CatalogueAsset[] = [...LEGACY_VALIDATION_ASSETS, ...expansion.assets as CatalogueAsset[], ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS, ...MANUAL_STREET_ASSETS, ...PATHWAY_ASSETS].map((asset): CatalogueAsset => {
+export const LOCAL_RESTORED_BUILDING_ASSETS = import.meta.env.DEV && import.meta.env.MODE === 'development'
+  ? CATALOGUE_BUILDING_ASSETS.filter(asset => asset.readiness === 'ready' && (
+    asset.id === 'trial_sandstone_civic' || asset.id === 'clay_classic_courtyard_motel'
+  )) : [];
+export const CATALOGUE_ASSETS: CatalogueAsset[] = [...LEGACY_VALIDATION_ASSETS, ...expansion.assets as CatalogueAsset[], ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS, ...LOCAL_RESTORED_BUILDING_ASSETS, ...MANUAL_STREET_ASSETS, ...PATHWAY_ASSETS].map((asset): CatalogueAsset => {
   if(asset.kind==='object' && asset.zoneType==='building' && asset.model.revision
     && Object.prototype.hasOwnProperty.call(buildingOnlyContracts,asset.model.revision)) {
     asset=withBuildingOnlyFootprint({...asset,description:'Building only, at its authored size. Add streets and site landscape separately. Prepared level site required.',
@@ -386,7 +425,7 @@ export const CATALOGUE_ASSETS: CatalogueAsset[] = [...LEGACY_VALIDATION_ASSETS, 
     model:{...asset.model,revision:layout.contentRevision,method:'native_park_v2'},
     width:layout.occupiedWidthM,depth:layout.occupiedDepthM,minWidth:layout.occupiedWidthM,minDepth:layout.occupiedDepthM,
     properties:{...properties,green_space_native_layout_id:layout.id,pick_place_automatic_3d:true}};
-}).concat(MODULAR_BRIDGE_ASSETS, LOCAL_TEACHING_BUILDINGS, COURT_ONLY_SPORT_ASSETS, FLEXIBLE_PARK_ASSETS, PUBLIC_REALM_RELEASE_SAVED_ASSETS, LOCAL_CLAUDE_SAVED_ASSETS.filter(asset =>
+}).concat(MODULAR_BRIDGE_ASSETS, LOCAL_TEACHING_BUILDINGS, LOCAL_DELIVERY_BUILDINGS, COURT_ONLY_SPORT_ASSETS, FLEXIBLE_PARK_ASSETS, LOCAL_NATIVE_PARK_ASSETS, PUBLIC_REALM_RELEASE_SAVED_ASSETS, LOCAL_CLAUDE_SAVED_ASSETS.filter(asset =>
   !CLAUDE_BUILDING_RELEASE_ASSETS.some(release => release.id === asset.id))).map(reviewedAssetClassification).map(withCompactBuildingPlacement);
 /** Pilot visibility preserves the existing local trial; it is not release approval. */
 export function isPlaceable(asset: CatalogueAsset): boolean {

@@ -1,20 +1,32 @@
 import registry from '@/data/nativeParks.json';
+import trialRegistry from '@/data/nativeParkLocalTrials.json';
 import type { SiteZone, SiteZoneProperties } from '@/types';
 import { computeCentroid, METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { envelopeFits, envelopesOverlap } from '@/components/viewer/globe/neighborhoodParkLayout';
 
-export type NativeParkLayout = typeof registry.layouts[number];
+export type NativeParkLayout = typeof registry.layouts[number] & {
+  gradeDatumM?: number;
+  trialThumbnail?: string;
+};
+type TrialParkLayout = NativeParkLayout & { trialKind: 'park' | 'plaza'; trialDescription: string; trialThumbnail: string };
 export interface NativeParkSelection {
   layout_id: string;
   content_revision: string;
   frame: { longitude: number; latitude: number; yaw: number };
 }
-export const nativeParkLayouts = registry.layouts;
+const localTrialsEnabled = import.meta.env.DEV && import.meta.env.MODE === 'development';
+export const localNativeParkLayouts = localTrialsEnabled
+  ? trialRegistry.layouts as TrialParkLayout[] : [];
+export const nativeParkLayouts: NativeParkLayout[] = [...registry.layouts, ...localNativeParkLayouts];
+const archivedLayouts: NativeParkLayout[] = [
+  ...registry.archivedLayouts,
+  ...(localTrialsEnabled ? trialRegistry.archivedLayouts as TrialParkLayout[] : []),
+];
 export const hasNativePark = (zone: Pick<SiteZone, 'properties'>) => zone.properties?.green_space_native_layout != null;
 export function readNativePark(zone: Pick<SiteZone, 'properties'>): { layout: NativeParkLayout; selection: NativeParkSelection } | null {
   const selection = zone.properties?.green_space_native_layout as NativeParkSelection | undefined;
   if (!selection?.frame || ![selection.frame.longitude, selection.frame.latitude, selection.frame.yaw].every(Number.isFinite)) return null;
-  const layout = [...nativeParkLayouts, ...registry.archivedLayouts].find(p => p.id === selection.layout_id && p.contentRevision === selection.content_revision);
+  const layout = [...nativeParkLayouts, ...archivedLayouts].find(p => p.id === selection.layout_id && p.contentRevision === selection.content_revision);
   if (!layout || layout.archetypeId !== zone.properties?.green_space_archetype_id || layout.variantId !== zone.properties?.green_space_selected_variant_id) return null;
   return { layout, selection };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CANONICAL_CHOICES, CANONICAL_DOMAINS, UNAVAILABLE_CATALOGUE_ENTRIES, resolveCatalogueRoster, catalogueChoices, canonicalDrawing, filterCanonicalChoices, preferredCatalogueVariant } from './canonicalCatalogue';
+
 import validation from '@/data/validationCatalogue.json';
 import expansion from '@/data/classroomExpansion.json';
 import { LOCAL_CLAUDE_ASSETS } from './claudeAssetLocalTrial';
@@ -8,6 +9,15 @@ import { PUBLIC_REALM_RELEASE_ASSETS } from './publicRealmRelease';
 import { CATALOGUE_ASSETS, FLEXIBLE_PARK_ASSETS, MANUAL_STREET_ASSETS, PATHWAY_ASSETS, OCTOBER_BUILDING_ASSETS, COMMUNITY_BUILDING_ASSETS, FINAL_FIVE_BUILDING_ASSETS, CLAUDE_FIVE_TRIAL_ASSETS, PARKADE_BUILDING_ASSETS, PARKADE_TRIAL_ASSETS, COURT_ONLY_SPORT_ASSETS, LOCAL_TOWER_ASSETS, MODULAR_BRIDGE_ASSETS, hasDrawnBridgeReplacement, isPlaceable } from './assetRegistry';
 
 describe('canonical discovery and identity', () => {
+  it('finds built mixed-use examples with student search phrases', () => {
+    const matches = (query: string) => filterCanonicalChoices('building', query)
+      .flatMap(choice => choice.placements.map(asset => asset.id));
+    expect(matches('apartments above shops')).toEqual(expect.arrayContaining([
+      'clay_parisian_corner_cafe_culture', 'validation_beltline_brick_modern',
+    ]));
+    expect(matches('apartments above shops')).not.toContain('community_inglewood_corner_merchants');
+    expect(matches('stepped-back mid-rise')).toContain('validation_rndsqr_midrise_terraced_garden');
+  });
   it('exposes the exact twisting tower as its own editable local choice',()=>{
     const choice=CANONICAL_CHOICES.find(c=>c.placements.some(a=>a.id==='clay_twisting_glass_sky_garden_tower'));
     expect(choice?.option.variants?.map(v=>v.id)).toEqual(['glass_tower_twisted']);

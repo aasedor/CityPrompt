@@ -80,6 +80,28 @@ describe('pick and reshape geometry',()=>{
     const notch=[c[0],c[1],c[2],[inset[2][0],c[2][1]],[inset[2][0],center[1]],[inset[3][0],center[1]],[inset[3][0],c[3][1]],c[3]];
     expect(placementProblem(rectangleAt(center,40,40),[],zone(notch,'site_boundary'))).toMatch(/boundary/);
   });
+  it('keeps fixed local park models on prepared level ground', async () => {
+    vi.stubEnv('MODE', 'development');
+    vi.resetModules();
+    try {
+      const { LOCAL_NATIVE_PARK_ASSETS } = await import('./assetRegistry');
+      const { placementProperties } = await import('./catalogue');
+      const { placementProblem } = await import('./geometry');
+      const park = LOCAL_NATIVE_PARK_ASSETS.find(asset => asset.label === 'Tanner Springs Park')!;
+      const plot = rectangleAt(center, park.width, park.depth);
+      const boundary = zone(rectangleAt(center, 200, 200), 'site_boundary');
+      const retained = { ...boundary, properties: { community_3d_mask_existing_tiles: false } };
+      const prepared = { ...boundary, properties: { community_3d_mask_existing_tiles: true } };
+      const options = { properties: placementProperties(park, undefined, plot) };
+
+      expect(placementProblem(plot, [], retained, undefined, options)).toMatch(/park needs a prepared level site.*Review ground/);
+      expect(placementProblem(plot, [], null, undefined, options)).toMatch(/Create a site boundary/);
+      expect(placementProblem(plot, [], prepared, undefined, options)).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
   it('rejects overlaps, allows movement of the same object, and permits clear space',()=>{
     const coords=rectangleAt(center,12,16),boundary=zone(rectangleAt(center,90,93),'site_boundary');
     expect(placementProblem(coords,[zone(coords)],boundary)).toMatch(/overlaps/);

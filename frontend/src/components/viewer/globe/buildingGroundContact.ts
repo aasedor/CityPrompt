@@ -196,9 +196,12 @@ export function resolveBuildingGroundContact(
       const a = start + index * 2, b = start + ((index + 1) % ring.length) * 2;
       indices.push(a, b, b + 1, a, b + 1, a + 1);
     });
-    // A cap stops the underlying mesh showing through an open-bottom GLB.
+    // Keep the cap under authored paving at the contact plane. The walls
+    // still reach that plane, and the cap closes models with open bottoms.
+    const capStart = positions.length / 3;
+    ring.forEach(([east, north]) => positions.push(east, north, -0.01));
     for (const triangle of THREE.ShapeUtils.triangulateShape(ring.map(([x, y]) => new THREE.Vector2(x, y)), [])) {
-      indices.push(...triangle.map((index) => start + index * 2 + 1));
+      indices.push(...triangle.map((index) => capStart + index));
     }
   }
   return { status: 'ready', anchorHeight, reliefM, positions, indices };

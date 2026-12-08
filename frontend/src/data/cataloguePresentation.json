@@ -169,7 +169,9 @@
       "mixed_use",
       "mid_rise",
       "missing_middle",
-      "rooftop_garden"
+      "rooftop_garden",
+      "stepped-back mid-rise",
+      "RNDSQR"
     ]
   },
   "validation_rec_centre_timber_hall": {
@@ -340,7 +342,9 @@
       "rise",
       "condominium",
       "mixed_use",
-      "residential"
+      "residential",
+      "apartments above shops",
+      "main street"
     ]
   },
   "validation_infill_flat_roof_minimal": {
@@ -892,7 +896,9 @@
       "corner",
       "cafe",
       "apartments",
-      "mixed_use"
+      "mixed_use",
+      "apartments above shops",
+      "corner mixed use"
     ]
   },
   "native-park:student_community_allotment_v1--native-v1": {
@@ -1606,7 +1612,9 @@
       "depanneur",
       "corner_store",
       "commercial",
-      "convenience"
+      "convenience",
+      "shop with apartment above",
+      "neighbourhood shopfront"
     ]
   },
   "community_clerestory_neighbourhood_hall": {

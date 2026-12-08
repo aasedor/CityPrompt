@@ -11,10 +11,20 @@ from pydantic import BaseModel, ConfigDict, Field
 from shapely.geometry import Polygon
 from shapely.ops import transform
 
+from app.core.config import get_settings
+
 
 @lru_cache(maxsize=1)
 def registry() -> dict:
-    return json.loads((Path(__file__).resolve().parents[1] / "data/nativeParks.json").read_text(encoding="utf-8"))
+    filename = Path(__file__).resolve()
+    data = json.loads((filename.parents[1] / "data/nativeParks.json").read_text(encoding="utf-8"))
+    if get_settings().app_env == "development":
+        local_path = filename.parents[3] / "frontend/src/data/nativeParkLocalTrials.json"
+        if local_path.is_file():
+            local = json.loads(local_path.read_text(encoding="utf-8"))
+            data["layouts"].extend(local["layouts"])
+            data.setdefault("archivedLayouts", []).extend(local.get("archivedLayouts", []))
+    return data
 
 
 def layout_for(layout_id: str, revision: str) -> dict:

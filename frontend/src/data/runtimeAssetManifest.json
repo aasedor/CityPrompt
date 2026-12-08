@@ -312,6 +312,7 @@
     "src/data/localTowerStoreyPrograms.json",
     "src/data/nativeBridgePilots.json",
     "src/data/nativeBridgeRelease.json",
+    "src/data/nativeParkLocalTrials.json",
     "src/data/nativeParks.json",
     "src/data/nativeStreetModuleBounds.json",
     "src/data/nativeStreetPilots.json",
@@ -686,10 +687,10 @@
     "src/utils/zoneIdentity.ts"
   ],
   "coverage": {
-    "explicitReferenceCount": 4236,
+    "explicitReferenceCount": 4279,
     "dynamicCollectionCount": 7,
-    "requiredFileCount": 6020,
-    "requiredLogicalBytes": 13140325485,
+    "requiredFileCount": 6063,
+    "requiredLogicalBytes": 13186796816,
     "missingReferenceCount": 0
   },
   "explicitReferences": [
@@ -2466,7 +2467,6 @@
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
         "src/data/buildingArchetypes.json",
-        "src/data/catalogueHeroImages.json",
         "src/data/classroomExpansion.json",
         "src/data/classroomStarter.json",
         "src/features/pickPlace/publishedBuildingAssets.ts"
@@ -2634,11 +2634,18 @@
       "sources": [
         "src/data/archetypeReferenceAvailability.json",
         "src/data/buildingArchetypes.json",
-        "src/data/catalogueHeroImages.json",
         "src/features/pickPlace/publishedBuildingAssets.ts"
       ],
       "logicalBytes": 1406587,
       "lfsOid": "629de326189254e092f55158bcf48ffa15404aef28ac7e6fc9f98272e322027d"
+    },
+    {
+      "url": "/archetypes/buildings/calgary-sandstone-heritage/variant_0_angle_60.jpg",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 955727,
+      "lfsOid": "2fdc718649d51b41c15b269b0aa3adc38d994e44a985905a776fa122d68de8c6"
     },
     {
       "url": "/archetypes/buildings/calgary-sandstone-heritage/variant_1.png",
@@ -3138,6 +3145,76 @@
       "logicalBytes": 1192996
     },
     {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-art-deco-streamline-moderne-aec55f94.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 63646
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-beltline-brick-modern-39f3dd92.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 98312
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-cast-iron-italianate-93702cf1.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 122238
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-clapboard-north-end-3b3ee4fd.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 120366
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-contemporary-townhouse-timber-screen-739131b5.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 76442
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-infill-flat-roof-minimal-2417d853.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 110496
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-minimalist-infill-brick-monolith-a4d5f02a.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 75046
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-postwar-porch-bungalow-99dddd58.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 64598
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-rec-centre-timber-hall-37fb1b42.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 55924
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/catalogue-rndsqr-midrise-terraced-garden-9f7bd70d.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 92104
+    },
+    {
       "url": "/archetypes/buildings/classroom-heroes/clay_affordable_aspen_original-street-v1.webp",
       "sources": [
         "src/data/catalogueHeroImages.json"
@@ -3224,6 +3301,118 @@
       ],
       "logicalBytes": 588746,
       "lfsOid": "37bb9b3f8399775a182424c43825ce066eba4372ac9a5801213ee6709011fd8e"
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-01-strata-gardens-591f539d.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 63060
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-04-loop-media-library-2c8c01cc.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 44760
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-11-spiral-terraces-36c43edb.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 133478
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-12-canyon-court-2582c10d.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 111602
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-13-skybridge-commons-de9ef8c2.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 117930
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-21-nordic-twin-94bfb708.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 122210
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-22-courtyard-pair-8c1f64f2.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 123482
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-23-brick-lantern-45e14661.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 166462
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-24-limestone-arc-5ab6968d.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 130042
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-25-butterfly-cedar-ba2768ce.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 134952
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-26-copper-fold-e43ad9ae.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 145922
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-27-garden-stack-d1db7229.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 157220
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-28-terracotta-mews-218a47f6.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 120816
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-31-cedar-courtyard-3ff0e66d.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 151414
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-32-brick-quartet-37e7118a.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 141386
+    },
+    {
+      "url": "/archetypes/buildings/classroom-heroes/delivery-41-timber-atrium-32b68ed4.webp",
+      "sources": [
+        "src/data/catalogueHeroImages.json"
+      ],
+      "logicalBytes": 141560
     },
     {
       "url": "/archetypes/buildings/classroom-heroes/machiya-cafe-gallery-v005.webp",
@@ -25402,6 +25591,20 @@
       "lfsOid": "1e240ac4b5f96f1e1d115c6d5cc681e68bdc29b37a924b6680ca917ab4855f12"
     },
     {
+      "url": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 34724
+    },
+    {
+      "url": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 10011292
+    },
+    {
       "url": "/native-park-assets/2333fa81b824f1851a8730f0b96bc3ec2334717b56aa4869e753936450fc5504.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25493,12 +25696,40 @@
       "lfsOid": "3dc067ce6c4bb2721db7beacc2d633d55a8ab6a33066360803ef28cb711295fc"
     },
     {
+      "url": "/native-park-assets/40aabda48aefe6d7131ba93c7a93b0cb9187803c9b9b79b632125cb6f70c5b77-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 28314
+    },
+    {
+      "url": "/native-park-assets/40aabda48aefe6d7131ba93c7a93b0cb9187803c9b9b79b632125cb6f70c5b77.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 1760892
+    },
+    {
       "url": "/native-park-assets/464f2968e652c84136c1858d3d0d1a1fe7d6bd956824dfc7f785752f3ec551d2.glb",
       "sources": [
         "src/data/nativeParks.json"
       ],
       "logicalBytes": 14079036,
       "lfsOid": "464f2968e652c84136c1858d3d0d1a1fe7d6bd956824dfc7f785752f3ec551d2"
+    },
+    {
+      "url": "/native-park-assets/4b4b51457cf4d850fec8d52c44557098378d9f894f0d1f20fbca275389ff5051-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 32692
+    },
+    {
+      "url": "/native-park-assets/4b4b51457cf4d850fec8d52c44557098378d9f894f0d1f20fbca275389ff5051.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 1737292
     },
     {
       "url": "/native-park-assets/50435ea553ca02f70e4ebba59c55cd918d79477ca385361714d0fe458337ddcb.png",
@@ -25508,6 +25739,20 @@
       ],
       "logicalBytes": 1504394,
       "lfsOid": "50435ea553ca02f70e4ebba59c55cd918d79477ca385361714d0fe458337ddcb"
+    },
+    {
+      "url": "/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 34596
+    },
+    {
+      "url": "/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 4310376
     },
     {
       "url": "/native-park-assets/597aa18495bccb0dade8f3539aa3a28f0e46202e99629e34ebb30d9cb13c8490.glb",
@@ -25543,6 +25788,34 @@
       "lfsOid": "5e3150afb5b14183172cd4aef5551f66627eab33ec6aefc58a697fb7dd458259"
     },
     {
+      "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 25668
+    },
+    {
+      "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 2298200
+    },
+    {
+      "url": "/native-park-assets/67ecaac2fc4522b3c6b76861c972a465d96532491c059e4176dcac337af11077-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 47548
+    },
+    {
+      "url": "/native-park-assets/67ecaac2fc4522b3c6b76861c972a465d96532491c059e4176dcac337af11077.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 15999304
+    },
+    {
       "url": "/native-park-assets/6b35d22789a3a7e8c045ec4c3e8e9d69a930727d17ac9c2d641fd9870ef8dd52.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25557,6 +25830,20 @@
       ],
       "logicalBytes": 1287628,
       "lfsOid": "6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278"
+    },
+    {
+      "url": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 21142
+    },
+    {
+      "url": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 3065528
     },
     {
       "url": "/native-park-assets/6e91cf1c1429a773244db0fac3f8dd984bd39e794f8c42d4bf01e3fe7663ea87.png",
@@ -25608,6 +25895,20 @@
       ],
       "logicalBytes": 2162015,
       "lfsOid": "9ba6102ae7bd7376dcd8cfc5b213faec1e05384af1250242da2842e857882901"
+    },
+    {
+      "url": "/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018-local-preview.webp",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 20132
+    },
+    {
+      "url": "/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018.glb",
+      "sources": [
+        "src/data/nativeParkLocalTrials.json"
+      ],
+      "logicalBytes": 3202436
     },
     {
       "url": "/native-park-assets/a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd.glb",
@@ -36719,8 +37020,8 @@
     }
   ],
   "cleanupCandidates": {
-    "unclassifiedRuntimeFileCount": 21500,
-    "unclassifiedRuntimePathDigest": "e83afce7dea2ff42a316d7104f970a3549c103bda25d7f44d29e730fb7cd9d6f",
+    "unclassifiedRuntimeFileCount": 21499,
+    "unclassifiedRuntimePathDigest": "d8dfcfa8b4c32545b80526cd831023de4a9f3f782c91f3f5dbdae2b7a533021a",
     "unclassifiedRuntimePathSample": [
       "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_0_angle_60.jpg",
       "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_0_angle_90.jpg",
