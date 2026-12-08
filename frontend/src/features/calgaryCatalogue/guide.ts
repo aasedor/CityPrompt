@@ -56,13 +56,14 @@ export const CALGARY_GROUPS: CalgaryGroup[] = [
   group('gardens', 'park_plaza', 'Gardens & quiet spaces', [], 'Planting, food growing and quiet recreation can support several park types.', ['parks', 'specifications']),
   group('water', 'park_plaza', 'Waterfront & stormwater spaces', [], 'Water, drainage and recreation need coordinated design. A drawn pond is not a validated drainage system.', ['parks', 'specifications']),
   group('space_other', 'park_plaza', 'Parking, special sites & custom spaces', [], 'Parking and transport sites remain separate from park types, even where the legacy catalogue stored them with plazas.', ['districts', 'specifications']),
-  group('local', 'street_pathway', 'Local & residential streets', [], 'Choose a street role, then consider access, sidewalks, trees and its relationship to the buildings.', ['streets', 'streetManual']),
-  group('collector', 'street_pathway', 'Collector streets', [], 'Connect local streets to the wider network while considering people walking, wheeling and taking transit.', ['streets', 'streetManual']),
-  group('arterial', 'street_pathway', 'Arterial & major streets', [], 'Larger movement corridors need context-specific crossing and frontage design.', ['streets', 'streetManual']),
-  group('alley', 'street_pathway', 'Alleys & service lanes', [], 'Consider rear access, servicing and pedestrian connections.', ['streets', 'streetManual']),
+  group('freeway', 'street_pathway', 'Freeways', [], 'Freeways and expressways, called skeletal roads in Calgary, move long-distance traffic with controlled access. Check interchanges, noise and how people cross them safely.', ['streets', 'streetManual']),
+  group('arterial', 'street_pathway', 'Arterials', [], 'Larger movement corridors need context-specific crossing and frontage design.', ['streets', 'streetManual']),
+  group('collector', 'street_pathway', 'Collectors', [], 'Connect local streets to the wider network while considering people walking, wheeling and taking transit.', ['streets', 'streetManual']),
+  group('local', 'street_pathway', 'Local Roads', [], 'Choose a street role, then consider access, sidewalks, trees and its relationship to the buildings.', ['streets', 'streetManual']),
+  group('alley', 'street_pathway', 'Lanes & alleys', [], 'Consider rear access, servicing and pedestrian connections.', ['streets', 'streetManual']),
+  group('transit', 'street_pathway', 'Transit corridors', [], 'Coordinate transit stops, access and nearby development.', ['streets']),
   group('active', 'street_pathway', 'Walking, wheeling & shared streets', [], 'Choose connected routes for walking and wheeling. International and Alberta references remain design inspiration.', ['streets']),
   group('bridges', 'street_pathway', 'Bridges & viaducts', [], 'Road, walking, cycling and rail crossings. Fixed bridges keep their original size; move and rotate them to fit your site.', ['streets']),
-  group('transit', 'street_pathway', 'Transit corridors', [], 'Coordinate transit stops, access and nearby development.', ['streets']),
   group('intersection', 'street_pathway', 'Intersections & crossings', [], 'Check how each movement crosses or joins the street.', ['streets', 'streetManual']),
   group('calming', 'street_pathway', 'Traffic calming & safer streets', [], 'Explore measures that fit the street role and nearby activity.', ['streets', 'streetManual']),
   group('street_other', 'street_pathway', 'Other streets & global inspiration', [], 'These designs are references to adapt, not certified Calgary street sections.', ['streets']),
@@ -116,7 +117,7 @@ const STREET_OVERRIDES: Record<string, string> = {
   calgary_local_high_activity: 'local', calgary_local_rural: 'local',
   calgary_collector_industrial: 'collector', calgary_collector_high_activity: 'collector',
   calgary_alley: 'alley', back_alley_service_lane: 'alley', green_alley: 'alley', commercial_alley_laneway: 'alley',
-  arterial_boulevard: 'arterial', downtown_thoroughfare: 'arterial', highway_freeway: 'arterial', calgary_skeletal: 'arterial',
+  arterial_boulevard: 'arterial', downtown_thoroughfare: 'arterial', highway_freeway: 'freeway', calgary_skeletal: 'freeway',
 };
 export function classifyCalgaryAsset(domain: CatalogueDomain, seed: CatalogueSeed): CalgaryClassification {
   if (domain === 'building') return {
@@ -151,6 +152,26 @@ export function classifyCalgaryVariant(parentId: string, variantId: string): Cal
 }
 export function calgaryGroup(classification?: CalgaryClassification) {
   return classification ? GROUP_BY_ID.get(classification.groupId) : undefined;
+}
+/** Transportation Association of Canada (TAC) functional classes, folded into
+ * the five student-facing groups. Intersections and calming are street
+ * elements, not road classes. Browsing labels only; ids stay stable. */
+export type TacClass = 'freeways' | 'arterials' | 'collectors' | 'local_roads' | 'special_roads' | 'street_elements';
+export const TAC_CLASSES: ReadonlyArray<{ id: TacClass; label: string; note: string }> = [
+  { id: 'freeways', label: 'Freeways', note: 'TAC freeways and expressways; Calgary skeletal roads.' },
+  { id: 'arterials', label: 'Arterials', note: 'TAC major and minor arterials.' },
+  { id: 'collectors', label: 'Collectors', note: 'TAC major and minor collectors.' },
+  { id: 'local_roads', label: 'Local Roads', note: 'TAC local streets and public lanes.' },
+  { id: 'special_roads', label: 'Special Roads', note: 'Roads defined by a special function: transit, walking and cycling, bridges.' },
+  { id: 'street_elements', label: 'Intersections & street elements', note: 'Parts of a street rather than a road class.' },
+];
+const TAC_BY_GROUP: Record<string, TacClass> = {
+  freeway: 'freeways', arterial: 'arterials', collector: 'collectors', local: 'local_roads', alley: 'local_roads',
+  transit: 'special_roads', active: 'special_roads', bridges: 'special_roads', street_other: 'special_roads',
+  intersection: 'street_elements', calming: 'street_elements',
+};
+export function tacClassForGroup(groupId: string | undefined): TacClass | undefined {
+  return groupId ? TAC_BY_GROUP[groupId] : undefined;
 }
 export interface CalgaryBrowsable { label: string; calgaryGuide?: CalgaryClassification }
 const SEARCH_ALIASES: Record<string, string[]> = {

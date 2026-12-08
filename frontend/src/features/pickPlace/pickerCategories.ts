@@ -16,12 +16,14 @@ export const PICKER_CATEGORIES = [
   { id: 'community-parks', domain: 'park_plaza', label: 'Community parks', groups: ['small_park', 'neighbourhood', 'regional', 'space_other'] },
   { id: 'nature-trails', domain: 'park_plaza', label: 'Nature & trails', groups: ['nature', 'linear'] },
   { id: 'plazas-water', domain: 'park_plaza', label: 'Plazas & water', groups: ['plazas', 'water'] },
-  { id: 'street-manual', domain: 'street_pathway', label: 'Street Manual', groups: [] },
-  { id: 'neighbourhood-streets', domain: 'street_pathway', label: 'Neighbourhood streets', groups: ['local', 'calming'] },
-  { id: 'boulevards', domain: 'street_pathway', label: 'Boulevards & bridges', groups: ['collector', 'arterial', 'intersection', 'street_other'] },
-  { id: 'walking-cycling', domain: 'street_pathway', label: 'Walking & cycling', groups: ['active'] },
-  { id: 'transit', domain: 'street_pathway', label: 'Transit', groups: ['transit'] },
-  { id: 'alleys', domain: 'street_pathway', label: 'Alleys & mews', groups: ['alley'] },
+  { id: 'street-manual', domain: 'street_pathway', label: 'Calgary Street Manual (draft)', groups: [] },
+  // Streets follow the Transportation Association of Canada classes (see TAC_CLASSES).
+  { id: 'freeways', domain: 'street_pathway', label: 'Freeways', groups: ['freeway'] },
+  { id: 'arterials', domain: 'street_pathway', label: 'Arterials', groups: ['arterial'] },
+  { id: 'collectors', domain: 'street_pathway', label: 'Collectors', groups: ['collector'] },
+  { id: 'local-roads', domain: 'street_pathway', label: 'Local Roads', groups: ['local', 'alley'] },
+  { id: 'special-roads', domain: 'street_pathway', label: 'Special Roads', groups: ['transit', 'active', 'bridges', 'street_other'] },
+  { id: 'street-elements', domain: 'street_pathway', label: 'Intersections & street elements', groups: ['intersection', 'calming'] },
 ] satisfies { id: string; domain: CatalogueDomain; label: string; groups: string[] }[];
 
 export function pickerCategory(choice: CanonicalChoice): string {
@@ -29,7 +31,7 @@ export function pickerCategory(choice: CanonicalChoice): string {
   if (asset?.model.method === 'manual_metric_section_v1') return 'street-manual';
   const guideGroup = asset?.calgaryGuide.groupId ?? choice.option.calgaryGuide?.groupId ?? '';
   return PICKER_CATEGORIES.find(category => category.domain === choice.domain && category.groups.includes(guideGroup))?.id
-    ?? ({ building: 'industry', park_plaza: 'community-parks', street_pathway: 'boulevards' }[choice.domain]);
+    ?? ({ building: 'industry', park_plaza: 'community-parks', street_pathway: 'special-roads' }[choice.domain]);
 }
 
 export function availablePickerCategories(domain: CatalogueDomain, choices: CanonicalChoice[]) {

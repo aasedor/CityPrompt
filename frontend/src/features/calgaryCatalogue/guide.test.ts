@@ -67,12 +67,13 @@ describe('Calgary catalogue guide', () => {
     }
   });
 
-  it('finds all 13 authored Calgary sections in their street-role groups', () => {
+  it('finds all 13 authored Calgary sections in their street-role (TAC) groups', () => {
     const expected: Record<string, string[]> = {
       alley: ['calgary_alley'],
       local: ['calgary_local', 'calgary_local_industrial', 'calgary_local_high_activity', 'calgary_local_rural'],
       collector: ['calgary_collector', 'calgary_collector_industrial', 'calgary_collector_high_activity'],
-      arterial: ['calgary_arterial_4lane_50', 'calgary_arterial_4lane_70', 'calgary_arterial_high_activity', 'calgary_arterial_6lane', 'calgary_skeletal'],
+      arterial: ['calgary_arterial_4lane_50', 'calgary_arterial_4lane_70', 'calgary_arterial_high_activity', 'calgary_arterial_6lane'],
+      freeway: ['calgary_skeletal'],
     };
     for (const [group, ids] of Object.entries(expected)) {
       const results = filterCalgaryCatalogue(SAVED_ROADWAY_AESTHETIC_OPTIONS, group, 'Calgary');

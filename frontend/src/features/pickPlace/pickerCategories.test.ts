@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reviewedAssetClassification } from './catalogueClassification';
-import { CALGARY_GROUPS } from '@/features/calgaryCatalogue/guide';
+import { CALGARY_GROUPS, classifyCalgaryAsset, tacClassForGroup } from '@/features/calgaryCatalogue/guide';
 import { CLASSROOM_CHOICES } from './canonicalCatalogue';
 import { PICKER_CATEGORIES, availablePickerCategories, pickerCategory } from './pickerCategories';
 
@@ -20,16 +20,16 @@ describe('student picker categories', () => {
     ['glass_tower_blue_reflective','workplaces'], ['art_deco_cream_terracotta','workplaces'], ['contemporary_townhouse_timber_screen','townhomes'], ['vancouverism_classic','towers'],
     ['deco_theater_movie_palace','civic'], ['student_pickleball_garden_v1','play-sport'],
     ['student_stone_labyrinth_garden_v1','gardens'], ['wetland_rain_garden_v0','nature-trails'],
-    ['student_grass_tram_avenue_v1','transit'], ['student_london_cobbled_mews_v1','alleys'],
-    ['student_barcelona_shaded_promenade_v1','walking-cycling'],
-    ['student_elevated_garden_rail_v1','transit'],
-    ['skytrain_elevated_corridor_v0','transit'],
-    ['elevated_rail_transit_corridor_v0','transit'],
+    ['student_grass_tram_avenue_v1','special-roads'], ['student_london_cobbled_mews_v1','local-roads'],
+    ['student_barcelona_shaded_promenade_v1','special-roads'],
+    ['student_elevated_garden_rail_v1','special-roads'],
+    ['skytrain_elevated_corridor_v0','special-roads'],
+    ['elevated_rail_transit_corridor_v0','special-roads'],
     ['museum_earth_sheltered','civic'], ['machiya_cafe_gallery','workplaces'],
     ['cast_iron_italianate','apartments'], ['rndsqr_midrise_terraced_garden','apartments'],
     ['rec_centre_timber_hall','civic'], ['beltline_brick_modern','apartments'],
-    ['basketball_court_v1','play-sport'], ['brt_bus_rapid_transit_corridor_v0','transit'],
-    ['landmark_signature_bridge_v2','boulevards'],
+    ['basketball_court_v1','play-sport'], ['brt_bus_rapid_transit_corridor_v0','special-roads'],
+    ['landmark_signature_bridge_v2','special-roads'],
   ])('places %s in %s without changing its binding', (variant,category) => {
     const choice=CLASSROOM_CHOICES.find(c=>c.placements[0]?.model.variantId===variant)!;
     const original=JSON.stringify(choice);
@@ -39,6 +39,20 @@ describe('student picker categories', () => {
     expect(choice.option.calgaryGuide).toEqual(asset.calgaryGuide);
     expect(JSON.stringify(choice)).toBe(original);
   });
+});
+
+it('classifies streets by TAC class, with freeways separate from arterials', () => {
+  expect(classifyCalgaryAsset('street_pathway', { id: 'highway_freeway' }).groupId).toBe('freeway');
+  expect(classifyCalgaryAsset('street_pathway', { id: 'calgary_skeletal' }).groupId).toBe('freeway');
+  expect(tacClassForGroup('freeway')).toBe('freeways');
+  expect(tacClassForGroup('alley')).toBe('local_roads');
+  expect(tacClassForGroup('bridges')).toBe('special_roads');
+  expect(tacClassForGroup('intersection')).toBe('street_elements');
+  // Every street group belongs to exactly one TAC class and one picker category.
+  for (const group of CALGARY_GROUPS.filter(g => g.domain === 'street_pathway')) {
+    expect(tacClassForGroup(group.id), group.id).toBeDefined();
+    expect(PICKER_CATEGORIES.filter(c => c.domain === 'street_pathway' && c.groups.includes(group.id)), group.id).toHaveLength(1);
+  }
 });
 
 it('height alone never turns a non-residential building into a residential tower', () => {
