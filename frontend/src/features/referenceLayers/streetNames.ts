@@ -21,7 +21,7 @@ export function streetNameBounds(coordinates: number[][]): StreetBounds | null {
 /** Clip each segment before choosing an anchor: long roads may cross the view
  * with both original endpoints outside it. Liang–Barsky clipping keeps names
  * on real road geometry instead of the feature's bounding-box centre. */
-function clip(a: Position, b: Position, bounds: StreetBounds): [Position, Position] | null {
+export function clipSegment(a: Position, b: Position, bounds: StreetBounds): [Position, Position] | null {
   const dx=b[0]-a[0], dy=b[1]-a[1];
   let lo=0, hi=1;
   for (const [p,q] of [[-dx,a[0]-bounds[0]],[dx,bounds[2]-a[0]],[-dy,a[1]-bounds[1]],[dy,bounds[3]-a[1]]]) {
@@ -46,7 +46,7 @@ export function streetNameLabels(features: unknown[], bounds: StreetBounds): Str
     for (const path of paths) {
       if (!Array.isArray(path) || path.length>2000 || path.some(p=>!Array.isArray(p) || p.length<2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0])>180 || Math.abs(p[1])>90)) continue;
       for (let i=1;i<path.length;i++) {
-        const segment=clip(path[i-1] as Position,path[i] as Position,bounds);
+        const segment=clipSegment(path[i-1] as Position,path[i] as Position,bounds);
         if (!segment) continue;
         const [a,b]=segment;
         const length=Math.hypot((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1]);

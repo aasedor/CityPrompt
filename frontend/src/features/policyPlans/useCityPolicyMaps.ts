@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   readBrowserPreference,
   writeBrowserPreference,
@@ -14,7 +14,31 @@ import {
 } from "./citywidePlans";
 import { TRANSPORT_ASSETS, parseTransportSnapshot, transportNetworkForMap } from './transportVectors';
 
+async function fetchPlanRaster(id: string, signal?: AbortSignal): Promise<PlanRaster> {
+  const response = await fetch(`${CITY_PLAN_ASSETS}/${id}/map.json`, { signal });
+  if (!response.ok) throw new Error("Map unavailable");
+  const data = (await response.json()) as PlanRaster;
+  if (data.id !== id || !Array.isArray(data.tiles) || data.gridSize !== 4) throw new Error("Invalid map");
+  return data;
+}
+
+/**
+ * S9 fix 1: when the Policy section opens, fetch each raster map's map.json
+ * and overview image into the caches, so ticking a map shows its overview
+ * without the map.json → overview waterfall. Small: about 40 KB + one
+ * overview per map, and nothing is decoded or uploaded until a map is ticked.
+ */
+export async function prefetchPolicyMaps(prefetch: (id: string) => Promise<PlanRaster | undefined>) {
+  await Promise.all(CITY_PLAN_MAPS.filter(map => !transportNetworkForMap(map.id)).map(async map => {
+    try {
+      const data = await prefetch(map.id);
+      if (data?.overview) await fetch(`${CITY_PLAN_ASSETS}/${map.id}/${data.overview}`).catch(() => undefined);
+    } catch { /* Prefetch is best effort; ticking the map still loads it. */ }
+  }));
+}
+
 export function useCityPolicyMaps(projectId: string | undefined) {
+  const queryClient = useQueryClient();
   const key = `cityprompt:city-policy:v1:${projectId}`;
   const saved = useMemo(
     () => readCityPlanPreferences(readBrowserPreference(key)),
@@ -32,20 +56,7 @@ export function useCityPolicyMaps(projectId: string | undefined) {
   const queries = useQueries({
     queries: CITY_PLAN_MAPS.map((map) => ({
       queryKey: ["city-policy-2026-v1", map.id],
-      queryFn: async ({ signal }: { signal: AbortSignal }) => {
-        const response = await fetch(`${CITY_PLAN_ASSETS}/${map.id}/map.json`, {
-          signal,
-        });
-        if (!response.ok) throw new Error("Map unavailable");
-        const data = (await response.json()) as PlanRaster;
-        if (
-          data.id !== map.id ||
-          !Array.isArray(data.tiles) ||
-          data.gridSize !== 4
-        )
-          throw new Error("Invalid map");
-        return data;
-      },
+      queryFn: ({ signal }: { signal: AbortSignal }) => fetchPlanRaster(map.id, signal),
       enabled: Boolean(
         projectId &&
         (!transportNetworkForMap(map.id) || preferences[map.id].format === 'pdf') &&
@@ -100,7 +111,11 @@ export function useCityPolicyMaps(projectId: string | undefined) {
     if (patch.enabled === false || patch.opacity === 0)
       setSelection((current) => (current?.id === id ? null : current));
   };
+  const prefetch = useCallback(() => prefetchPolicyMaps(id => queryClient.fetchQuery({
+    queryKey: ["city-policy-2026-v1", id], queryFn: ({ signal }) => fetchPlanRaster(id, signal), staleTime: Infinity,
+  })), [queryClient]);
   return {
+    prefetch,
     layers,
     retryVersion,
     selectedFeature: selection?.key === key && selection.featureId

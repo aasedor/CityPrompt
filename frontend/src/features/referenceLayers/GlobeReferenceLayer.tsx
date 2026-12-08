@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { permitStatusColor, STATUS_COLOURED_DATASETS } from '@/features/publicData/permitStatus';
+import { STREET_TYPES_LAYER_ID, streetTypeColor } from './streetTypes';
 import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from '@/components/viewer/globe/direct3dCapture';
 import type { ReferenceLayer } from './api';
 import { referenceGeometryPaths } from './referenceGeometry';
@@ -41,10 +42,11 @@ function StudyOverlay({ layer, terrainHeight }: { layer: ReferenceLayer; terrain
 function ReferenceOutline({ layer }: { layer: ReferenceLayer }) {
   // S6: status-coloured permit points draw one group per colour.
   const colourGroups = useMemo(() => {
-    if (!layer.id.startsWith('public-data:') || !STATUS_COLOURED_DATASETS.has(layer.id.replace('public-data:', ''))) return null;
+    const streetTypes = layer.id === STREET_TYPES_LAYER_ID;
+    if (!streetTypes && (!layer.id.startsWith('public-data:') || !STATUS_COLOURED_DATASETS.has(layer.id.replace('public-data:', '')))) return null;
     const groups = new Map<string, ReferenceLayer['feature_collection']['features']>();
     for (const feature of layer.feature_collection.features) {
-      const colour = permitStatusColor(feature) ?? layer.color;
+      const colour = streetTypes ? streetTypeColor(feature) : permitStatusColor(feature) ?? layer.color;
       groups.set(colour, [...(groups.get(colour) ?? []), feature]);
     }
     return [...groups.entries()];

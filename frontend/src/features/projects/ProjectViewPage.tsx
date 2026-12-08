@@ -1,6 +1,8 @@
 import { customStreetProperties, readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { useStreetNames } from '@/features/referenceLayers/useStreetNames';
 import { StreetNamesControl } from '@/features/referenceLayers/StreetNamesControl';
+import { StreetTypesControl } from '@/features/referenceLayers/StreetTypesControl';
+import { useStreetTypes } from '@/features/referenceLayers/useStreetTypes';
 import { nativeParkEditProperties, nativeParkFitProblem } from '@/features/parks/nativeParkRegistry';
 import {ProjectDetailEditor,useProjectDetails} from '@/features/parks/ProjectDetailEditor';
 import { DetailPlacementPanel } from '@/features/parks/DetailPlacementPanel';
@@ -358,6 +360,7 @@ export function ProjectViewPage() {
   }, [siteZones]);
   const siteAssessment = useSiteAssessment(siteZones, id);
   const streetNames = useStreetNames(id, siteZones, exploration);
+  const streetTypes = useStreetTypes(id, siteZones, exploration);
   const zoningLabels = useZoningLabels(id, siteZones, exploration);
   const publicData = usePublicDataLayers(id, siteZones);
   const localPolicy = useLocalAreaPolicy(id, siteZones, exploration);
@@ -1166,6 +1169,7 @@ export function ProjectViewPage() {
   const siteMenuSections = {
     'site-context': [
       <StreetNamesControl key="street-names" state={streetNames} />,
+      <StreetTypesControl key="street-types" state={streetTypes} />,
       <CityPolicyMapsPanel key="transit" state={cityPolicyPanel} groups={TRANSIT_MAP_GROUPS} title="Calgary Transit" intro="Service routes and stops near your site." />,
       <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} />,
       <PublicDataLayersPanel key="city-data" state={publicData} title="City Data" datasetIds={CITY_DATASET_IDS} referenceIds={CITY_REFERENCE_IDS} />,
@@ -1250,7 +1254,7 @@ export function ProjectViewPage() {
             projectSurfaces={projectDetails.data?.surfaces}
             siteZones={visibleZones}
             allSiteZones={siteZones}
-            referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers]}
+            referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers, ...(streetTypes.layer && !studyMap.editing ? [streetTypes.layer] : [])]}
             siteAssessment={siteAssessment.mapData}
             streetNames={studyMap.editing ? { ...streetNames, enabled: false } : streetNames}
               zoningLabels={studyMap.editing ? {...zoningLabels,enabled:false} : zoningLabels}
@@ -1347,7 +1351,7 @@ export function ProjectViewPage() {
               onSite={() => { setStudentStep('site'); handleSiteBoundary(); }} onDesign={() => changeStudentStep('design')}
               onImage={handleOpenGlobeRender} onVideo={handleOpenVideoRender} onRefreshLandscape={automatic3D.retry} onRetry3D={automatic3D.retry} />}
             {activeStudentStep === 'site' && <div className="mt-3 space-y-3">
-              <SiteMenuSections sections={siteMenuSections} />
+              <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} />
             </div>}
             <div hidden={activeStudentStep !== 'design'}>
             <SitePlannerToolbar
@@ -1448,7 +1452,7 @@ export function ProjectViewPage() {
         </div>
         {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
-          <SiteMenuSections sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
+          <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
           <h3 className="pt-1 text-sm font-bold text-slate-900">Project layers</h3>
           <ReferenceLayersPanel layers={references.layers} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer}
             onDelete={references.canEdit ? references.removeLayer : undefined} deletingId={references.deletingId}

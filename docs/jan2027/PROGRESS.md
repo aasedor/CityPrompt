@@ -63,3 +63,12 @@ Checks: type-check and lint pass; touched Vitest suites pass (zoningCatalogue 42
 model import 9, corner removal 3, StudioControls 6).
 Blocked / needs Andrew: S11 opacity — surface the existing project-level slider, or add a Design-only one (see MASTER-CHANGES S11).
 Next: Phase 1 on the hydrated desktop checkout, then browser-check every Claude item before starting remaining packages.
+
+## 2026-12-09 02:10 UTC — Phase 0 (Claude items, batch 4) — claude/jan2027-batch2 → claude/jan2027-release (Claude, cloud)
+Done: S11 opacity closed as no action (Andrew); S3 Street types layer (4b02693e); S9 server gzip + immutable policy-map cache (fb13ffa0)
+and Policy-open prefetch (2bd46b9c). R2 value-method finding recorded (assessment data has no floor area; Andrew to choose).
+CHECK results: City road classification page describes six classes (used verbatim in meaning, paraphrased); assessment dataset
+4ur7-wsgc columns listed; policy-map .webp tiles are LFS, GeoJSON is not.
+Checks: nginx -t passes; gzip measured on real files (5A 6.79 → 1.70 MB). type-check and lint pass; touched suites pass.
+Blocked / needs Andrew: R2 value method (a or b in MASTER-CHANGES).
+Next: unchanged — Phase 1 on the hydrated checkout.
