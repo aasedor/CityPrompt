@@ -1396,11 +1396,6 @@ export function ProjectViewPage() {
                   <div className="flex flex-col gap-1">
                     {pendingDrafts.length === 0 && !saveError && !siteZonesError && <StudioSaveStatus saving={isSaving} draftCount={0} draftsPersistOnDevice={draftsPersistOnDevice} loadError={false} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
                       discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}
-
-                    <button type="button" data-tour="ai-render-btn" onClick={() => changeStudentStep('present')}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-950 bg-[#c9ff3d] px-3 py-2 text-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700">
-                      <Camera size={16} aria-hidden /> Render this view
-                    </button>
                   </div>
                 ) : null
               }
