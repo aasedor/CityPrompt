@@ -56,4 +56,13 @@ describe('Site menu order', () => {
     for (const name of ['Building permits', 'Development permits', 'Schools']) fireEvent.click(within(city).getByRole('checkbox', { name }));
     expect(within(city).getByRole('checkbox', { name: 'Public trees' })).toBeDisabled();
   });
+  it('reports when a closed section is opened, so Policy can start loading maps early', () => {
+    const policy = vi.fn();
+    const { container } = render(<SiteMenuSections onOpen={{ policy }} sections={{ 'site-context': [<p key="a">A</p>], 'land-use': [<p key="b">B</p>], policy: [<p key="c">C</p>] }} />);
+    const details = container.querySelector('details[data-site-section="policy"]') as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    expect(policy).toHaveBeenCalledOnce();
+  });
 });
+

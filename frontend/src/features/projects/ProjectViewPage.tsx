@@ -1351,7 +1351,7 @@ export function ProjectViewPage() {
               onSite={() => { setStudentStep('site'); handleSiteBoundary(); }} onDesign={() => changeStudentStep('design')}
               onImage={handleOpenGlobeRender} onVideo={handleOpenVideoRender} onRefreshLandscape={automatic3D.retry} onRetry3D={automatic3D.retry} />}
             {activeStudentStep === 'site' && <div className="mt-3 space-y-3">
-              <SiteMenuSections sections={siteMenuSections} />
+              <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} />
             </div>}
             <div hidden={activeStudentStep !== 'design'}>
             <SitePlannerToolbar
@@ -1452,7 +1452,7 @@ export function ProjectViewPage() {
         </div>
         {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
-          <SiteMenuSections sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
+          <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
           <h3 className="pt-1 text-sm font-bold text-slate-900">Project layers</h3>
           <ReferenceLayersPanel layers={references.layers} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer}
             onDelete={references.canEdit ? references.removeLayer : undefined} deletingId={references.deletingId}
