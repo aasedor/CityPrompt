@@ -35,7 +35,8 @@ describe('automatic native entrance connections',()=>{
   it('snaps away from the carriageway and preserves a neighbour’s existing walkway',()=>{
     const road=street('road',0),house=home(-20,[road]),zones=[site,road,house];
     const moved=home(-19,[road]);moved.id='moving';
-    const result=snapBuildingMove(moved,rectangleAt(ll(-18,0),15,20),[...zones,moved],site);
+    // A drag translates the existing footprint, so the proposal keeps the house's heading (D9).
+    const result=snapBuildingMove(moved,rectangleAt(ll(-18,0),15,20,streetFacingDegrees(ll(-18,0),[road])),[...zones,moved],site);
     expect(result.problem).toBeNull();
     const plans=resolvePedestrianConnections([...zones,{...moved,coordinates:result.coordinates}]);
     expect(plans.every(plan=>plan.status==='connected')).toBe(true);

@@ -246,3 +246,25 @@ it('withholds terrace controls from fixed park and street scenes while retaining
  render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={vi.fn()} onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} onTerrace={vi.fn()}/>);
  expect(screen.getByRole('button',{name:'Terrace & path'})).toBeTruthy();
 });
+
+it('moves an object by an exact distance without changing its size or rotation (D9)', () => {
+  const asset = placeAsset('claude_trial_brick_podium_condo_tower');
+  const coordinates = rectangleAt([-114,51],asset.width,asset.depth,33);
+  const zone = {id:'tower', zone_type:'building', properties:placementProperties(asset), coordinates} as SiteZone;
+  const onReshape = vi.fn();
+  render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={onReshape}
+    onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} />);
+  const move = screen.getByRole('button',{name:'Move'});
+  expect(move).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Move east (m)'), {target:{value:'12.5'}});
+  fireEvent.change(screen.getByLabelText('Move north (m)'), {target:{value:'-4'}});
+  fireEvent.click(move);
+  const before = rectangleDimensions(coordinates), after = rectangleDimensions(onReshape.mock.calls[0][0]);
+  expect(after.degrees).toBeCloseTo(before.degrees, 3);
+  expect(after.width).toBeCloseTo(before.width, 4);
+  expect(after.depth).toBeCloseTo(before.depth, 4);
+  const east = (after.center[0]-before.center[0]) * 111_320 * Math.cos(51*Math.PI/180);
+  const north = (after.center[1]-before.center[1]) * 111_320;
+  expect(east).toBeCloseTo(12.5, 0);
+  expect(north).toBeCloseTo(-4, 0);
+});

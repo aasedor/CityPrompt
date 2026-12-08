@@ -1,8 +1,7 @@
 import type { SiteZone } from '@/types';
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { envelopeFits, envelopesOverlap } from '@/components/viewer/globe/neighborhoodParkLayout';
-import { placementProblem, rectangleAt, rectangleDimensions } from './geometry';
-import { streetFacingDegrees } from './streetFacing';
+import { placementProblem } from './geometry';
 import { bufferLineToPolygon, effectiveRoadWidth, extractRenderableStreetCenterline } from '@/utils/roadGeometry';
 import { resolvePedestrianConnections } from './pedestrianConnections';
 import { nativeParkApproaches } from '@/features/parks/nativeParkReservations';
@@ -24,12 +23,11 @@ function convexObstacles(ring: Point[]): Point[][] {
   const triangles=ShapeUtils.triangulateShape(ring.map(p=>new Vector2(p.x,p.y)),[]);
   return triangles.length ? triangles.map(indices=>indices.map(i=>ring[i])) : [ring];
 }
+/** D9 (Lux L-B2): a move never changes rotation. Buildings with an automatic
+ * entrance used to re-face the nearest street on every drag step, so a move
+ * beside other objects spun the student's chosen heading. The entrance route
+ * now retargets from the moved footprint instead (readBuildingEntrance). */
 export function snapBuildingMove(zone: SiteZone, coordinates: number[][], zones: SiteZone[], boundary?: SiteZone | null) {
-  const entrance = zone.properties?.pedestrian_building_entrance as { automatic?: boolean } | undefined;
-  if (entrance?.automatic && coordinates.length === 4) {
-    const d = rectangleDimensions(coordinates);
-    coordinates = rectangleAt(d.center,d.width,d.depth,streetFacingDegrees(d.center,zones,d.degrees));
-  }
   return snapPlacement(coordinates,zones,boundary,zone.id,zone.properties,zone.zone_type);
 }
 /** Find a nearby clear position without changing the student's size or rotation.

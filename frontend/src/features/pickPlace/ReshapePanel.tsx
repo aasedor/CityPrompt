@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import type { SiteZone } from '@/types';
 import { assetForZone, type PlaceAssetId } from './catalogue';
-import { rectangleAt, rectangleDimensions } from './geometry';
+import { rectangleAt, rectangleDimensions, translateCoordinates } from './geometry';
 import { neighborhoodParkLayoutForZone } from '@/components/viewer/globe/neighborhoodParkLayout';
 import { isParkTrio, parkTrioLayout } from '@/components/viewer/globe/parkTrioLayout';
 import { parkOutlineDimensions, reshapeParkOutline, addParkOutlinePoint, type ParkOutlineShape } from './parkOutline';
@@ -47,6 +47,10 @@ export function ReshapePanel({ zone, disabled, onReshape, onClose, onDelete, onD
   const [degrees,setDegrees] = useState(dimensions.degrees.toFixed(0));
   const [outline,setOutline] = useState<ParkOutlineShape | ''>('');
   const [reshapeRejected,setReshapeRejected] = useState(false);
+  const [moveEast,setMoveEast] = useState('0');
+  const [moveNorth,setMoveNorth] = useState('0');
+  const moveValid = [moveEast, moveNorth].every(value => value.trim() !== '' && Number.isFinite(Number(value)) && Math.abs(Number(value)) <= 500)
+    && (Number(moveEast) !== 0 || Number(moveNorth) !== 0);
   const maxWidth = asset.maxWidth ?? asset.maxSize;
   const maxDepth = asset.maxDepth ?? asset.maxSize;
   // Fixed plots have read-only rounded labels. Rotate their exact saved
@@ -103,6 +107,20 @@ export function ReshapePanel({ zone, disabled, onReshape, onClose, onDelete, onD
       {!dimensionsValid && <p role="alert" className="mb-2 text-xs text-red-700">Use a width of {asset.minWidth}–{maxWidth} m and depth of {asset.minDepth}–{maxDepth} m.</p>}
       {flexibleProblem && <p role="alert" className="mb-2 text-xs text-red-700">{flexibleProblem}</p>}
       <button disabled={disabled||!valid} className={`${button} w-full !bg-[#c9ff3d]`}>{disabled?'Saving…':'Apply shape'}</button>
+    </form>
+    <form aria-label="Move by distance" className="mt-3 rounded-lg border border-slate-300 bg-white p-2" onSubmit={event => {
+      event.preventDefault();
+      if (!moveValid) return;
+      const result = onReshape(translateCoordinates(zone.coordinates, Number(moveEast), Number(moveNorth)));
+      setReshapeRejected(result === false);
+    }}>
+      <p className="text-xs font-semibold text-slate-800">Move by an exact distance</p>
+      <p className="text-xs text-slate-600">Metres. Use negative numbers for west or south. Rotation stays {dimensions.degrees.toFixed(0)}°.</p>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        <label className="text-xs font-semibold text-slate-800">East (m)<input aria-label="Move east (m)" type="number" step="0.1" min={-500} max={500} value={moveEast} onChange={e=>setMoveEast(e.target.value)} className="mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-2 text-base text-slate-900" /></label>
+        <label className="text-xs font-semibold text-slate-800">North (m)<input aria-label="Move north (m)" type="number" step="0.1" min={-500} max={500} value={moveNorth} onChange={e=>setMoveNorth(e.target.value)} className="mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-2 text-base text-slate-900" /></label>
+      </div>
+      <button disabled={disabled || !moveValid} className={`${button} mt-2 w-full`}>Move</button>
     </form>
     <div className="mt-2 grid grid-cols-2 gap-2"><button className={button} disabled={disabled} onClick={()=>onDuplicate(asset.id,fitBuilding?asset.width:Number(dimensions.width.toFixed(3)),fitBuilding?asset.depth:Number(dimensions.depth.toFixed(3)),Number(dimensions.degrees.toFixed(3)))}>Place another</button><button className={button} disabled={disabled} onClick={onDelete}>Delete</button></div>
     {onTerrace && !fixedFixture && !hasNativePark(zone) && <button onClick={onTerrace} className={`${button} mt-2 w-full`}>Terrace & path</button>}
