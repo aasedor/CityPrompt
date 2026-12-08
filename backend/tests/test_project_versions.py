@@ -243,3 +243,34 @@ async def test_activity_lists_saved_drawings_without_geometry(world):
     outsider = User("Outsider")
     with pytest.raises(HTTPException):
         await api.project_activity(project.id, outsider, db)
+
+
+async def test_full_history_drops_oldest_automatic_backup_but_keeps_named_versions(world, monkeypatch):
+    db, project, owner = world["db"], world["project"], world["owner"]
+    monkeypatch.setattr(api, "MAX_VERSIONS_PER_PROJECT", 3)
+    named = await api.create_version(project.id, api.VersionCreate(name="Keep me"), owner, db)
+    first_auto = await api.create_version(project.id, api.VersionCreate(name="Auto 1", kind="auto"), owner, db)
+    await api.create_version(project.id, api.VersionCreate(name="Auto 2", kind="auto"), owner, db)
+    await api.create_version(project.id, api.VersionCreate(name="Auto 3", kind="auto"), owner, db)
+    names = [row.name for row in db.rows[ProjectVersion]]
+    assert "Keep me" in names and "Auto 1" not in names and len(names) == 3
+    assert first_auto["id"] not in {str(row.id) for row in db.rows[ProjectVersion]}
+    # Restoring still works at the cap: its automatic backup replaces the oldest one.
+    await api.restore_version(project.id, uuid.UUID(named["id"]), owner, db)
+    assert len(db.rows[ProjectVersion]) == 3
+    # Only named versions left: a new named save is refused rather than deleting one.
+    for row in [row for row in db.rows[ProjectVersion] if row.kind == "auto"]:
+        row.kind = "manual"
+    with pytest.raises(HTTPException) as full:
+        await api.create_version(project.id, api.VersionCreate(name="One more"), owner, db)
+    assert full.value.status_code == 409
+
+
+async def test_restoring_the_oldest_automatic_backup_at_the_cap_keeps_it(world, monkeypatch):
+    db, project, owner = world["db"], world["project"], world["owner"]
+    monkeypatch.setattr(api, "MAX_VERSIONS_PER_PROJECT", 2)
+    oldest = await api.create_version(project.id, api.VersionCreate(name="Auto 1", kind="auto"), owner, db)
+    await api.create_version(project.id, api.VersionCreate(name="Auto 2", kind="auto"), owner, db)
+    result = await api.restore_version(project.id, uuid.UUID(oldest["id"]), owner, db)
+    remaining = {str(row.id) for row in db.rows[ProjectVersion]}
+    assert oldest["id"] in remaining and result["backup"]["id"] in remaining
