@@ -1,4 +1,6 @@
 import type { ReferenceFeature, ReferenceGeometry, ReferenceLayer } from '../referenceLayers/api';
+import { withCommunityDensity } from './communityProfile';
+import { PERMIT_GROUP_FIELD, PERMIT_STATUS_GROUPS, STATUS_COLOURED_DATASETS, permitStatusGroup, stackPermitPoints } from './permitStatus';
 import { zoningBounds } from '../referenceLayers/zoningLabels';
 import { referenceGeometryPaths } from '../referenceLayers/referenceGeometry';
 import { PUBLIC_DATASETS, type PublicDataset } from './publicDatasets';
@@ -194,18 +196,25 @@ export async function fetchPublicLayer(datasetId: string, bounds: PublicBounds, 
         : Math.max(geometry(clipped)?.count ?? Infinity, groundSampleCost(clipped));
       if (vertices + count > PUBLIC_DATA_LIMITS.vertices) { skipped++; continue; }
       vertices += count;
-      const feature: ReferenceFeature = { type: 'Feature', id: `${source.id}:${index}`, geometry: clipped, properties: properties(row, source) };
+      const rowProperties = properties(row, source);
+      const feature: ReferenceFeature = { type: 'Feature', id: `${source.id}:${index}`, geometry: clipped,
+        properties: source.id === 'community' ? withCommunityDensity(rowProperties, parsed.shape) : rowProperties };
       if (source.id === 'assessments') {
         feature.properties['Assessment history (CAD)'] = `${row.roll_year ?? '?'}: ${row.assessed_value ?? 'unavailable'}`;
         if (typeof row.roll_number === 'string') rolls.set(row.roll_number, feature);
       }
+      if (STATUS_COLOURED_DATASETS.has(source.id)) {
+        const group = permitStatusGroup(row.statuscurrent);
+        feature.properties[PERMIT_GROUP_FIELD] = PERMIT_STATUS_GROUPS.find(item => item.id === group)!.label;
+      }
       features.push(feature);
     }
     signal.throwIfAborted();
+    const shown = source.id.endsWith('-permits') ? stackPermitPoints(features) : features;
     if (skipped) warnings.push(`Partial results: ${skipped} source rows were skipped because their geometry was invalid or exceeded the display budget. Choose a smaller area.`);
-    if (!features.length) warnings.push('No displayable records were found in this nearby area. This does not establish that the site has no relevant features.');
+    if (!shown.length) warnings.push('No displayable records were found in this nearby area. This does not establish that the site has no relevant features.');
     return { id: `public-data:${source.id}`, project_id: '', name: source.name, source_filename: `Calgary Open Data · ${source.sourceId}`, source_crs: 'EPSG:4326',
       source_url: `https://data.calgary.ca/d/${source.sourceId}`, description: `${source.vintage}. ${source.note}`, kind: 'reference',
-      feature_collection: { type: 'FeatureCollection', features }, feature_count: features.length, bounds, warnings, color: source.color, opacity: 0.85, created_at: new Date().toISOString() };
+      feature_collection: { type: 'FeatureCollection', features: shown }, feature_count: shown.length, bounds, warnings, color: source.color, opacity: 0.85, created_at: new Date().toISOString() };
   } finally { release(); }
 }

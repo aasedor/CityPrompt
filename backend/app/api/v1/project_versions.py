@@ -73,10 +73,21 @@ async def _current_snapshot(db: AsyncSession, project: Project) -> dict:
     return build_snapshot([_snapshot_from_zone(zone) for zone in zones], project.metadata_, list(layers))
 
 
-async def _save_version(db: AsyncSession, project: Project, user: User, *, name: str, note: str | None, kind: str) -> ProjectVersion:
-    count = len((await db.execute(select(ProjectVersion.id).where(ProjectVersion.project_id == project.id))).scalars().all())
-    if count >= MAX_VERSIONS_PER_PROJECT:
-        raise HTTPException(status_code=409, detail="This project has the maximum number of versions. Ask the owner to delete old ones.")
+async def _save_version(db: AsyncSession, project: Project, user: User, *, name: str, note: str | None, kind: str,
+                        keep: ProjectVersion | None = None) -> ProjectVersion:
+    existing = (await db.execute(
+        select(ProjectVersion).where(ProjectVersion.project_id == project.id).order_by(ProjectVersion.created_at)
+    )).scalars().all()
+    if len(existing) >= MAX_VERSIONS_PER_PROJECT:
+        # Automatic backups make room for new saves, oldest first, so a full
+        # history never blocks a restore or a safety backup. Named versions
+        # are only removed by the owner.
+        automatic = sorted((row for row in existing if row.kind == "auto" and row is not keep), key=lambda row: row.created_at)
+        surplus = len(existing) - MAX_VERSIONS_PER_PROJECT + 1
+        if len(automatic) < surplus:
+            raise HTTPException(status_code=409, detail="This project has the maximum number of named versions. Ask the owner to delete old ones.")
+        for row in automatic[:surplus]:
+            await db.delete(row)
     snapshot = await _current_snapshot(db, project)
     version = ProjectVersion(
         id=uuid.uuid4(), project_id=project.id, name=name, note=note, kind=kind,
@@ -139,7 +150,7 @@ async def restore_version(project_id: uuid.UUID, version_id: uuid.UUID, user: Us
         raise HTTPException(status_code=422, detail=str(error)) from error
 
     backup = await _save_version(db, project, user, name=clean_name(f"Before restoring “{version.name}” · {_user_name(user)}", "Before restore"),
-                                 note=None, kind="auto")
+                                 note=None, kind="auto", keep=version)
 
     current = (await db.execute(select(SiteZone).where(SiteZone.project_id == project_id))).scalars().all()
     remove = set(zones_to_remove([str(zone.id) for zone in current], snapshot["zones"]))

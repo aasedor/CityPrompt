@@ -28,10 +28,10 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | S1 | New order: Site Context / Land Use / Policy (both panels) | A | SITE S1 | Claude | **done** (`9aebc19b`): one shared SiteMenuSections for the Site step and the Map layers drawer; transit moved to Site Context; public data split into Demographic Data and City Data (S6 order) with the shared 4-layer cap. Street Typology slot waits for S3. Browser check by Codex |
 | S2 | Street names (keep) | A | SITE S2 | Codex | todo |
 | S3 | Street typology layer from City `CTP_CLASS` | A | SITE S3 | Codex | todo |
-| S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Codex | todo |
-| S5 | Demographic data (2021 Census, density, swappable vintage) | A, L-E3 | SITE S5 | Codex | todo |
+| S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Claude | **done** with S1 (`9aebc19b`) |
+| S5 | Demographic data (2021 Census, density, swappable vintage) | A, L-E3 | SITE S5 | Claude + Codex | **part done** (`d0fdb703`): when Community profiles is on, Demographic Data lists the communities in and around the site with population, age shares and density computed from the whole (unclipped) community polygon, with the whole-community caveat. Dataset id and vintage stay in one entry in `publicDatasets.ts`. Codex: CHECK one community against the City's profile page, density shading (optional), and the 2026 Census report-only checks |
 | S5b | Community profile areas draw as broken lines (clipped edges), not areas | L-B8 | SITE S5 | Codex | todo |
-| S6 | City data group, permit points by status | A | SITE S6 | Codex | todo |
+| S6 | City data group, permit points by status | A | SITE S6 | Claude + Codex | **part done** (`45907887`): City Data lists datasets in the agreed order (with S1); building permits colour by `statuscurrent` (field checked on the portal) into Applied / Issued / Completed / Other with a legend; permits sharing an address point stack into one marker that lists them all. Codex: CHECK the real status values on a live site and adjust `permitStatusGroup` if any land in Other wrongly |
 | S6b | Property assessment outlines draped up building faces; draw them on the ground | L-B7 | SITE S6b | Codex | todo |
 | S6c | "Suburban growth and servicing" fails with 403 | L-B1 | SITE S6b | Codex | todo |
 | S7 | Land Use Map click shows permitted/discretionary uses, height, setbacks | A | SITE S7 | Codex | todo |
@@ -58,9 +58,9 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | D6 | People and animals render as blobs | A | DESIGN D6 | Codex → Andrew | todo |
 | D7 | Remove "Render this view" from Design | A | DESIGN D7 | Claude | **done** (`ea542717`): tour and e2e updated. Browser check by Codex |
 | D8 | Export: DXF, GeoJSON, GLB, plus SVG/PDF plan for Illustrator | A, F16, L-E5 | DESIGN D8 | Claude + Codex | **part done** (`5ca6a394`): Design "Export" downloads a ZIP with DXF (R12, layers per zone type), GeoJSON (WGS84) and an SVG plan with Illustrator layers, on Calgary 3TM, UTM 11N or local metres; projection checked against pyproj within 1 cm; DXF opens in ezdxf. Codex: GLB and PDF, then open the DXF in AutoCAD/Rhino and the SVG in Illustrator |
-| D9 | Moving an object near others throws off its rotation; add numeric X/Y and rotation inputs | L-B2 | DESIGN D9 | Codex | todo |
+| D9 | Moving an object near others throws off its rotation; add numeric X/Y and rotation inputs | L-B2 | DESIGN D9 | Claude | **done** (`e2149b3b`). Root cause: `snapBuildingMove` re-faced any building with an automatic entrance to the nearest street on every drag step. Moves now keep rotation; the entrance route retargets from the moved footprint. The object panel gains "Move by an exact distance" (east/north metres) next to the existing rotation field. Browser check by Codex |
 | D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Claude | **done** (`6005fd6b`): walking and cycling routes allow vertices min(width, max(3 m, width/4)) apart; roads keep the section-width rule. Browser check by Codex |
-| D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Codex | todo |
+| D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Claude | **done** (`0727bb09`): confirm step with box size, Undo in the panel and a 15 s toast, an automatic project version whenever a change hides more of the map, and a plain explanation. Browser check by Codex |
 | D12 | Existing 3D buildings do not hide (mask) design objects behind them | L-B4 | DESIGN D12 | Codex | todo |
 | D13 | More Calgary buildings, art and icons | F15 | backlog | Andrew | deferred |
 
@@ -71,7 +71,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | P1 | Render must match the on-screen view (panel covers part of the view today) | A | PRESENT P1 | Codex | todo |
 | P2 | Archetype wiring: references for parks/streets experiment | A | PRESENT P2 | Codex → Andrew | todo |
 | P3 | Render panel like Street View panel; fewer steps in the Street View render pop-up | A, L-B6 | PRESENT P3 | Codex | todo |
-| P4 | Plan map legend: similar, uneditable colours; duplicate entries; uneditable labels | F9 | PRESENT P4 | Codex | todo |
+| P4 | Plan map legend: similar, uneditable colours; duplicate entries; uneditable labels | F9 | PRESENT P4 | Claude + Codex | **part done** (`8610b25c`): the 2D plan-map legend (`ZoneLegend.tsx`, the only map legend) showed one row per object; it now shows one row per label and colour with a count ("Local street ×3"). Codex: distinct palette or patterns (don't edit the protected `archetypeShadeMap.ts`; map colours at the legend instead), editable/hideable labels, category toggles |
 | P5 | Render credits: free 3D view export shown first; class credit policy | C2 | PRESENT P5 | Andrew (+ Codex UI) | needs Andrew |
 | V1 | Video: fix route controls; clear "map your own route" instructions; paid video on/off | A, F5 | PRESENT V1 | Codex + Andrew | needs Andrew |
 | R1 | Share (most important), versions, save-as copy, teammate banner; presentation link clearly view-only | A, F16 | PRESENT R1 | Claude + Codex | **mostly done** (`bdc67777`, `63ef0a41`): migration 034 `project_versions`; Versions button beside Share (save named version, list with who/when, restore with automatic backup first, owner-only delete, save as copy that opens); teammate-change notice from a light `/activity` poll every 25 s. Codex: run migration 034 on a real database, two-browser test, and check that the presentation link is clearly view-only |
@@ -83,7 +83,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | ID | Change | Source | Package item | Owner | Status |
 |---|---|---|---|---|---|
 | X1 | Error messages disappear too fast; keep them until read | F17 | PRESENT X1 | Claude | **done** (`330aab13`): 12 s errors, close button, no duplicates. Browser check by Codex |
-| X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Codex | todo |
+| X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Claude + Codex | **part done** (`71ad37ff`): the globe reads the GPU name and samples frame rate once per visit; on software drawing or under 20 frames/s it shows a one-time tip with "Use Economy 3D detail" and graphics-card steps (`gpuAdvice.tsx`). Codex: put `GpuSteps` in Help (H1) and test on an integrated-GPU laptop |
 | X3 | Lux Modus release process (GitHub updates, LFS, migrations, seeding) | L-E2 | PRESENT X3 | Codex + Andrew + Lux | todo |
 
 ## Feedback noted, no code change

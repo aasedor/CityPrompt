@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { permitStatusColor, STATUS_COLOURED_DATASETS } from '@/features/publicData/permitStatus';
 import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from '@/components/viewer/globe/direct3dCapture';
 import type { ReferenceLayer } from './api';
 import { referenceGeometryPaths } from './referenceGeometry';
@@ -38,6 +39,22 @@ function StudyOverlay({ layer, terrainHeight }: { layer: ReferenceLayer; terrain
 }
 
 function ReferenceOutline({ layer }: { layer: ReferenceLayer }) {
+  // S6: status-coloured permit points draw one group per colour.
+  const colourGroups = useMemo(() => {
+    if (!layer.id.startsWith('public-data:') || !STATUS_COLOURED_DATASETS.has(layer.id.replace('public-data:', ''))) return null;
+    const groups = new Map<string, ReferenceLayer['feature_collection']['features']>();
+    for (const feature of layer.feature_collection.features) {
+      const colour = permitStatusColor(feature) ?? layer.color;
+      groups.set(colour, [...(groups.get(colour) ?? []), feature]);
+    }
+    return [...groups.entries()];
+  }, [layer.id, layer.feature_collection, layer.color]);
+  if (colourGroups) return <>{colourGroups.map(([colour, features]) => <ReferenceOutline key={colour}
+    layer={{ ...layer, id: `${layer.id}:status:${colour}`, color: colour, feature_collection: { ...layer.feature_collection, features } }} />)}</>;
+  return <PlainReferenceOutline layer={layer} />;
+}
+
+function PlainReferenceOutline({ layer }: { layer: ReferenceLayer }) {
   const data = useMemo<TransportSnapshot>(() => {
     const features: TransportSnapshot['features'] = [];
     for (const [index, feature] of layer.feature_collection.features.entries()) {

@@ -39,6 +39,7 @@ import { initialContextCameraIsPaused, watchInitialProjectContext } from './init
 import { hasFixedBuildingFootprint } from '@/features/pickPlace/buildingFootprintProgram';
 import { useWorkingViewQuality } from './useWorkingViewQuality';
 import { WorkingViewPerformance, WorkingViewStatsSampler, type WorkingViewStats } from './WorkingViewPerformance';
+import { GpuAdviceNotice, GpuAdviceSampler, GPU_ADVICE_DISMISSED_KEY, gpuAdviceNeeded, readGpuAdviceDismissed, type GpuCheck } from './gpuAdvice';
 /**
  * GlobeSitePlannerMap.tsx â€” Google Earth-style 3D globe with SiteForge tools.
  *
@@ -1681,6 +1682,12 @@ export function GlobeSitePlannerMap({
   const {quality: workingQuality, changeQuality: changeWorkingQuality, dpr: workingDpr} = useWorkingViewQuality();
   const [showPerformance, setShowPerformance] = useState(false);
   const [workingStats, setWorkingStats] = useState<WorkingViewStats | null>(null);
+  const [gpuCheck, setGpuCheck] = useState<GpuCheck | null>(null);
+  const [gpuAdviceDismissed, setGpuAdviceDismissed] = useState(readGpuAdviceDismissed);
+  const dismissGpuAdvice = useCallback(() => {
+    setGpuAdviceDismissed(true);
+    try { localStorage.setItem(GPU_ADVICE_DISMISSED_KEY, '1'); } catch { /* Tab-only dismissal. */ }
+  }, []);
   const _latitude = latitude ?? 51.045;
   const _longitude = longitude ?? -114.07;
   const [walkMode, setWalkMode] = useState<'pick' | 'active' | null>(null);
@@ -4755,6 +4762,7 @@ export function GlobeSitePlannerMap({
         <GlobeDragProvider value={globeDragRef}>
         <CameraExposer cameraRef={cameraRef} />
         {showPerformance && <WorkingViewStatsSampler onSample={setWorkingStats} />}
+        {!gpuCheck && !gpuAdviceDismissed && <GpuAdviceSampler onResult={setGpuCheck} />}
         <PitchMonitor onPitchChange={setPitchAngle} />
         <FallbackPlaneSync controlsRef={globeControlsRef} />
         <color attach="background" args={[streetRenderProfileActive ? '#cfdae4' : '#dbeafe']} />
@@ -5365,6 +5373,10 @@ export function GlobeSitePlannerMap({
         </div>
       )}
 
+      {!captureOverlaysHidden && gpuAdviceNeeded(gpuCheck, gpuAdviceDismissed) && gpuCheck && <div className="pointer-events-none absolute left-4 right-4 top-48 z-30 sm:right-auto sm:top-28">
+        <GpuAdviceNotice check={gpuCheck} quality={workingQuality} onDismiss={dismissGpuAdvice}
+          onEconomy={() => { setWorkingStats(null); changeWorkingQuality('economy'); }} />
+      </div>}
       <div className="pointer-events-none absolute top-32 left-4 right-4 z-20 flex items-center gap-2 overflow-x-auto [&>*]:pointer-events-auto [&>*]:shrink-0 sm:top-16 sm:right-4">
         <div className="rounded-full border-2 border-[#151515] bg-[#c9ff3d] px-3 py-1.5 shadow-[3px_3px_0_0_#151515] backdrop-blur-xl">
           <span className="text-[11px] font-black uppercase text-[#151515]">3D Globe</span>

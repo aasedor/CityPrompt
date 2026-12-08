@@ -226,3 +226,22 @@ describe('ideation placement snapping',()=>{
     expect(placementProblem(result.coordinates,[road],site,undefined,{properties})).toBeNull();
   });
 });
+
+describe('D9: moving never changes rotation', () => {
+  it('keeps a rotated house at its heading when it is moved beside another object, even with an automatic entrance', () => {
+    const facing = 37;
+    const self = { ...zone('self', rectangleAt(ll(30, 0), 12, 16, facing)), properties: { pedestrian_building_entrance: { automatic: true } } };
+    const other = zone('other', rectangleAt(ll(0, 0), 12, 16));
+    const line = [ll(-40, -45), ll(-40, 45)];
+    const road = { ...zone('road', bufferLineToPolygon(line, 16), 'road'),
+      properties: { road_archetype_id: 'calgary_local', road_selected_variant_id: 'calgary_local_v0', width: 16, plan_centerline: line } } as SiteZone;
+    let checked = 0;
+    for (const x of [16, 14, 12]) {
+      const result = snapBuildingMove(self, rectangleAt(ll(x, 0), 12, 16, facing), [self, other, road], site);
+      if (result.problem) continue;
+      checked += 1;
+      expect(rectangleDimensions(result.coordinates).degrees).toBeCloseTo(facing, 3);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});

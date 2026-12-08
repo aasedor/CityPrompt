@@ -25,6 +25,13 @@ export function rectangleDimensions(coords: number[][]) {
   return { center, width: Math.hypot(dx,dy), depth, degrees: Math.atan2(dy,dx)*180/Math.PI };
 }
 
+/** D9: move a footprint by metres east and north. Shape and rotation are unchanged. */
+export function translateCoordinates(coords: number[][], eastM: number, northM: number): number[][] {
+  const center = computeCentroid(coords);
+  const dLng = eastM / metersPerDegLon(center[1]), dLat = northM / METERS_PER_DEG_LAT;
+  return coords.map(point => [point[0] + dLng, point[1] + dLat, ...point.slice(2)]);
+}
+
 /** Keep the opposite corner fixed, preserve right angles and native-size limits. */
 export function resizeRectangleCorner(coords: number[][], corner: number, pointer: number[], asset: PlaceAsset) {
   if (isFixedNativeScene(asset.properties) || hasFixedBuildingFootprint(asset)) return coords;

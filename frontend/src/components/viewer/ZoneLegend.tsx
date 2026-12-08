@@ -38,6 +38,19 @@ interface LegendEntry {
   color: string;
   label: string;
   outline?: boolean; // true for site_boundary (outline only)
+  count?: number;
+}
+
+/** P4: one legend row per label and colour, with a count, instead of one row per object. */
+export function mergeLegendEntries(entries: LegendEntry[]): LegendEntry[] {
+  const merged = new Map<string, LegendEntry>();
+  for (const entry of entries) {
+    const key = `${entry.label.trim().toLowerCase()}|${entry.color.toLowerCase()}|${entry.outline ? 'outline' : 'fill'}`;
+    const existing = merged.get(key);
+    if (existing) existing.count = (existing.count ?? 1) + 1;
+    else merged.set(key, { ...entry, key, count: 1 });
+  }
+  return [...merged.values()];
 }
 
 export function ZoneLegend({ siteZones }: ZoneLegendProps) {
@@ -108,7 +121,7 @@ export function ZoneLegend({ siteZones }: ZoneLegendProps) {
       }
     }
 
-    return result;
+    return mergeLegendEntries(result);
   }, [siteZones]);
 
   if (entries.length === 0) return null;
@@ -161,7 +174,7 @@ export function ZoneLegend({ siteZones }: ZoneLegendProps) {
                   }
                 />
                 <span className="text-[10px] font-medium text-gray-300 truncate">
-                  {entry.label}
+                  {entry.label}{entry.count && entry.count > 1 ? ` ×${entry.count}` : ''}
                 </span>
               </div>
             ))}

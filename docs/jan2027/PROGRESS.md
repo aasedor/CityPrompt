@@ -40,3 +40,15 @@ against a real database.
 Blocked / needs Andrew: nothing new.
 Next: Phase 1 on a hydrated desktop checkout. Run `alembic upgrade head` (034), then browser-check D5, D8, D10, R1 (two browsers,
 same project) and S1 along with D3, D7 and X1.
+
+## 2026-12-08 23:30 — Phase 0 (Claude items, batch 2 continued) — claude/jan2027-batch2 → claude/jan2027-release (Claude, cloud)
+Done: R1 version cap drops oldest automatic backup (2f79021b); D11 safe Map cleanup (0727bb09); X2 slow-GPU tip (71ad37ff);
+D9 moves keep rotation + move by exact distance (e2149b3b); S5 community density (d0fdb703); S6 permit status colours and
+stacking (45907887); P4 legend dedup (8610b25c). S4 marked done with S1.
+Checks: npm run type-check and npm run lint pass. Vitest: pickPlace 1,422 passed / 3 failed (the known M2b three only);
+publicData + referenceLayers 162/162; MapCleanupControls 5/5; gpuAdvice 9/9; ZoneLegend 2/2; ReshapePanel 16/16.
+Pytest: test_project_versions 9/9. Building-permit status field `statuscurrent` checked on the portal's column list; its values
+were not visible there, so S6 asks Codex to CHECK them live.
+Blocked / needs Andrew: nothing new.
+Next: Phase 1 on a hydrated desktop checkout (MERGE-ORDER step 5, `alembic upgrade head`), then browser-check every item marked
+done or part done by Claude in MASTER-CHANGES.md before starting the remaining packages.
