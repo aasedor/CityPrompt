@@ -1,0 +1,216 @@
+import type { SiteZone } from '@/types';
+import { parsePersistedCenterline } from '@/utils/roadGeometry';
+import type { StudyZone } from '@/features/referenceLayers/zoningStudy';
+import { CALGARY_3TM, UTM_11N, localProjector, projectTM, type TransverseMercator } from './projection';
+import { createZip } from './zip';
+
+/** CAD/GIS export of the student's own drawing. It never contains Google
+ * Photorealistic 3D Tiles content or heights sampled from it (Map Tiles policy). */
+export type ExportGrid = 'calgary-3tm' | 'utm-11n' | 'local';
+export const EXPORT_GRIDS: ReadonlyArray<{ id: ExportGrid; label: string }> = [
+  { id: 'calgary-3tm', label: CALGARY_3TM.label },
+  { id: 'utm-11n', label: UTM_11N.label },
+  { id: 'local', label: 'Local metres from the site centre (0,0)' },
+];
+
+export const EXPORT_LAYERS = {
+  SITE_BOUNDARY: { color: 1, svg: '#d97706', label: 'Site boundary' },
+  BUILDINGS: { color: 5, svg: '#475569', label: 'Building footprints' },
+  STREETS: { color: 8, svg: '#6b7280', label: 'Streets and paths (edges)' },
+  STREET_CENTRELINES: { color: 2, svg: '#a16207', label: 'Street centrelines' },
+  PARKS: { color: 3, svg: '#4d7c0f', label: 'Parks and open space' },
+  GROUND_SURFACES: { color: 4, svg: '#0891b2', label: 'Ground surfaces' },
+  PARKING: { color: 9, svg: '#9ca3af', label: 'Parking' },
+  WATER: { color: 150, svg: '#0284c7', label: 'Water' },
+  LAND_USE_STUDY: { color: 6, svg: '#a855f7', label: 'Land use study' },
+  LABELS: { color: 7, svg: '#111827', label: 'Labels' },
+} as const;
+export type ExportLayer = keyof typeof EXPORT_LAYERS;
+
+const ZONE_LAYER: Record<SiteZone['zone_type'], ExportLayer> = {
+  site_boundary: 'SITE_BOUNDARY', building: 'BUILDINGS', residential: 'BUILDINGS', road: 'STREETS',
+  green_space: 'PARKS', parking: 'PARKING', water: 'WATER', development_area: 'GROUND_SURFACES',
+};
+
+export interface ExportShape { layer: ExportLayer; kind: 'ring' | 'line'; points: number[][]; label?: string; properties: Record<string, unknown> }
+export interface ExportInput { projectName: string; zones: SiteZone[]; studyZones?: StudyZone[]; studyTitle?: string; grid: ExportGrid; exportedAt?: Date }
+
+const validPoint = (p: unknown): p is number[] => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
+  && Math.abs(Number(p[0])) <= 180 && Math.abs(Number(p[1])) <= 90;
+function openRing(points: number[][]): number[][] {
+  const clean = points.filter(validPoint).map(p => [p[0], p[1]]);
+  if (clean.length > 1 && clean[0][0] === clean[clean.length - 1][0] && clean[0][1] === clean[clean.length - 1][1]) clean.pop();
+  return clean;
+}
+function zoneLabel(zone: SiteZone): string | undefined {
+  const props = zone.properties ?? {};
+  const name = typeof zone.name === 'string' && zone.name.trim() ? zone.name.trim() : '';
+  const label = typeof props.label === 'string' ? props.label.trim() : '';
+  return name || label || undefined;
+}
+const PUBLIC_PROPERTIES = ['height', 'floors', 'floor_height', 'width', 'lane_count', 'development_type', 'development_archetype_id',
+  'development_selected_variant_id', 'road_archetype_id', 'road_selected_variant_id', 'green_space_archetype_id', 'ground_surface_material'] as const;
+
+/** Collect the authored shapes, in WGS84, by export layer. */
+export function collectShapes(zones: SiteZone[], studyZones: StudyZone[] = []): ExportShape[] {
+  const shapes: ExportShape[] = [];
+  for (const zone of zones) {
+    const layer = ZONE_LAYER[zone.zone_type];
+    const ring = openRing(zone.coordinates ?? []);
+    if (!layer || ring.length < 3) continue;
+    const properties: Record<string, unknown> = { id: zone.id, zone_type: zone.zone_type };
+    for (const key of PUBLIC_PROPERTIES) if (zone.properties?.[key] !== undefined) properties[key] = zone.properties[key];
+    if (zone.is_active_boundary) properties.active_boundary = true;
+    shapes.push({ layer, kind: 'ring', points: ring, label: zoneLabel(zone), properties });
+    if (zone.zone_type === 'road') {
+      const centreline = parsePersistedCenterline(zone.properties?.plan_centerline);
+      if (centreline) shapes.push({ layer: 'STREET_CENTRELINES', kind: 'line', points: centreline.map(p => [p[0], p[1]]), properties: { id: zone.id } });
+    }
+  }
+  for (const study of studyZones) for (const ring of study.rings) {
+    const open = openRing(ring);
+    if (open.length >= 3) shapes.push({ layer: 'LAND_USE_STUDY', kind: 'ring', points: open,
+      label: study.custom ? study.label : study.district?.designation ?? study.label,
+      properties: { id: study.id, district: study.district?.designation ?? null, custom: Boolean(study.custom), origin: study.origin } });
+  }
+  return shapes;
+}
+
+export function exportOrigin(zones: SiteZone[]): [number, number] {
+  const boundary = zones.find(z => z.zone_type === 'site_boundary' && z.is_active_boundary) ?? zones.find(z => z.zone_type === 'site_boundary');
+  const points = openRing((boundary ?? zones[0])?.coordinates ?? []);
+  if (!points.length) return [-114.0719, 51.0447];
+  const [w, s, e, n] = points.reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [Infinity, Infinity, -Infinity, -Infinity]);
+  return [(w + e) / 2, (s + n) / 2];
+}
+
+export function gridProjector(grid: ExportGrid, origin: [number, number]): (p: number[]) => [number, number] {
+  if (grid === 'local') return localProjector(origin, CALGARY_3TM);
+  const tm: TransverseMercator = grid === 'utm-11n' ? UTM_11N : CALGARY_3TM;
+  return ([lng, lat]) => projectTM(lng, lat, tm);
+}
+
+const centroid = (points: number[][]) => points.reduce(([x, y], p) => [x + p[0] / points.length, y + p[1] / points.length], [0, 0]);
+const fmt = (v: number) => (Math.round(v * 1000) / 1000).toFixed(3);
+
+/** AutoCAD R12 ASCII DXF (opens in AutoCAD, Rhino, SketchUp import, LibreCAD, QGIS). Metres. */
+export function toDxf(shapes: ExportShape[], project: (p: number[]) => [number, number]): string {
+  const out: string[] = [];
+  const add = (...pairs: (string | number)[]) => { for (const v of pairs) out.push(String(v)); };
+  add(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$INSUNITS', 70, 6, 0, 'ENDSEC');
+  const layers = Object.entries(EXPORT_LAYERS);
+  add(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, layers.length);
+  for (const [name, def] of layers) add(0, 'LAYER', 2, name, 70, 0, 62, def.color, 6, 'CONTINUOUS');
+  add(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES');
+  for (const shape of shapes) {
+    add(0, 'POLYLINE', 8, shape.layer, 66, 1, 10, '0.0', 20, '0.0', 30, '0.0', 70, shape.kind === 'ring' ? 1 : 0);
+    for (const point of shape.points) { const [x, y] = project(point); add(0, 'VERTEX', 8, shape.layer, 10, fmt(x), 20, fmt(y), 30, '0.0'); }
+    add(0, 'SEQEND', 8, shape.layer);
+    if (shape.label && shape.kind === 'ring') {
+      const [x, y] = project(centroid(shape.points));
+      add(0, 'TEXT', 8, 'LABELS', 10, fmt(x), 20, fmt(y), 30, '0.0', 40, '2.0', 1, shape.label.replace(/[\r\n]+/g, ' ').slice(0, 250), 72, 1, 11, fmt(x), 21, fmt(y), 31, '0.0');
+    }
+  }
+  add(0, 'ENDSEC', 0, 'EOF');
+  return out.join('\r\n') + '\r\n';
+}
+
+/** GeoJSON FeatureCollection in WGS84 (RFC 7946), for QGIS/ArcGIS. */
+export function toGeoJson(shapes: ExportShape[]): string {
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    features: shapes.map(shape => ({
+      type: 'Feature',
+      properties: { layer: shape.layer, ...(shape.label ? { label: shape.label } : {}), ...shape.properties },
+      geometry: shape.kind === 'ring'
+        ? { type: 'Polygon', coordinates: [[...shape.points, shape.points[0]].map(([x, y]) => [x, y])] }
+        : { type: 'LineString', coordinates: shape.points.map(([x, y]) => [x, y]) },
+    })),
+  }, null, 2);
+}
+
+const escapeXml = (value: string) => value.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
+
+/** Plan drawing as layered SVG (Illustrator, Inkscape, Affinity). One group per layer. */
+export function toSvg(shapes: ExportShape[], origin: [number, number], title: string): string {
+  const project = localProjector(origin, CALGARY_3TM);
+  const projected = shapes.map(shape => ({ ...shape, xy: shape.points.map(project) }));
+  const all = projected.flatMap(s => s.xy);
+  const [w, s, e, n] = all.length ? all.reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)],
+    [Infinity, Infinity, -Infinity, -Infinity]) : [-50, -50, 50, 50];
+  const margin = 20, spanX = Math.max(e - w, 1), spanY = Math.max(n - s, 1);
+  const scale = Math.min(1000 / spanX, 1000 / spanY);
+  const width = Math.ceil(spanX * scale + margin * 2), height = Math.ceil(spanY * scale + margin * 2 + 40);
+  const toPx = ([x, y]: number[]) => `${fmt((x - w) * scale + margin)},${fmt((n - y) * scale + margin)}`;
+  const groups = (Object.keys(EXPORT_LAYERS) as ExportLayer[]).filter(layer => layer !== 'LABELS').map(layer => {
+    const items = projected.filter(shape => shape.layer === layer);
+    if (!items.length) return '';
+    const def = EXPORT_LAYERS[layer];
+    const body = items.map(shape => shape.kind === 'ring'
+      ? `<polygon points="${shape.xy.map(toPx).join(' ')}" fill="${def.svg}" fill-opacity="${layer === 'SITE_BOUNDARY' ? 0 : 0.25}" stroke="${def.svg}" stroke-width="1.5"/>`
+      : `<polyline points="${shape.xy.map(toPx).join(' ')}" fill="none" stroke="${def.svg}" stroke-width="1" stroke-dasharray="6 4"/>`).join('\n    ');
+    return `  <g id="${layer}" inkscape:groupmode="layer" inkscape:label="${def.label}">\n    ${body}\n  </g>`;
+  }).filter(Boolean);
+  const labels = projected.filter(shape => shape.label && shape.kind === 'ring').map(shape => {
+    const [x, y] = toPx(centroid(shape.xy)).split(',');
+    return `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="11" text-anchor="middle">${escapeXml(shape.label!)}</text>`;
+  });
+  const barMetres = [10, 20, 50, 100, 200, 500].find(m => m * scale >= 80) ?? 500, barPx = barMetres * scale, barY = height - 20;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <title>${escapeXml(title)}</title>
+${groups.join('\n')}
+  <g id="LABELS" inkscape:groupmode="layer" inkscape:label="Labels">
+    ${labels.join('\n    ')}
+  </g>
+  <g id="SCALE_AND_NORTH" inkscape:groupmode="layer" inkscape:label="Scale bar and north arrow">
+    <rect x="${margin}" y="${barY - 4}" width="${fmt(barPx)}" height="4" fill="#111827"/>
+    <text x="${margin}" y="${barY + 12}" font-family="Arial, sans-serif" font-size="10">0</text>
+    <text x="${fmt(margin + barPx)}" y="${barY + 12}" font-family="Arial, sans-serif" font-size="10" text-anchor="middle">${barMetres} m</text>
+    <path d="M${width - 30} ${barY - 6} l8 -24 l8 24 l-8 -6 z" fill="#111827"/>
+    <text x="${width - 22}" y="${barY + 12}" font-family="Arial, sans-serif" font-size="10" text-anchor="middle">N</text>
+  </g>
+</svg>
+`;
+}
+
+export function exportReadme(input: ExportInput, origin: [number, number], counts: Record<string, number>): string {
+  const grid = EXPORT_GRIDS.find(g => g.id === input.grid)!;
+  const when = (input.exportedAt ?? new Date()).toISOString();
+  return [
+    `CityPrompt project export: ${input.projectName}`,
+    `Exported: ${when}`,
+    '',
+    'Files',
+    `- plan.dxf: 2D plan in metres. Coordinates: ${grid.label}.`,
+    '- design.geojson: every shape with its properties, WGS84 longitude/latitude (EPSG:4326).',
+    '- plan.svg: layered plan drawing for Illustrator, Inkscape or Affinity (local metres, scale bar, north up).',
+    '',
+    `Site centre (origin for local coordinates): ${origin[1].toFixed(6)}, ${origin[0].toFixed(6)} (lat, lng)`,
+    'Heights: shapes are flat (z = 0). Building heights and floors are attributes in design.geojson.',
+    '',
+    'Layers: ' + Object.entries(counts).filter(([, n]) => n > 0).map(([layer, n]) => `${layer} (${n})`).join(', '),
+    '',
+    'What is not included',
+    '- Google Photorealistic 3D Tiles (the 3D city around your site). Google\'s Map Tiles policies do not allow exporting it.',
+    '- 3D building models. Use your own models, or export them from the tool you made them in.',
+    '- City open data layers. Download those from data.calgary.ca under the Open Government Licence - City of Calgary.',
+    '',
+    'Coordinates use WGS84. NAD83(CSRS) differs by about a metre in Calgary; reproject if you need survey accuracy.',
+  ].join('\n') + '\n';
+}
+
+export function buildProjectExport(input: ExportInput): { zip: Uint8Array; fileName: string; counts: Record<string, number> } {
+  const shapes = collectShapes(input.zones, input.studyZones);
+  const origin = exportOrigin(input.zones);
+  const counts = Object.fromEntries((Object.keys(EXPORT_LAYERS) as ExportLayer[]).map(layer => [layer, shapes.filter(s => s.layer === layer).length]));
+  counts.LABELS = shapes.filter(s => s.label && s.kind === 'ring').length;
+  const zip = createZip([
+    { name: 'plan.dxf', content: toDxf(shapes, gridProjector(input.grid, origin)) },
+    { name: 'design.geojson', content: toGeoJson(shapes) },
+    { name: 'plan.svg', content: toSvg(shapes, origin, input.studyTitle ? `${input.projectName} · ${input.studyTitle}` : input.projectName) },
+    { name: 'README.txt', content: exportReadme(input, origin, counts) },
+  ], input.exportedAt);
+  const safe = input.projectName.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'project';
+  return { zip, fileName: `${safe}-export.zip`, counts };
+}

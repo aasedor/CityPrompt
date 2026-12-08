@@ -104,6 +104,7 @@ import { usePublicDataLayers } from '@/features/publicData/usePublicDataLayers';
 import { PublicDataLayersPanel } from '@/features/publicData/PublicDataLayersPanel';
 import { SiteElevation } from '@/features/referenceLayers/SiteElevation';
 import { ShapefileImportButton } from './ShapefileImportButton';
+import { ProjectExportButton } from '@/features/projectExport/ProjectExportButton';
 import { LayersPanel } from './LayersPanel';
 import { OnboardingTour } from '@/components/viewer/OnboardingTour';
 import type { AIRenderResult } from '@/components/viewer/useAIRender';
@@ -1396,6 +1397,7 @@ export function ProjectViewPage() {
                   <div className="flex flex-col gap-1">
                     {pendingDrafts.length === 0 && !saveError && !siteZonesError && <StudioSaveStatus saving={isSaving} draftCount={0} draftsPersistOnDevice={draftsPersistOnDevice} loadError={false} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
                       discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}
+                    <ProjectExportButton projectName={project.name} zones={siteZones} layers={references.layers} />
                   </div>
                 ) : null
               }
