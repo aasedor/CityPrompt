@@ -7,16 +7,34 @@ import type { PublicDataLayersState } from './usePublicDataLayers';
 const NO_HIDDEN_LAYERS = new Set<string>();
 const sourceLinkClass = 'font-medium text-blue-700 underline';
 
-export function PublicDataLayersPanel({ state }: { state: PublicDataLayersState }) {
+/** Site Context groups (S1, S5, S6). Order here is the order students see. */
+export const DEMOGRAPHIC_DATASET_IDS = ['community'] as const;
+export const DEMOGRAPHIC_REFERENCE_IDS = ['rental-context'] as const;
+export const CITY_DATASET_IDS = ['building-permits', 'development-permits', 'assessments', 'heritage', 'trees', 'canopy',
+  'services', 'schools', 'water-mains', 'growth'] as const;
+export const CITY_REFERENCE_IDS = ['levies'] as const;
+
+function ordered<T extends { id: string }>(items: readonly T[], ids?: readonly string[]): T[] {
+  if (!ids) return [...items];
+  return ids.map(id => items.find(item => item.id === id)).filter((item): item is T => Boolean(item));
+}
+
+export function PublicDataLayersPanel({ state, title = 'Optional public data', datasetIds, referenceIds }: {
+  state: PublicDataLayersState; title?: string; datasetIds?: readonly string[]; referenceIds?: readonly string[];
+}) {
   const id = useId();
+  const datasets = ordered(PUBLIC_DATASETS, datasetIds);
+  const references = ordered(PUBLIC_REFERENCES, referenceIds);
+  const groupIds = new Set([...datasets, ...references].map(item => item.id));
+  const layers = datasetIds || referenceIds ? state.layers.filter(layer => groupIds.has(layer.id.replace('public-data:', ''))) : state.layers;
   return <details className="w-80 max-w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900">
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold">Optional public data</summary>
-    <p className="mt-1 text-xs text-slate-600">Calgary reference data near your site, including a 250 m buffer. Off by default. Up to {PUBLIC_DATA_LIMITS.layers} map layers at once.</p>
+    <summary className="min-h-11 cursor-pointer py-2 font-semibold">{title}</summary>
+    <p className="mt-1 text-xs text-slate-600">Calgary reference data near your site, including a 250 m buffer. Off by default. Up to {PUBLIC_DATA_LIMITS.layers} public-data map layers at once{datasetIds ? ', counting Demographic Data and City Data together' : ''}.</p>
     {state.problem && <p className="mt-2 text-sm text-amber-800">{state.problem} Draw a site boundary to use map overlays.</p>}
     {state.atLimit && <p role="status" className="mt-2 text-sm text-amber-800">Untick a map layer before adding another.</p>}
     <fieldset className="mt-3 space-y-1">
       <legend className="text-sm font-semibold">Map overlays</legend>
-      {PUBLIC_DATASETS.map(dataset => {
+      {datasets.map(dataset => {
         const checked = state.selectedIds.has(dataset.id);
         const status = state.states.find(item => item.dataset.id === dataset.id);
         return <div key={dataset.id}>
@@ -39,9 +57,9 @@ export function PublicDataLayersPanel({ state }: { state: PublicDataLayersState 
         </div>;
       })}
     </fieldset>
-    <fieldset className="mt-3 space-y-1 border-t border-slate-200 pt-2">
+    {references.length > 0 && <fieldset className="mt-3 space-y-1 border-t border-slate-200 pt-2">
       <legend className="text-sm font-semibold">Source reference cards (no map overlay)</legend>
-      {PUBLIC_REFERENCES.map(reference => <div key={reference.id}>
+      {references.map(reference => <div key={reference.id}>
         <label className="flex min-h-11 items-center gap-2 text-sm" htmlFor={`${id}-${reference.id}`}>
           <input type="checkbox" id={`${id}-${reference.id}`} checked={state.selectedIds.has(reference.id)} onChange={event => state.setEnabled(reference.id, event.target.checked)} className="h-4 w-4 accent-blue-700" />{reference.name}
         </label>
@@ -50,10 +68,10 @@ export function PublicDataLayersPanel({ state }: { state: PublicDataLayersState 
           <a href={reference.url} target="_blank" rel="noreferrer" className={sourceLinkClass}>{reference.id === 'rental-context' ? 'Open CMHC rental tables' : 'Open current levy information'}</a>
         </div>}
       </div>)}
-    </fieldset>
-    {state.layers.length > 0 && <details className="mt-3">
+    </fieldset>}
+    {layers.length > 0 && <details className="mt-3">
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Inspect selected data</summary>
-      <ReferenceLayersPanel layers={state.layers} hiddenIds={NO_HIDDEN_LAYERS} onToggle={layerId => state.setEnabled(layerId.replace('public-data:', ''), false)} />
+      <ReferenceLayersPanel layers={layers} hiddenIds={NO_HIDDEN_LAYERS} onToggle={layerId => state.setEnabled(layerId.replace('public-data:', ''), false)} />
     </details>}
     <p className="mt-3 text-xs text-slate-500">Nearby extracts may be incomplete. Check source dates and limits before drawing conclusions. Contains information licensed under the <a href={PUBLIC_DATA_TERMS} target="_blank" rel="noreferrer" className="underline">Open Government Licence – City of Calgary</a>.</p>
   </details>;

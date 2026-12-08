@@ -1,25 +1,38 @@
 import type { CityPolicyMapsState } from "./useCityPolicyMaps";
-import { CITY_PLAN_EDITION } from "./citywidePlans";
+import { CITY_PLAN_EDITION, type CityPlanGroup } from "./citywidePlans";
 import { transportNetworkForMap, TRANSPORT_STYLES, type TransportCategory } from './transportVectors';
 
-export function CityPolicyMapsPanel({ state }: { state: CityPolicyMapsState }) {
-  const count = state.layers.filter((layer) => layer.enabled).length;
+export const POLICY_MAP_GROUPS: readonly CityPlanGroup[] = ['MDP', 'CTP', 'Calgary Plan'];
+export const TRANSIT_MAP_GROUPS: readonly CityPlanGroup[] = ['TRANSIT'];
+const ALL_GROUPS: readonly CityPlanGroup[] = ['MDP', 'CTP', 'Calgary Plan', 'TRANSIT'];
+
+export function CityPolicyMapsPanel({ state, groups = ALL_GROUPS, title = 'City-wide policy maps', intro = 'Compare the plans behind your site.' }: {
+  state: CityPolicyMapsState; groups?: readonly CityPlanGroup[]; title?: string; intro?: string;
+}) {
+  const shown = state.layers.filter((layer) => groups.includes(layer.map.group));
+  const enabled = shown.filter((layer) => layer.enabled);
+  const count = enabled.length;
+  const hideShown = () => {
+    if (shown.length === state.layers.length) state.hideAll();
+    else enabled.forEach((layer) => state.setEnabled(layer.map.id, false));
+  };
+  const policyMaps = groups.some((group) => group !== 'TRANSIT');
   return (
     <section
-      aria-label="City-wide policy maps"
+      aria-label={title}
       className="max-w-sm space-y-3 rounded-2xl border border-[#151515]/20 bg-[#fffdf6]/95 p-3 text-[#151515] shadow-lg"
     >
       <header>
-        <h3 className="text-sm font-bold">City-wide policy maps</h3>
+        <h3 className="text-sm font-bold">{title}</h3>
         <p className="mt-1 text-xs text-[#5c554d]">
-          Compare the plans behind your site.
+          {intro}
         </p>
       </header>
-      <p className="text-[10px] text-[#5c554d]">{CITY_PLAN_EDITION}</p>
-      {(["MDP", "CTP", "Calgary Plan", "TRANSIT"] as const).map((group) => (
+      {policyMaps && <p className="text-[10px] text-[#5c554d]">{CITY_PLAN_EDITION}</p>}
+      {groups.map((group) => (
         <details
           key={group}
-          open={group === "MDP"}
+          open={group === groups[0]}
           className="rounded-xl border border-[#151515]/15 bg-white/80"
         >
           <summary className="cursor-pointer px-3 py-3 text-xs font-semibold">
@@ -143,18 +156,18 @@ export function CityPolicyMapsPanel({ state }: { state: CityPolicyMapsState }) {
           )}
         </details>
       ))}
-      <p className="text-[10px] leading-relaxed text-[#5c554d]">
+      {policyMaps && <p className="text-[10px] leading-relaxed text-[#5c554d]">
         Geographically aligned plan maps. Use Top View to compare locations.
         Vector transportation layers use City data; PDF layers retain the published artwork. These
         city-wide maps are conceptual rather than parcel boundaries.
-      </p>
+      </p>}
       {count > 0 && (
         <button
           type="button"
-          onClick={state.hideAll}
+          onClick={hideShown}
           className="min-h-11 w-full rounded-lg border border-[#151515]/20 text-xs font-semibold"
         >
-          Hide all city-wide maps ({count})
+          {policyMaps ? `Hide all city-wide maps (${count})` : `Hide transit maps (${count})`}
         </button>
       )}
     </section>
