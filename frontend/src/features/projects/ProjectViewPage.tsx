@@ -36,7 +36,7 @@ import { duplicateStreet } from '@/features/pickPlace/duplicateStreet';
 import { streetConnectionProblem } from '@/features/pickPlace/streetConnectionProblem';
 import { publicRoadConnectionFits } from '@/features/pickPlace/publicRoadConnection';
 import { ConnectionEditor } from '@/features/pickPlace/ConnectionEditor';
-import {groundSurfaceFor,groundSurfaceProblem} from '@/features/groundSurfaces/groundSurfaces';
+import {NEW_GROUND_SURFACE_PROPERTIES,groundSurfaceFor,groundSurfaceProblem,isUnassignedGroundSurface,chooseGroundSurface} from '@/features/groundSurfaces/groundSurfaces';
 import {GroundSurfacePanel} from '@/features/groundSurfaces/GroundSurfacePanel';
 import { DrawnParkingPanel } from '@/features/parks/DrawnParkingPanel';
 import { drawnParkingProperties, isDrawnParking, parkingOutlineProblem } from '@/features/parks/drawnParking';
@@ -1299,6 +1299,8 @@ export function ProjectViewPage() {
               streetAccessNotice={streetAccessNotice}
               landscapeNeedsRefresh={studentLandscapeNeedsRefresh(cityPromptWorkflow.activeBoundary)}
               automatic3DStatus={automatic3D.status} automatic3DMessage={automatic3D.message}
+              unassignedSurfaceCount={siteZones.filter(isUnassignedGroundSurface).length}
+              onUseGrassForAll={() => siteZones.filter(isUnassignedGroundSurface).forEach(zone => updateZone.mutate({ zoneId: zone.id, data: { properties: chooseGroundSurface(zone.properties, 'grass') }, previousData: { properties: zone.properties } }))}
               onSite={() => { setStudentStep('site'); handleSiteBoundary(); }} onDesign={() => changeStudentStep('design')}
               onImage={handleOpenGlobeRender} onVideo={handleOpenVideoRender} onRefreshLandscape={automatic3D.retry} onRetry3D={automatic3D.retry} />}
             {activeStudentStep === 'site' && <div className="mt-3 space-y-3">
@@ -1326,7 +1328,7 @@ export function ProjectViewPage() {
                   onClick={() => {
                     cancelPlacement(); useViewerStore.getState().setStreetViewActive(false);
                     handleMeasureModeChange(false);
-                    setActiveSitePlannerTool('development_area', { ground_surface_material: 'grass' });
+                    setActiveSitePlannerTool('development_area', NEW_GROUND_SURFACE_PROPERTIES);
                   }}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-2 text-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   title="Draw a ground surface">

@@ -1,5 +1,5 @@
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
-import { GROUND_SURFACE_TEXTURE_TILE_METERS, groundSurfaceFor, createGroundSurfaceTexture } from '@/features/groundSurfaces/groundSurfaces';
+import { GROUND_SURFACE_TEXTURE_TILE_METERS, groundSurfaceFor, createGroundSurfaceTexture, createUnassignedSurfaceTexture, isUnassignedGroundSurface } from '@/features/groundSurfaces/groundSurfaces';
 import { resolveSiteBoundarySurface } from '@/features/siteLandscape/siteBoundarySurface';
 import { isDrawnParking } from '@/features/parks/drawnParking';
 import { createDrawnParkingTexture } from '@/features/parks/drawnParkingTexture';
@@ -473,6 +473,9 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
   const parkingSurface=useMemo(()=>isDrawnParking(zone)?createDrawnParkingTexture(zone):null,[zone]);
   const surfaceTexture=useMemo(()=>parkingSurface?.texture??(surfaceFinish?createGroundSurfaceTexture(surfaceFinish):null),[surfaceFinish,parkingSurface]);
   useDeferredDisposable(surfaceTexture);
+  const unassignedSurface=isUnassignedGroundSurface(zone)&&!isDrawnParking(zone);
+  const unassignedTexture=useMemo(()=>unassignedSurface?createUnassignedSurfaceTexture():null,[unassignedSurface]);
+  useDeferredDisposable(unassignedTexture);
   const isPreparedBoundary = isSiteBoundary && sitePrepared;
   const boundaryOpacity = siteBoundaryOpacity(zone.properties);
   const siteSurface = resolveSiteBoundarySurface(zone.properties?.site_boundary_surface);
@@ -1316,6 +1319,19 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
               polygonOffsetUnits={isBuilding ? -1 : FLAT_ZONE_DEPTH_OFFSET_UNITS}
             />
           )}
+        </mesh>
+      )}
+      {unassignedTexture && geoData.flatTopGeo && (
+        // Editor-only hatch for a surface with no chosen finish; excluded
+        // from Direct 3D captures, which show the stored grass finish.
+        <mesh
+          geometry={sharedFillGeo ?? surfaceGeo ?? importedOrthoGeo ?? orthoGeo ?? importedFillGeo ?? preparedSiteGeo ?? woonerfGroundGeo ?? publicRealmBaseGeo ?? compiledGroundGeo ?? geoData.flatTopGeo}
+          renderOrder={124}
+          frustumCulled={false}
+          raycast={() => {}}
+          userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}
+        >
+          <meshBasicMaterial map={unassignedTexture} transparent depthTest depthWrite={false} polygonOffset polygonOffsetFactor={-7} polygonOffsetUnits={-14} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
       )}
 

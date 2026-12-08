@@ -1,3 +1,4 @@
+import { NEW_GROUND_SURFACE_PROPERTIES } from '@/features/groundSurfaces/groundSurfaces';
 import { useState, type ReactNode } from 'react';
 import { MousePointer, HelpCircle, Layers3, Building2, History, Ruler } from 'lucide-react';
 import type { SiteZoneType, SiteZoneProperties } from '@/types';
@@ -122,7 +123,7 @@ export function SitePlannerToolbar({ onShowGuide, onToggleHistory, historyOpen, 
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Other areas">
         <button type="button" aria-pressed={activeSitePlannerTool === 'water'} onClick={() => activateAdvanced('water')} className={buttonStyle(activeSitePlannerTool === 'water')}>Water</button>
-        {!groundSurfaceInPlacement && <button type="button" aria-pressed={activeSitePlannerTool === 'development_area'} onClick={() => { leaveOtherModes(); setActiveSitePlannerTool('development_area',{ground_surface_material:'grass'}); }} className={buttonStyle(activeSitePlannerTool === 'development_area')}>Ground surface</button>}
+        {!groundSurfaceInPlacement && <button type="button" aria-pressed={activeSitePlannerTool === 'development_area'} onClick={() => { leaveOtherModes(); setActiveSitePlannerTool('development_area',NEW_GROUND_SURFACE_PROPERTIES); }} className={buttonStyle(activeSitePlannerTool === 'development_area')}>Ground surface</button>}
       </div>
       {uploadSlot}
     </div>}

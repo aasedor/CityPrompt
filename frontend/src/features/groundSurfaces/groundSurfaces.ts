@@ -33,6 +33,14 @@ export const GROUND_SURFACES:ReadonlyArray<{id:string;label:string;color:string;
   {id:'cobblestone',label:'Cobblestone',color:'#8a8983',pattern:'pavers'},
 ];
 export const groundSurfaceProperties=(id:string):SiteZoneProperties=>({ground_surface_material:id});
+/** New surfaces start "unassigned": stored and captured as grass (a valid,
+ * server-recognized finish) but shown with a high-contrast hatch in the
+ * editor until the student picks a finish. The hatch never reaches a capture. */
+export const NEW_GROUND_SURFACE_PROPERTIES:SiteZoneProperties={ground_surface_material:'grass',ground_surface_unassigned:true};
+export const isUnassignedGroundSurface=(zone:Pick<SiteZone,'properties'>)=>zone.properties?.ground_surface_unassigned===true&&Boolean(groundSurfaceFor(zone));
+export function chooseGroundSurface(properties:SiteZoneProperties|undefined,id:string):SiteZoneProperties{
+  const next={...properties,ground_surface_material:id};delete next.ground_surface_unassigned;return next;
+}
 export const groundSurfaceFor=(zone:Pick<SiteZone,'properties'>)=>GROUND_SURFACES.find(s=>s.id===zone.properties?.ground_surface_material);
 export function groundSurfaceProblem(coordinates:number[][],boundary?:SiteZone|null):string|null {
   const problem=parkOutlineProblem(coordinates); if(problem)return problem;
@@ -50,6 +58,18 @@ export function groundSurfaceProblem(coordinates:number[][],boundary?:SiteZone|n
 export const GROUND_SURFACE_TEXTURE_TILE_METERS = 2;
 
 /** Small repeatable metric textures; no downloads or generation calls. */
+/** Editor-only overlay: cyan diagonal hatch on a translucent white wash. */
+export function createUnassignedSurfaceTexture(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d');
+  if(ctx){
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(0,0,64,64);
+    ctx.strokeStyle='#0891b2';ctx.lineWidth=10;
+    for(const offset of [-64,0,64]){ctx.beginPath();ctx.moveTo(offset,64);ctx.lineTo(offset+64,0);ctx.stroke();}
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;return texture;
+}
 export function createGroundSurfaceTexture(surface:NonNullable<ReturnType<typeof groundSurfaceFor>>) {
   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d');

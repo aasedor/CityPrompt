@@ -151,6 +151,8 @@ export interface CustomStyleAttachment {
 export interface SiteZoneProperties {
   /** When false, the underlying site surface shows around the model. */
   building_plot_landscaping?: boolean;
+  /** A newly drawn ground surface whose finish the student hasn't chosen yet. */
+  ground_surface_unassigned?: boolean;
   /** Display opacity of the site surface, independent of zoning map layers. */
   site_boundary_opacity?: number;
   /** Prepared site finish preset or a custom six-digit hex colour. */
@@ -658,7 +660,8 @@ export const ZONE_TYPE_CONFIG: Record<SiteZoneType, ZoneTypeConfig> = {
   },
   development_area: {
     label: 'Development Area',
-    color: '#C8A02A',       // APA Duplex/Medium-density Yellow-Brown
+    // Cyan, not the old yellow-brown: it read as the amber site boundary.
+    color: '#0891B2',
     icon: 'A',
     defaultProperties: { ground_texture: 'grass' },
   },
