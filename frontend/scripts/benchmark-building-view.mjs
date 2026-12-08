@@ -1,4 +1,5 @@
 // Run from frontend. This local scene isolates building rendering from map and API work.
+/* global document, requestAnimationFrame -- used inside page.evaluate callbacks that run in the browser */
 import { createReadStream } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { resolve } from 'node:path';
