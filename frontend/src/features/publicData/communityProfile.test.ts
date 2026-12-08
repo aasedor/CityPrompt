@@ -4,12 +4,12 @@ import { COMMUNITY_AREA_FIELD, COMMUNITY_DENSITY_FIELD, communitySummaries, poly
 
 // 2 km × 1.5 km rectangle at Calgary's latitude.
 const lat = 51.04, dLat = 1.5 / 111.32, dLng = 2 / (111.32 * Math.cos(lat * Math.PI / 180));
-const ring = [[-114.1, lat], [-114.1 + dLng, lat], [-114.1 + dLng, lat + dLat], [-114.1, lat + dLat], [-114.1, lat]];
+const ring: [number, number][] = [[-114.1, lat], [-114.1 + dLng, lat], [-114.1 + dLng, lat + dLat], [-114.1, lat + dLat], [-114.1, lat]];
 
 describe('community density', () => {
   it('measures polygon area in km² and subtracts holes', () => {
     expect(polygonAreaKm2({ type: 'Polygon', coordinates: [ring] })).toBeCloseTo(3, 1);
-    const hole = ring.map(([x, y]) => [x + dLng / 4, y + dLat / 4]).map(([x, y], i) => i % 4 === 1 || i % 4 === 2 ? [x - dLng / 2, y] : [x, y]);
+    const hole = ring.map(([x, y]): [number, number] => [x + dLng / 4, y + dLat / 4]).map(([x, y], i): [number, number] => i % 4 === 1 || i % 4 === 2 ? [x - dLng / 2, y] : [x, y]);
     const withHole = polygonAreaKm2({ type: 'Polygon', coordinates: [ring, hole] })!;
     expect(withHole).toBeLessThan(3);
     expect(polygonAreaKm2({ type: 'Point', coordinates: [-114, 51] })).toBeNull();

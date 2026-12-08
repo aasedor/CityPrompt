@@ -4,6 +4,7 @@ import { PUBLIC_DATASETS, PUBLIC_REFERENCES, PUBLIC_DATA_TERMS } from './publicD
 import { PUBLIC_DATA_LIMITS } from './publicData';
 import type { PublicDataLayersState } from './usePublicDataLayers';
 import { communitySummaries } from './communityProfile';
+import { PERMIT_STATUS_GROUPS, STATUS_COLOURED_DATASETS } from './permitStatus';
 
 const NO_HIDDEN_LAYERS = new Set<string>();
 const sourceLinkClass = 'font-medium text-blue-700 underline';
@@ -54,6 +55,10 @@ export function PublicDataLayersPanel({ state, title = 'Optional public data', d
               <p>{status.layer.feature_count.toLocaleString()} loaded records · retrieved {new Date(status.layer.created_at).toLocaleDateString()}</p>
               {status.layer.warnings.map(warning => <p key={warning} className="text-amber-800">{warning}</p>)}
               {dataset.id === 'community' && <CommunitySummaryList layer={status.layer} />}
+              {STATUS_COLOURED_DATASETS.has(dataset.id) && <ul aria-label={`${dataset.name} status legend`} className="mt-1 space-y-0.5">
+                {PERMIT_STATUS_GROUPS.map(group => <li key={group.id} className="flex items-center gap-2"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: group.color }} />{group.label}</li>)}
+              </ul>}
+              {dataset.id.endsWith('-permits') && <p>Permits that share an address point show as one marker; its card lists them all.</p>}
             </>}
           </div>}
         </div>;

@@ -31,7 +31,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Claude | **done** with S1 (`9aebc19b`) |
 | S5 | Demographic data (2021 Census, density, swappable vintage) | A, L-E3 | SITE S5 | Claude + Codex | **part done** (`d0fdb703`): when Community profiles is on, Demographic Data lists the communities in and around the site with population, age shares and density computed from the whole (unclipped) community polygon, with the whole-community caveat. Dataset id and vintage stay in one entry in `publicDatasets.ts`. Codex: CHECK one community against the City's profile page, density shading (optional), and the 2026 Census report-only checks |
 | S5b | Community profile areas draw as broken lines (clipped edges), not areas | L-B8 | SITE S5 | Codex | todo |
-| S6 | City data group, permit points by status | A | SITE S6 | Codex | todo |
+| S6 | City data group, permit points by status | A | SITE S6 | Claude + Codex | **part done** (see S6 commit): City Data lists datasets in the agreed order (with S1); building permits colour by `statuscurrent` (field checked on the portal) into Applied / Issued / Completed / Other with a legend; permits sharing an address point stack into one marker that lists them all. Codex: CHECK the real status values on a live site and adjust `permitStatusGroup` if any land in Other wrongly |
 | S6b | Property assessment outlines draped up building faces; draw them on the ground | L-B7 | SITE S6b | Codex | todo |
 | S6c | "Suburban growth and servicing" fails with 403 | L-B1 | SITE S6b | Codex | todo |
 | S7 | Land Use Map click shows permitted/discretionary uses, height, setbacks | A | SITE S7 | Codex | todo |
