@@ -17,6 +17,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 |---|---|---|---|---|---|
 | M1 | Integration branch with catalogue-reconciliation, Lux and tender branches merged; 3 conflicts resolved | A | MERGE-ORDER steps 1–4 | Claude | **done** (`claude/jan2027-release`) |
 | M2 | Regenerate `runtimeAssetManifest.json` with hydrated assets; production build + bundle budget; LFS-dependent tests | — | MERGE-ORDER step 5 | Codex | todo |
+| M2b | Three tests already failing on their own source branches (not caused by the merge): `pickerHeroImages.test.tsx` (16 local-teaching-delivery heroes from catalogue-reconciliation have no registered placement), `automaticEntrance.test.ts` and `buildingEdgePlacement.test.ts` (building edge 0.3 m nearer the sidewalk since Lux commit `93c56f93` "Apply catalogue-driven junction rules at arbitrary crossing angles"). Decide whether the code or the test is right. | — | MERGE-ORDER step 5 | Codex | todo |
 | M3 | Decide on leftover branches (five-building, claude-details-live, street-view-live) | A | MERGE-ORDER | Andrew | needs Andrew |
 | M4 | Release process for Lux Modus: how updates flow from this repo to their platform | L-E2 | X3 | Codex + Andrew + Lux | todo |
 
@@ -46,16 +47,16 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 |---|---|---|---|---|---|
 | D1 | Ready buildings/parks/streets/details: trial, list for approval, publish | A | DESIGN D1 | Codex → Andrew | todo |
 | D2 | Building categories in Land Use Bylaw language | A | DESIGN D2 | Codex → Andrew | todo |
-| D3 | Streets by TAC class: Freeways, Arterials, Collectors, Local Roads, Special Roads | A | DESIGN D3 | Codex | todo |
+| D3 | Streets by TAC class: Freeways, Arterials, Collectors, Local Roads, Special Roads | A | DESIGN D3 | Claude | **done** (`fa06b1d4`): classes, Freeways group, grouped tiles, tests. Still to do (Codex): TAC + Calgary class line on each street card; browser check |
 | D3a | Street cross-section builder; variable widths; swap trees/fixtures in street types | A, F3, F6 | DESIGN D3a | Codex | todo |
 | D3b | Intersections fixed | A | DESIGN D3b | Codex | todo |
-| D3c | Bridges need ramps; bridge ends at different elevations | A, F14 | DESIGN D3c | Codex | todo |
+| D3c | Bridges need ramps; bridge ends at different elevations | A, F14 | DESIGN D3c | Codex | todo. Source research started: `research/D3C-BRIDGE-RAMP-RULES.md` |
 | D3d | Consistent picker images for buildings | A | DESIGN D3d | Codex → Andrew | todo |
 | D3e | Reference images for every building (used in rendering) | A | DESIGN D3e | Codex → Andrew | todo |
 | D4 | Import more file types (OBJ, FBX, 3DM done on Lux branch; add GLTF, DAE, PLY) | A, C1, L-E4 | DESIGN D4 | Codex | todo |
 | D5 | Ground surface stands out from boundary; asphalt texture matches alley street; copy/paste ground surfaces; custom texture upload (stretch) | A, F7, F7a, L-B3 | DESIGN D5 | Codex | todo |
 | D6 | People and animals render as blobs | A | DESIGN D6 | Codex → Andrew | todo |
-| D7 | Remove "Render this view" from Design | A | DESIGN D7 | Codex | todo |
+| D7 | Remove "Render this view" from Design | A | DESIGN D7 | Claude | **done** (`ea542717`): tour and e2e updated. Browser check by Codex |
 | D8 | Export: DXF, GeoJSON, GLB, plus SVG/PDF plan for Illustrator | A, F16, L-E5 | DESIGN D8 | Codex | todo |
 | D9 | Moving an object near others throws off its rotation; add numeric X/Y and rotation inputs | L-B2 | DESIGN D9 | Codex | todo |
 | D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Codex | todo |
@@ -81,7 +82,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 
 | ID | Change | Source | Package item | Owner | Status |
 |---|---|---|---|---|---|
-| X1 | Error messages disappear too fast; keep them until read | F17 | PRESENT X1 | Codex | todo |
+| X1 | Error messages disappear too fast; keep them until read | F17 | PRESENT X1 | Claude | **done** (`330aab13`): 12 s errors, close button, no duplicates. Browser check by Codex |
 | X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Codex | todo |
 | X3 | Lux Modus release process (GitHub updates, LFS, migrations, seeding) | L-E2 | PRESENT X3 | Codex + Andrew + Lux | todo |
 

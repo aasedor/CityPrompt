@@ -1,0 +1,37 @@
+# D3c research: sources for bridge approach (ramp) rules
+
+Prepared by Claude, 2026-12-08, for `bridgeApproachRules.ts` (CODEX-DESIGN.md §D3c). Values are listed only with a source.
+**Codex: open each source and confirm the clause before using a value. Record the confirmed clause in the code comment.**
+
+## Walking ramps (pedestrian bridges)
+
+| Rule | Value | Source | Status |
+|---|---|---|---|
+| Standard Calgary applies to accessible design | City of Calgary *Access Design Standards* (2016) build on CSA B651-12, *Accessible Design for the Built Environment* | calgary.ca/PDA/pd/Documents/development/access_design_standards.pdf | Source found; **ramp clause not yet read**. The City says an update is in internal review, expected in 2026. Check for a newer edition. |
+| Curb ramp running slope | 1:20 max | Accessibility Standards Canada, CAN-ASC-2.3 §5.1.3.2 (accessible.canada.ca/node/454) | Found (federal standard). Applies to curb ramps only, not bridge approaches. |
+| Ramp running slope on a barrier-free path | 1:12 max; 1:20 preferred where space allows | Commonly cited from CSA B651 (e.g. Winnipeg ramp brochure, Yorkton barrier-free ramps) | **Secondary sources only.** Confirm in CSA B651 or Calgary ADS, and take landing length and maximum rise per run from the same clause. |
+
+Suggested default once confirmed: walking ramps at 1:20 (5%) so no handrail/landing system is needed, with "steeper ramp with
+landings (1:12)" as an option that adds landings at the confirmed interval.
+
+## Cycling ramps (cycle bridges and flyovers)
+
+| Rule | Value | Source | Status |
+|---|---|---|---|
+| Bridge and ramp grade for all-ages cycling | Start at 3%; up to 5% acceptable if 3% isn't feasible | City of Vancouver, *Design Guidelines for All Ages and Abilities Cycling Routes* | Found. A Canadian municipal guideline, not Calgary's. Prefer TAC GDG Chapter 5 (2017) or Calgary's draft Street Manual if they give a value. |
+| Shared-use path grade | Over 5% only at overpasses/underpasses, as ramps with landings | TxDOT Roadway Design Manual 19.3.3.2 | Found (US). Use for reasoning only, not as the Calgary value. |
+
+Suggested default: 5% maximum for cycle approaches, labelled with the Vancouver source until a TAC or Calgary value is confirmed.
+
+## Road and rail approaches
+
+| Rule | Value | Source | Status |
+|---|---|---|---|
+| Maximum road grade by street class | Not found yet | Calgary *Design Guidelines for Subdivision Servicing* (2014/2020) alignment standards by classification; the draft *Street Manual* (based on TAC GDG) has a vertical alignment chapter | **CHECK.** Read the alignment standards table for Skeletal/Arterial/Collector/Local and use those values. |
+| Rail (LRT/heavy rail) grade | Not found yet | Calgary Transit LRT design guidelines or the operator's standard | **CHECK**, or leave rail bridges without approaches and use the D3c fallback (hide) for January. |
+
+## Note on the numbers
+
+Approach length = deck height ÷ grade, plus landings. At 5%, the 3.32 m tied-arch footbridge needs about 66 m per end; the 7 m
+V-footbridge needs about 140 m per end. Students need to see that cost of height in the drawing preview (D3c step 4). It's a useful
+teaching point, and also a reason to offer stairs alongside ramps on walking bridges.
