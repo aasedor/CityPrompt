@@ -18,6 +18,7 @@ interface Props {
 }
 
 const primaryMetrics = ['building_count', 'gfa_m2', 'gfa_ft2', 'residential_units', 'retail_units', 'site_area_m2',
+  'floor_area_ratio', 'units_per_hectare', 'open_space_share',
   'park_count', 'park_area_m2', 'street_count', 'street_area_m2', 'ground_surface_count', 'ground_surface_area_m2',
   'detail_benches', 'detail_trees', 'detail_props', 'detail_surfaces'];
 const legacyUnitBreakdown = new Set(['recorded_units', 'catalogue_dwellings', 'compiled_detached_dwellings']);
