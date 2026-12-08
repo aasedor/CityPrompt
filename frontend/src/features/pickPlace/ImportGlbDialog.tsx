@@ -18,10 +18,10 @@ export function ImportGlbDialog({ projectId, onImported, onClose }: {
     setFile(null); setError('');
     if (!next) return;
     const ext = next.name.split('.').pop()?.toLowerCase();
-    if (ext === 'skp' || ext === 'skb') { setError('Open the building in SketchUp and export an FBX or OBJ, then select the exported file.'); return; }
-    if (!ext || !['glb','obj','fbx','3dm'].includes(ext)) { setError('Choose a .glb, .obj, .fbx or .3dm building model.'); return; }
+    if (ext === 'skp' || ext === 'skb') { setError('Open the building in SketchUp and export Collada (DAE), FBX or OBJ, then select the exported file.'); return; }
+    if (!ext || !['glb','gltf','obj','fbx','dae','3dm'].includes(ext)) { setError('Choose a .glb, .gltf, .obj, .fbx, .dae or .3dm building model.'); return; }
     if (next.size > 50*1024*1024) { setError('Choose a building file up to 50 MB.'); return; }
-    setUnits(ext === '3dm' || ext === 'fbx' ? 'file' : 'metres');
+    setUnits(ext === '3dm' || ext === 'fbx' || ext === 'dae' ? 'file' : 'metres');
     setUp(ext === '3dm' ? 'z' : 'y');
     setFile(next);
   };
@@ -52,9 +52,9 @@ export function ImportGlbDialog({ projectId, onImported, onClose }: {
     <form className="space-y-4 text-slate-900" onSubmit={event => { event.preventDefault(); void submit(); }}>
       <p className="text-sm">Upload your building, then click your site to place it.</p>
       <label className="block text-sm font-semibold">Building model file
-        <input className={field} type="file" accept=".glb,.obj,.fbx,.3dm" disabled={busy} onChange={event => choose(event.target.files?.[0])}/>
+        <input className={field} type="file" accept=".glb,.gltf,.obj,.fbx,.dae,.3dm" disabled={busy} onChange={event => choose(event.target.files?.[0])}/>
       </label>
-      <p className="text-xs text-slate-600">GLB, OBJ, FBX or Rhino 3DM · up to 50 MB per building. For SketchUp, export an FBX or OBJ first.</p>
+      <p className="text-xs text-slate-600">GLB, glTF, OBJ, FBX, Collada (DAE) or Rhino 3DM · up to 50 MB per building. From SketchUp, export Collada (DAE), FBX or OBJ.</p>
       {file && !file.name.toLowerCase().endsWith('.glb') && <p className="text-xs">Imports visible mesh surfaces and available colours. For textures, upload a self-contained GLB. Rhino solids need saved render meshes.</p>}
       {file && <p className="break-words text-sm"><strong>{file.name}</strong> · {(file.size/1024/1024).toFixed(1)} MB</p>}
       <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -65,7 +65,7 @@ export function ImportGlbDialog({ projectId, onImported, onClose }: {
       </label>
       <label className="block text-sm font-semibold">Model units
         <select className={field} value={units} disabled={busy} onChange={event => setUnits(event.target.value)}>
-          {file && /\.(fbx|3dm)$/i.test(file.name) && <option value="file">Use file units</option>}
+          {file && /\.(fbx|3dm|dae)$/i.test(file.name) && <option value="file">Use file units</option>}
           <option value="metres">Metres</option><option value="centimetres">Centimetres</option>
           <option value="millimetres">Millimetres</option><option value="feet">Feet</option>
         </select>
