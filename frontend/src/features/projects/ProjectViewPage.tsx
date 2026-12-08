@@ -29,6 +29,7 @@ import { ShareModal } from '@/components/sharing/ShareModal';
 import { SiteMenuSections } from '@/features/projects/SiteMenuSections';
 import { TeammateChangesBanner, VersionsPanel } from '@/features/projectVersions/VersionsPanel';
 import { describeTeammateChanges, useTeammateChanges } from '@/features/projectVersions/teammateChanges';
+import { useDailyVersion, versionBeforeBulkChange } from '@/features/projectVersions/automaticVersions';
 import { SitePlannerToolbar } from '@/components/viewer/SitePlannerToolbar';
 import { PlacementPalette } from '@/features/pickPlace/PlacementPalette';
 import { ReshapePanel } from '@/features/pickPlace/ReshapePanel';
@@ -390,6 +391,7 @@ export function ProjectViewPage() {
   const { savedVersionReload, reloadSavedVersion } = useZonePropertiesReload(id, selectedZoneId, reloadZones);
   const navigate = useNavigate();
   const teammateChanges = useTeammateChanges(id, siteZones, isSaving || pendingDrafts.length > 0);
+  useDailyVersion(id, Boolean(project && project.permission !== 'viewer'));
 
   const initializedSiteToolProjectRef = useRef<string | null>(null);
 
@@ -615,6 +617,11 @@ export function ProjectViewPage() {
     if (zones.length === 0) return;
     setDeletingLayer(name);
     const toastId = toast.loading(`Deleting layer "${name}"…`);
+    if (id && !(await versionBeforeBulkChange(id, `deleting layer “${name}”`))) {
+      toast.error('An automatic version could not be saved first, so nothing was deleted. Try again.', { id: toastId });
+      setDeletingLayer(null);
+      return;
+    }
     try {
       for (const z of zones) await siteZonesApi.delete(z.id);
       await queryClient.invalidateQueries({ queryKey: ['site-zones', id] });

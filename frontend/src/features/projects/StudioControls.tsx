@@ -41,7 +41,9 @@ export function StudioSaveStatus({ saving, draftCount, loadError, onRetry, onRel
       ? 'Discard the rejected drawing, then draw it again.'
       : draftCount > 0 ? 'Redraw the outline without crossing edges, then save again.'
       : 'Reload the saved version, then move the corners so the edges do not cross.'}`
-    : saveError;
+    : saveError?.includes('changed after you loaded it')
+      ? 'Someone in your group changed this object after you loaded it. Reload the saved version to see their change, then make your edit again.'
+      : saveError;
   if (loadError) return <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
     Saved drawings could not load. Your project may contain more work.
     <button onClick={onReload} className="mt-2 flex min-h-11 items-center gap-2 font-semibold underline"><RotateCw size={16} /> Try loading again</button>
