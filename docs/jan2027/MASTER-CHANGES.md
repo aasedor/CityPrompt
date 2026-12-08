@@ -35,11 +35,11 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | S6b | Property assessment outlines draped up building faces; draw them on the ground | L-B7 | SITE S6b | Codex | todo |
 | S6c | "Suburban growth and servicing" fails with 403 | L-B1 | SITE S6b | Codex | todo |
 | S7 | Land Use Map click shows permitted/discretionary uses, height, setbacks | A | SITE S7 | Codex | todo |
-| S8 | Land Use Map Studio rename + drawing controls; click a zone to edit vertices at any time | A, L-B5 | SITE S8 | Codex (Andrew confirms list) | todo. Rename done by Claude (see S12 commit): "Land Use Map Studio" in the panel, button and editor; Land Use Map heading too. Drawing controls remain |
+| S8 | Land Use Map Studio rename + drawing controls; click a zone to edit vertices at any time | A, L-B5 | SITE S8 | Codex (Andrew confirms list) | todo. Rename done by Claude (`ec589568`): "Land Use Map Studio" in the panel, button and editor; Land Use Map heading too. Drawing controls remain |
 | S9 | Policy maps load slowly / draw piece by piece | A | SITE S9 | Codex | todo |
 | S10 | Explore more maps (Capital Projects etc.) | A | SITE S10 | Codex | todo |
 | S11 | Site boundary: delete a vertex; opacity slider for the site/ground fill | L-B9, F2, L-E1 | SITE S11 | Codex | todo. Note: a site boundary opacity slider already exists (`site_boundary_opacity`, "Site boundary opacity" in ZonePropertiesPanel) but is hard to find. Surface it rather than adding a second one |
-| S12 | GIS import (Shapefile/GeoJSON) made visible in Site; CAD (DXF) linework as stretch | L-E4 | SITE S12 | Claude | **done** (see S12 commit): "Import GIS layer (zipped Shapefile or GeoJSON)" at the end of Site Context; formats checked in `reference_import.py` (.zip shapefile, .geojson/.json). DXF linework stays a stretch for Codex |
+| S12 | GIS import (Shapefile/GeoJSON) made visible in Site; CAD (DXF) linework as stretch | L-E4 | SITE S12 | Claude | **done** (`ec589568`): "Import GIS layer (zipped Shapefile or GeoJSON)" at the end of Site Context; formats checked in `reference_import.py` (.zip shapefile, .geojson/.json). DXF linework stays a stretch for Codex |
 
 ## Design
 
