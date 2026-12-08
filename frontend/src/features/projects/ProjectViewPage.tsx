@@ -1163,6 +1163,11 @@ export function ProjectViewPage() {
       <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} />,
       <PublicDataLayersPanel key="city-data" state={publicData} title="City Data" datasetIds={CITY_DATASET_IDS} referenceIds={CITY_REFERENCE_IDS} />,
       <SiteAssessmentPanel key="assessment" zones={siteZones} projectId={id} state={siteAssessment} />,
+      <div key="gis-import" className="w-80 max-w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900">
+        <p className="mb-2 text-sm font-semibold">Your own GIS data</p>
+        <ShapefileImportButton projectId={project.id} label="Import GIS layer (zipped Shapefile or GeoJSON)" />
+        <p className="mt-2 text-xs text-slate-600">Shows as a reference layer. It never changes your design.</p>
+      </div>,
     ],
     'land-use': [
       <ZoningLabelsControls key="land-use-map" state={zoningLabels} onInspect={inspectZoningLegend} />,
@@ -1438,7 +1443,6 @@ export function ProjectViewPage() {
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
           <SiteMenuSections sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
           <h3 className="pt-1 text-sm font-bold text-slate-900">Project layers</h3>
-          <ShapefileImportButton projectId={project.id} />
           <ReferenceLayersPanel layers={references.layers} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer}
             onDelete={references.canEdit ? references.removeLayer : undefined} deletingId={references.deletingId}
             isLoading={references.isLoading} error={references.error} onRetry={() => { void references.refetch(); }} />

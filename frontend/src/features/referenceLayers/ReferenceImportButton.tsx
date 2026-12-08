@@ -8,12 +8,14 @@ import { referenceLayerQueryKey, referenceLayersApi } from './api';
 
 interface ReferenceImportButtonProps {
   projectId: string;
+  /** Button text; S12 shows the accepted formats in the Site menu. */
+  label?: string;
   onImported?: (centroid: [number, number]) => void;
   className?: string;
   iconSize?: number;
 }
 
-export function ReferenceImportButton({ projectId, onImported, className, iconSize = 16 }: ReferenceImportButtonProps) {
+export function ReferenceImportButton({ projectId, onImported, className, iconSize = 16, label = 'Import reference' }: ReferenceImportButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -78,7 +80,7 @@ export function ReferenceImportButton({ projectId, onImported, className, iconSi
     <button ref={buttonRef} type="button" disabled={busy} onClick={() => inputRef.current?.click()}
       title="Import zoning or other context as an optional reference layer"
       className={className ?? 'flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#151515] bg-white px-3 py-2.5 text-sm font-bold hover:bg-slate-50'}>
-      {busy ? <Loader2 size={iconSize} className="animate-spin" /> : <Upload size={iconSize} />} {busy ? 'Importing…' : 'Import reference'}
+      {busy ? <Loader2 size={iconSize} className="animate-spin" /> : <Upload size={iconSize} />} {busy ? 'Importing…' : label}
     </button>
     {file && createPortal(<div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="reference-import-title" className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5 text-slate-900 shadow-xl">
