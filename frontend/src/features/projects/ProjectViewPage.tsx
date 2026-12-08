@@ -15,7 +15,7 @@ import { canonicalStreetAsset } from '@/features/pickPlace/canonicalStreetPlacem
 import { streetFacingDegrees } from '@/features/pickPlace/streetFacing';
 import { catalogueZoneForBuilding } from '@/features/pickPlace/catalogueDeletion';
 import { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect, type PointerEvent as ReactPointerEvent } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Camera, CheckCircle, FileDown, Layers3, MapPin, Share2, Sparkles, Trash2, Trees, Video, Wand2, X } from 'lucide-react';
@@ -25,6 +25,8 @@ import { AIGenerateModal } from '@/components/buildings/AIGenerateModal';
 import { LegoAssemblyPreview } from '@/features/legoAssembly/LegoAssemblyPreview';
 import { AddBuildingModal } from '@/components/buildings/AddBuildingModal';
 import { ShareModal } from '@/components/sharing/ShareModal';
+import { TeammateChangesBanner, VersionsPanel } from '@/features/projectVersions/VersionsPanel';
+import { describeTeammateChanges, useTeammateChanges } from '@/features/projectVersions/teammateChanges';
 import { SitePlannerToolbar } from '@/components/viewer/SitePlannerToolbar';
 import { PlacementPalette } from '@/features/pickPlace/PlacementPalette';
 import { ReshapePanel } from '@/features/pickPlace/ReshapePanel';
@@ -168,6 +170,7 @@ export function ProjectViewPage() {
   const placementPending = useRef(false);
   const [showAddBuilding, setShowAddBuilding] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
   const [showReferenceLayers, setShowReferenceLayers] = useState(false);
   const [showPlanningReport, setShowPlanningReport] = useState(false);
   const [editingBenchDetails, setEditingBenchDetails] = useState(false);
@@ -383,6 +386,8 @@ export function ProjectViewPage() {
     if (zoningSelection?.zone && (!selectedZoning || studyMap.editing || selectedZoneId)) selectZoning(null);
   }, [zoningSelection, selectedZoning, studyMap.editing, selectedZoneId, selectZoning]);
   const { savedVersionReload, reloadSavedVersion } = useZonePropertiesReload(id, selectedZoneId, reloadZones);
+  const navigate = useNavigate();
+  const teammateChanges = useTeammateChanges(id, siteZones, isSaving || pendingDrafts.length > 0);
 
   const initializedSiteToolProjectRef = useRef<string | null>(null);
 
@@ -1275,7 +1280,7 @@ export function ProjectViewPage() {
             onGlobeReady={setGlobeRefs}
             onModeledBuildingsChange={setModeledBuildingIds}
             measureModeActive={measureActive}
-            interactionPaused={editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
+            interactionPaused={editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showVersions || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
             onMeasureModeChange={handleMeasureModeChange}
           />
         </Suspense>
@@ -1410,7 +1415,9 @@ export function ProjectViewPage() {
 
         <div className="absolute right-3 top-16 z-40 max-w-[calc(100vw-1.5rem)] sm:right-4 sm:top-2">
           <StudioControls layersOpen={showReferenceLayers} onLayers={() => { selectZone(null); setShowReferenceLayers((open) => !open); }}
-            onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onHelp={() => setShowTour(true)} />
+            onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onVersions={() => { setActiveSitePlannerTool(null); setShowVersions(true); }} onHelp={() => setShowTour(true)} />
+          {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
+            onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
         </div>
         {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
@@ -1441,6 +1448,11 @@ export function ProjectViewPage() {
             onSelectZone={(zoneId) => { closePlanningReport(); selectZone(zoneId); }} />
         </StudioDialog>}
         {showShare && <ShareModal projectId={project.id} projectName={project.name} onClose={() => setShowShare(false)} />}
+        {showVersions && <StudioDialog title="Versions" onClose={() => setShowVersions(false)}>
+          <VersionsPanel projectId={project.id} projectName={project.name} hasUnsavedDrawings={pendingDrafts.length > 0}
+            onRestored={async () => { selectZone(null); await Promise.all([reloadZones(), reloadProject()]); }}
+            onOpenCopy={(copyId) => { setShowVersions(false); navigate(`/projects/${copyId}`); }} />
+        </StudioDialog>}
         {showTour && <OnboardingTour placementMode forceShow onComplete={() => setShowTour(false)} />}
 
         {editingProjectDetails && projectDetails.data && <ProjectDetailEditor project={project} zones={siteZones} data={projectDetails.data} onClose={()=>setEditingProjectDetails(false)}/>}

@@ -99,6 +99,21 @@ async def list_versions(project_id: uuid.UUID, user: User = Depends(require_auth
             "can_delete": permission == "owner"}
 
 
+@router.get("/{project_id}/activity")
+async def project_activity(project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+    """Lightweight change signal: saved drawing ids and edit times, without geometry.
+
+    The studio polls this so a student sees when a teammate has changed the
+    shared project and can reload before overwriting their work.
+    """
+    await check_project_permission(project_id, user, db, required="viewer")
+    rows = (await db.execute(
+        select(SiteZone.id, SiteZone.updated_at).where(SiteZone.project_id == project_id)
+    )).all()
+    return {"zones": [{"id": str(zone_id), "updated_at": updated_at.isoformat() if updated_at else None}
+                      for zone_id, updated_at in rows]}
+
+
 @router.post("/{project_id}/versions", status_code=status.HTTP_201_CREATED)
 async def create_version(project_id: uuid.UUID, body: VersionCreate, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
     await check_project_permission(project_id, user, db, required="editor")

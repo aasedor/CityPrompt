@@ -1,0 +1,115 @@
+import '@testing-library/jest-dom/vitest';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { versionsApi } from '@/services/api';
+import { StudioControls } from '@/features/projects/StudioControls';
+import { VersionsPanel } from './VersionsPanel';
+import { compareWithServer, describeTeammateChanges, TEAMMATE_POLL_MS, useTeammateChanges } from './teammateChanges';
+
+const A = '11111111-1111-4111-8111-111111111111';
+const B = '22222222-2222-4222-8222-222222222222';
+const C = '33333333-3333-4333-8333-333333333333';
+
+function wrapper(children: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const version = (id: string, name: string, kind: 'manual' | 'auto' = 'manual') => ({
+  id, project_id: 'p1', name, note: null, kind, created_by_name: 'Ana', zone_count: 3, created_at: '2027-01-12T18:00:00Z',
+});
+
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+
+describe('teammate change detection', () => {
+  it('ignores unsaved local drafts and counts saved differences', () => {
+    const local = [
+      { id: A, updated_at: '2027-01-12T18:00:00Z' },
+      { id: B, updated_at: '2027-01-12T18:00:00Z' },
+      { id: 'temp-123', updated_at: null },
+    ];
+    const server = { zones: [{ id: A, updated_at: '2027-01-12T18:00:00.000+00:00' }, { id: C, updated_at: '2027-01-12T18:05:00Z' }] };
+    const summary = compareWithServer(local, server);
+    expect(summary).toEqual({ added: 1, removed: 1, edited: 0 });
+    expect(describeTeammateChanges({ added: 1, removed: 0, edited: 2 })).toBe('1 new drawing, 2 changed drawings');
+  });
+
+  it('only reports a change after two checks in a row disagree', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(versionsApi, 'activity').mockResolvedValue({ zones: [{ id: A, updated_at: '2027-01-12T18:09:00Z' }] });
+    const zones = [{ id: A, updated_at: '2027-01-12T18:00:00Z' }];
+    const { result } = renderHook(() => useTeammateChanges('p1', zones, false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS); });
+    expect(result.current.summary).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS); });
+    expect(result.current.summary).toEqual({ added: 0, removed: 0, edited: 1 });
+  });
+
+  it('does not poll while this tab is saving', async () => {
+    vi.useFakeTimers();
+    const activity = vi.spyOn(versionsApi, 'activity').mockResolvedValue({ zones: [] });
+    renderHook(() => useTeammateChanges('p1', [{ id: A, updated_at: null }], true));
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS * 3); });
+    expect(activity).not.toHaveBeenCalled();
+  });
+});
+
+describe('versions panel', () => {
+  beforeEach(() => {
+    vi.spyOn(versionsApi, 'list').mockResolvedValue({
+      versions: [version('v2', 'Before moving the school'), version('v1', 'Before restoring “Draft”', 'auto')], can_edit: true, can_delete: false,
+    });
+  });
+
+  it('saves a named version', async () => {
+    const create = vi.spyOn(versionsApi, 'create').mockResolvedValue(version('v3', 'Option B'));
+    render(wrapper(<VersionsPanel projectId="p1" projectName="Group 3" hasUnsavedDrawings={false} onRestored={vi.fn()} onOpenCopy={vi.fn()} />));
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Option B' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save version/ }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith('p1', 'Option B', ''));
+  });
+
+  it('asks before restoring and says the current work is kept', async () => {
+    const restore = vi.spyOn(versionsApi, 'restore').mockResolvedValue({
+      restored: version('v2', 'Before moving the school'), backup: version('v4', 'Before restoring', 'auto'), zone_count: 3,
+    });
+    const onRestored = vi.fn();
+    render(wrapper(<VersionsPanel projectId="p1" projectName="Group 3" hasUnsavedDrawings onRestored={onRestored} onOpenCopy={vi.fn()} />));
+    expect(screen.getByText(/A version only includes saved drawings/)).toBeInTheDocument();
+    expect(await screen.findByText('Automatic')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Before moving the school' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('saved first as an automatic version');
+    expect(restore).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Restore this version/ }));
+    await waitFor(() => expect(onRestored).toHaveBeenCalledOnce());
+    expect(restore).toHaveBeenCalledWith('p1', 'v2');
+  });
+
+  it('saves as a copy and opens it', async () => {
+    vi.spyOn(versionsApi, 'copy').mockResolvedValue({ id: 'p9', name: 'Copy of Group 3', zone_count: 3 });
+    const open = vi.fn();
+    render(wrapper(<VersionsPanel projectId="p1" projectName="Group 3" hasUnsavedDrawings={false} onRestored={vi.fn()} onOpenCopy={open} />));
+    fireEvent.click(await screen.findByRole('button', { name: /Save as copy and open it/ }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('p9'));
+  });
+
+  it('is read-only for viewers', async () => {
+    vi.mocked(versionsApi.list).mockResolvedValue({ versions: [version('v2', 'Final')], can_edit: false, can_delete: false });
+    render(wrapper(<VersionsPanel projectId="p1" projectName="Group 3" hasUnsavedDrawings={false} onRestored={vi.fn()} onOpenCopy={vi.fn()} />));
+    expect(await screen.findByText('Final')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Save a version' })).not.toBeInTheDocument();
+  });
+});
+
+it('shows Versions beside Share in the project tools', () => {
+  const onVersions = vi.fn();
+  render(<StudioControls layersOpen={false} onLayers={vi.fn()} onReport={vi.fn()} onTeam={vi.fn()} onVersions={onVersions} onHelp={vi.fn()} />);
+  const buttons = screen.getAllByRole('button').map(button => button.getAttribute('aria-label'));
+  expect(buttons.indexOf('Versions')).toBe(buttons.indexOf('Share') + 1);
+  fireEvent.click(screen.getByRole('button', { name: 'Versions' }));
+  expect(onVersions).toHaveBeenCalledOnce();
+});

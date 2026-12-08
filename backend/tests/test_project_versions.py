@@ -63,6 +63,8 @@ class MemoryDB:
     async def execute(self, statement):
         entity = statement.column_descriptions[0]["entity"]
         rows = [row for row in self.rows.get(entity, []) if all(self._matches(row, c) for c in self._criteria(statement.whereclause))]
+        if len(statement.column_descriptions) > 1:
+            return Result([tuple(getattr(row, d["name"]) for d in statement.column_descriptions) for row in rows])
         if statement.column_descriptions[0]["name"] == "id" and statement.column_descriptions[0].get("expr") is not None and entity is not None and statement.column_descriptions[0]["type"].__class__.__name__ == "UUID":
             rows = [row.id for row in rows]
         return Result(rows)
@@ -229,3 +231,15 @@ async def test_save_as_copy_is_independent(world):
     assert {zone.name for zone in copied} == {"Site", "Tower"}
     assert not {zone.id for zone in copied} & {world["boundary"].id, world["building"].id}
     assert [layer.name for layer in db.rows[ReferenceLayer] if layer.project_id == copy.id] == ["Proposed land use"]
+
+
+async def test_activity_lists_saved_drawings_without_geometry(world):
+    db, project = world["db"], world["project"]
+    viewer = User("Viewer")
+    world["roles"][viewer.id] = "viewer"
+    activity = await api.project_activity(project.id, viewer, db)
+    assert {item["id"] for item in activity["zones"]} == {str(world["boundary"].id), str(world["building"].id)}
+    assert all(set(item) == {"id", "updated_at"} for item in activity["zones"])
+    outsider = User("Outsider")
+    with pytest.raises(HTTPException):
+        await api.project_activity(project.id, outsider, db)
