@@ -45,8 +45,25 @@ export async function convertBuilding(file: File, units: string, up: string): Pr
     }
     const unit = root.userData.settings?.modelUnitSystem;
     scale = rhinoMetres[unit?.value ?? unit] ?? NaN;
+  } else if (ext === 'gltf') {
+    const text = new TextDecoder().decode(bytes);
+    let json: { buffers?: { uri?: string }[]; images?: { uri?: string }[] };
+    try { json = JSON.parse(text); } catch { throw new Error('Choose a valid glTF file, or export a GLB.'); }
+    if ([...(json.buffers ?? []), ...(json.images ?? [])].some(item => item.uri && !item.uri.startsWith('data:'))) {
+      throw new Error('Choose a self-contained glTF with embedded data, or export a GLB. Separate .bin and texture files are not read.');
+    }
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    root = (await new GLTFLoader().parseAsync(text, '')).scene;
+  } else if (ext === 'dae') {
+    const { ColladaLoader } = await import('three/examples/jsm/loaders/ColladaLoader.js');
+    // SketchUp exports Collada directly. The loader applies the file's unit and up axis; never fetch textures.
+    const manager = new LoadingManager();
+    manager.setURLModifier(() => 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=');
+    const parsed = new ColladaLoader(manager).parse(new TextDecoder().decode(bytes), '');
+    if (!parsed?.scene) throw new Error('Choose a Collada file that contains a scene, or export an FBX.');
+    root = parsed.scene;
   } else {
-    throw new Error('Choose a GLB, OBJ, FBX or Rhino 3DM building.');
+    throw new Error('Choose a GLB, glTF, OBJ, FBX, Collada (DAE) or Rhino 3DM building.');
   }
   const output = new Group();
   if (units === 'file') {

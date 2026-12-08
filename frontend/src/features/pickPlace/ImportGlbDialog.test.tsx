@@ -41,7 +41,7 @@ it('puts a prominent import action directly above Walk and opens the import dial
   expect(button.compareDocumentPosition(screen.getByRole('button',{name:'Walk'})) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  expect(screen.getByLabelText('Building model file')).toHaveAttribute('accept','.glb,.obj,.fbx,.3dm');
+  expect(screen.getByLabelText('Building model file')).toHaveAttribute('accept','.glb,.gltf,.obj,.fbx,.dae,.3dm');
 });
 
 it('uploads chosen units then hands the measured private model to click placement', async () => {
