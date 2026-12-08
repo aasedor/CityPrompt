@@ -3,6 +3,7 @@ import { ReferenceLayersPanel } from '../referenceLayers/ReferenceLayersPanel';
 import { PUBLIC_DATASETS, PUBLIC_REFERENCES, PUBLIC_DATA_TERMS } from './publicDatasets';
 import { PUBLIC_DATA_LIMITS } from './publicData';
 import type { PublicDataLayersState } from './usePublicDataLayers';
+import { communitySummaries } from './communityProfile';
 
 const NO_HIDDEN_LAYERS = new Set<string>();
 const sourceLinkClass = 'font-medium text-blue-700 underline';
@@ -52,6 +53,7 @@ export function PublicDataLayersPanel({ state, title = 'Optional public data', d
             {status?.layer && <>
               <p>{status.layer.feature_count.toLocaleString()} loaded records · retrieved {new Date(status.layer.created_at).toLocaleDateString()}</p>
               {status.layer.warnings.map(warning => <p key={warning} className="text-amber-800">{warning}</p>)}
+              {dataset.id === 'community' && <CommunitySummaryList layer={status.layer} />}
             </>}
           </div>}
         </div>;
@@ -75,4 +77,19 @@ export function PublicDataLayersPanel({ state, title = 'Optional public data', d
     </details>}
     <p className="mt-3 text-xs text-slate-500">Nearby extracts may be incomplete. Check source dates and limits before drawing conclusions. Contains information licensed under the <a href={PUBLIC_DATA_TERMS} target="_blank" rel="noreferrer" className="underline">Open Government Licence – City of Calgary</a>.</p>
   </details>;
+}
+
+function CommunitySummaryList({ layer }: { layer: Parameters<typeof communitySummaries>[0] }) {
+  const communities = communitySummaries(layer);
+  if (!communities.length) return null;
+  return <section aria-label="Communities near your site" className="mt-2 space-y-2 text-slate-800">
+    <p className="font-semibold">Communities in and around your site</p>
+    {communities.map(community => <div key={community.name} className="rounded-lg border border-slate-200 p-2">
+      <p className="font-semibold">{community.name}</p>
+      <p>Population {community.population === null ? 'not published' : community.population.toLocaleString()}
+        {community.density !== null && <> · {community.density.toLocaleString()} people/km² <span className="text-slate-500">(computed from {community.areaKm2?.toLocaleString()} km²)</span></>}</p>
+      {community.ages.some(age => age.percent !== null) && <p>{community.ages.map(age => `${age.label.replace('Age ', '')}: ${age.percent ?? '?'}%`).join(' · ')}</p>}
+    </div>)}
+    <p className="text-slate-500">Whole-community figures, not the part inside your site.</p>
+  </section>;
 }

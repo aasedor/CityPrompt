@@ -1,4 +1,5 @@
 import type { ReferenceFeature, ReferenceGeometry, ReferenceLayer } from '../referenceLayers/api';
+import { withCommunityDensity } from './communityProfile';
 import { zoningBounds } from '../referenceLayers/zoningLabels';
 import { referenceGeometryPaths } from '../referenceLayers/referenceGeometry';
 import { PUBLIC_DATASETS, type PublicDataset } from './publicDatasets';
@@ -194,7 +195,9 @@ export async function fetchPublicLayer(datasetId: string, bounds: PublicBounds, 
         : Math.max(geometry(clipped)?.count ?? Infinity, groundSampleCost(clipped));
       if (vertices + count > PUBLIC_DATA_LIMITS.vertices) { skipped++; continue; }
       vertices += count;
-      const feature: ReferenceFeature = { type: 'Feature', id: `${source.id}:${index}`, geometry: clipped, properties: properties(row, source) };
+      const rowProperties = properties(row, source);
+      const feature: ReferenceFeature = { type: 'Feature', id: `${source.id}:${index}`, geometry: clipped,
+        properties: source.id === 'community' ? withCommunityDensity(rowProperties, parsed.shape) : rowProperties };
       if (source.id === 'assessments') {
         feature.properties['Assessment history (CAD)'] = `${row.roll_year ?? '?'}: ${row.assessed_value ?? 'unavailable'}`;
         if (typeof row.roll_number === 'string') rolls.set(row.roll_number, feature);
