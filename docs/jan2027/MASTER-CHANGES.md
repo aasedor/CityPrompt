@@ -1,0 +1,94 @@
+# Master change list — January 2027 classroom release
+
+The single list of every requested change for the Urban Studies 451 release (term starts ~8 Jan 2027; code freeze 31 Dec 2026).
+Each row points to the package item that holds the full instructions. **Update the Status column as work lands.**
+
+Sources:
+- **A**: Andrew's update list, 8 Dec 2026 (Site / Design / Present / Other)
+- **F#**: former student's tool feedback (`UBST_Tool_Feedback.pdf`), numbered points 1–17. **C1–C3** are its closing sections.
+- **L-B#**: Lux Modus tracker, Bugs sheet, rows in order (B1 = first bug). **L-E#**: Lux Modus tracker, Enhancements sheet.
+
+Owner: **Codex** (desktop, with the live app, data, map key and LFS assets), **Andrew** (decision or approval), **Claude** (cloud; only where noted).
+Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
+
+## Release plumbing
+
+| ID | Change | Source | Package item | Owner | Status |
+|---|---|---|---|---|---|
+| M1 | Integration branch with catalogue-reconciliation, Lux and tender branches merged; 3 conflicts resolved | A | MERGE-ORDER steps 1–4 | Claude | **done** (`claude/jan2027-release`) |
+| M2 | Regenerate `runtimeAssetManifest.json` with hydrated assets; production build + bundle budget; LFS-dependent tests | — | MERGE-ORDER step 5 | Codex | todo |
+| M3 | Decide on leftover branches (five-building, claude-details-live, street-view-live) | A | MERGE-ORDER | Andrew | needs Andrew |
+| M4 | Release process for Lux Modus: how updates flow from this repo to their platform | L-E2 | X3 | Codex + Andrew + Lux | todo |
+
+## Site
+
+| ID | Change | Source | Package item | Owner | Status |
+|---|---|---|---|---|---|
+| S1 | New order: Site Context / Land Use / Policy (both panels) | A | SITE S1 | Codex | todo |
+| S2 | Street names (keep) | A | SITE S2 | Codex | todo |
+| S3 | Street typology layer from City `CTP_CLASS` | A | SITE S3 | Codex | todo |
+| S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Codex | todo |
+| S5 | Demographic data (2021 Census, density, swappable vintage) | A, L-E3 | SITE S5 | Codex | todo |
+| S5b | Community profile areas draw as broken lines (clipped edges), not areas | L-B8 | SITE S5 | Codex | todo |
+| S6 | City data group, permit points by status | A | SITE S6 | Codex | todo |
+| S6b | Property assessment outlines draped up building faces; draw them on the ground | L-B7 | SITE S6b | Codex | todo |
+| S6c | "Suburban growth and servicing" fails with 403 | L-B1 | SITE S6b | Codex | todo |
+| S7 | Land Use Map click shows permitted/discretionary uses, height, setbacks | A | SITE S7 | Codex | todo |
+| S8 | Land Use Map Studio rename + drawing controls; click a zone to edit vertices at any time | A, L-B5 | SITE S8 | Codex (Andrew confirms list) | todo |
+| S9 | Policy maps load slowly / draw piece by piece | A | SITE S9 | Codex | todo |
+| S10 | Explore more maps (Capital Projects etc.) | A | SITE S10 | Codex | todo |
+| S11 | Site boundary: delete a vertex; opacity slider for the site/ground fill | L-B9, F2, L-E1 | SITE S11 | Codex | todo |
+| S12 | GIS import (Shapefile/GeoJSON) made visible in Site; CAD (DXF) linework as stretch | L-E4 | SITE S12 | Codex | todo |
+
+## Design
+
+| ID | Change | Source | Package item | Owner | Status |
+|---|---|---|---|---|---|
+| D1 | Ready buildings/parks/streets/details: trial, list for approval, publish | A | DESIGN D1 | Codex → Andrew | todo |
+| D2 | Building categories in Land Use Bylaw language | A | DESIGN D2 | Codex → Andrew | todo |
+| D3 | Streets by TAC class: Freeways, Arterials, Collectors, Local Roads, Special Roads | A | DESIGN D3 | Codex | todo |
+| D3a | Street cross-section builder; variable widths; swap trees/fixtures in street types | A, F3, F6 | DESIGN D3a | Codex | todo |
+| D3b | Intersections fixed | A | DESIGN D3b | Codex | todo |
+| D3c | Bridges need ramps; bridge ends at different elevations | A, F14 | DESIGN D3c | Codex | todo |
+| D3d | Consistent picker images for buildings | A | DESIGN D3d | Codex → Andrew | todo |
+| D3e | Reference images for every building (used in rendering) | A | DESIGN D3e | Codex → Andrew | todo |
+| D4 | Import more file types (OBJ, FBX, 3DM done on Lux branch; add GLTF, DAE, PLY) | A, C1, L-E4 | DESIGN D4 | Codex | todo |
+| D5 | Ground surface stands out from boundary; asphalt texture matches alley street; copy/paste ground surfaces; custom texture upload (stretch) | A, F7, F7a, L-B3 | DESIGN D5 | Codex | todo |
+| D6 | People and animals render as blobs | A | DESIGN D6 | Codex → Andrew | todo |
+| D7 | Remove "Render this view" from Design | A | DESIGN D7 | Codex | todo |
+| D8 | Export: DXF, GeoJSON, GLB, plus SVG/PDF plan for Illustrator | A, F16, L-E5 | DESIGN D8 | Codex | todo |
+| D9 | Moving an object near others throws off its rotation; add numeric X/Y and rotation inputs | L-B2 | DESIGN D9 | Codex | todo |
+| D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Codex | todo |
+| D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Codex | todo |
+| D12 | Existing 3D buildings do not hide (mask) design objects behind them | L-B4 | DESIGN D12 | Codex | todo |
+| D13 | More Calgary buildings, art and icons | F15 | backlog | Andrew | deferred |
+
+## Present and other
+
+| ID | Change | Source | Package item | Owner | Status |
+|---|---|---|---|---|---|
+| P1 | Render must match the on-screen view (panel covers part of the view today) | A | PRESENT P1 | Codex | todo |
+| P2 | Archetype wiring: references for parks/streets experiment | A | PRESENT P2 | Codex → Andrew | todo |
+| P3 | Render panel like Street View panel; fewer steps in the Street View render pop-up | A, L-B6 | PRESENT P3 | Codex | todo |
+| P4 | Plan map legend: similar, uneditable colours; duplicate entries; uneditable labels | F9 | PRESENT P4 | Codex | todo |
+| P5 | Render credits: free 3D view export shown first; class credit policy | C2 | PRESENT P5 | Andrew (+ Codex UI) | needs Andrew |
+| V1 | Video: fix route controls; clear "map your own route" instructions; paid video on/off | A, F5 | PRESENT V1 | Codex + Andrew | needs Andrew |
+| R1 | Share (most important), versions, save-as copy, teammate banner; presentation link clearly view-only | A, F16 | PRESENT R1 | Codex | todo |
+| R2 | Planning report fails ("could not be saved or loaded"); PDF button does nothing; overview + value + bylaw flags | A, F10, F11 | PRESENT R2 | Codex | todo |
+| H1 | Help updated at the end to show the workflow (+ GPU tip) | A, F1 | PRESENT H1 | Codex | todo |
+
+## Cross-cutting
+
+| ID | Change | Source | Package item | Owner | Status |
+|---|---|---|---|---|---|
+| X1 | Error messages disappear too fast; keep them until read | F17 | PRESENT X1 | Codex | todo |
+| X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Codex | todo |
+| X3 | Lux Modus release process (GitHub updates, LFS, migrations, seeding) | L-E2 | PRESENT X3 | Codex + Andrew + Lux | todo |
+
+## Feedback noted, no code change
+
+- **F8** Policy overlays: strong positive ("might be the underdog in this whole software"). Keep them prominent. S9 makes them faster.
+- **F12** Review Ground: positive. Keep.
+- **C3** Polished AI images can outshine better plans. Teaching point for Andrew. The planning report (R2) and versions (R1)
+  help keep the focus on the plan itself.
+- General: usable without instruction; one walkthrough lecture would be enough. H1 supports that.

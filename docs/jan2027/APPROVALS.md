@@ -1,0 +1,53 @@
+# Andrew's decisions and approvals — January 2027 release
+
+Codex and Claude prepare the evidence for each row. **Only Andrew fills in the Decision column.**
+A blank decision means "not approved yet". The default noted in brackets applies at the 31 Dec freeze if there's still no answer.
+
+## Decisions
+
+| # | Question | Package | Evidence (prepared by Codex/Claude) | Decision (Andrew) |
+|---|---|---|---|---|
+| 1 | Paid video on or off for students in January? [default: off, `CLASSROOM_RELEASE=true`] | V1 | | |
+| 2 | Which video controls fail for you? | V1 | | |
+| 3 | Render credit policy for the class (per student or group, weekly amount) | P5 | | |
+| 4 | Include the building resize branch (`claude/building-resize-pilot`, 32 behind)? [default: no] | — | | |
+| 5 | Delete leftover branches five-building / claude-details-live / street-view-live? [default: keep] | MERGE-ORDER | | |
+| 6 | Land Use Map Studio drawing controls: confirm or change the proposed list | S8 | | |
+| 7 | Site assessment placed at the end of City Data? [default: yes] | S6 | | |
+| 8 | Building category labels in bylaw language (table in D2) | D2 | | |
+| 9 | Building picker card style (contact sheet in `docs/picker-audit/`) [default: exact-variant front reference] | D3d | | |
+| 10 | Buildings missing reference images: generate (paid) or hide for January | D3e | | |
+| 11 | Extra at-grade streets from the Lux branch: show to students? [default: no] | D3b | | |
+| 12 | People/animals: keep placed figures as instructions, or hide for January (fallback) | D6 | | |
+| 13 | Ship park/street reference images in renders? (comparison doc) | P2 | | |
+| 14 | Point clouds (PLY/LAS) as site context: a later feature with Lux? | D4 | | |
+
+## Catalogue approvals (D1)
+
+Each item: trial result, screenshots, model hash. Approval wording goes into the item's promotion package as Andrew's quote.
+
+| Item | Type | Review | Trial | Approval (Andrew) |
+|---|---|---|---|---|
+| Vancouver Laneway House / Garage Suite | building | pass | | |
+| Vancouver Special / Original 1970s | building | pass | | |
+| Mile End Cultural Triplex / Cafe Ground Floor | building | pass | | |
+| London Crescent Terrace / Bath Stone Grand | building | pass | | |
+| Historical Brick Main Street / Victorian Polychrome | building | pass | | |
+| Junction Converted Industrial Loft / Classic Red-Brick | building | pass | | |
+| Calgary +15 Connected Tower / Brutalist Concrete Office | building | pass | | |
+| Concert Hall (Modern) / Timber Acoustic | building | pass | | |
+| Urban Light Rail Stop / Steel & Glass Shelter | building | pass | | |
+| Heavy Industrial / Silo Cluster | building | pass | | |
+| Waste-to-Energy Plant / Ski Slope WtE | building | pass | | |
+| Stephen Avenue pedestrian mall | street (candidate) | runtime review on file | | |
+| Median LRT avenue | street (candidate) | runtime review on file | | |
+| LRT right-of-way | street (candidate) | runtime review on file | | |
+| High-speed rail line | street (candidate) | runtime review on file | | |
+| 13 native parks (stormwater pond + batches 1–4) | parks (pilot, as live parks) | runtime reviews on file | | |
+| Street cross-section builder | feature | — | | |
+| Intersection fixes | feature | — | | |
+
+## Paid usage log
+
+| Date | Item | Provider | Count | Approved by Andrew |
+|---|---|---|---|---|
