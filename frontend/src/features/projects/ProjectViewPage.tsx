@@ -1,6 +1,8 @@
 import { customStreetProperties, readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { useStreetNames } from '@/features/referenceLayers/useStreetNames';
 import { StreetNamesControl } from '@/features/referenceLayers/StreetNamesControl';
+import { StreetTypesControl } from '@/features/referenceLayers/StreetTypesControl';
+import { useStreetTypes } from '@/features/referenceLayers/useStreetTypes';
 import { nativeParkEditProperties, nativeParkFitProblem } from '@/features/parks/nativeParkRegistry';
 import {ProjectDetailEditor,useProjectDetails} from '@/features/parks/ProjectDetailEditor';
 import { DetailPlacementPanel } from '@/features/parks/DetailPlacementPanel';
@@ -358,6 +360,7 @@ export function ProjectViewPage() {
   }, [siteZones]);
   const siteAssessment = useSiteAssessment(siteZones, id);
   const streetNames = useStreetNames(id, siteZones, exploration);
+  const streetTypes = useStreetTypes(id, siteZones, exploration);
   const zoningLabels = useZoningLabels(id, siteZones, exploration);
   const publicData = usePublicDataLayers(id, siteZones);
   const localPolicy = useLocalAreaPolicy(id, siteZones, exploration);
@@ -1166,6 +1169,7 @@ export function ProjectViewPage() {
   const siteMenuSections = {
     'site-context': [
       <StreetNamesControl key="street-names" state={streetNames} />,
+      <StreetTypesControl key="street-types" state={streetTypes} />,
       <CityPolicyMapsPanel key="transit" state={cityPolicyPanel} groups={TRANSIT_MAP_GROUPS} title="Calgary Transit" intro="Service routes and stops near your site." />,
       <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} />,
       <PublicDataLayersPanel key="city-data" state={publicData} title="City Data" datasetIds={CITY_DATASET_IDS} referenceIds={CITY_REFERENCE_IDS} />,
@@ -1250,7 +1254,7 @@ export function ProjectViewPage() {
             projectSurfaces={projectDetails.data?.surfaces}
             siteZones={visibleZones}
             allSiteZones={siteZones}
-            referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers]}
+            referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers, ...(streetTypes.layer && !studyMap.editing ? [streetTypes.layer] : [])]}
             siteAssessment={siteAssessment.mapData}
             streetNames={studyMap.editing ? { ...streetNames, enabled: false } : streetNames}
               zoningLabels={studyMap.editing ? {...zoningLabels,enabled:false} : zoningLabels}
