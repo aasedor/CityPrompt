@@ -1,6 +1,8 @@
+import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { MapCleanupControls } from './MapCleanupControls';
+import { cleanupHidesMore } from './mapCleanup';
 import type { MapCleanupBox } from './mapCleanup';
 
 it('keeps picked edits local until applied and can restore the original map fragment', async () => {
@@ -14,6 +16,9 @@ it('keeps picked edits local until applied and can restore the original map frag
   fireEvent.change(screen.getByLabelText('Box width (m)'), { target: { value: '5' } });
   expect(draft).toHaveBeenLastCalledWith({ ...box, width: 5 });
   fireEvent.click(screen.getByRole('button', { name: 'Apply cleanup' }));
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByRole('alertdialog', { name: 'Confirm map cleanup' })).toHaveTextContent('A version of the project is saved first');
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, hide this fragment' }));
   await waitFor(() => expect(save).toHaveBeenCalledWith([box]));
   rerender(<MapCleanupControls {...props} boxes={[box]} />);
   fireEvent.click(screen.getByRole('button', { name: 'Restore fragment 1' }));
@@ -33,4 +38,26 @@ it('refuses an oversized box instead of cutting a large part of the city', () =>
     altitude: 1051, width: 200, depth: 4, height: 3, yaw: 0, enabled: true }}
     picking={false} onDraft={vi.fn()} onPick={vi.fn()} onSave={vi.fn()} onClose={vi.fn()} />);
   expect((screen.getByRole('button', { name: 'Apply cleanup' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it('offers an obvious Undo that puts the previous cleanups back', async () => {
+  const box: MapCleanupBox = { id: 'one', lng: -114, lat: 51, altitude: 1051, width: 4, depth: 4, height: 3, yaw: 0, enabled: true };
+  const save = vi.fn().mockResolvedValue(undefined);
+  render(<MapCleanupControls boxes={[]} draft={box} picking={false} onDraft={vi.fn()} onPick={vi.fn()} onSave={save} onClose={vi.fn()} />);
+  expect(screen.getByText(/like a clipping box in CAD/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Apply cleanup' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, hide this fragment' }));
+  const undo = await screen.findByRole('button', { name: 'Undo' });
+  fireEvent.click(undo);
+  await waitFor(() => expect(save).toHaveBeenLastCalledWith([]));
+});
+
+it('asks for an automatic version only when more of the map would be hidden', () => {
+  const box: MapCleanupBox = { id: 'one', lng: -114, lat: 51, altitude: 1051, width: 4, depth: 4, height: 3, yaw: 0, enabled: true };
+  expect(cleanupHidesMore([], [box])).toBe(true);
+  expect(cleanupHidesMore([box], [{ ...box, width: 6 }])).toBe(true);
+  expect(cleanupHidesMore([{ ...box, enabled: false }], [box])).toBe(true);
+  expect(cleanupHidesMore([box], [{ ...box, enabled: false }])).toBe(false);
+  expect(cleanupHidesMore([box], [])).toBe(false);
+  expect(cleanupHidesMore([box], [box])).toBe(false);
 });

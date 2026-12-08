@@ -28,7 +28,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | S1 | New order: Site Context / Land Use / Policy (both panels) | A | SITE S1 | Claude | **done** (`9aebc19b`): one shared SiteMenuSections for the Site step and the Map layers drawer; transit moved to Site Context; public data split into Demographic Data and City Data (S6 order) with the shared 4-layer cap. Street Typology slot waits for S3. Browser check by Codex |
 | S2 | Street names (keep) | A | SITE S2 | Codex | todo |
 | S3 | Street typology layer from City `CTP_CLASS` | A | SITE S3 | Codex | todo |
-| S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Codex | todo |
+| S4 | Calgary Transit moved from Policy to Site Context | A | SITE S4 | Claude | **done** with S1 (`9aebc19b`) |
 | S5 | Demographic data (2021 Census, density, swappable vintage) | A, L-E3 | SITE S5 | Codex | todo |
 | S5b | Community profile areas draw as broken lines (clipped edges), not areas | L-B8 | SITE S5 | Codex | todo |
 | S6 | City data group, permit points by status | A | SITE S6 | Codex | todo |
@@ -60,7 +60,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | D8 | Export: DXF, GeoJSON, GLB, plus SVG/PDF plan for Illustrator | A, F16, L-E5 | DESIGN D8 | Claude + Codex | **part done** (`5ca6a394`): Design "Export" downloads a ZIP with DXF (R12, layers per zone type), GeoJSON (WGS84) and an SVG plan with Illustrator layers, on Calgary 3TM, UTM 11N or local metres; projection checked against pyproj within 1 cm; DXF opens in ezdxf. Codex: GLB and PDF, then open the DXF in AutoCAD/Rhino and the SVG in Illustrator |
 | D9 | Moving an object near others throws off its rotation; add numeric X/Y and rotation inputs | L-B2 | DESIGN D9 | Codex | todo |
 | D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Claude | **done** (`6005fd6b`): walking and cycling routes allow vertices min(width, max(3 m, width/4)) apart; roads keep the section-width rule. Browser check by Codex |
-| D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Codex | todo |
+| D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Claude | **done** (see D11 commit): confirm step with box size, Undo in the panel and a 15 s toast, an automatic project version whenever a change hides more of the map, and a plain explanation. Browser check by Codex |
 | D12 | Existing 3D buildings do not hide (mask) design objects behind them | L-B4 | DESIGN D12 | Codex | todo |
 | D13 | More Calgary buildings, art and icons | F15 | backlog | Andrew | deferred |
 

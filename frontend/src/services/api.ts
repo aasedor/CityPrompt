@@ -717,8 +717,8 @@ export const versionsApi = {
     const { data } = await api.get(`/api/v1/projects/${projectId}/versions`);
     return data;
   },
-  create: async (projectId: string, name: string, note?: string): Promise<ProjectVersionInfo> => {
-    const { data } = await api.post(`/api/v1/projects/${projectId}/versions`, { name, note: note || null, kind: 'manual' });
+  create: async (projectId: string, name: string, note?: string, kind: 'manual' | 'auto' = 'manual'): Promise<ProjectVersionInfo> => {
+    const { data } = await api.post(`/api/v1/projects/${projectId}/versions`, { name, note: note || null, kind });
     return data;
   },
   restore: async (projectId: string, versionId: string): Promise<{ restored: ProjectVersionInfo; backup: ProjectVersionInfo; zone_count: number }> => {
