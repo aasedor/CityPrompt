@@ -2110,7 +2110,7 @@ function SiteBoundarySection({ zone, allZones, onOpenBlockEditor }: { zone: Site
       const detail = getApiErrorMessage(err, 'Unknown error');
       console.error('[renderSiteOption] Failed for index', idx, detail, err);
       setFailedSiteRenderIndices((prev) => new Set(prev).add(idx));
-      toast.error(`Site preview ${idx + 1}: ${detail}`, { duration: 8000 });
+      toast.error(`Site preview ${idx + 1}: ${detail}`);
     } finally {
       setRenderingIndices((prev) => {
         const next = new Set(prev);
@@ -2226,7 +2226,7 @@ function SiteBoundarySection({ zone, allZones, onOpenBlockEditor }: { zone: Site
           : '.'),
       );
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Community 3D generation failed'), { duration: 8000 });
+      toast.error(getApiErrorMessage(error, 'Community 3D generation failed'));
       // ImageLightbox closes only after a fulfilled onApply callback. Preserve
       // the preview on strict/preflight failures so the user can inspect it,
       // adjust the plan, and retry without losing context.
