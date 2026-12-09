@@ -27,7 +27,7 @@ describe('student picker categories', () => {
     ['elevated_rail_transit_corridor_v0','special-roads'],
     ['museum_earth_sheltered','civic'], ['machiya_cafe_gallery','workplaces'],
     ['cast_iron_italianate','apartments'], ['rndsqr_midrise_terraced_garden','apartments'],
-    ['rec_centre_timber_hall','civic'], ['beltline_brick_modern','apartments'],
+    ['rec_centre_timber_hall','civic'], ['beltline_brick_modern','mixed-use'],
     ['basketball_court_v1','play-sport'], ['brt_bus_rapid_transit_corridor_v0','special-roads'],
     ['landmark_signature_bridge_v2','special-roads'],
   ])('places %s in %s without changing its binding', (variant,category) => {
@@ -61,4 +61,13 @@ it('height alone never turns a non-residential building into a residential tower
     const candidate = { ...office, model: { ...office.model, variantId: 'future-reviewed-model' }, calgaryGuide: { ...office.calgaryGuide, groupId }, properties: { ...office.properties, floors: 30 } };
     expect(reviewedAssetClassification(candidate).calgaryGuide.groupId).toBe(groupId);
   }
+});
+describe('building labels use Land Use Bylaw terms (D2)', () => {
+  it('never names a building category or group by tenure or "Towers"', () => {
+    const labels = [...PICKER_CATEGORIES.filter(c => c.domain === 'building').map(c => c.label),
+      ...CALGARY_GROUPS.filter(group => group.domain === 'building').map(group => group.label)];
+    for (const label of labels) expect(label).not.toMatch(/apartment|towers?\b|parkade/i);
+    expect(PICKER_CATEGORIES.filter(c => c.domain === 'building').map(c => c.id))
+      .toEqual(['low-density', 'townhomes', 'apartments', 'mixed-use', 'towers', 'workplaces', 'civic', 'industry', 'parkades']);
+  });
 });

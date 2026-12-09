@@ -31,12 +31,12 @@ function group(id: string, domain: CatalogueDomain, label: string, districts: st
   return { id, domain, label, districts, note, sources };
 }
 export const CALGARY_GROUPS: CalgaryGroup[] = [
-  group('detached', 'building', 'Detached homes', ['R-C1', 'R-C1N', 'R-1', 'R-CG'], 'Single detached house forms. R-C1 is one district to investigate; a collection of houses also needs a parcel and access strategy.', ['lowDensity']),
-  group('two_home', 'building', 'Duplexes & semi-detached homes', ['R-C2', 'R-2', 'R-CG'], 'Check how the bylaw defines your chosen dwelling arrangement.', ['lowDensity']),
-  group('ground_housing', 'building', 'Rowhouses & townhomes', ['R-CG', 'H-GO', 'M-CG', 'M-G'], 'Homes with access from ground level. The district and site rules depend on the arrangement and context.', ['lowDensity', 'apartments', 'districts']),
-  group('apartments', 'building', 'Apartments', ['M-C1', 'M-C2', 'M-1', 'M-2', 'M-H1', 'M-H2'], 'Explore multi-residential districts according to height, density and location.', ['apartments']),
-  group('towers', 'building', 'Residential towers', ['M-H2', 'M-H3'], 'A tower form needs a district and site-specific scale review.', ['apartments']),
-  group('mixed', 'building', 'Homes over shops & mixed use', ['MU-1', 'MU-2', 'C-COR1'], 'Consider the ground-floor uses and how entrances meet the street. MU-2 has active commercial frontage requirements.', ['districts']),
+  group('detached', 'building', 'Single Detached Dwellings', ['R-C1', 'R-C1N', 'R-1', 'R-CG'], 'Detached houses. R-C1 is one district to investigate; a collection of houses also needs a parcel and access strategy.', ['lowDensity']),
+  group('two_home', 'building', 'Semi-detached & Duplex Dwellings', ['R-C2', 'R-2', 'R-CG'], 'Two homes on one parcel, side by side or stacked. Check how the bylaw defines your chosen dwelling arrangement.', ['lowDensity']),
+  group('ground_housing', 'building', 'Rowhouse Buildings & Townhouses', ['R-CG', 'H-GO', 'M-CG', 'M-G'], 'Homes with access from ground level. The district and site rules depend on the arrangement and context.', ['lowDensity', 'apartments', 'districts']),
+  group('apartments', 'building', 'Multi-Residential Development', ['M-C1', 'M-C2', 'M-1', 'M-2', 'M-H1', 'M-H2'], 'Low- and mid-rise buildings with several homes, often called apartments; the bylaw term describes the building, not who owns or rents it. Explore multi-residential districts according to height, density and location.', ['apartments']),
+  group('towers', 'building', 'Multi-Residential: High-Rise', ['M-H2', 'M-H3'], 'A residential tower form needs a district and site-specific scale review.', ['apartments']),
+  group('mixed', 'building', 'Mixed Use: homes over shops', ['MU-1', 'MU-2', 'C-COR1'], 'Consider the ground-floor uses and how entrances meet the street. MU-2 has active commercial frontage requirements.', ['districts']),
   group('shops', 'building', 'Shops & services', ['C-N1', 'C-N2', 'C-C1', 'C-C2', 'C-COR2'], 'These are commercial district starting points. The individual use, size and location need review.', ['districts']),
   group('hotels', 'building', 'Hotels & visitor accommodation', ['C-C2', 'C-COR1', 'C-COR2', 'MU-1', 'MU-2'], 'Hotel belongs to the bylaw’s Residential Group. That use group is separate from a parcel’s district. Check room count, neighbouring uses and any restaurant component.', ['hotelUse', 'useGroups', 'districts']),
   group('offices', 'building', 'Offices', ['C-O', 'C-COR2'], 'Explore office and corridor districts, including their site-specific limits.', ['districts']),
@@ -44,7 +44,7 @@ export const CALGARY_GROUPS: CalgaryGroup[] = [
   group('industry', 'building', 'Industry & warehouses', ['I-G', 'I-B', 'I-H'], 'Match the actual industrial activity and its impacts to a district.', ['districts']),
   group('indoor_food', 'building', 'Indoor farms & food production', [], 'Food Production covers growing food inside a building, including vertical growing and hydroponics, within the General Industrial Group. Confirm the operation and parcel district; outdoor growing needs its own use review.', ['foodProduction', 'useGroups', 'districts']),
   group('infrastructure', 'building', 'Transit & utilities', ['S-CRI', 'S-TUC'], 'Infrastructure has its own ownership, servicing and approval context.', ['districts']),
-  group('parkades', 'building', 'Parkades', [], 'Multi-level parking buildings with fixed native dimensions. Consider vehicle access, walking routes and the surrounding site.', ['districts']),
+  group('parkades', 'building', 'Parking Structures', [], 'Multi-level parking buildings (the bylaw use is Parking Lot – Structure, s.253) with fixed native dimensions. Consider vehicle access, walking routes and the surrounding site.', ['districts']),
   group('building_other', 'building', 'Other building ideas', [], 'Custom and unusual concepts remain available. Start with the intended use and relevant local plan.', ['districts', 'localPlans']),
   group('small_park', 'park_plaza', 'Pocket & sub-neighbourhood parks', [], 'Small local spaces complement the wider park network. This is a design grouping, not an automatic official park designation.', ['parks', 'parkTypes']),
   group('neighbourhood', 'park_plaza', 'Neighbourhood & community parks', [], 'A local destination for everyday play, gathering and green space. Legacy community-park assets are included here for browsing.', ['parks', 'parkTypes']),
