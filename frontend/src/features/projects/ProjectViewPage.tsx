@@ -21,8 +21,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Camera, CheckCircle, FileDown, Layers3, MapPin, Share2, Sparkles, Trash2, Trees, Video, Wand2, X } from 'lucide-react';
-import { buildingsApi, projectsApi, rendersApi, resolveApiFileUrl, siteZonesApi, versionsApi, videoRenderApi } from '@/services/api';
-import { cleanupHidesMore, readMapCleanupBoxes } from '@/components/viewer/globe/mapCleanup';
+import { buildingsApi, projectsApi, rendersApi, resolveApiFileUrl, siteZonesApi, videoRenderApi } from '@/services/api';
 import type { SavedRender, SiteZone } from '@/types';
 import { AIGenerateModal } from '@/components/buildings/AIGenerateModal';
 import { LegoAssemblyPreview } from '@/features/legoAssembly/LegoAssemblyPreview';
@@ -1189,16 +1188,7 @@ export function ProjectViewPage() {
               } }, previousData: { properties: boundary.properties } });
             }}
             onSaveMapCleanup={async (zoneId, boxes) => {
-              const boundary = siteZones.find(zone => zone.id === zoneId && zone.zone_type === 'site_boundary');
-              if (!boundary) throw new Error('Site boundary no longer exists');
-              if (cleanupHidesMore(readMapCleanupBoxes([boundary]), boxes)) {
-                // D11: keep a whole-project version before the map is cut, so a misclick survives a refresh.
-                try { await versionsApi.create(project.id, 'Before map cleanup', undefined, 'auto'); }
-                catch { toast.error('An automatic version could not be saved first. Undo and Restore still work.'); }
-              }
-              await updateZone.mutateAsync({ zoneId, data: { properties: { ...boundary.properties,
-                map_cleanup: { version: 1, boxes },
-              } }, previousData: { properties: boundary.properties } });
+              await updateZone.mutateAsync({ zoneId, data: {}, mapCleanupBoxes: boxes });
             }}
             onPlaceAsset={placeObject}
             onCancelPlacement={cancelPlacement}

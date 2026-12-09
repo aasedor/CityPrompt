@@ -1,4 +1,5 @@
 import type { CornerSetting, CornerSettings } from '@/components/viewer/globe/streetCornerReturn';
+import { cleanupHidesMore, readMapCleanupBoxes, type MapCleanupBox } from '@/components/viewer/globe/mapCleanup';
 import { hasNativePark, nativeParkEditProperties, nativeParkFitProblem } from '@/features/parks/nativeParkRegistry';
 import { isDrawnParking } from '@/features/parks/drawnParking';
 import { runProjectWrite } from '@/utils/projectWriteQueue';
@@ -7,7 +8,7 @@ import {boundaryEditProblem} from '@/features/pickPlace/boundaryEdit';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { getApiErrorMessage, siteZonesApi } from '@/services/api';
+import { getApiErrorMessage, siteZonesApi, versionsApi } from '@/services/api';
 import { streetCoordinateUpdate } from '@/features/pickPlace/streetPlacement';
 import { isPersistedZoneId } from '@/utils/zoneIdentity';
 import type { PlanMapLabelEdit, SiteZone, SiteZoneType, SiteZoneProperties } from '@/types';
@@ -224,10 +225,21 @@ export function useSiteZones(projectId: string | undefined) {
       previousData?: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties };
       cornerEdit?: { node: string; legacyId?: string; key: string; setting: CornerSetting };
       mapLabelEdit?: PlanMapLabelEdit;
+      mapCleanupBoxes?: MapCleanupBox[];
     }) =>
       runProjectWrite(queryClient, projectId!, async () => {
         const latest = queryClient.getQueryData<SiteZone[]>(['site-zones', projectId])
           ?.find(zone => zone.id === vars.zoneId);
+        if (vars.mapCleanupBoxes) {
+          if (!latest || latest.zone_type !== 'site_boundary') throw new Error('Reload the site boundary before applying cleanup.');
+          if (cleanupHidesMore(readMapCleanupBoxes([latest]), vars.mapCleanupBoxes)) {
+            try { await versionsApi.create(projectId!, 'Before map cleanup', undefined, 'auto'); }
+            catch { throw new Error('The automatic project version could not be saved. The map is unchanged. Try again.'); }
+          }
+          const properties = latest.properties ?? {};
+          vars.previousData = { properties };
+          vars.data = { properties: { ...properties, map_cleanup: { version: 1, boxes: vars.mapCleanupBoxes } } };
+        }
         if (vars.cornerEdit) {
           if (!latest) throw new Error('Reload this street before editing its corner.');
           const {node,key,setting,legacyId}=vars.cornerEdit;
