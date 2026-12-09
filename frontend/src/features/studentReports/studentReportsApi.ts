@@ -60,7 +60,9 @@ export const studentReportsApi = {
   get: async (reportId: string) => (await api.get<StudentReport>(`${base}/${reportId}`)).data,
   create: async (projectId: string, zoneIds?: string[], parkAccess?: ParkAccessSnapshot, mapEvidence?: PolicyMapEvidence) => (
     await api.post<StudentReport>(`${base}/project/${projectId}`, {
-      zone_ids: zoneIds ?? null, ...(parkAccess ? { park_access_snapshot: parkAccess } : {}),
+      zone_ids: zoneIds ?? null,
+      // The optional snapshot requires at least one saved source on the API.
+      ...(parkAccess?.sources.length ? { park_access_snapshot: parkAccess } : {}),
       ...(mapEvidence ? { policy_map_evidence: mapEvidence } : {}),
     })
   ).data,
