@@ -13,7 +13,7 @@ const sourceLinkClass = 'font-medium text-blue-700 underline';
 export const DEMOGRAPHIC_DATASET_IDS = ['community'] as const;
 export const DEMOGRAPHIC_REFERENCE_IDS = ['rental-context'] as const;
 export const CITY_DATASET_IDS = ['building-permits', 'development-permits', 'assessments', 'heritage', 'trees', 'canopy',
-  'services', 'schools', 'water-mains', 'growth'] as const;
+  'services', 'schools', 'water-mains'] as const;
 export const CITY_REFERENCE_IDS = ['levies'] as const;
 
 function ordered<T extends { id: string }>(items: readonly T[], ids?: readonly string[]): T[] {
