@@ -23,11 +23,11 @@ import { runImageModelBatch } from '../runImageModelBatch';
 import { useState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, Camera, Loader2, Download, X, Check, Image as ImageIcon, Orbit, Trees } from 'lucide-react';
 import type { Building, SiteZone, SavedRender } from '@/types';
 import { useGlobeAIRender, type GlobeRenderResult, type GlobeRenderProgress, type OpenAIImageQuality, HIGH_FIDELITY_STYLES } from './useGlobeAIRender';
-import { rendersApi, resolveApiFileUrl } from '@/services/api';
+import { direct3DAttempts, rendersApi, resolveApiFileUrl } from '@/services/api';
 import { getRenderImageKey, saveRenderedImage } from '@/utils/renderPersistence';
 import { downloadDataImage } from '@/utils/downloadDataImage';
 import { isTextEntryTarget } from '@/utils/domEvents';
@@ -78,8 +78,6 @@ import {
 // for older deployments while avoiding a second competing Generate action.
 const SHOW_LEGACY_COMMUNITY_3D_TOOLS =
   import.meta.env.VITE_ENABLE_RENDER_PANEL_COMMUNITY_3D_TOOLS === 'true';
-const SHOW_LEGACY_CLASSIC_RENDER =
-  import.meta.env.VITE_ENABLE_CLASSIC_POLYGON_RENDER === 'true';
 
 const DEFAULT_OPENAI_IMAGE_QUALITY: OpenAIImageQuality = 'auto';
 const OPENAI_IMAGE_QUALITY_LABELS: Record<OpenAIImageQuality, string> = {
@@ -256,9 +254,15 @@ export function GlobeAIRenderPanel({
   const { selectedStyle, setSelectedStyle, customPrompt, setCustomPrompt, addPeople, addVehicles, setAddPeople, setAddVehicles } = useRenderDraft(projectId, draftStyleIds);
   const [highFidelity, setHighFidelity] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [renderPipeline, setRenderPipeline] = useState<GlobeRenderPipeline>(
-    SHOW_LEGACY_CLASSIC_RENDER ? 'classic' : 'direct3d',
+  const classicRequested = import.meta.env.VITE_ENABLE_CLASSIC_POLYGON_RENDER === 'true';
+  const { data: captureCapabilities } = useQuery({
+    queryKey: ['render-capabilities'], queryFn: direct3DAttempts.capabilities, enabled: classicRequested, retry: false,
+  });
+  const classicAllowed = classicRequested && captureCapabilities?.classroom_release === false;
+  const [selectedPipeline, setRenderPipeline] = useState<GlobeRenderPipeline>(
+    classicRequested ? 'classic' : 'direct3d',
   );
+  const renderPipeline = classicAllowed ? selectedPipeline : 'direct3d';
   const [isCheckingDirectCapture, setIsCheckingDirectCapture] = useState(false);
   const [directCapturePreview, setDirectCapturePreview] = useState<Direct3DCaptureQAPreview | null>(null);
   const [directDiagnostics, setDirectDiagnostics] = useState<Direct3DRenderDiagnostics | null>(null);
@@ -1245,8 +1249,8 @@ export function GlobeAIRenderPanel({
       </div>
       <div className="border-b-2 border-white/10 px-4 py-2">
         <div className="mb-1 text-[10px] font-black uppercase text-white/50">Render pipeline</div>
-        <div className={`grid gap-2 ${SHOW_LEGACY_CLASSIC_RENDER ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          {SHOW_LEGACY_CLASSIC_RENDER && <button
+        <div className={`grid gap-2 ${classicAllowed ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {classicAllowed && <button
             type="button"
             onClick={() => {
               pipelineChoiceTouchedRef.current = true;
@@ -1763,7 +1767,7 @@ export function GlobeAIRenderPanel({
               try {
                 const capture = await captureDirect3D({ includeGeometryPasses: false, maxLongEdge: 2048, lockViewport: true });
                 setLightboxRender({ imageUrl: capture.beautyImageBase64.startsWith('data:') ? capture.beautyImageBase64 : `data:image/png;base64,${capture.beautyImageBase64}`,
-                  style: 'Original 3D view', providerLabel: 'Exact 3D capture · no AI changes', downloadName: `cityprompt-3d-view-${Date.now()}.png`, canSave: false });
+                  style: 'Original 3D view', providerLabel: 'Authored 3D view · no AI changes', downloadName: `cityprompt-3d-view-${Date.now()}.png`, canSave: false });
               } catch (err) { setError(apiErrorMessage(err, 'Could not export the current 3D view.')); }
               finally { setIsCheckingDirectCapture(false); }
             }}>Export current 3D view · free</button>

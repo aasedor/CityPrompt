@@ -435,7 +435,6 @@ export function useDirect3DRender() {
       authored_surface_claims: options.authoredSurfaceClaims ?? [],
       details_revision: options.detailsRevision,
         park_access_snapshot: capture.parkAccessSnapshot,
-        shared_ground_snapshot: capture.sharedGroundSnapshot,
       residual_landscape_claim: options.residualLandscapeClaim ?? undefined,
     });
     // Refresh after the server charge, without hiding a successful render if

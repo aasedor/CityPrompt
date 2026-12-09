@@ -306,7 +306,7 @@ function LegoMassingStack({
   const storedTerrain = Number.isFinite(storedRaw) ? storedRaw : null;
   const anchorKey = terrainAnchorRevisionKey(building.id, frame.centroidLng, frame.centroidLat, zone?.updated_at, storedTerrain, fallbackTerrainHeight);
   const [sampledTerrain, setSampledTerrain] = useState<number | null>(
-    () => legoTerrainSampleCache.get(anchorKey) ?? null,
+    () => tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null,
   );
   const raycasterRef = useRef(new THREE.Raycaster());
   const frameCountRef = useRef(stableFrameOffset(
@@ -317,11 +317,11 @@ function LegoMassingStack({
   const frozenRef = useRef(sampledTerrain !== null);
   // The zone moved: drop the stale frozen anchor and re-sample at the new spot.
   useEffect(() => {
-    const cached = legoTerrainSampleCache.get(anchorKey) ?? null;
+    const cached = tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null;
     setSampledTerrain(cached);
     frozenRef.current = cached !== null;
     attemptsRef.current = 0;
-  }, [anchorKey]);
+  }, [anchorKey, tiles]);
   useEffect(() => {
     if (!tiles) return undefined;
     const refresh = () => {
@@ -538,7 +538,7 @@ function LegoStackInstance({
   const storedTerrain = Number.isFinite(storedRaw) ? storedRaw : null;
   const anchorKey = terrainAnchorRevisionKey(building.id, frame?.centroidLng ?? 0, frame?.centroidLat ?? 0, zone?.updated_at, storedTerrain, fallbackTerrainHeight);
   const [sampledTerrain, setSampledTerrain] = useState<number | null>(
-    () => legoTerrainSampleCache.get(anchorKey) ?? null,
+    () => tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null,
   );
   const raycasterRef = useRef(new THREE.Raycaster());
   const frameCountRef = useRef(0);
@@ -546,11 +546,11 @@ function LegoStackInstance({
   const frozenRef = useRef(sampledTerrain !== null);
   // The zone moved: drop the stale frozen anchor and re-sample at the new spot.
   useEffect(() => {
-    const cached = legoTerrainSampleCache.get(anchorKey) ?? null;
+    const cached = tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null;
     setSampledTerrain(cached);
     frozenRef.current = cached !== null;
     attemptsRef.current = 0;
-  }, [anchorKey]);
+  }, [anchorKey, tiles]);
   useEffect(() => {
     if (!tiles) return undefined;
     const refresh = () => {

@@ -17,13 +17,21 @@ vi.mock('@/features/community3d/community3d', () => ({
 }));
 
 describe('Omni video preparation and saved-video recovery', () => {
+  it('keeps route preparation unavailable when the authored source capture returns no frame', async () => {
+    const route = vi.fn();
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]} onClose={vi.fn()}
+      captureAerialFrame={async () => null} captureRouteControls={route} />);
+    await screen.findByRole('button', { name: 'Try capture again' });
+    expect(screen.queryByAltText('Captured City Prompt scene')).toBeNull();
+    expect(route).not.toHaveBeenCalled();
+  });
   it('reuses a matching guide before the reopened free quote when only video credits remain and images are paused',async()=>{
     api.capabilities.mockResolvedValue({video_enabled:true,images_enabled:false,enabled:false});
     api.list.mockResolvedValue({attempts:[],attempts_used:0,attempts_remaining:2,max_attempts:2});
     api.imageList.mockResolvedValue([]);
     const quote={ready:true,provider:'omni',estimated_cost_usd:.81,scene_revision_sha256:'scene',attempts_remaining:2,total_credit_cost:50,video_credit_cost:50,photographic_guide_credit_cost:0};
     api.preflight.mockResolvedValue(quote);
-    const props={projectId:'trial',canvas:null,buildings:[],siteZones:[],onClose:vi.fn(),
+    const props={projectId:'trial',buildings:[],siteZones:[],onClose:vi.fn(),
       captureAerialFrame:async()=>'data:image/jpeg;base64,ZnJhbWU=',
       captureRouteControls:async()=>({keyframesBase64:['start'],previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=',previewVideoMimeType:'video/mp4'})};
     const first=render(<VideoGeneratePanel {...props}/>);
@@ -54,7 +62,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.preflight.mockResolvedValue({ready:true,provider:'omni',estimated_cost_usd:.81,scene_revision_sha256:'scene',attempts_remaining:2});
     api.imageGenerate.mockResolvedValue({purpose:'video_appearance',attempt_id:'guide',image_base64:'photo',source_video_sha256:'source',scene_revision_sha256:'scene'});
     api.generate.mockRejectedValue(new Error('response lost'));
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async ()=>'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={async()=>({keyframesBase64:['start'],previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=',previewVideoMimeType:'video/mp4'})} onClose={vi.fn()}/>);
     await screen.findByAltText('Captured City Prompt scene');
@@ -80,7 +88,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     const captureRouteControls=vi.fn((request)=>new Promise<VideoRouteCaptureResult>((_resolve,reject)=>{
       request.signal.addEventListener('abort',()=>reject(new DOMException('Cancelled','AbortError')),{once:true});
     }));
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async()=>'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()}/>);
     await screen.findByAltText('Captured City Prompt scene');
@@ -100,7 +108,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     const captureRouteControls = vi.fn().mockResolvedValue({ keyframesBase64: ['start'],
       previewVideoBase64: 'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType: 'video/mp4' });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -128,7 +136,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     const captureRouteControls = vi.fn().mockResolvedValue({ keyframesBase64: ['start'],
       previewVideoBase64: 'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType: 'video/mp4' });
-    const props = { projectId: 'trial', canvas: null, buildings: [], siteZones: [],
+    const props = { projectId: 'trial', buildings: [], siteZones: [],
       captureAerialFrame: async () => 'data:image/jpeg;base64,ZnJhbWU=', captureRouteControls, onClose: vi.fn() };
     const {rerender} = render(<VideoGeneratePanel {...props} peopleDirection="Actor 7 is reading at the saved position." />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -156,7 +164,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.list.mockResolvedValue({ attempts: [], attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     api.preflight.mockResolvedValue({ ready: true, provider: 'omni', estimated_cost_usd: cost,
       attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={async () => ({keyframesBase64:['start'], previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType:'video/mp4'})}
       onClose={vi.fn()} />);
@@ -174,7 +182,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     let reject!: (reason: Error) => void;
     api.generate.mockImplementation(() => new Promise((_resolve, fail) => { reject = fail; }));
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={async () => ({keyframesBase64:['start'], previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType:'video/mp4'})}
       onClose={vi.fn()} />);
@@ -204,7 +212,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.list.mockResolvedValue({ attempts: [], attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     let resolve!: (value: unknown) => void;
     api.preflight.mockImplementation(() => new Promise(done => {resolve = done;}));
-    const props = {projectId:'trial',canvas:null,buildings:[],siteZones:[],onClose:vi.fn(),
+    const props = {projectId:'trial',buildings:[],siteZones:[],onClose:vi.fn(),
       captureAerialFrame:async () => 'data:image/jpeg;base64,ZnJhbWU=',
       captureRouteControls:async () => ({keyframesBase64:['start'],previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=',previewVideoMimeType:'video/mp4'})};
     const view = render(<VideoGeneratePanel {...props} peopleDirection="Actor reads." />);
@@ -224,7 +232,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.imageList.mockResolvedValue([]);
     api.preflight.mockResolvedValue({ready:false});
     api.imageGenerate.mockRejectedValue(new Error('should not buy'));
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]} peopleDirection="Actor 7 is reading."
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]} peopleDirection="Actor 7 is reading."
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={async () => ({keyframesBase64:['start'],previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=',previewVideoMimeType:'video/mp4'})}
       onClose={vi.fn()} />);
@@ -244,7 +252,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.imageList.mockResolvedValue([]);
     api.preflight.mockResolvedValue({ready:true});
     api.imageGenerate.mockResolvedValue({purpose:'video_appearance',attempt_id:'guide',image_base64:'cGhvdG8='});
-    const props = {projectId:'trial',canvas:null,buildings:[],siteZones:[],onClose:vi.fn(),
+    const props = {projectId:'trial',buildings:[],siteZones:[],onClose:vi.fn(),
       captureAerialFrame:async () => 'data:image/jpeg;base64,ZnJhbWU=',
       captureRouteControls:async () => ({keyframesBase64:['start'],previewVideoBase64:'data:video/mp4;base64,Z3VpZGU=',previewVideoMimeType:'video/mp4'})};
     const view = render(<VideoGeneratePanel {...props} peopleDirection="Actor 7 is reading." />);
@@ -265,20 +273,38 @@ describe('Omni video preparation and saved-video recovery', () => {
     expect(api.generate).not.toHaveBeenCalled();
   });
 
+  it('asks for a new preview when a saved route has no authored-source provenance', async () => {
+    api.capabilities.mockResolvedValue({ video_enabled: true });
+    api.list.mockResolvedValue({ attempts: [], attempts_used: 0, attempts_remaining: 1, max_attempts: 1 });
+    api.imageList.mockResolvedValue([{ id: 'old', style: 'video-appearance', status: 'completed', created_at: '2026-10-21T00:00:00Z' }]);
+    api.imageRecover.mockResolvedValue({ response: { purpose: 'video_appearance', attempt_id: 'old', image_base64: 'cGhvdG8=' },
+      source_request: { project_id: 'trial', provider: 'omni', control_mode: 'preview_video',
+        preview_video_base64: 'data:video/mp4;base64,b2xk', route_points: [{ x: 0.3, y: 0.5 }, { x: 0.5, y: 0.5 }] } });
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]} onClose={vi.fn()}
+      captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='} />);
+    await screen.findByAltText('Captured City Prompt scene');
+    fireEvent.click(screen.getByText('Advanced'));
+    fireEvent.click(screen.getByText('Recover saved guides'));
+    fireEvent.click(await screen.findByRole('button', { name: /Recover guide$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use guide and restore original route' }));
+    await screen.findByText(/predates authored-only capture/);
+    expect(api.preflight).not.toHaveBeenCalled();
+  });
+
   it('restores a paid guide with its exact original MP4 after reload instead of recapturing it', async () => {
     api.capabilities.mockResolvedValue({ video_enabled: true });
     api.list.mockResolvedValue({ attempts: [], attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     const attempt = {id:'guide', style:'video-appearance',status:'completed',created_at:'2026-10-21T00:00:00Z'};
     api.imageList.mockResolvedValue([attempt]);
     api.imageRecover.mockResolvedValue({ response: {purpose:'video_appearance',attempt_id:'guide',image_base64:'cGhvdG8='},
-      source_request: {project_id:'trial',provider:'omni',control_mode:'preview_video',render_quality:'draft',duration_seconds:4,
+      source_request: { source_scene: 'authored_flat_v1',project_id:'trial',provider:'omni',control_mode:'preview_video',render_quality:'draft',duration_seconds:4,
         camera_motion:'path_follow',guide_frame_base64:'original-native-frame',preview_video_base64:'data:video/mp4;base64,b3JpZ2luYWw=',
         preview_video_mime_type:'video/mp4',route_points:[{x:.3,y:.7},{x:.5,y:.7}],custom_prompt:'Realistic daylight.',
         route_keyframes_base64:[],community_3d_claims:[],details_revision:1,
         character_reference_base64:'hidden-old-reference', character_reference_mime_type:'image/png'} });
     api.preflight.mockResolvedValue({ready:true,estimated_cost_usd:.81,provider:'omni',attempts_used:0,attempts_remaining:2,max_attempts:2});
     const captureRouteControls = vi.fn();
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]} detailsRevision={1}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]} detailsRevision={1}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='} captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
     fireEvent.click(screen.getByText('Advanced'));
@@ -314,7 +340,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.capabilities.mockResolvedValue({ video_enabled: true });
     api.list.mockResolvedValue({ attempts: [], attempts_used: 0, attempts_remaining: 2, max_attempts: 2 });
     api.imageList.mockResolvedValue([]);
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
     fireEvent.click(screen.getByText('Advanced'));
@@ -336,7 +362,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       keyframesBase64: ['start-frame', 'middle-frame', 'end-frame'],
       previewVideoBase64: 'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType: 'video/mp4',
     });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -371,7 +397,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       previewVideoBase64: 'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType: 'video/mp4',
       previewCaptureProfile: { encoder: 'webcodecs_h264', frameCount: 96, fps: 24, width: 1280, height: 720 },
     });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -420,7 +446,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       routeProfile: { distanceMeters: 24, averageSpeedMps: 3, eyeHeightMeters: 1.6 },
       previewCaptureProfile: { width: 1280, height: 720, renderWidth: 1280, renderHeight: 720 },
     });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -450,7 +476,7 @@ describe('Omni video preparation and saved-video recovery', () => {
 
   it('keeps provider submission unavailable after a failed capability check', async () => {
     api.capabilities.mockRejectedValue(new Error('offline'));
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='} onClose={vi.fn()} />);
     await waitFor(() => expect(api.capabilities).toHaveBeenCalledOnce());
     await screen.findByAltText('Captured City Prompt scene');
@@ -466,7 +492,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     api.preflight.mockResolvedValue({ ready: true, estimated_cost_usd: .81, width: 1280, height: 720, model: 'gemini-omni-1.1-flash' });
     const captureRouteControls = vi.fn().mockResolvedValue({ keyframesBase64: ['data:image/jpeg;base64,ZnJhbWU='],
       previewVideoBase64: 'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType: 'video/mp4' });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -499,7 +525,7 @@ describe('Omni video preparation and saved-video recovery', () => {
       previewVideoBase64: 'data:video/mp4;base64,Z3VpZGU=', previewVideoMimeType: 'video/mp4',
       previewCaptureProfile: { width: 1280, height: 720, renderWidth: 1280, renderHeight: 720 },
     });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='}
       captureRouteControls={captureRouteControls} onClose={vi.fn()} />);
     await screen.findByAltText('Captured City Prompt scene');
@@ -543,7 +569,7 @@ describe('Omni video preparation and saved-video recovery', () => {
         duration_seconds: 8, video_url: '/measured.mp4', estimated_cost_usd: 1.0136,
         output_media: { width: 1280, height: 720, fps: 24, frame_count: 245, duration_seconds: 10.2 },
         media_warning: 'The provider changed the clip duration.' }] });
-    render(<VideoGeneratePanel projectId="trial" canvas={null} buildings={[]} siteZones={[]}
+    render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='} onClose={vi.fn()} />);
     expect(await screen.findByText(/10.2 sec · 1280×720 output/)).toBeVisible();
     expect(screen.getByText('The provider changed the clip duration.')).toBeVisible();

@@ -763,7 +763,7 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
     ? sharedGround.heightAt(centroid[0], centroid[1])
       ?? sharedGround.heightAt(zone.coordinates[0][0], zone.coordinates[0][1])
     : null;
-  const shouldBakeImportedTerrain = !usesSharedGround && preparedTerrain === null && isImported && !isBuilding && !isCompiledGround;
+  const shouldBakeImportedTerrain = Boolean(tiles) && !usesSharedGround && preparedTerrain === null && isImported && !isBuilding && !isCompiledGround;
   const hasBakedElevationRelief = (
     shouldBakeImportedTerrain && hasUsableElevationRelief(bakedElevations)
   );
