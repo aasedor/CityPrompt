@@ -30,24 +30,38 @@ Each item: trial result, screenshots, model hash. Approval wording goes into the
 
 | Item | Type | Review | Trial | Approval (Andrew) |
 |---|---|---|---|---|
-| Vancouver Laneway House / Garage Suite | building | pass | | |
-| Vancouver Special / Original 1970s | building | pass | | |
-| Mile End Cultural Triplex / Cafe Ground Floor | building | pass | | |
-| London Crescent Terrace / Bath Stone Grand | building | pass | | |
-| Historical Brick Main Street / Victorian Polychrome | building | pass | | |
-| Junction Converted Industrial Loft / Classic Red-Brick | building | pass | | |
-| Calgary +15 Connected Tower / Brutalist Concrete Office | building | pass | | |
-| Concert Hall (Modern) / Timber Acoustic | building | pass | | |
-| Urban Light Rail Stop / Steel & Glass Shelter | building | pass | | |
-| Heavy Industrial / Silo Cluster | building | pass | | |
-| Waste-to-Energy Plant / Ski Slope WtE | building | pass | | |
+| Vancouver Laneway House / Garage Suite | building | [Clay review, model SHA-256](../../tools\catalogue_laneway_house_pilot\evidence\independent-review-v007.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Vancouver Special / Original 1970s | building | [Clay review, model SHA-256](../../tools\catalogue_vancouver_special_pilot\evidence\independent-review-v006.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Mile End Cultural Triplex / Cafe Ground Floor | building | [Clay review, model SHA-256](../../tools\catalogue_mile_end_triplex_pilot\evidence\independent-review-v006.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| London Crescent Terrace / Bath Stone Grand | building | [Clay review, model SHA-256](../../tools\catalogue_crescent_terrace_pilot\evidence\independent-review-v006.json) | The reviewed GLB matches the hydrated seed by SHA-256. January browser trial pending. | |
+| Historical Brick Main Street / Victorian Polychrome | building | [Clay review, model SHA-256](../../tools\catalogue_brick_main_street_pilot\evidence\independent-review-v006.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Junction Converted Industrial Loft / Classic Red-Brick | building | [Clay review, model SHA-256](../../tools\catalogue_junction_loft_pilot\evidence\independent-review-v004.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Calgary +15 Connected Tower / Brutalist Concrete Office | building | [Clay review, model SHA-256](../../tools\catalogue_plus15_concrete_pilot\evidence\independent-review-v006.json) | The reviewed GLB matches the hydrated seed by SHA-256. January browser trial pending. | |
+| Concert Hall (Modern) / Timber Acoustic | building | [Clay review, model SHA-256](../../tools\catalogue_concert_hall_pilot\evidence\independent-review-v009.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Urban Light Rail Stop / Steel & Glass Shelter | building | [Clay review, model SHA-256](../../tools\catalogue_light_rail_stop_pilot\evidence\independent-review-v002.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Heavy Industrial / Silo Cluster | building | [Clay review, model SHA-256](../../tools\catalogue_silo_cluster_pilot\evidence\independent-review-v006.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
+| Waste-to-Energy Plant / Ski Slope WtE | building | [Clay review, model SHA-256](../../tools\catalogue_ski_slope_plant_pilot\evidence\independent-review-v010.json) | Blocked pending the reviewed GLB. The dry run could not read the model file. | |
 | Stephen Avenue pedestrian mall | street (candidate) | runtime review on file | | |
 | Median LRT avenue | street (candidate) | runtime review on file | | |
 | LRT right-of-way | street (candidate) | runtime review on file | | |
 | High-speed rail line | street (candidate) | runtime review on file | | |
-| 13 native parks (stormwater pond + batches 1–4) | parks (pilot, as live parks) | runtime reviews on file | | |
+| Stormwater Pond & Pathway Loop | park (pilot) | [Runtime review](../../seed/classroom-parks/stormwater-pond-v002/runtime-review.md) | January browser trial pending | |
+| Prairie Bowl Skate Park | park (pilot) | [Runtime review](../../seed/classroom-parks/prairie-bowl-skate-v006/runtime-review.md) | January browser trial pending | |
+| Parkour & Calisthenics Yard | park (pilot) | [Runtime review](../../seed/classroom-parks/parkour-yard-v004/runtime-review.md) | January browser trial pending | |
+| Walled Memorial Garden | park (pilot) | [Runtime review](../../seed/classroom-parks/walled-memorial-v004/runtime-review.md) | January browser trial pending | |
+| Community Ball Diamond | park (pilot) | [Runtime review](../../seed/classroom-parks/community-diamond-v005/runtime-review.md) | January browser trial pending | |
+| Community Track & Field | park (pilot) | [Runtime review](../../seed/classroom-parks/community-track-v005/runtime-review.md) | January browser trial pending | |
+| Village Green Cricket | park (pilot) | [Runtime review](../../seed/classroom-parks/village-cricket-v003/runtime-review.md) | January browser trial pending | |
+| Calgary Prairie Plaza | park (pilot) | [Runtime review](../../seed/classroom-parks/prairie-wind-plaza-v006/runtime-review.md) | January browser trial pending | |
+| Clover Neighbourhood Park | park (pilot) | [Runtime review](../../seed/classroom-parks/clover-neighbourhood-v005/runtime-review.md) | January browser trial pending | |
+| Prairie Sports Complex | park (pilot) | [Runtime review](../../seed/classroom-parks/prairie-sports-complex-v003/runtime-review.md) | January browser trial pending | |
+| Creekside Mini Golf | park (pilot) | [Runtime review](../../seed/classroom-parks/creekside-mini-golf-v007/runtime-review.md) | January browser trial pending | |
+| Boulder Block Park | park (pilot) | [Runtime review](../../seed/classroom-parks/boulder-block-park-v004/runtime-review.md) | January browser trial pending | |
+| Prairie Pollinator Meadow | park (pilot) | [Runtime review](../../seed/classroom-parks/prairie-pollinator-meadow-v004/runtime-review.md) | January browser trial pending | |
 | Street cross-section builder | feature | — | | |
 | Intersection fixes | feature | — | | |
+
+For each newly approved and prepared building, Lux can preflight from the repository root with `python tools/seed_model_library.py --rlasm-clay-only --candidate <candidate> --dry-run`. Run the same command without `--dry-run` in the approved preview environment, then run it with `--verify` and check `python scripts/check_model_library_storage.py --require-catalogue`. The model hash, runtime trial and approval must all refer to the same revision. See the [Lux handoff](LUX-RELEASE-PROCESS.md).
 
 ## Paid usage log
 
