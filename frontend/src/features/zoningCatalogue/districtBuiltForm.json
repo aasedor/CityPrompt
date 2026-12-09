@@ -1,6 +1,6 @@
 {
   "reviewedAt": "2026-12-08",
-  "scope": "S7 built-form rules for the most-used January districts. Read from the City's online Land Use Bylaw 1P2007 division pages on 2026-12-08 (an automated read of each page); confirm wording against the online bylaw before relying on a number. Every rule cites its section. Contextual rules keep their text, not a number.",
+  "scope": "S7 built-form rules for the 17 most-used January districts. Read from the City's online Land Use Bylaw 1P2007 division pages on 2026-12-08 (an automated read of each page); confirm wording against the online bylaw before relying on a number. Every rule cites its section. Contextual rules keep their text, not a number.",
   "districts": {
     "R-CG": [
       {
@@ -308,6 +308,288 @@
         "section": "1385(2)(b)–(c)",
         "value": 7.5,
         "unit": "m"
+      }
+    ],
+    "R-C1": [
+      {
+        "topic": "Parcel coverage",
+        "rule": "Maximum 45% of the parcel, reduced by 21 m² for each required parking stall not in a garage.",
+        "section": "393",
+        "value": 45,
+        "unit": "%"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "The greater of the contextual front setback less 1.5 m, or 3.0 m (for single detached homes); 3.0 m for other uses.",
+        "section": "396",
+        "value": 3.0,
+        "unit": "m minimum"
+      },
+      {
+        "topic": "Side setback",
+        "rule": "Minimum 1.2 m; on a laneless parcel 3.0 m on one side where no garage is provided; easement reductions in 397(5)–(6).",
+        "section": "397",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Rear setback",
+        "rule": "Minimum 7.5 m.",
+        "section": "398",
+        "value": 7.5,
+        "unit": "m"
+      }
+    ],
+    "R-C2": [
+      {
+        "topic": "Parcel coverage",
+        "rule": "Maximum 45% of the parcel, reduced by 21 m² for each required parking stall not in a garage.",
+        "section": "432",
+        "value": 45,
+        "unit": "%"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "The greater of the contextual front setback less 1.5 m, or 3.0 m (single, semi-detached and duplex homes); 3.0 m for other uses.",
+        "section": "435",
+        "value": 3.0,
+        "unit": "m minimum"
+      },
+      {
+        "topic": "Side setback",
+        "rule": "Minimum 1.2 m; on a laneless parcel 3.0 m on one side where no garage is provided; easement reductions in 436(6)–(7).",
+        "section": "436",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Rear setback",
+        "rule": "Minimum 7.5 m.",
+        "section": "437",
+        "value": 7.5,
+        "unit": "m"
+      }
+    ],
+    "C-N1": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "Maximum 1.0.",
+        "section": "706",
+        "value": 1.0,
+        "unit": "FAR"
+      },
+      {
+        "topic": "Use area",
+        "rule": "Maximum 300 m² per use (465 m² for a convenience food store; restaurant public area 150 m²).",
+        "section": "711",
+        "value": 300,
+        "unit": "m² per use"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "At most 3.0 m from a commercial street; a front setback area, if provided, is at most 3.0 m deep.",
+        "section": "708(2), 713",
+        "value": 3.0,
+        "unit": "m maximum"
+      },
+      {
+        "topic": "Side and rear setbacks",
+        "rule": "3.0 m next to a residential district or across a lane from one; none next to a commercial district or other lanes.",
+        "section": "714, 715",
+        "value": 3.0,
+        "unit": "m next to homes"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "Setbacks on a street are hard surfaced; setbacks next to homes are soft surfaced with trees in a line.",
+        "section": "716"
+      }
+    ],
+    "C-N2": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "Maximum 1.0.",
+        "section": "726",
+        "value": 1.0,
+        "unit": "FAR"
+      },
+      {
+        "topic": "Use area",
+        "rule": "Maximum 300 m² per use (465 m² for a convenience food store; restaurant public area 150 m²).",
+        "section": "728",
+        "value": 300,
+        "unit": "m² per use"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "Front setback area at least 3.0 m deep.",
+        "section": "730",
+        "value": 3.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Side and rear setbacks",
+        "rule": "5.0 m next to a residential district, 3.0 m next to special purpose, 1.2 m next to industrial, none next to commercial; 3.0 m from a lane, LRT corridor or street.",
+        "section": "731, 732",
+        "value": 5.0,
+        "unit": "m next to homes"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "Setback areas are soft surfaced with trees and shrubs; trees in a line next to homes.",
+        "section": "733"
+      }
+    ],
+    "C-COR1": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "The number after \"f\" on the land use map.",
+        "section": "780"
+      },
+      {
+        "topic": "Use area",
+        "rule": "Ground-floor uses at most 465 m² (supermarket 1,400 m²); no limit on upper floors.",
+        "section": "785",
+        "value": 465,
+        "unit": "m² ground floor"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "At most 3.0 m from a commercial street; no minimum front setback.",
+        "section": "782(2), 787",
+        "value": 3.0,
+        "unit": "m maximum"
+      },
+      {
+        "topic": "Side and rear setbacks",
+        "rule": "3.0 m next to a residential or special purpose district or across a lane from homes; 1.2 m next to industrial; none next to commercial.",
+        "section": "788, 789",
+        "value": 3.0,
+        "unit": "m next to homes"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "Street setbacks hard surfaced; setbacks next to homes or LRT soft surfaced with trees and shrubs.",
+        "section": "790"
+      }
+    ],
+    "C-COR2": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "The number after \"f\" on the land use map.",
+        "section": "801"
+      },
+      {
+        "topic": "Use area",
+        "rule": "Ground-floor uses at most 930 m² (supermarket 2,500 m²); no limit on upper floors.",
+        "section": "803",
+        "value": 930,
+        "unit": "m² ground floor"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "Front setback area at least 3.0 m deep.",
+        "section": "805",
+        "value": 3.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Side and rear setbacks",
+        "rule": "5.0 m next to a residential or special purpose district, 1.2 m next to industrial, none next to commercial; 3.0 m from a lane, LRT corridor or street.",
+        "section": "806, 807",
+        "value": 5.0,
+        "unit": "m next to homes"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "Setbacks on a street or next to homes are soft surfaced with trees (and shrubs); none where a lane setback has approved lane access.",
+        "section": "808"
+      }
+    ],
+    "CC-X": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "Base 3.0 to 7.0 depending on location (5.0 in most areas), plus 3.0 for residential or hotel floor area, plus bonuses under Part 11 Division 7.",
+        "section": "1166",
+        "value": 5.0,
+        "unit": "FAR base (most areas)"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "Minimum and maximum depths set street by street (for example 1.5–3.0 m on 4 Street SW and 8 Street SW).",
+        "section": "1169"
+      },
+      {
+        "topic": "Side and rear setbacks",
+        "rule": "3.0 m next to a residential or special purpose district, a rail or LRT corridor, or across a lane from homes; none next to commercial.",
+        "section": "1170, 1171",
+        "value": 3.0,
+        "unit": "m next to homes"
+      },
+      {
+        "topic": "Tower floor plate",
+        "rule": "Above 36 m: at most 930 m² and 44 m across in the core area; 650 m² and 37 m elsewhere.",
+        "section": "1172",
+        "value": 650,
+        "unit": "m² (outside the core)"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "At least 30% of the parcel landscaped (at grade or below 36 m).",
+        "section": "1173",
+        "value": 30,
+        "unit": "% of parcel"
+      }
+    ],
+    "CC-MH": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "Maximum 5.0, plus bonuses under Part 11 Division 7.",
+        "section": "1126",
+        "value": 5.0,
+        "unit": "FAR base"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "At least 3.0 m and at most 6.0 m from a street.",
+        "section": "1128(1)",
+        "value": 3.0,
+        "unit": "m minimum"
+      },
+      {
+        "topic": "Lane and side setbacks",
+        "rule": "None (zero metres) from a lane or another parcel.",
+        "section": "1128(2)",
+        "value": 0,
+        "unit": "m"
+      },
+      {
+        "topic": "Tower floor plate",
+        "rule": "Each floor above 25 m: at most 650 m² and 37 m across.",
+        "section": "1129",
+        "value": 650,
+        "unit": "m²"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "At least 35% of the parcel landscaped.",
+        "section": "1131",
+        "value": 35,
+        "unit": "% of parcel"
+      }
+    ],
+    "S-SPR": [
+      {
+        "topic": "Setbacks",
+        "rule": "Setback area at least 3.0 m deep from every property line.",
+        "section": "1029",
+        "value": 3.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "All of the parcel soft surfaced unless the Development Authority allows otherwise; trees in setbacks (1.2 per 70 m² for schools).",
+        "section": "1030, 1031"
       }
     ]
   }

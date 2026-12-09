@@ -92,7 +92,8 @@ export function DistrictRules({ zone, onShowCatalogue }: { zone: ZoneInspection;
   const district = rulesForZone(zone);
   if (!district?.rule) return null;
   const { rule } = district;
-  const section = (value: string) => `${rule.source}#section${value.split('(')[0]}`;
+  // First section number only: "583(1)–(3)" and "1170, 1171" both link to their first section.
+  const section = (value: string) => `${rule.source}#section${value.match(/^[\d.]+/)?.[0] ?? value}`;
   const uses = (category: 'permitted' | 'discretionary') => [...new Map(rule.rules.filter(item => item.category === category)
     .map(item => [item.use, item])).values()];
   return <div className="space-y-4 text-sm leading-relaxed">

@@ -92,5 +92,9 @@ describe('zoning catalogue panel', () => {
     fireEvent.click(screen.getByRole('button', { name: '← District rules' }));
     expect(screen.getByRole('region', { name: 'Permitted uses' })).toBeInTheDocument();
   });
+  it('links a multi-section built-form rule to its first section', () => {
+    render(<ZoningCatalogueCard zone={zone('C-N2')} onClose={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 's.731, 732' })).toHaveAttribute('href', expect.stringMatching(/#section731$/));
+  });
 });
 
