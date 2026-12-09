@@ -85,3 +85,30 @@ North Hill, Riley, South Shaganappi, West Elbow, Westbrook), plus the Beltline A
 Carburn, South McKnight (launched 2026). Pending: Limited Scale Policy amendments to six bundled LAPs (North Hill, South Shaganappi,
 Riley, Chinook, West Elbow, East Calgary), public hearing 9 Nov 2026, outcome not confirmed. If approved, those plans' bundled editions
 predate it: Codex to CHECK and update edition text and policy summaries (map designations are unchanged by these policies).
+
+
+## 2026-12-09 08:15 — Phase 1 checkpoint — codex/jan2027-release
+
+### Verified integration changes
+
+- M2 `6d36ab30773ee31b1d60935ff269f7b73c0f3661`. Restored and checked Git LFS assets, regenerated the manifest and verified all 4,659 runtime records as hydrated. Excluded the development-only native park registry from the production inventory. Catalogue delivery passed 127 tests and promotion preflight verified 90 hydrated buildings.
+- M2b `9e8179aff8e60714174a70a08c2ba73b07f881f9`. All 49 picker and entrance tests passed. Legacy streets reserve their original saved outline. The picker test includes the 16 development-only homes against the exact set of curated heroes.
+- S7 `1ddcb1103949ab123d27e4cf99d9df7bdf6aa953`. Checked 20 built-form rules against 1P2007 and corrected three conditional summaries. The 17 districts and 84 rules remain. All 46 zoning-catalogue tests passed.
+- D3b `807da2490e3a0615be4c347c5ba94992c0ef0c4c`. The tender merge admitted grade-separated high-speed rail into the flat road junction catalogue. The exclusion aligns with existing backend admission. The native route remains drawable. All 86 focused junction, rail and placement tests passed.
+- R2 `77fc30a4832de960f6dcafc64e00338367c0f694`. The genuine production preview request returned HTTP 422 at `park_access_snapshot.sources` because an optional snapshot contained no saved sources. The local browser sent the repaired request successfully and received 22 metrics. A subsequent request from the editor after saving a boundary also returned 201 and measured 1,719.04 m². The 24 frontend report tests passed.
+
+### Environment and checks
+
+- The isolated PostGIS database migrated through `029_student_reports` to `034_project_versions`. Both the `student_planning_reports` and `project_versions` tables exist. Frontend `npm ci`, type-check and lint passed. The local startup audit passed 722 distinct asset dependencies.
+- The source checkout used hard links to 28,581 LFS cache objects to fit on the local disk. The catalogue and validation archive members were materialized from the pinned seed. Git reports hydrated asset paths as locally modified in this checkout. The focused release commits contain source changes and documentation. Browser evidence is in ignored `artifacts/jan2027-test/`.
+- A production build succeeded with one Terser worker and a local linked public tree. Budget remains red at 9,781.6 KiB JS against 8,544.0 KiB and 195.5 KiB CSS against 192.0 KiB. Initial JS and largest chunk were within their limits. The new section PDF dependency contributes about 756 KiB of JS across jsPDF and its support chunks. Further payload savings are needed. Preview served Rhino's 2,545,991-byte WASM with `application/wasm`.
+- The first Windows backend run showed 3,437 passed, 76 skipped and 30 failed. The later hydrated subset passed 177 tests with one skip, including the model-byte failures. The three spreadsheet tests that Windows application control blocked passed in the local Linux image. Full post-fix frontend and hydrated backend reruns were in progress at this checkpoint.
+- Tender added one entry in the protected `frontend/src/data/archetypeShadeMap.ts` in merge `0c6e701c4`. The January Codex commits introduce zero changes to that file.
+
+### Browser findings and remaining work
+
+The editor accepted a real invitation in a separate local Chromium profile and saved a five-corner boundary. Named version save, restore and daily and pre-restore backups worked. The owner's teammate alert appeared after the 31.5-second observation window. The current hook waits for two 25-second polls. Presentation link wording, the 30-second acceptance retest and save-as-copy remain.
+
+Site menu order, Calgary Transit placement, the Land Use Map Studio name and GIS entry were observed on localhost. The system displayed the slower-graphics tip once under Chromium software rendering. Further browser items are tracked in `TEST-REPORT.md`. The 3D context fetch returned 503 on the isolated fixture. No paid AI job was started. The fixture was a downtown collaboration project, with the true Anderson and Beltline classroom projects still due.
+
+Next: continue the pending Phase 1 browser checks and collect the full-suite results. After the Phase 1 checkpoint, start the package branches with the Planning Report PDF and flag work. Keep the bundle budget as a merge gate.
