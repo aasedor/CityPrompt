@@ -16,7 +16,7 @@ Claude has already built many items on `claude/jan2027-release`. **Before starti
 
 ## Branches and git rules
 
-- Base everything on `origin/claude/jan2027-release` (it is `deployment-version` plus the merged Lux, catalogue and tender branches plus Claude's work).
+- Base everything on `origin/claude/jan2027-release` at commit `665eb312` or later (it is `deployment-version` plus the merged Lux, catalogue and tender branches plus Claude's work). Fetch first.
 - Create `codex/jan2027-release` from it. Do package work on `codex/jan2027-site`, `codex/jan2027-design`, `codex/jan2027-present` (each from `codex/jan2027-release`). Merge a package branch into `codex/jan2027-release` only after its checks pass.
 - You may push `codex/jan2027-*` branches to `origin`. **Never commit to, push to, merge into or force-push `deployment-version` or `main`.** Don't push to `claude/*` branches. Don't delete any branch.
 - Don't open the pull request to `deployment-version`. Andrew opens it from `codex/jan2027-release` after his review.
@@ -69,7 +69,8 @@ Work in this order. Skip anything blocked on Andrew (record it in `APPROVALS.md`
 5. **Present polish:** P3 (render panel like the Street View panel, fewer steps), P2 (references for parks and streets), V1 only where Andrew has decided, X3 (Lux release process, with `LUX-RELEASE-NOTE-DRAFT.md` as the starting point).
 6. **Site extras:** S2, S10 (more City maps), as time allows.
 7. Check whether Council approved the Limited Scale Policy amendments to six local area plans at the public hearing of 9 November 2026 (see `PROGRESS.md`). If it did, update those plans' edition text and policy summaries.
-8. **Not yours to decide:** D1, D3d, D3e (catalogue items, picker images and reference images need Andrew's approval), D6 (people and animals: propose, don't ship), D13, P5, M3, and APPROVALS #8 (D2 wording) and #15 (R2 value method). Prepare what Andrew needs to decide, then move on.
+8. **Not yours to decide:** D1, D3d, D3e (catalogue items, picker images and reference images need Andrew's approval), D6 (people and animals: propose, don't ship), D13, P5, M3, and APPROVALS #15 (R2 value method). Prepare what Andrew needs to decide, then move on.
+   **Already decided (don't reopen):** D2 building categories stay as built, with Industrial & Utilities renamed **Industrial, Utilities & Transit** (CTrain and transit stations live there; the works depot and brewery stay where they are). S11 opacity slider: no action.
 9. **H1 Help goes last**, after everything else is merged, so the tour matches the final UI.
 
 After each package: run its checks, merge it into `codex/jan2027-release`, re-run type-check, lint and the full Vitest suite there, and push.
