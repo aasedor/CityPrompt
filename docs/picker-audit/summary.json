@@ -1,0 +1,35 @@
+{
+  "checkout": "b10db33f485d6cf8bd901001b5da18a6e7fe7694",
+  "auditedVariants": 110,
+  "productionDefault": 105,
+  "trialEnabledOnly": 5,
+  "pickerState": {
+    "Primary image": 110
+  },
+  "pickerStyle": {
+    "Archetype variant image": 63,
+    "Classroom hero render": 33,
+    "Other curated or published image": 14
+  },
+  "pickerRoot": {
+    "Canonical building root": 110
+  },
+  "renderTier": {
+    "Exact variant thumbnail": 98,
+    "No nominated reference": 3,
+    "Exact variant elevation": 9
+  },
+  "renderLocalState": {
+    "image": 107,
+    "no URL": 3
+  },
+  "renderPreviewState": {
+    "image": 107,
+    "no URL": 3
+  },
+  "renderPreviewMatches": {
+    "yes": 107,
+    "": 3
+  },
+  "resolution": "Current source evaluated with production definitions. Local and prior preview asset files checked by signature. Final production URLs and live render requests were not exercised."
+}
