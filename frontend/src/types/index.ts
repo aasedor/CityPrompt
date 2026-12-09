@@ -149,6 +149,9 @@ export interface CustomStyleAttachment {
 }
 
 export interface SiteZoneProperties {
+  /** Custom presentation label. Null uses the automatic map label. */
+  map_label?: string | null;
+  map_label_hidden?: boolean;
   /** When false, the underlying site surface shows around the model. */
   building_plot_landscaping?: boolean;
   /** A newly drawn ground surface whose finish the student hasn't chosen yet. */
@@ -554,6 +557,8 @@ export interface LockedLayers {
   buildings: number[];
   green_spaces: number[];
 }
+
+export type PlanMapLabelEdit = Pick<SiteZoneProperties, 'map_label' | 'map_label_hidden'>;
 
 export interface SiteZone {
   id: string;

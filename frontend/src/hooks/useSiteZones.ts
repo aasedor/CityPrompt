@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import { getApiErrorMessage, siteZonesApi } from '@/services/api';
 import { streetCoordinateUpdate } from '@/features/pickPlace/streetPlacement';
 import { isPersistedZoneId } from '@/utils/zoneIdentity';
-import type { SiteZone, SiteZoneType, SiteZoneProperties } from '@/types';
+import type { PlanMapLabelEdit, SiteZone, SiteZoneType, SiteZoneProperties } from '@/types';
 import { ZONE_TYPE_CONFIG } from '@/types';
 import { useViewerStore, useAuthStore } from '@/store';
 import { draftToZone, isDiscardableDraft, useZoneDrafts, type ZoneDraft } from './zoneDrafts';
@@ -218,7 +218,13 @@ export function useSiteZones(projectId: string | undefined) {
   const updateZone = useMutation({
     mutationKey: ['save-zone', projectId],
     onMutate: (vars) => beginEdit(vars.zoneId),
-    mutationFn: (vars: { cornerEdit?: { node: string; legacyId?: string; key: string; setting: CornerSetting }; zoneId: string; data: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties }; previousData?: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties } }) =>
+    mutationFn: (vars: {
+      zoneId: string;
+      data: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties };
+      previousData?: { name?: string; color?: string; coordinates?: number[][]; properties?: SiteZoneProperties };
+      cornerEdit?: { node: string; legacyId?: string; key: string; setting: CornerSetting };
+      mapLabelEdit?: PlanMapLabelEdit;
+    }) =>
       runProjectWrite(queryClient, projectId!, async () => {
         const latest = queryClient.getQueryData<SiteZone[]>(['site-zones', projectId])
           ?.find(zone => zone.id === vars.zoneId);
@@ -229,6 +235,12 @@ export function useSiteZones(projectId: string | undefined) {
           const stored=props.junction_corner_settings as Record<string, CornerSettings> | undefined;
           vars.previousData={properties:props};
           vars.data={properties:{...props,junction_corner_settings:{...stored,[node]:{...stored?.[legacyId??node],...stored?.[node],[key]:setting}}}};
+        }
+        if (vars.mapLabelEdit) {
+          if (!latest) throw new Error('Reload this object before editing its map label.');
+          const properties = latest.properties ?? {};
+          vars.previousData = { properties };
+          vars.data = { properties: { ...properties, ...vars.mapLabelEdit } };
         }
         if (latest?.zone_type === 'site_boundary' && vars.data.coordinates) {
           const problem=boundaryEditProblem(vars.data.coordinates,queryClient.getQueryData<SiteZone[]>(['site-zones',projectId])??[],vars.zoneId);

@@ -72,6 +72,35 @@ describe('useSiteZones', () => {
     });
   });
 
+  it('persists the plan label on the latest queued zone revision without changing its design properties', async () => {
+    const { runProjectWrite } = await import('@/utils/projectWriteQueue');
+    const original = { ...makeZone(REAL_ZONE_ID), name: 'Local street', zone_type: 'road' as const,
+      updated_at: 'r1', properties: { width: 12, road_archetype_id: 'local_street' } };
+    let saved = original as SiteZone;
+    queryClient.setQueryData(['site-zones', PROJECT_ID], [original]);
+    vi.mocked(siteZonesApi.list).mockImplementation(async () => [saved]);
+    vi.mocked(siteZonesApi.update).mockImplementation(async (_id, data) => {
+      saved = { ...saved, properties: data.properties, updated_at: 'r3' };
+      return saved;
+    });
+    let finishWidthUpdate!: () => void;
+    const widthUpdate = runProjectWrite(queryClient, PROJECT_ID, async () => {
+      await new Promise<void>(resolve => { finishWidthUpdate = resolve; });
+      saved = { ...original, properties: { ...original.properties, width: 16 }, updated_at: 'r2' };
+      queryClient.setQueryData(['site-zones', PROJECT_ID], [saved]);
+    });
+    const { result } = renderHook(() => useSiteZones(PROJECT_ID), { wrapper });
+    await waitFor(() => expect(result.current.siteZones).toHaveLength(1));
+    act(() => result.current.updateZone.mutate({ zoneId: REAL_ZONE_ID, data: {},
+      mapLabelEdit: { map_label: 'Market Lane', map_label_hidden: true } }));
+    await act(async () => { finishWidthUpdate(); await widthUpdate; });
+    await waitFor(() => expect(result.current.siteZones[0].properties).toEqual({
+      width: 16, road_archetype_id: 'local_street', map_label: 'Market Lane', map_label_hidden: true,
+    }));
+    expect(result.current.siteZones[0].name).toBe('Local street');
+    expect(siteZonesApi.update).toHaveBeenCalledWith(REAL_ZONE_ID, { expected_updated_at: 'r2', properties: saved.properties });
+  });
+
   it('opens the new parking capacity panel after save without leaving students drawing another outline', async () => {
     const created = { ...makeZone(REAL_ZONE_ID), zone_type: 'parking' as const,
       properties: { ground_surface_material: 'asphalt', parking_layout_version: 1, parking_row_direction: 'auto' } };

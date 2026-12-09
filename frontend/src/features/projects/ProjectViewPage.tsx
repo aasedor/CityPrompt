@@ -77,7 +77,6 @@ import { ZonePropertiesPanel, useZonePropertiesReload } from '@/components/viewe
 import { AIRenderPanel } from '@/components/viewer/AIRenderPanel';
 import { RenderResultModal } from '@/components/viewer/RenderResultModal';
 import { RenderEditModal } from '@/components/viewer/RenderEditModal';
-import { ZoneLegend } from '@/components/viewer/ZoneLegend';
 import { StreetViewPanel } from '@/components/viewer/StreetViewPanel';
 import { ProjectPdfDownloadButton } from './ProjectPdfDownloadButton';
 import { StudioControls, StudioDialog, StudioSaveStatus, StudioToolSheet } from './StudioControls';
@@ -792,6 +791,13 @@ export function ProjectViewPage() {
     setStudentStep(step);
   };
 
+  const changeProjectMap = (mapMode: 'mapbox' | 'globe') => {
+    changeStudentStep(activeStudentStep);
+    setWorkflowStep(1);
+    setGlobeRefs(null);
+    useViewerStore.getState().updateSettings({ mapMode });
+  };
+
   const prepareForAIRenderCapture = useCallback(async () => {
     const tilesSettled = await globeRefs?.waitForTilesSettled?.();
     if (tilesSettled === false) {
@@ -1376,6 +1382,7 @@ export function ProjectViewPage() {
 
         <div className="absolute right-3 top-16 z-40 max-w-[calc(100vw-1.5rem)] sm:right-4 sm:top-2">
           <StudioControls layersOpen={showReferenceLayers} onLayers={() => { selectZone(null); setShowReferenceLayers((open) => !open); }}
+            onPlanMap={import.meta.env.VITE_MAPBOX_TOKEN ? () => changeProjectMap('mapbox') : undefined}
             onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onVersions={() => { setActiveSitePlannerTool(null); setShowVersions(true); }} onHelp={() => setShowTour(true)} />
           {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
             onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
@@ -1769,6 +1776,7 @@ export function ProjectViewPage() {
           </div>
         </div>
         <div className="flex gap-2 self-start sm:self-auto">
+          <button type="button" className="btn-secondary shrink-0" onClick={() => changeProjectMap('globe')}>Back to 3D</button>
           <ProjectPdfDownloadButton projectId={project.id} />
           <button
             onClick={() => setShowShare(true)}
@@ -1797,11 +1805,10 @@ export function ProjectViewPage() {
               onZoneUpdated={handleZoneUpdated}
               onZoneSelected={handleZoneSelected}
               onZoneDeleted={(zoneId) => deleteZone.mutate(zoneId)}
+              onSaveLabel={(zoneId, mapLabelEdit) => updateZone.mutateAsync({ zoneId, data: {}, mapLabelEdit })}
               interactionPaused={renderViewerActive}
             />
           </Suspense>
-          {/* GIS color legend */}
-          <ZoneLegend siteZones={siteZones} />
 
           {/* Street View Panel */}
           <StreetViewPanel siteZones={siteZones} projectId={project?.id} onRenderSaved={rememberSavedRender} />
