@@ -17,6 +17,7 @@ export function streetSectionOwnsGround(zone: SiteZone): boolean {
  * width and centreline let the renderer infer a detailed junction profile.
  */
 export function streetPlacementFootprint(zone: SiteZone): number[][] {
+  if (zone.properties?.bridge_ground_approaches === true) return zone.coordinates;
   if (!streetAssetForZone(zone) && !readCustomSection(zone.properties)) return zone.coordinates;
   return streetSurfaceMaskZone(zone).coordinates;
 }

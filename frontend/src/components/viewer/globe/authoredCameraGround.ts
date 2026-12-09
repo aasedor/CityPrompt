@@ -16,6 +16,7 @@ import { isSpecialistStreet, specialistWalkingHeight, BRIDGE_VARIANT } from './s
 import { hasElevatedStation } from './elevatedRailProgram';
 import { stepFreeParkWalkingNetwork } from '@/features/parks/stepFreeParkAccess';
 import { modularBridgeProgramFor } from './modularBridgeProgram';
+import { bridgeGroundApproachHeight } from './bridgeGroundApproaches';
 
 /** Camera feet belong on the authored ground, not the Google mesh hidden
  * underneath it. Unprepared landscape and off-site context keep their hit. */
@@ -26,6 +27,11 @@ export function authoredCameraGround(zones: SiteZone[], lng: number, lat: number
   for (const zone of zones.filter(contains)) {
     const variant=String(zone.properties?.road_selected_variant_id);
     if(zone.zone_type==='road' && !isFixedNativeScene(zone.properties) && isSpecialistStreet(variant)){
+      const approach = bridgeGroundApproachHeight(zone, lng, lat);
+      if (approach !== null) {
+        const level = resolvePreparedSiteTerrainForZone(zone, zones, measured);
+        if (level !== null) return level + approach;
+      }
       const route=extractZoneCenterline(zone),a=route[0],b=route[route.length-1];
       if(variant==='amsterdam_gracht_v1' && a){
         const sx=metersPerDegLon(a[1]);

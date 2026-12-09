@@ -11,6 +11,7 @@ import { isFixedNativeScene } from './fixedNativeScene';
 import { isSurfacePath } from './surfacePath';
 import { bufferPathwayToPolygon } from '@/utils/pathwayFootprint';
 import { modularBridgeProgramFor, modularBridgeRouteProblem } from '@/components/viewer/globe/modularBridgeProgram';
+import { bridgeGroundApproachFootprint, supportsBridgeGroundApproaches } from '@/components/viewer/globe/bridgeGroundApproaches';
 
 export const CALGARY_LOCAL_PLACEMENT = LOCAL_STREET_ASSET;
 export const CALGARY_LOCAL_WIDTH_M = LOCAL_STREET_ASSET.sectionWidth;
@@ -55,6 +56,12 @@ export function streetCoordinateUpdate(zone: SiteZone | undefined, coordinates: 
     } };
   }
   const width = streetSectionWidth(zone);
+  if (zone.properties?.bridge_ground_approaches === true && supportsBridgeGroundApproaches(zone.properties.road_selected_variant_id)) {
+    const line = extractCenterline(coordinates);
+    const controls = line.length === 4 ? line.slice(1, -1) : line;
+    const properties = { ...zone.properties, width, plan_centerline: controls, plan_route_controls: controls };
+    return { coordinates: bridgeGroundApproachFootprint(controls, properties, width) ?? coordinates, properties };
+  }
   const path = isSurfacePath(zone);
   if (path) {
     const movedLine = rigidlyMovedControls(zone.coordinates, coordinates, extractZoneCenterline(zone));
@@ -135,7 +142,9 @@ export function streetRouteProblem(
   authoredControls?: number[][],
   properties?: SiteZone['properties'],
 ): string | null {
-  const line = authoredControls ?? extractCenterline(coordinates);
+  const extracted = authoredControls ?? extractCenterline(coordinates);
+  const line = !authoredControls && extracted.length === 4 && properties?.bridge_ground_approaches === true
+    && supportsBridgeGroundApproaches(properties.road_selected_variant_id) ? extracted.slice(1, -1) : extracted;
   if (line.length < 2) return 'Place at least two route points.';
   const mLon = metersPerDegLon(line[0][1]);
   const bridge = modularBridgeProgramFor(properties?.road_selected_variant_id);

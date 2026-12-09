@@ -1782,6 +1782,7 @@ export function GlobeSitePlannerMap({
   const rememberPlacementRotation = useCallback((degrees: number | null) => { placementPreviewDegreesRef.current = degrees; }, []);
   const getPlacementPreviewDegrees = useCallback(() => placementPreviewDegreesRef.current, []);
   const [streetDrawingProblem, setStreetDrawingProblem] = useState<string | null>(null);
+  const [streetApproachLabel, setStreetApproachLabel] = useState('');
   const streetPreparationProblem = activeSitePlannerTool === 'road'
     ? nativeStreetPreparationProblem({properties: activeToolProperties ?? {}}, getActiveSiteBoundary(allSiteZones)) : null;
   const streetDrawingNotice = streetPreparationProblem ?? streetDrawingProblem;
@@ -4968,7 +4969,8 @@ export function GlobeSitePlannerMap({
               <GlobeStreetDrawingPreview points={drawingPoints} pointHeights={drawingPointHeights}
                 properties={activeToolProperties} zones={siteZones} terrainHeight={terrainElevation}
                 publicRoads={publicRoadSnapEnabled ? publicRoadContext.data : undefined} skipSnapping={skipStreetSnapping}
-                raycastSurface={raycastSurfacePoint} onStatusChange={setStreetDrawingProblem} />
+                raycastSurface={raycastSurfacePoint} onStatusChange={setStreetDrawingProblem}
+                onApproachLabelChange={setStreetApproachLabel} />
             )}
             <DrawingDots
               points={drawingPoints}
@@ -5343,6 +5345,9 @@ export function GlobeSitePlannerMap({
         if (streetPreparationProblem) {
           mobileHint = `${n} points kept · Review ground to enable the detailed street`;
           desktopHint = `${n} points${measurement ? ` - ${measurement}` : ''} · Review ground to enable 3D and finish · Esc to cancel`;
+        } else if (tool === 'road' && streetApproachLabel) {
+          mobileHint = `${mobileHint} · ${streetApproachLabel}`;
+          desktopHint = `${desktopHint} · ${streetApproachLabel}`;
         }
 
         return (

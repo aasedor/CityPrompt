@@ -735,7 +735,7 @@ export function GlobeEditMode({
       if (isFixedSectionStreet(zone) && !pe.altKey) {
         const line = snapStreetToBoundary(extractCenterline(newCoords), streetSectionWidth(zone), getActiveSiteBoundary(zones), zone.properties ?? {});
         newCoords = bufferLineToPolygon(line, streetSectionWidth(zone));
-        const snapped = snapStreetEndpoint(line, index, zones, zone.id, streetSectionWidth(zone));
+        const snapped = snapStreetEndpoint(line, index, zones, zone.id, streetSectionWidth(zone), zone.properties);
         if (snapped !== line) newCoords = bufferLineToPolygon(snapped, streetSectionWidth(zone));
       }
       if (isFixedSectionStreet(zone)) newCoords = snapConnectedStreetEdit(zone, newCoords, zones);
