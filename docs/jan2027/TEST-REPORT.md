@@ -116,6 +116,10 @@ The 9 December 2026 run of `python tools/policy_maps/fetch_transit_service.py --
 
 Clipping the refreshed snapshots to the saved Beltline boundary plus 1 km yielded 33 routes (676 line vertices) and 180 stops. Its previous 2 km window yielded 42 routes (1,895 vertices) and 373 stops. Station 6827 at 8 Street SW lists routes 201 and 202. These counts come from the application geometry functions. Three generator tests passed. The five transit tests covered route persistence, stop details, the one-kilometre view, citywide restoration and the versioned request. The stop-card browser click and first-render timing on the refreshed snapshot still need a native check.
 
+### Policy map request ordering
+
+For a cold raster toggle and background prefetch, CityPrompt now requests the fixed overview URL alongside the index. A test holding the first index unresolved observed zero image requests in the old implementation and one in the new implementation. Other maps continue to prefetch one at a time. The visible tile set starts fetching when the frustum identifies it, while the full overview remains on screen until all requested details are ready. The transit, geometry, policy map, prefetch and texture suites passed all 18 tests. The earlier native 21.88 s overview and 1.07 s warm figures predate this request-ordering change. New visible-map timings are still required.
+
 ### Land Use Map Studio follow-up
 
 All 53 tests in `ZoningStudyEditor.test.tsx`, `ZoningCatalogueCard.test.tsx` and `matching.test.ts` passed. The editor tests drew two districts, edited their captions and the first district independently, saved the proposal and reopened the returned layer. A second case drew two custom zones with different names and colours. The C-COR1 catalogue test initially rendered the same qualification twice for Inglewood Corner Merchants and logged duplicate React keys. It now renders that note once and keeps both section 777(2) links.

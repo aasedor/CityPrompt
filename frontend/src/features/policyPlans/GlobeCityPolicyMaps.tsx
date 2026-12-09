@@ -156,10 +156,9 @@ function useMapTexture(
 type LoadedLayer = GlobeCityPolicyProps["layers"][number];
 type VisibleTile = { index: number; detail: boolean };
 
-function useVisibleMapDetails(data: NonNullable<LoadedLayer['data']>, visible: VisibleTile[], ready: boolean) {
+function useVisibleMapDetails(data: NonNullable<LoadedLayer['data']>, visible: VisibleTile[]) {
   const [loaded, setLoaded] = useState<{ visible: VisibleTile[]; textures: Map<number, THREE.Texture> }>();
   useEffect(() => {
-    if (!ready) return;
     const indices = visible.filter(tile => tile.detail).map(tile => tile.index);
     if (!indices.length) return;
     const leases: ReturnType<typeof policyMapTextures.acquire>[] = [];
@@ -181,7 +180,7 @@ function useVisibleMapDetails(data: NonNullable<LoadedLayer['data']>, visible: V
       cancelled = true;
       leases.forEach(lease => lease.release());
     };
-  }, [data, ready, visible]);
+  }, [data, visible]);
   return loaded?.visible === visible ? loaded.textures : undefined;
 }
 
@@ -229,7 +228,7 @@ function RasterMap({
   );
   const size = useThree((state) => state.size);
   const [visible, setVisible] = useState<VisibleTile[]>([]);
-  const details = useVisibleMapDetails(data, visible, Boolean(overview));
+  const details = useVisibleMapDetails(data, visible);
   const last = useRef(-Infinity),
     signature = useRef("");
   const scratch = useMemo(
