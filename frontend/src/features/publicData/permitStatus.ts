@@ -19,13 +19,15 @@ export const PERMIT_STATUS_GROUPS: { id: PermitStatusGroup; label: string; color
   { id: 'other', label: 'Other (cancelled, expired, unknown)', color: '#6b7280' },
 ];
 export const STATUS_COLOURED_DATASETS = new Set(['building-permits']);
+// City records since 2022 have an issue date and no completion date at these stages.
+const ISSUED_INSPECTION_STAGES = new Set(['pre backfill phase', 'pre board phase', 'final phase', 'work restarted']);
 
 export function permitStatusGroup(status: unknown): PermitStatusGroup {
-  const text = typeof status === 'string' ? status.toLowerCase() : '';
+  const text = typeof status === 'string' ? status.trim().toLowerCase() : '';
   if (/cancel|expir|withdraw|void|refus|revok|abandon|closed/.test(text)) return 'other';
-  if (/complet|final/.test(text)) return 'completed';
-  if (/issued|approv/.test(text)) return 'issued';
-  if (/appl|review|progress|pending|submit|intake|hold|under/.test(text)) return 'applied';
+  if (/\b(?:completed?|finaled|finalized|finalised)\b/.test(text)) return 'completed';
+  if (/issued|approv/.test(text) || ISSUED_INSPECTION_STAGES.has(text)) return 'issued';
+  if (text === 'new' || /appl|review|progress|pending|submit|intake|hold|under/.test(text)) return 'applied';
   return 'other';
 }
 

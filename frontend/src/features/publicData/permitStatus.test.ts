@@ -9,6 +9,9 @@ describe('permit status colours', () => {
   it.each([
     ['Issued Permit', 'issued'], ['Completed', 'completed'], ['Permit Finaled', 'completed'], ['In Progress', 'applied'],
     ['Application Under Review', 'applied'], ['Cancelled', 'other'], ['Expired', 'other'], ['', 'other'],
+    ['New', 'applied'], ['Hold - Completeness Review', 'applied'], ['Pending Completeness Review', 'applied'],
+    ['Pre Backfill Phase', 'issued'], ['Pre Board Phase', 'issued'], ['Final Phase', 'issued'], ['Work Restarted', 'issued'],
+    ['Suspended-Expired', 'other'], ['File Closed', 'other'],
   ])('maps %s to %s', (status, group) => expect(permitStatusGroup(status)).toBe(group));
 
   it('gives each group a distinct colour and reads it back from a feature', () => {
