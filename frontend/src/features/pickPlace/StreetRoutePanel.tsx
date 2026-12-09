@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { presetForVariant } from './customStreetPresets';
-import { CustomSectionEditor } from './CustomSectionEditor';
 import { readCustomSection, customStreetProperties } from './customStreetSection';
 import { streetDesignUpdate } from './canonicalStreetPlacement';
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
@@ -18,6 +17,8 @@ import { isSpecialistStreet, CANAL_VARIANT } from '@/components/viewer/globe/spe
 import { isElevatedRail, hasElevatedStation } from '@/components/viewer/globe/elevatedRailProgram';
 import { isSurfacePath } from './surfacePath';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
+
+const CustomSectionEditor = lazy(() => import('./CustomSectionEditor').then(module => ({ default: module.CustomSectionEditor })));
 
 export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete, onMore, onPublicConnection, connectionLeavesSite = false, onUpdateDesign, onDuplicate }: {
   zone: SiteZone; disabled: boolean; onReshape: (coordinates: number[][]) => void;
@@ -53,11 +54,15 @@ export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete,
     <p className="mb-3 text-xs text-slate-600">This section stays {width} m wide. {modularBridge ? 'Its two endpoints must stay within the supported span below.' : isSurfacePath(zone) ? 'Tight bends and switchbacks are supported.' : <>Keep route points at least {width} m apart.</>} Choose another street type for a different width.</p>
     {program && !canal && <p className="mb-3 text-xs text-slate-600">Keep the complete route between {Math.ceil(program.minLengthM)} and {Math.floor(program.maxLengthM)} m on a prepared level site. {sourceBridge ? 'The structural span adapts within this range. Complete end structures and planted assemblies keep their sizes.' : modularBridge ? 'The bridge repeats its middle bays to fill the span. Width, height and compact end stairs stay fixed.' : 'The original structures and furniture retain their sizes as you extend it.'}</p>}
     {editableSection && onUpdateDesign && <button className={button} disabled={disabled} onClick={() => setEditingSection(true)}>Edit cross-section</button>}
-    {editableSection && editingSection && onUpdateDesign && <CustomSectionEditor projectId={zone.project_id} key={zone.id} editing initial={editableSection} route={zone.properties?.plan_centerline as number[][] | undefined}
-      onClose={() => setEditingSection(false)} onApply={section => {
-        const result = onUpdateDesign(streetDesignUpdate(zone, { sectionWidth: section.rightOfWay, properties: customStreetProperties(section) }));
-        if (result !== false) setEditingSection(false);
-      }} />}
+    {editableSection && editingSection && onUpdateDesign && (
+      <Suspense fallback={<p role="status">Loading street editor…</p>}>
+        <CustomSectionEditor projectId={zone.project_id} key={zone.id} editing initial={editableSection} route={zone.properties?.plan_centerline as number[][] | undefined}
+          onClose={() => setEditingSection(false)} onApply={section => {
+            const result = onUpdateDesign(streetDesignUpdate(zone, { sectionWidth: section.rightOfWay, properties: customStreetProperties(section) }));
+            if (result !== false) setEditingSection(false);
+          }} />
+      </Suspense>
+    )}
     {onUpdateDesign && !custom && <StreetDesignControls key={`${zone.id}:${zone.properties?.road_archetype_id}:${zone.properties?.road_selected_variant_id}`} zone={zone} disabled={disabled} onSave={onUpdateDesign} />}
     {onUpdateDesign && (isBrt||stationRail) && <BrtStopControls zone={zone} disabled={disabled} onSave={onUpdateDesign}/>}
     {onPublicConnection && !elevatedRail && !modularBridge && <div className="mb-3 rounded-lg border border-slate-300 p-2 text-sm text-slate-800">

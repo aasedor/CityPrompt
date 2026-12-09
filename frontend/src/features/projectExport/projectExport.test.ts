@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SiteZone } from '@/types';
-import { CALGARY_3TM, UTM_11N, projectTM } from './projection';
+import { CALGARY_3TM, NAD83_CSRS_UTM_11N, UTM_11N, projectTM } from './projection';
 import { crc32, createZip } from './zip';
 import { buildProjectExport, collectShapes, exportOrigin, gridProjector, toDxf, toGeoJson, toSvg } from './projectExport';
 
@@ -24,6 +24,12 @@ const ZONES: SiteZone[] = [
 ];
 
 describe('transverse Mercator export grids', () => {
+  it('converts WGS84 drawing coordinates to the NAD83(CSRS) datum before UTM projection', () => {
+    // PROJ TransformerGroup, inverse of EPSG:1946 then EPSG:2955.
+    const [easting,northing] = projectTM(-114.0719,51.0447,NAD83_CSRS_UTM_11N);
+    expect(easting).toBeCloseTo(705248.483838165,2);
+    expect(northing).toBeCloseTo(5658874.976807386,2);
+  });
   it.each(REFERENCE)('projects %f, %f to Calgary 3TM and UTM 11N within 1 cm', (lng, lat, tm3, utm) => {
     const [x, y] = projectTM(lng, lat, CALGARY_3TM);
     expect(Math.abs(x - tm3[0])).toBeLessThan(0.01);
@@ -95,7 +101,7 @@ describe('project export', () => {
     const result = buildProjectExport({ projectName: 'Anderson Test / Group 3', zones: ZONES, grid: 'calgary-3tm', exportedAt: new Date(2026, 11, 8) });
     expect(result.fileName).toBe('Anderson-Test-Group-3-export.zip');
     const text = new TextDecoder().decode(result.zip);
-    for (const name of ['plan.dxf', 'design.geojson', 'plan.svg', 'README.txt']) expect(text).toContain(name);
+    for (const name of ['plan.dxf', 'design.geojson', 'plan.svg', 'plan.pdf', 'README.txt']) expect(text).toContain(name);
     expect(text).toContain('Google Photorealistic 3D Tiles');
     expect(result.counts.BUILDINGS).toBe(1);
   });

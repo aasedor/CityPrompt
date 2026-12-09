@@ -29,7 +29,7 @@ describe('unassigned ground surfaces', () => {
   });
   it('ask for a finish in the panel and save the chosen one without the flag', () => {
     const onChange = vi.fn();
-    render(<GroundSurfacePanel zone={surface(NEW_GROUND_SURFACE_PROPERTIES)} disabled={false} onChange={onChange} onClose={vi.fn()} onDelete={vi.fn()} />);
+    render(<GroundSurfacePanel zone={surface(NEW_GROUND_SURFACE_PROPERTIES)} disabled={false} onChange={onChange} onClose={vi.fn()} onDelete={vi.fn()} onCopy={vi.fn()} />);
     expect(screen.getByRole('status')).toHaveTextContent('no finish is chosen yet');
     expect(screen.getByRole('combobox', { name: 'Surface finish' })).toHaveValue('');
     fireEvent.change(screen.getByRole('combobox', { name: 'Surface finish' }), { target: { value: 'red_brick' } });

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createSectionStudyPdf } from './sectionStudyPdf';
 import { StreetSectionDrawing } from './StreetSectionDrawing';
 import { sectionFrame, type AspenStage } from './calgaryPlanting';
 import {
@@ -189,30 +190,11 @@ export function SectionStudy({
         <button
           onClick={() =>
             void act(async () => {
-              const [{ jsPDF }, canvas] = await Promise.all([import('jspdf'), sheetCanvas(root.current!)]);
-              const pdf = new jsPDF({
-                unit: 'mm',
-                format: 'a3',
-                orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
-                compress: true,
-              });
-              const page = pdf.internal.pageSize;
-              const mmPerPixel = Math.min(
-                (page.getWidth() - 16) / canvas.width,
-                (page.getHeight() - 16) / canvas.height,
-              );
-              pdf.setProperties({ title: name, creator: 'City Prompt' });
-              pdf.addImage(
-                canvas,
-                'PNG',
-                8,
-                8,
-                canvas.width * mmPerPixel,
-                canvas.height * mmPerPixel,
-                undefined,
-                'FAST',
-              );
-              download(pdf.output('blob'), name + '.pdf');
+              const canvas = await sheetCanvas(root.current!);
+              const context = canvas.getContext('2d');
+              if (!context) throw Error('The section image is unavailable.');
+              const image = context.getImageData(0, 0, canvas.width, canvas.height);
+              download(await createSectionStudyPdf(image, name), name + '.pdf');
             })
           }
         >

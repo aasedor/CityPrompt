@@ -3,6 +3,19 @@
 Prepared by Claude, 2026-12-08, for `bridgeApproachRules.ts` (CODEX-DESIGN.md §D3c). Values are listed only with a source.
 **Codex: open each source and confirm the clause before using a value. Record the confirmed clause in the code comment.**
 
+## Confirmed 2026-12-09
+
+| Application | Verified values | Source |
+|---|---|---|
+| Walking and cycling bridge approaches | Ramp runs up to 9 m at a maximum grade of 1:12. Intermediate landings are 1.5 m long with a 1% longitudinal grade. | [City of Calgary bridge design guidelines, 2024, §4.3, printed p. 13](https://www.calgary.ca/content/dam/www/pda/pd/documents/urban-development/publications/design-guidelines-bridges-transportation-structures-2024.pdf#page=23) |
+| Active transportation bridge spans | The longitudinal span grade is 1% to 5%. Approach runs use the separate rule above. | [City of Calgary bridge design guidelines, 2024, §4.3, printed p. 13](https://www.calgary.ca/content/dam/www/pda/pd/documents/urban-development/publications/design-guidelines-bridges-transportation-structures-2024.pdf#page=23) |
+| Collector street grades | The maximum collector grade is 8%. At a collector intersection the approaching street is limited to 4% and the applicable tie-in geometry depends on the alignment. The two road bridge profiles do not identify the approach street class. | [City of Calgary subdivision servicing guidelines, printed p. 63](https://www.calgary.ca/content/dam/www/pda/pd/documents/urban-development/publications/design-guidelines-for-subdivision-servicing-2014.pdf#page=65) |
+| LRT bridge approaches | The City bridge guide refers to Calgary Transit's LRT Design Guidelines Manual. A governing longitudinal approach grade was unavailable in the public documents checked. | [City of Calgary bridge design guidelines, 2024, §1.1, printed p. 1](https://www.calgary.ca/content/dam/www/pda/pd/documents/urban-development/publications/design-guidelines-bridges-transportation-structures-2024.pdf) |
+
+The earlier generic ramp references below are background. Use the Calgary bridge-specific rule for the pedestrian and cycling work. For a 3.32 m drop at the maximum grade, five runs with four intermediate landings require 45.12 m of horizontal approach. For 7 m the same calculation requires ten runs with nine landings and 95.88 m overall. Check the two banks independently.
+
+The current route saves a two-endpoint source span. The renderer adds the verified modules inside that span, the connection check uses the saved corridor and the walkthrough uses the source walking paths. Adding ramps only as display meshes would leave the drawing, ground-level snapping and walking geometry out of sync. Extend the footprint and connection contract before enabling the approaches. Any authored endpoint elevation and any absolute reference elevation used by the viewer must be tracked so exports can carry authored geometry without using tile-derived heights.
+
 ## Walking ramps (pedestrian bridges)
 
 | Rule | Value | Source | Status |

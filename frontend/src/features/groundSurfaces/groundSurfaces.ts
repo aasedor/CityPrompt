@@ -55,6 +55,16 @@ export function groundSurfaceProblem(coordinates:number[][],boundary?:SiteZone|n
   } catch { return 'Choose a valid ground surface outline.'; }
 }
 
+export function offsetGroundSurface(coordinates: number[][], boundary: SiteZone | null | undefined, distanceM: number): number[][] | null {
+  if (coordinates.length < 3) return null;
+  const lonM = metersPerDegLon(coordinates[0][1]);
+  for (const [east, north] of [[1,-1], [-1,1], [1,1], [-1,-1], [1,0], [-1,0], [0,1], [0,-1]]) {
+    const shifted = coordinates.map(([lng, lat]) => [lng + east*distanceM/lonM, lat + north*distanceM/METERS_PER_DEG_LAT]);
+    if (!groundSurfaceProblem(shifted, boundary)) return shifted;
+  }
+  return null;
+}
+
 export const GROUND_SURFACE_TEXTURE_TILE_METERS = 2;
 
 /** Small repeatable metric textures; no downloads or generation calls. */

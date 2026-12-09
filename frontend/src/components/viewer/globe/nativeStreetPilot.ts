@@ -7,7 +7,7 @@ import bounds from '@/data/nativeStreetModuleBounds.json';
 import type { NativeStreetProgram } from './nativeStreetProgram';
 import { BRT_VARIANT, brtRouteProblem, brtStreetLayout, type BrtStop } from './brtStreetProgram';
 import { isSpecialistStreet, specialistFixtures, specialistRouteProblem } from './specialistStreetProgram';
-import { TRAM_VARIANT, tramRouteProblem, tramFixtures } from './tramStreetProgram';
+import { TRAM_STOP_MODULE, TRAM_VARIANT, tramRouteProblem, tramFixtures } from './tramStreetProgram';
 import { elevatedRailFixtures, elevatedRailStationProblem, hasElevatedStation, isElevatedRail } from './elevatedRailProgram';
 import { nativeStreetMaxLength } from './streetRoutePolicy';
 import type { SiteZone } from '@/types';
@@ -204,8 +204,9 @@ export function placeNativeStreetModules(
     if (!specialist && clearances.some(node => {
       if (node.overlapsFootprint) return node.overlapsFootprint(
         [[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY]].map(([px,py])=>({x:x+px*c-py*s,y:y+px*s+py*c})));
-      // A configured stop uses its own stationing at bends away from junctions.
-      if ((item.kind === 'station_program' || item.kind === 'showcase_tram_stop') && bendClearances.includes(node)) return false;
+      // Explicit tram stops defer to measured junction footprints above.
+      if (item.kind === TRAM_STOP_MODULE) return false;
+      if (item.kind === 'station_program' && bendClearances.includes(node)) return false;
       const dx=node.x-x,dy=node.y-y,nx=dx*c+dy*s,ny=-dx*s+dy*c;
       const distance=Math.hypot(nx-Math.max(minX,Math.min(maxX,nx)),ny-Math.max(minY,Math.min(maxY,ny)));
       return distance<Math.max(node.clearanceM,pilot.widthM/2+4);

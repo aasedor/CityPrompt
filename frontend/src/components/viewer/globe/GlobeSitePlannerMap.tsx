@@ -1556,7 +1556,7 @@ interface GlobeSitePlannerMapProps {
   onZoneSelected: (zoneId: string | null) => void;
   onZoneDeleted?: (zoneId: string) => void;
   onBuildingDeleted?: (buildingId: string) => void;
-  onCopyZone?: (zoneId: string) => void;
+  onCopyZone?: (zoneId: string) => boolean | void;
   onPasteZone?: () => void;
   canPasteZone?: boolean;
   measureModeActive?: boolean;
@@ -4056,16 +4056,15 @@ export function GlobeSitePlannerMap({
       }
 
       // Copy (Ctrl+C / Cmd+C)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
-        if (selectedZoneId) {
-          onCopyZone?.(selectedZoneId);
-        }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        if (selectedZoneId && onCopyZone?.(selectedZoneId)) e.preventDefault();
         return;
       }
 
       // Paste (Ctrl+V / Cmd+V)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
         if (canPasteZone) {
+          e.preventDefault();
           onPasteZone?.();
         }
         return;
@@ -5024,7 +5023,7 @@ export function GlobeSitePlannerMap({
         {contextPresentation.loadCapture && contextPresentation.provider?.kind === '3d-tiles' && <AlternateContextLayer
           provider={contextPresentation.provider} zones={tileMaskZones} terrainHeight={terrainElevation}
           onReady={contextPresentation.onReady} onFailure={contextPresentation.onFailure} />}
-        {contextPresentation.provider?.kind === 'gaussian-splat' && <GaussianContextLayer
+        {import.meta.env.DEV && contextPresentation.provider?.kind === 'gaussian-splat' && <GaussianContextLayer
           zones={allSiteZones} enabled={contextPresentation.loadCapture} onReady={contextPresentation.onReady} onFailure={contextPresentation.onFailure} />}
 
         {/* Click handling is attached in onCreated (canvas click + dblclick listeners) */}

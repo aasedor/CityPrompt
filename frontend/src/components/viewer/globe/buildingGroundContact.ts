@@ -122,6 +122,7 @@ export function resolveBuildingGroundContact(
   lng: number,
   lat: number,
   ground: { status: string; snapshot?: SharedSiteGroundSnapshot | null; boundaryCoordinates?: readonly GroundPoint[]; contains: (lng: number, lat: number) => boolean; heightAt: (lng: number, lat: number) => number | null },
+  options?: { capAtWallTop?: boolean },
 ): BuildingGroundContact {
   const toGeo = ([east, north]: GroundPoint): GroundPoint => [lng + east / metersPerDegLon(lat), lat + north / METERS_PER_DEG_LAT];
   const points = footprints.flat();
@@ -196,12 +197,17 @@ export function resolveBuildingGroundContact(
       const a = start + index * 2, b = start + ((index + 1) % ring.length) * 2;
       indices.push(a, b, b + 1, a, b + 1, a + 1);
     });
-    // Keep the cap under authored paving at the contact plane. The walls
-    // still reach that plane, and the cap closes models with open bottoms.
-    const capStart = positions.length / 3;
-    ring.forEach(([east, north]) => positions.push(east, north, -0.01));
+    // Approach meshes remap the wall tops to the slab and the feet to terrain.
+    let capStart = start + 1;
+    let capStride = 2;
+    if (!options?.capAtWallTop) {
+      // Close open-bottom models with a cap below authored paving.
+      capStart = positions.length / 3;
+      capStride = 1;
+      ring.forEach(([east, north]) => positions.push(east, north, -0.01));
+    }
     for (const triangle of THREE.ShapeUtils.triangulateShape(ring.map(([x, y]) => new THREE.Vector2(x, y)), [])) {
-      indices.push(...triangle.map((index) => capStart + index));
+      indices.push(...triangle.map((index) => capStart + index * capStride));
     }
   }
   return { status: 'ready', anchorHeight, reliefM, positions, indices };

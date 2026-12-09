@@ -1,17 +1,15 @@
 import type { SiteZone } from '@/types';
 import { parsePersistedCenterline } from '@/utils/roadGeometry';
 import type { StudyZone } from '@/features/referenceLayers/zoningStudy';
-import { CALGARY_3TM, UTM_11N, localProjector, projectTM, type TransverseMercator } from './projection';
+import { CALGARY_3TM, NAD83_CSRS_UTM_11N, UTM_11N, localProjector, projectTM, type TransverseMercator } from './projection';
 import { createZip } from './zip';
+import { DEFAULT_PLAN_SCALE, EXPORT_GRIDS, type ExportGrid } from './exportOptions';
+import { PLAN_DRAWING_STYLE as STYLE, resolveProjectPlanLayout, type ProjectPlanLayout } from './projectPlanLayout';
+import { writeProjectPlanPdf } from './projectPlanPdf';
 
 /** CAD/GIS export of the student's own drawing. It never contains Google
  * Photorealistic 3D Tiles content or heights sampled from it (Map Tiles policy). */
-export type ExportGrid = 'calgary-3tm' | 'utm-11n' | 'local';
-export const EXPORT_GRIDS: ReadonlyArray<{ id: ExportGrid; label: string }> = [
-  { id: 'calgary-3tm', label: CALGARY_3TM.label },
-  { id: 'utm-11n', label: UTM_11N.label },
-  { id: 'local', label: 'Local metres from the site centre (0,0)' },
-];
+export { EXPORT_GRIDS, type ExportGrid } from './exportOptions';
 
 export const EXPORT_LAYERS = {
   SITE_BOUNDARY: { color: 1, svg: '#d97706', label: 'Site boundary' },
@@ -33,7 +31,18 @@ const ZONE_LAYER: Record<SiteZone['zone_type'], ExportLayer> = {
 };
 
 export interface ExportShape { layer: ExportLayer; kind: 'ring' | 'line'; points: number[][]; label?: string; properties: Record<string, unknown> }
-export interface ExportInput { projectName: string; zones: SiteZone[]; studyZones?: StudyZone[]; studyTitle?: string; grid: ExportGrid; exportedAt?: Date }
+export interface ExportInput {
+  projectName: string;
+  zones: SiteZone[];
+  studyZones?: StudyZone[];
+  studyTitle?: string;
+  grid: ExportGrid;
+  scale?: number;
+  origin?: [number, number];
+  exportedAt?: Date;
+}
+
+type SceneExport = { bytes: Uint8Array; notes?: string[] };
 
 const validPoint = (p: unknown): p is number[] => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
   && Math.abs(Number(p[0])) <= 180 && Math.abs(Number(p[1])) <= 90;
@@ -67,11 +76,11 @@ export function collectShapes(zones: SiteZone[], studyZones: StudyZone[] = []): 
       if (centreline) shapes.push({ layer: 'STREET_CENTRELINES', kind: 'line', points: centreline.map(p => [p[0], p[1]]), properties: { id: zone.id } });
     }
   }
-  for (const study of studyZones) for (const ring of study.rings) {
+  for (const study of studyZones) for (const [ringIndex, ring] of study.rings.entries()) {
     const open = openRing(ring);
     if (open.length >= 3) shapes.push({ layer: 'LAND_USE_STUDY', kind: 'ring', points: open,
-      label: study.custom ? study.label : study.district?.designation ?? study.label,
-      properties: { id: study.id, district: study.district?.designation ?? null, custom: Boolean(study.custom), origin: study.origin } });
+      label: ringIndex === 0 ? study.custom ? study.label : study.district?.designation ?? study.label : undefined,
+      properties: { id: study.id, district: study.district?.designation ?? null, custom: Boolean(study.custom), origin: study.origin, ring: ringIndex } });
   }
   return shapes;
 }
@@ -86,7 +95,10 @@ export function exportOrigin(zones: SiteZone[]): [number, number] {
 
 export function gridProjector(grid: ExportGrid, origin: [number, number]): (p: number[]) => [number, number] {
   if (grid === 'local') return localProjector(origin, CALGARY_3TM);
-  const tm: TransverseMercator = grid === 'utm-11n' ? UTM_11N : CALGARY_3TM;
+  const grids: Record<Exclude<ExportGrid,'local'>, TransverseMercator> = {
+    'calgary-3tm': CALGARY_3TM, 'utm-11n': UTM_11N, 'nad83-csrs-utm-11n': NAD83_CSRS_UTM_11N,
+  };
+  const tm = grids[grid];
   return ([lng, lat]) => projectTM(lng, lat, tm);
 }
 
@@ -117,13 +129,21 @@ export function toDxf(shapes: ExportShape[], project: (p: number[]) => [number, 
 
 /** GeoJSON FeatureCollection in WGS84 (RFC 7946), for QGIS/ArcGIS. */
 export function toGeoJson(shapes: ExportShape[]): string {
+  const studyRings = new Map<unknown, ExportShape[]>();
+  for (const shape of shapes) {
+    if (shape.layer !== 'LAND_USE_STUDY') continue;
+    let group = studyRings.get(shape.properties.id);
+    if (!group) studyRings.set(shape.properties.id, group = []);
+    group.push(shape);
+  }
+  const polygon = (shape: ExportShape) => [...shape.points, shape.points[0]].map(([x,y]) => [x,y]);
   return JSON.stringify({
     type: 'FeatureCollection',
-    features: shapes.map(shape => ({
+    features: shapes.filter(shape=>shape.layer!=='LAND_USE_STUDY'||shape.properties.ring===0).map(shape => ({
       type: 'Feature',
       properties: { layer: shape.layer, ...(shape.label ? { label: shape.label } : {}), ...shape.properties },
       geometry: shape.kind === 'ring'
-        ? { type: 'Polygon', coordinates: [[...shape.points, shape.points[0]].map(([x, y]) => [x, y])] }
+        ? { type: 'Polygon', coordinates: (studyRings.get(shape.layer==='LAND_USE_STUDY'?shape.properties.id:undefined) ?? [shape]).map(polygon) }
         : { type: 'LineString', coordinates: shape.points.map(([x, y]) => [x, y]) },
     })),
   }, null, 2);
@@ -133,48 +153,44 @@ const escapeXml = (value: string) => value.replace(/[<>&"']/g, c => ({ '<': '&lt
 
 /** Plan drawing as layered SVG (Illustrator, Inkscape, Affinity). One group per layer. */
 export function toSvg(shapes: ExportShape[], origin: [number, number], title: string): string {
-  const project = localProjector(origin, CALGARY_3TM);
-  const projected = shapes.map(shape => ({ ...shape, xy: shape.points.map(project) }));
-  const all = projected.flatMap(s => s.xy);
-  const [w, s, e, n] = all.length ? all.reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)],
-    [Infinity, Infinity, -Infinity, -Infinity]) : [-50, -50, 50, 50];
-  const margin = 20, spanX = Math.max(e - w, 1), spanY = Math.max(n - s, 1);
-  const scale = Math.min(1000 / spanX, 1000 / spanY);
-  const width = Math.ceil(spanX * scale + margin * 2), height = Math.ceil(spanY * scale + margin * 2 + 40);
-  const toPx = ([x, y]: number[]) => `${fmt((x - w) * scale + margin)},${fmt((n - y) * scale + margin)}`;
+  return svgFromLayout(resolveProjectPlanLayout(shapes,origin,DEFAULT_PLAN_SCALE),title);
+}
+
+function svgFromLayout(plan: ProjectPlanLayout, title: string): string {
+  const { widthMm: width, heightMm: height, scaleBar: bar, northArrow: arrow } = plan;
+  const toPoint = ([x,y]: number[]) => `${fmt(x)},${fmt(y)}`;
   const groups = (Object.keys(EXPORT_LAYERS) as ExportLayer[]).filter(layer => layer !== 'LABELS').map(layer => {
-    const items = projected.filter(shape => shape.layer === layer);
+    const items = plan.shapes.filter(shape => shape.layer === layer);
     if (!items.length) return '';
     const def = EXPORT_LAYERS[layer];
     const body = items.map(shape => shape.kind === 'ring'
-      ? `<polygon points="${shape.xy.map(toPx).join(' ')}" fill="${def.svg}" fill-opacity="${layer === 'SITE_BOUNDARY' ? 0 : 0.25}" stroke="${def.svg}" stroke-width="1.5"/>`
-      : `<polyline points="${shape.xy.map(toPx).join(' ')}" fill="none" stroke="${def.svg}" stroke-width="1" stroke-dasharray="6 4"/>`).join('\n    ');
-    return `  <g id="${layer}" inkscape:groupmode="layer" inkscape:label="${def.label}">\n    ${body}\n  </g>`;
+      ? `<polygon points="${shape.points.map(toPoint).join(' ')}" fill="none" stroke="${def.svg}" stroke-width="${layer === 'SITE_BOUNDARY' ? STYLE.boundaryStrokeMm : STYLE.ringStrokeMm}"/>`
+      : `<polyline points="${shape.points.map(toPoint).join(' ')}" fill="none" stroke="${def.svg}" stroke-width="${STYLE.lineStrokeMm}" stroke-dasharray="${STYLE.lineDashMm.join(' ')}"/>`).join('\n    ');
+    return `  <g id="${layer}" inkscape:groupmode="layer" inkscape:label="${layer}">\n    ${body}\n  </g>`;
   }).filter(Boolean);
-  const labels = projected.filter(shape => shape.label && shape.kind === 'ring').map(shape => {
-    const [x, y] = toPx(centroid(shape.xy)).split(',');
-    return `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="11" text-anchor="middle">${escapeXml(shape.label!)}</text>`;
-  });
-  const barMetres = [10, 20, 50, 100, 200, 500].find(m => m * scale >= 80) ?? 500, barPx = barMetres * scale, barY = height - 20;
+  const labels = plan.labels.map(({ x,y,text }) =>
+    `<text x="${fmt(x)}" y="${fmt(y)}" font-family="Arial, sans-serif" font-size="${STYLE.labelSizeMm}" text-anchor="middle">${escapeXml(text)}</text>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}">
   <title>${escapeXml(title)}</title>
 ${groups.join('\n')}
-  <g id="LABELS" inkscape:groupmode="layer" inkscape:label="Labels">
+  <g id="LABELS" inkscape:groupmode="layer" inkscape:label="LABELS">
     ${labels.join('\n    ')}
   </g>
-  <g id="SCALE_AND_NORTH" inkscape:groupmode="layer" inkscape:label="Scale bar and north arrow">
-    <rect x="${margin}" y="${barY - 4}" width="${fmt(barPx)}" height="4" fill="#111827"/>
-    <text x="${margin}" y="${barY + 12}" font-family="Arial, sans-serif" font-size="10">0</text>
-    <text x="${fmt(margin + barPx)}" y="${barY + 12}" font-family="Arial, sans-serif" font-size="10" text-anchor="middle">${barMetres} m</text>
-    <path d="M${width - 30} ${barY - 6} l8 -24 l8 24 l-8 -6 z" fill="#111827"/>
-    <text x="${width - 22}" y="${barY + 12}" font-family="Arial, sans-serif" font-size="10" text-anchor="middle">N</text>
+  <g id="SCALE_AND_NORTH" inkscape:groupmode="layer" inkscape:label="SCALE_AND_NORTH">
+    <text x="${plan.title.x}" y="${plan.title.y}" font-family="Arial, sans-serif" font-size="${STYLE.titleSizeMm}">${escapeXml(title)}</text>
+    <rect x="${bar.x}" y="${bar.y}" width="${fmt(bar.widthMm)}" height="${STYLE.scaleBarHeightMm}" fill="#111827"/>
+    <text x="${bar.x}" y="${bar.textY}" font-family="Arial, sans-serif" font-size="${STYLE.annotationSizeMm}">0</text>
+    <text x="${fmt(bar.x + bar.widthMm)}" y="${bar.textY}" font-family="Arial, sans-serif" font-size="${STYLE.annotationSizeMm}" text-anchor="middle">${bar.metres} m</text>
+    <text x="${bar.captionX}" y="${bar.textY}" font-family="Arial, sans-serif" font-size="${STYLE.annotationSizeMm}">1:${plan.scale}</text>
+    <path d="M${arrow.x} ${arrow.y} l${STYLE.northArrowHalfWidthMm} ${STYLE.northArrowHeightMm} l${-STYLE.northArrowHalfWidthMm} ${STYLE.northArrowNotchMm - STYLE.northArrowHeightMm} l${-STYLE.northArrowHalfWidthMm} ${STYLE.northArrowHeightMm - STYLE.northArrowNotchMm} z" fill="#111827"/>
+    <text x="${arrow.x}" y="${arrow.textY}" font-family="Arial, sans-serif" font-size="${STYLE.annotationSizeMm}" text-anchor="middle">N</text>
   </g>
 </svg>
 `;
 }
 
-export function exportReadme(input: ExportInput, origin: [number, number], counts: Record<string, number>): string {
+export function exportReadme(input: ExportInput, origin: [number, number], counts: Record<string, number>, scene?: SceneExport): string {
   const grid = EXPORT_GRIDS.find(g => g.id === input.grid)!;
   const when = (input.exportedAt ?? new Date()).toISOString();
   return [
@@ -184,32 +200,38 @@ export function exportReadme(input: ExportInput, origin: [number, number], count
     'Files',
     `- plan.dxf: 2D plan in metres. Coordinates: ${grid.label}.`,
     '- design.geojson: every shape with its properties, WGS84 longitude/latitude (EPSG:4326).',
-    '- plan.svg: layered plan drawing for Illustrator, Inkscape or Affinity (local metres, scale bar, north up).',
+    `- plan.svg and plan.pdf: vector plan layers at 1:${input.scale ?? DEFAULT_PLAN_SCALE}, north up. Print at actual size.`,
+    ...(scene ? ['- design.glb: authored geometry in metres, Y up, at the site centre and on a flat datum.'] : []),
     '',
     `Site centre (origin for local coordinates): ${origin[1].toFixed(6)}, ${origin[0].toFixed(6)} (lat, lng)`,
-    'Heights: shapes are flat (z = 0). Building heights and floors are attributes in design.geojson.',
+    'Building heights and floors are attributes in design.geojson. CAD plans use z = 0.',
     '',
     'Layers: ' + Object.entries(counts).filter(([, n]) => n > 0).map(([layer, n]) => `${layer} (${n})`).join(', '),
     '',
-    'What is not included',
-    '- Google Photorealistic 3D Tiles (the 3D city around your site). Google\'s Map Tiles policies do not allow exporting it.',
-    '- 3D building models. Use your own models, or export them from the tool you made them in.',
-    '- City open data layers. Download those from data.calgary.ca under the Open Government Licence - City of Calgary.',
+    'Authored data sources',
+    '- Site zones, building models and placed details saved in the project.',
+    '- Google Photorealistic 3D Tiles are licensed for display in the viewer. The export uses a flat authored datum.',
+    ...(input.studyZones?.length ? ['- Proposed studies may reuse outlines from land-use data published under the Open Government Licence - City of Calgary (https://data.calgary.ca/d/u45n-7awa).'] : []),
+    ...(scene?.notes?.length ? ['', '3D geometry notes', ...scene.notes.map(note => `- ${note}`)] : []),
     '',
-    'Coordinates use WGS84. NAD83(CSRS) differs by about a metre in Calgary; reproject if you need survey accuracy.',
+    ...(input.grid === 'nad83-csrs-utm-11n' ? ['DXF datum conversion uses EPSG:1946 in reverse before EPSG:2955. EPSG rates the datum operation at 1 m accuracy.'] : []),
   ].join('\n') + '\n';
 }
 
-export function buildProjectExport(input: ExportInput): { zip: Uint8Array; fileName: string; counts: Record<string, number> } {
+export function buildProjectExport(input: ExportInput, scene?: SceneExport): { zip: Uint8Array; fileName: string; counts: Record<string, number> } {
   const shapes = collectShapes(input.zones, input.studyZones);
-  const origin = exportOrigin(input.zones);
+  const origin = input.origin ?? exportOrigin(input.zones);
   const counts = Object.fromEntries((Object.keys(EXPORT_LAYERS) as ExportLayer[]).map(layer => [layer, shapes.filter(s => s.layer === layer).length]));
   counts.LABELS = shapes.filter(s => s.label && s.kind === 'ring').length;
+  const layout = resolveProjectPlanLayout(shapes,origin,input.scale ?? DEFAULT_PLAN_SCALE);
+  const title = input.studyTitle ? `${input.projectName} · ${input.studyTitle}` : input.projectName;
   const zip = createZip([
     { name: 'plan.dxf', content: toDxf(shapes, gridProjector(input.grid, origin)) },
     { name: 'design.geojson', content: toGeoJson(shapes) },
-    { name: 'plan.svg', content: toSvg(shapes, origin, input.studyTitle ? `${input.projectName} · ${input.studyTitle}` : input.projectName) },
-    { name: 'README.txt', content: exportReadme(input, origin, counts) },
+    { name: 'plan.svg', content: svgFromLayout(layout,title) },
+    { name: 'plan.pdf', content: writeProjectPlanPdf(layout,title,EXPORT_LAYERS) },
+    ...(scene ? [{ name: 'design.glb', content: scene.bytes }] : []),
+    { name: 'README.txt', content: exportReadme(input, origin, counts, scene) },
   ], input.exportedAt);
   const safe = input.projectName.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'project';
   return { zip, fileName: `${safe}-export.zip`, counts };
