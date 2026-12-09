@@ -17,7 +17,7 @@
       },
       {
         "topic": "Building depth",
-        "rule": "Maximum 65% of parcel depth (corner-parcel exception in 535(3)).",
+        "rule": "Maximum 65% of parcel depth for a building containing a unit. See 535(2) for qualifying applications submitted before 5 August 2026 and 535(3) for the corner-parcel exception.",
         "section": "535(1)",
         "value": 65,
         "unit": "% of parcel depth"
@@ -54,8 +54,8 @@
     "R-G": [
       {
         "topic": "Parcel area per home",
-        "rule": "At least 150.0 m² of parcel per Dwelling Unit.",
-        "section": "547.7(1)",
+        "rule": "Normally at least 150.0 m² per Dwelling Unit. Carriage house lots require 120.0–250.0 m² per Dwelling Unit. A Cottage Housing Cluster requires at least 90.0 m² per parcel.",
+        "section": "547.7",
         "value": 150,
         "unit": "m² per unit"
       },
@@ -82,7 +82,7 @@
       },
       {
         "topic": "Rear setback",
-        "rule": "Minimum 7.5 m; 5.0 m on a laneless parcel with parking in a garage; 0.6 m on a laned parcel with a garage off the lane.",
+        "rule": "Normally at least 7.5 m. For the housing types listed in 547.12(2)–(4), smaller setbacks apply when all required stalls are in a private garage: 5.0 m on a laneless parcel, 1.2 m where the rear line adjoins a carriage house lot, or 0.6 m at a lane when each stall has direct lane access.",
         "section": "547.12",
         "value": 7.5,
         "unit": "m"
