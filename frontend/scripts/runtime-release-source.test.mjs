@@ -25,6 +25,15 @@ test('bridge receipts inventory complete profiles without escaped canonical-stri
   }
 });
 
+test('the production asset inventory excludes development-only native park trials', () => {
+  const trialText = readFileSync(new URL('../src/data/nativeParkLocalTrials.json', import.meta.url), 'utf8');
+  const publishedText = readFileSync(new URL('../src/data/nativeParks.json', import.meta.url), 'utf8');
+
+  assert.match(trialText, /-local-preview\.webp/);
+  assert.equal(productionRuntimeSourceText('src/data/nativeParkLocalTrials.json', trialText), '');
+  assert.equal(productionRuntimeSourceText('src/data/nativeParks.json', publishedText), publishedText);
+});
+
 test('the exact production registry requires only the twelve approved model and thumbnail pairs', () => {
   const selected = manifest.models.filter(row => row.status === 'ready');
   assert.equal(selected.length, 12);

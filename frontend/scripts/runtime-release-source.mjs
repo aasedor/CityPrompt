@@ -37,6 +37,8 @@ function approvedIdentity(row) {
 
 export function productionRuntimeSourceText(path, text) {
   const normalized = path.replaceAll('\\', '/');
+  // The park registry loads these layouts only on the development server.
+  if (normalized === 'src/data/nativeParkLocalTrials.json') return '';
   if (normalized === 'src/data/nativeBridgeRelease.json') {
     const receipt = JSON.parse(text);
     if (receipt?.schema !== 'cityprompt.native-bridge-release@1' || !Array.isArray(receipt.entries)

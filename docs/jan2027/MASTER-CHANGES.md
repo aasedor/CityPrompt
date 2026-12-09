@@ -16,7 +16,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | ID | Change | Source | Package item | Owner | Status |
 |---|---|---|---|---|---|
 | M1 | Integration branch with catalogue-reconciliation, Lux and tender branches merged; 3 conflicts resolved | A | MERGE-ORDER steps 1–4 | Claude | **done** (`claude/jan2027-release`) |
-| M2 | Regenerate `runtimeAssetManifest.json` with hydrated assets; production build + bundle budget; LFS-dependent tests | — | MERGE-ORDER step 5 | Codex | todo |
+| M2 | Regenerate `runtimeAssetManifest.json` with hydrated assets; production build + bundle budget; LFS-dependent tests | — | MERGE-ORDER step 5 | Codex | **part done** (this commit): regenerated and verified 4,659 hydrated runtime files. The inventory now follows the production gate for the development-only native park registry. Catalogue delivery: 127 tests passed. Promotion check passed for 90 hydrated buildings. Production build and budget verification remain. |
 | M2b | Three tests already failing on their own source branches (not caused by the merge): `pickerHeroImages.test.tsx` (16 local-teaching-delivery heroes from catalogue-reconciliation have no registered placement), `automaticEntrance.test.ts` and `buildingEdgePlacement.test.ts` (building edge 0.3 m nearer the sidewalk since Lux commit `93c56f93` "Apply catalogue-driven junction rules at arbitrary crossing angles"). Decide whether the code or the test is right. | — | MERGE-ORDER step 5 | Codex | todo |
 | M3 | Decide on leftover branches (five-building, claude-details-live, street-view-live) | A | MERGE-ORDER | Andrew | needs Andrew |
 | M4 | Release process for Lux Modus: how updates flow from this repo to their platform | L-E2 | X3 | Codex + Andrew + Lux | todo |

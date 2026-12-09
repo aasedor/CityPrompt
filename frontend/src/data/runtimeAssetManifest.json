@@ -51,6 +51,7 @@
     "src/components/viewer/collectArchetypeRenderInputs.ts",
     "src/components/viewer/customZoneStyle.ts",
     "src/components/viewer/deterministicVideoCapture.ts",
+    "src/components/viewer/globe/AuthoredBlock.tsx",
     "src/components/viewer/globe/AutomaticParkGround.tsx",
     "src/components/viewer/globe/BuildingEntranceApproaches.tsx",
     "src/components/viewer/globe/BuildingEntranceReviewPanel.tsx",
@@ -104,6 +105,7 @@
     "src/components/viewer/globe/RecoverImageAttempts.tsx",
     "src/components/viewer/globe/SharedSiteGroundProvider.tsx",
     "src/components/viewer/globe/StencilMaskPlugin.ts",
+    "src/components/viewer/globe/StreetCornerEditor.tsx",
     "src/components/viewer/globe/StreetRenderBoundary.tsx",
     "src/components/viewer/globe/TileSpatialMaskPlugin.ts",
     "src/components/viewer/globe/TileStencilPatcher.tsx",
@@ -121,6 +123,7 @@
     "src/components/viewer/globe/buildingPlacement.ts",
     "src/components/viewer/globe/buildingPlotLandscape.ts",
     "src/components/viewer/globe/canalRoute.ts",
+    "src/components/viewer/globe/catalogueJunctionPolicy.ts",
     "src/components/viewer/globe/direct3dArchetypeReferences.ts",
     "src/components/viewer/globe/direct3dCapture.ts",
     "src/components/viewer/globe/drawingGeometry.ts",
@@ -128,6 +131,7 @@
     "src/components/viewer/globe/elevatedRailWalking.ts",
     "src/components/viewer/globe/generatedBuildingLod.ts",
     "src/components/viewer/globe/globeTerrainUtils.ts",
+    "src/components/viewer/globe/gpuAdvice.tsx",
     "src/components/viewer/globe/groundReview.ts",
     "src/components/viewer/globe/imageStyles.ts",
     "src/components/viewer/globe/importedBuildingGround.ts",
@@ -220,6 +224,7 @@
     "src/components/viewer/globe/skateParkFit.ts",
     "src/components/viewer/globe/sourceSpanBridgeProgram.ts",
     "src/components/viewer/globe/specialistStreetProgram.ts",
+    "src/components/viewer/globe/streetCornerReturn.ts",
     "src/components/viewer/globe/streetDetailLod.ts",
     "src/components/viewer/globe/streetFamilyCatalog.ts",
     "src/components/viewer/globe/streetFamilyFurniture.ts",
@@ -463,6 +468,7 @@
     "src/features/people/peopleCatalogue.json",
     "src/features/people/peoplePose.ts",
     "src/features/people/peopleWalking.ts",
+    "src/features/pickPlace/BlockStationPicker.tsx",
     "src/features/pickPlace/BrtStopControls.tsx",
     "src/features/pickPlace/BuildingDesignControls.tsx",
     "src/features/pickPlace/CanonicalCatalogueCard.tsx",
@@ -471,20 +477,27 @@
     "src/features/pickPlace/CatalogueFacetControls.tsx",
     "src/features/pickPlace/ConnectionEditor.tsx",
     "src/features/pickPlace/CustomMassingRecovery.tsx",
+    "src/features/pickPlace/CustomSectionEditor.tsx",
     "src/features/pickPlace/GlobePlacementPreview.tsx",
     "src/features/pickPlace/GlobeStreetDrawingPreview.tsx",
     "src/features/pickPlace/ImportGlbDialog.tsx",
+    "src/features/pickPlace/LocalStreetTrials.ts",
     "src/features/pickPlace/NativeBuildingRecoveryNotice.tsx",
     "src/features/pickPlace/ParkComponentControls.tsx",
     "src/features/pickPlace/PlacementControls.tsx",
     "src/features/pickPlace/PlacementPalette.tsx",
+    "src/features/pickPlace/ProjectStreetDesigns.tsx",
     "src/features/pickPlace/PublicRoadSuggestionMarker.tsx",
     "src/features/pickPlace/ReshapePanel.tsx",
+    "src/features/pickPlace/SectionDetailTray.tsx",
+    "src/features/pickPlace/SectionStudy.tsx",
     "src/features/pickPlace/StreetCrossSection.tsx",
     "src/features/pickPlace/StreetDesignControls.tsx",
     "src/features/pickPlace/StreetDuplicateControls.tsx",
+    "src/features/pickPlace/StreetJunctionPreview.tsx",
     "src/features/pickPlace/StreetPreviewGround.tsx",
     "src/features/pickPlace/StreetRoutePanel.tsx",
+    "src/features/pickPlace/StreetSectionDrawing.tsx",
     "src/features/pickPlace/TerraceEditor.tsx",
     "src/features/pickPlace/TerraceSummary.tsx",
     "src/features/pickPlace/UserGeneratedBuildings.tsx",
@@ -494,10 +507,12 @@
     "src/features/pickPlace/brtConnections.ts",
     "src/features/pickPlace/buildingAssetRecovery.ts",
     "src/features/pickPlace/buildingFootprintProgram.ts",
+    "src/features/pickPlace/buildingModelImport.ts",
     "src/features/pickPlace/buildingOnlyFootprint.ts",
     "src/features/pickPlace/buildingOnlySelection.ts",
     "src/features/pickPlace/buildingPlacementEdges.ts",
     "src/features/pickPlace/buildingStoreyProgram.ts",
+    "src/features/pickPlace/calgaryPlanting.ts",
     "src/features/pickPlace/canonicalBuildingPlacement.ts",
     "src/features/pickPlace/canonicalCatalogue.ts",
     "src/features/pickPlace/canonicalParkPlacement.ts",
@@ -510,9 +525,13 @@
     "src/features/pickPlace/claudeAssetLocalTrial.ts",
     "src/features/pickPlace/claudeBuildingRelease.ts",
     "src/features/pickPlace/courtCatalogueGroups.ts",
+    "src/features/pickPlace/customStreetPresets.ts",
+    "src/features/pickPlace/customStreetSection.ts",
+    "src/features/pickPlace/detailGroundBounds.json",
     "src/features/pickPlace/duplicateStreet.ts",
     "src/features/pickPlace/fixedBuildingFootprint.ts",
     "src/features/pickPlace/fixedNativeScene.ts",
+    "src/features/pickPlace/furnishingLayout.ts",
     "src/features/pickPlace/generatedPlacement.ts",
     "src/features/pickPlace/geometry.ts",
     "src/features/pickPlace/localTeachingBuildings.ts",
@@ -536,11 +555,15 @@
     "src/features/pickPlace/reviewedEntrances.ts",
     "src/features/pickPlace/saveAutomaticParkGround.ts",
     "src/features/pickPlace/savedModelRevision.ts",
+    "src/features/pickPlace/sectionBlockMesh.ts",
+    "src/features/pickPlace/sectionDetailCatalogue.ts",
+    "src/features/pickPlace/sectionStreetKitDetails.json",
     "src/features/pickPlace/siteBoundarySnapping.ts",
     "src/features/pickPlace/snapPlacement.ts",
     "src/features/pickPlace/specialistConnections.ts",
     "src/features/pickPlace/streetBoundaryPlacement.ts",
     "src/features/pickPlace/streetBoundarySnapping.ts",
+    "src/features/pickPlace/streetComponentDrag.ts",
     "src/features/pickPlace/streetConnectionProblem.ts",
     "src/features/pickPlace/streetDrawingGeometry.ts",
     "src/features/pickPlace/streetEditConnections.ts",
@@ -548,6 +571,7 @@
     "src/features/pickPlace/streetJunctionSnapping.ts",
     "src/features/pickPlace/streetPlacement.ts",
     "src/features/pickPlace/streetSnapping.ts",
+    "src/features/pickPlace/streetWidthAdvice.ts",
     "src/features/pickPlace/surfacePath.ts",
     "src/features/pickPlace/useAutomatic3D.ts",
     "src/features/pickPlace/usePublicRoadContext.ts",
@@ -575,6 +599,13 @@
     "src/features/policyPlans/transportVectors.ts",
     "src/features/policyPlans/useCityPolicyMaps.ts",
     "src/features/policyPlans/useLocalAreaPolicy.ts",
+    "src/features/projectExport/ProjectExportButton.tsx",
+    "src/features/projectExport/projectExport.ts",
+    "src/features/projectExport/projection.ts",
+    "src/features/projectExport/zip.ts",
+    "src/features/projectVersions/VersionsPanel.tsx",
+    "src/features/projectVersions/automaticVersions.ts",
+    "src/features/projectVersions/teammateChanges.ts",
     "src/features/projects/InvitationPage.tsx",
     "src/features/projects/LayersPanel.tsx",
     "src/features/projects/ProjectEditModal.tsx",
@@ -586,10 +617,13 @@
     "src/features/projects/ShapefileImportButton.tsx",
     "src/features/projects/SharedPlanPreview.tsx",
     "src/features/projects/SharedProjectPage.tsx",
+    "src/features/projects/SiteMenuSections.tsx",
     "src/features/projects/StudentWorkflow.tsx",
     "src/features/projects/StudioControls.tsx",
     "src/features/projects/studentNavigation.ts",
     "src/features/publicData/PublicDataLayersPanel.tsx",
+    "src/features/publicData/communityProfile.ts",
+    "src/features/publicData/permitStatus.ts",
     "src/features/publicData/publicData.ts",
     "src/features/publicData/publicDatasets.ts",
     "src/features/publicData/usePublicDataLayers.ts",
@@ -604,6 +638,7 @@
     "src/features/referenceLayers/SiteAssessmentPanel.tsx",
     "src/features/referenceLayers/SiteElevation.tsx",
     "src/features/referenceLayers/StreetNamesControl.tsx",
+    "src/features/referenceLayers/StreetTypesControl.tsx",
     "src/features/referenceLayers/StudyEditorShell.tsx",
     "src/features/referenceLayers/ZoningLabelsControls.tsx",
     "src/features/referenceLayers/ZoningStudyEditor.tsx",
@@ -618,9 +653,11 @@
     "src/features/referenceLayers/referenceGeometry.ts",
     "src/features/referenceLayers/referenceInspection.ts",
     "src/features/referenceLayers/streetNames.ts",
+    "src/features/referenceLayers/streetTypes.ts",
     "src/features/referenceLayers/useMapExploration.ts",
     "src/features/referenceLayers/useReferenceLayers.ts",
     "src/features/referenceLayers/useStreetNames.ts",
+    "src/features/referenceLayers/useStreetTypes.ts",
     "src/features/referenceLayers/useStudyMapDrawing.ts",
     "src/features/referenceLayers/useZoningLabels.ts",
     "src/features/referenceLayers/zoningAppearance.ts",
@@ -640,6 +677,7 @@
     "src/features/workflow/cityPromptWorkflow.ts",
     "src/features/zoningCatalogue/ZoningCatalogueCard.tsx",
     "src/features/zoningCatalogue/buildingPrograms.json",
+    "src/features/zoningCatalogue/districtBuiltForm.json",
     "src/features/zoningCatalogue/districtRules.json",
     "src/features/zoningCatalogue/matching.ts",
     "src/features/zoningCatalogue/parkPrograms.json",
@@ -676,6 +714,7 @@
     "src/utils/polygonOutline.ts",
     "src/utils/proceduralRoadNetwork.ts",
     "src/utils/projectWriteQueue.ts",
+    "src/utils/readableToasts.tsx",
     "src/utils/renderPersistence.ts",
     "src/utils/renderPresentation.ts",
     "src/utils/roadGeometry.ts",
@@ -687,10 +726,10 @@
     "src/utils/zoneIdentity.ts"
   ],
   "coverage": {
-    "explicitReferenceCount": 4331,
+    "explicitReferenceCount": 4315,
     "dynamicCollectionCount": 7,
-    "requiredFileCount": 6115,
-    "requiredLogicalBytes": 13320392117,
+    "requiredFileCount": 4659,
+    "requiredLogicalBytes": 4876020684,
     "missingReferenceCount": 0
   },
   "explicitReferences": [
@@ -25689,20 +25728,6 @@
       "lfsOid": "1e240ac4b5f96f1e1d115c6d5cc681e68bdc29b37a924b6680ca917ab4855f12"
     },
     {
-      "url": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 34724
-    },
-    {
-      "url": "/native-park-assets/221291933b44918b9b48662e7b6f89008f019df71f6cdf8fea1f1d649fd3434a.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 10011292
-    },
-    {
       "url": "/native-park-assets/231011286dfcc964e662f2e4d30713fd3c5563f5571d1e1aaaae02773adb5f5c.png",
       "sources": [
         "src/data/classroomExpansion.json",
@@ -25820,40 +25845,12 @@
       "lfsOid": "3dc067ce6c4bb2721db7beacc2d633d55a8ab6a33066360803ef28cb711295fc"
     },
     {
-      "url": "/native-park-assets/40aabda48aefe6d7131ba93c7a93b0cb9187803c9b9b79b632125cb6f70c5b77-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 28314
-    },
-    {
-      "url": "/native-park-assets/40aabda48aefe6d7131ba93c7a93b0cb9187803c9b9b79b632125cb6f70c5b77.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 1760892
-    },
-    {
       "url": "/native-park-assets/464f2968e652c84136c1858d3d0d1a1fe7d6bd956824dfc7f785752f3ec551d2.glb",
       "sources": [
         "src/data/nativeParks.json"
       ],
       "logicalBytes": 14079036,
       "lfsOid": "464f2968e652c84136c1858d3d0d1a1fe7d6bd956824dfc7f785752f3ec551d2"
-    },
-    {
-      "url": "/native-park-assets/4b4b51457cf4d850fec8d52c44557098378d9f894f0d1f20fbca275389ff5051-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 32692
-    },
-    {
-      "url": "/native-park-assets/4b4b51457cf4d850fec8d52c44557098378d9f894f0d1f20fbca275389ff5051.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 1737292
     },
     {
       "url": "/native-park-assets/50435ea553ca02f70e4ebba59c55cd918d79477ca385361714d0fe458337ddcb.png",
@@ -25863,20 +25860,6 @@
       ],
       "logicalBytes": 1504394,
       "lfsOid": "50435ea553ca02f70e4ebba59c55cd918d79477ca385361714d0fe458337ddcb"
-    },
-    {
-      "url": "/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 34596
-    },
-    {
-      "url": "/native-park-assets/53a9a958ac0990be1ede461ec89437e88637c2c9f7dcd4220ced47976a99d073.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 4310376
     },
     {
       "url": "/native-park-assets/55f4cfc1303ef28bcfaa6f62a68400510d49624a27b335194a1f06b27595d796.png",
@@ -25938,34 +25921,6 @@
       "lfsOid": "63f17b45b72cfd215efaac152232ee60dba2c2a7b282e05133edb8e1bfda5b0f"
     },
     {
-      "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 25668
-    },
-    {
-      "url": "/native-park-assets/6770e5b6125093428331b6e048e8c8612ddeab53106001c5120539402754c506.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 2298200
-    },
-    {
-      "url": "/native-park-assets/67ecaac2fc4522b3c6b76861c972a465d96532491c059e4176dcac337af11077-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 47548
-    },
-    {
-      "url": "/native-park-assets/67ecaac2fc4522b3c6b76861c972a465d96532491c059e4176dcac337af11077.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 15999304
-    },
-    {
       "url": "/native-park-assets/6b35d22789a3a7e8c045ec4c3e8e9d69a930727d17ac9c2d641fd9870ef8dd52.glb",
       "sources": [
         "src/data/nativeParks.json"
@@ -25980,20 +25935,6 @@
       ],
       "logicalBytes": 1287628,
       "lfsOid": "6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278"
-    },
-    {
-      "url": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 21142
-    },
-    {
-      "url": "/native-park-assets/6d3a771dfad196ba8b3782635000248cc29d18804055de07c6bb040171e9f07f.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 3065528
     },
     {
       "url": "/native-park-assets/6e91cf1c1429a773244db0fac3f8dd984bd39e794f8c42d4bf01e3fe7663ea87.png",
@@ -26045,7 +25986,8 @@
         "src/data/classroomExpansion.json",
         "src/data/nativeParks.json"
       ],
-      "logicalBytes": 1804964
+      "logicalBytes": 1804964,
+      "lfsOid": "877c904330878935f318be6b2830b68cca0905c2253c6cb545cb5119991dcc72"
     },
     {
       "url": "/native-park-assets/8e89485ba931a223f7ae334db5018bce1958f8c6f669a8d525e50d141ab0e30a.glb",
@@ -26079,20 +26021,6 @@
       ],
       "logicalBytes": 2162015,
       "lfsOid": "9ba6102ae7bd7376dcd8cfc5b213faec1e05384af1250242da2842e857882901"
-    },
-    {
-      "url": "/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018-local-preview.webp",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 20132
-    },
-    {
-      "url": "/native-park-assets/9d5d237e3c42b7c9d7f7ffd23051c7a780525d4791ed7a9a27c5976915cb1018.glb",
-      "sources": [
-        "src/data/nativeParkLocalTrials.json"
-      ],
-      "logicalBytes": 3202436
     },
     {
       "url": "/native-park-assets/9f883c823d0677b74a516a0758857e17551f27eb45b64ac4a0959bb7377ac593.glb",
@@ -26247,7 +26175,8 @@
       "sources": [
         "src/data/nativeParks.json"
       ],
-      "logicalBytes": 6493464
+      "logicalBytes": 6493464,
+      "lfsOid": "c989175c73f3cb0d1c554ba672694ee4e9785e7fedf1ae418e1c695a04fb6179"
     },
     {
       "url": "/native-park-assets/c99516036b3f990387b91311d34786b3d65b0899c177a00c75e8df684a0de63e.glb",
@@ -26270,7 +26199,8 @@
       "sources": [
         "src/data/nativeParks.json"
       ],
-      "logicalBytes": 7857924
+      "logicalBytes": 7857924,
+      "lfsOid": "d157f0792eb8499deb484d55d5fbe7e415301bed875fe7915c5b036f0d8f6f65"
     },
     {
       "url": "/native-park-assets/d164bee7af12da298a0e507122bd080143a73346dd0521955715e41a6063515e.glb",
@@ -26294,7 +26224,8 @@
         "src/data/classroomExpansion.json",
         "src/data/nativeParks.json"
       ],
-      "logicalBytes": 1137727
+      "logicalBytes": 1137727,
+      "lfsOid": "d57eb057cad35ac0ab448c5f1fb102041b298fa83941b788732ade94db96a88c"
     },
     {
       "url": "/native-park-assets/d8b77d0d4d75c4e166d3ca34499ed50b94b045e4fd80cf3be71fb90d2c3812d6.glb",
@@ -26309,7 +26240,8 @@
       "sources": [
         "src/data/nativeParks.json"
       ],
-      "logicalBytes": 3808596
+      "logicalBytes": 3808596,
+      "lfsOid": "d9434bae810de52030aba1ffee5039a5e126ffd395d57bb4563cd7775ee333b5"
     },
     {
       "url": "/native-park-assets/da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2.glb",
@@ -26407,7 +26339,8 @@
         "src/data/classroomExpansion.json",
         "src/data/nativeParks.json"
       ],
-      "logicalBytes": 1432965
+      "logicalBytes": 1432965,
+      "lfsOid": "fdcbbcae40b6876737714bb8d5a067ee84c9c135ae63608837eee4fbd22577bf"
     },
     {
       "url": "/park-kits/baseball-youth-pinwheel/baseball-backstop.glb",
@@ -26796,7 +26729,8 @@
     {
       "url": "/park-kits/calgary-details-v1/bus-bench.glb",
       "sources": [
-        "src/features/parks/detailCatalogueExtras.json"
+        "src/features/parks/detailCatalogueExtras.json",
+        "src/features/pickPlace/sectionBlockMesh.ts"
       ],
       "logicalBytes": 17576,
       "lfsOid": "b3a389756343e10f458e795f1de557e241ee57654601dc8d0620b9a9d569a352"
@@ -27291,7 +27225,8 @@
     {
       "url": "/park-kits/calgary-details-v1/heated-bus-shelter.glb",
       "sources": [
-        "src/features/parks/detailCatalogueExtras.json"
+        "src/features/parks/detailCatalogueExtras.json",
+        "src/features/pickPlace/sectionBlockMesh.ts"
       ],
       "logicalBytes": 72820,
       "lfsOid": "578abd20ae84b3fe14b0073efdda71610ec9520ab2b012119941f5c941dc0d39"
@@ -29333,7 +29268,8 @@
     {
       "url": "/park-kits/prairie-foliage-v1/bearberry.glb",
       "sources": [
-        "src/features/parks/detailCatalogueExtras.json"
+        "src/features/parks/detailCatalogueExtras.json",
+        "src/features/pickPlace/sectionBlockMesh.ts"
       ],
       "logicalBytes": 556288,
       "lfsOid": "8f22bc2d7d64e9aaf00d5fd9cbf0064542fc6d2f8eeee2373fe7bdaae8890dc8"
@@ -29363,7 +29299,8 @@
     {
       "url": "/park-kits/prairie-foliage-v1/blue-grama.glb",
       "sources": [
-        "src/features/parks/detailCatalogueExtras.json"
+        "src/features/parks/detailCatalogueExtras.json",
+        "src/features/pickPlace/sectionBlockMesh.ts"
       ],
       "logicalBytes": 160004,
       "lfsOid": "8c82d57766551d65d5d7eebdf12d5adc42c3c8ca1279f1a6faf581918e18ae6a"
@@ -30458,7 +30395,8 @@
     {
       "url": "/park-kits/prairie-foliage-v1/trembling-aspen.glb",
       "sources": [
-        "src/features/parks/detailCatalogueExtras.json"
+        "src/features/parks/detailCatalogueExtras.json",
+        "src/features/pickPlace/sectionBlockMesh.ts"
       ],
       "logicalBytes": 1282952,
       "lfsOid": "e4758a42376944bebcc8d09fa4be9c16187e6e3bb1d3a6ce24201103df935cc6"
@@ -35169,7 +35107,8 @@
     {
       "url": "/street-kits/pilots/student_barcelona_shaded_promenade_v1/shade_tree.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 1279420,
       "lfsOid": "d70a69200018fb9760bd6294874b4730ecebca4997b561cc4c58f6930f50704d"
@@ -35229,7 +35168,8 @@
     {
       "url": "/street-kits/pilots/student_compact_one_way_shopping_street_v1/cafe_table_chairs.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 49444,
       "lfsOid": "129d4576a28f1f406071f57aacbbc989c74d30925a4076718ad2e16d18032722"
@@ -35245,7 +35185,8 @@
     {
       "url": "/street-kits/pilots/student_compact_one_way_shopping_street_v1/heritage_lantern.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 17092,
       "lfsOid": "0e63e0f0c94cf6ae09e48238c2adcf27e0f5b13e4732d511695aa7e430b70980"
@@ -35261,7 +35202,8 @@
     {
       "url": "/street-kits/pilots/student_cycle_avenue_v1/bench.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 34024,
       "lfsOid": "996f77a959d098469940fc032f23960c959b0c8275842575bb4de33c152539f7"
@@ -35296,7 +35238,8 @@
     {
       "url": "/street-kits/pilots/student_cycle_avenue_v1/light.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 37668,
       "lfsOid": "bb7a9513267af2c399c6f57e5c926cf6ca50c123e93ee2960bbdd9efe4b48ded"
@@ -35304,7 +35247,8 @@
     {
       "url": "/street-kits/pilots/student_cycle_avenue_v1/meadow_grass.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 68700,
       "lfsOid": "bca9690b583b30a487a37d8624b3a899d87413415dc301fef1dcc3e9afa8efb4"
@@ -35331,7 +35275,8 @@
     {
       "url": "/street-kits/pilots/student_cycle_avenue_v1/street_bollard.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 9892,
       "lfsOid": "530a525ac72258b0ed6b48d4918dbd80a00a14a0c56724fcdd27cb8224e09217"
@@ -35339,7 +35284,8 @@
     {
       "url": "/street-kits/pilots/student_cycle_avenue_v1/tree_well_grate.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 95608,
       "lfsOid": "861ceb2e4166ff74825c42c485d1f9b118334f85b6a3231d8c3a905cc309e493"
@@ -35443,7 +35389,8 @@
     {
       "url": "/street-kits/pilots/student_grand_haussmann_boulevard_v1/heritage_lantern.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 17100,
       "lfsOid": "1fbb4c81cd6747e1df0244e68ac2bfced0ad1f80394ee1272e8a44108e9597b8"
@@ -35503,7 +35450,8 @@
     {
       "url": "/street-kits/pilots/student_grass_tram_avenue_v1/heritage_lantern.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 17100,
       "lfsOid": "297561e84c4e59ccde5c8f023cbae01b13330bc8477561890ff335d60d12191b"
@@ -35671,7 +35619,8 @@
     {
       "url": "/street-kits/pilots/student_london_cobbled_mews_v1/heritage_lantern.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 17100,
       "lfsOid": "4c5e47e738b993fc0bb0f0d24083d7940e7fc4e1a50e4951e1b9ee380ef315ee"
@@ -35755,7 +35704,8 @@
       "url": "/street-kits/pilots/student_main_street_v1/bike_rack.glb",
       "sources": [
         "src/data/classroomStarter.json",
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 96964,
       "lfsOid": "bcad060e80d22763fb3c6ee7c15a0fdd009a099417c7dc955653db773a180b76"
@@ -35774,7 +35724,8 @@
       "url": "/street-kits/pilots/student_main_street_v1/grove_tree.glb",
       "sources": [
         "src/data/classroomStarter.json",
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 1287628,
       "lfsOid": "6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278"
@@ -35783,7 +35734,8 @@
       "url": "/street-kits/pilots/student_main_street_v1/heritage_lantern.glb",
       "sources": [
         "src/data/classroomStarter.json",
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 30692,
       "lfsOid": "cee3838e334ba6e37a0a20707dec80d9173cce79f7f40e783dcc67acd951c4de"
@@ -35820,7 +35772,8 @@
       "url": "/street-kits/pilots/student_main_street_v1/tree_well_grate.glb",
       "sources": [
         "src/data/classroomStarter.json",
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 95608,
       "lfsOid": "1112bc81e7a42ca524716cd1641e68348f498b835f857724a90886254cb30618"
@@ -35973,7 +35926,8 @@
     {
       "url": "/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/bin.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 80532,
       "lfsOid": "a146ecda675ef0cba34caf1edac9c13c4f8e8d93b42b137e070c47b32c8f89f1"
@@ -36013,7 +35967,8 @@
     {
       "url": "/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/transit_shelter.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 19188,
       "lfsOid": "249745988687ed9a89b8e1d1fb52f303c0dbd8971c12c2e89ebea86ca4f3239b"
@@ -36021,7 +35976,8 @@
     {
       "url": "/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/transit_stop_pole.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 8320,
       "lfsOid": "69720309aa8a9aca8fd137766aea8c54293252a98980b1dd30e524427eb60df5"
@@ -36135,7 +36091,8 @@
     {
       "url": "/street-kits/pilots/student_quiet_residential_street_v1/flowering_perennial.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 162120,
       "lfsOid": "0fea864a84d1951033430f3e36454e013640a2e2cd02d0b8c260b908e8c4dc4e"
@@ -36151,7 +36108,8 @@
     {
       "url": "/street-kits/pilots/student_quiet_residential_street_v1/light.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 37668,
       "lfsOid": "010d21cd89f16db18aa6b5c467dcb77c37f7822539a9a3df9708fb7726e069a9"
@@ -36175,7 +36133,8 @@
     {
       "url": "/street-kits/pilots/student_quiet_residential_street_v1/silver_shrub.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 367296,
       "lfsOid": "b5a7948c4bc6295ef0ad287efbea84e6a5455dbf1f9ae4cc6268c57003521bae"
@@ -36247,7 +36206,8 @@
     {
       "url": "/street-kits/pilots/student_school_street_v1/planted_trellis.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 33656,
       "lfsOid": "815e43e86d7c5d6622390acf36ba5bde84be054c1b2fcfebd6bc0e688b4886d0"
@@ -36265,7 +36225,8 @@
     {
       "url": "/street-kits/pilots/student_school_street_v1/street_bollard.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 9892,
       "lfsOid": "6316b618afc54fecd980497cebcee3d49d6b930420cab8ad71819ffe9ac4783e"
@@ -36273,7 +36234,8 @@
     {
       "url": "/street-kits/pilots/student_school_street_v1/timber_seat_wall.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 18172,
       "lfsOid": "21064ded3591dc46184b9be308ab147ae3d3b2fcfc8993707f185fc3b6090248"
@@ -36393,7 +36355,8 @@
     {
       "url": "/street-kits/pilots/student_vine_pergola_promenade_v1/heritage_lantern.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 17100,
       "lfsOid": "2c20295d489d1d65ea17b3a009cb0093d1f93229299e50116182c564ac3dc0dc"
@@ -36409,7 +36372,8 @@
     {
       "url": "/street-kits/pilots/student_vine_pergola_promenade_v1/planted_trellis.glb",
       "sources": [
-        "src/data/nativeStreetPilots.json"
+        "src/data/nativeStreetPilots.json",
+        "src/features/pickPlace/sectionStreetKitDetails.json"
       ],
       "logicalBytes": 33660,
       "lfsOid": "d1140acea50dd8534bceab254e8a37fcec158f1ca3c02eb167b29a03ced31b3a"
@@ -37306,56 +37270,6 @@
   ],
   "dynamicCollections": [
     {
-      "name": "public-realm-kits",
-      "roots": [
-        "/park-kits/"
-      ],
-      "reason": "Kit filenames are selected from typed park recipes and composed into URLs at runtime.",
-      "fileCount": 1003,
-      "logicalBytes": 529621740,
-      "pathDigest": "2275ce8e2b2c95d3a9f94d34e2d0ec7de206319aa0826c90a813d40c10d7bbc1"
-    },
-    {
-      "name": "neighbourhood-park-pilot",
-      "roots": [
-        "/landscape-pilots/neighborhood-rustic-v5/"
-      ],
-      "reason": "Reviewed park components selected by the adaptive neighbourhood park renderer.",
-      "fileCount": 11,
-      "logicalBytes": 4729349,
-      "pathDigest": "50318e6f6dff65d2d5a7fce21d29bd08909f6f26336756b8942ac9b4cf99af2f"
-    },
-    {
-      "name": "public-realm-skins",
-      "roots": [
-        "/park-skins/"
-      ],
-      "reason": "Park skin roles and adaptive sizes are composed into URLs at runtime.",
-      "fileCount": 1317,
-      "logicalBytes": 74323427,
-      "pathDigest": "ac31a5a6dd8a23a65ecc4630e09e7375cdcbc83c665c10b6287f3e17ca9fbc2b"
-    },
-    {
-      "name": "native-street-modules",
-      "roots": [
-        "/street-kits/pilots/"
-      ],
-      "reason": "Versioned native street modules and locked references; module URLs are resolved from the delivery manifest.",
-      "fileCount": 228,
-      "logicalBytes": 128753401,
-      "pathDigest": "48ae73b8b686375b1ae9af6acc1876009407b61f6dee0c8325b046f9775ea459"
-    },
-    {
-      "name": "sports-park-modules",
-      "roots": [
-        "/landscape-pilots/sports-parks-v1/"
-      ],
-      "reason": "Sports equipment including the classroom basketball court is selected dynamically by park programme.",
-      "fileCount": 3,
-      "logicalBytes": 1591472,
-      "pathDigest": "7810637a0bbc6d46ca41576ee2bb191c8810b08b949bacefd6840ac02e09ab00"
-    },
-    {
       "name": "lego-building-families",
       "roots": [
         "/families/adaptive-reuse-warehouse-lofts/",
@@ -37452,9 +37366,39 @@
         "/families/victorian-brick-rowhouse-terrace/"
       ],
       "reason": "Selected by legoFamilySignatures.json; deployable manifests and GLB model parts are assembled by family and role at runtime.",
-      "fileCount": 522,
-      "logicalBytes": 8054129714,
-      "pathDigest": "ff5bd7bf8999437b4c1b7b5e57a3805d620eb9b48705a027482bd495f8fa9a4f"
+      "fileCount": 75,
+      "logicalBytes": 3453685,
+      "pathDigest": "52f03ccad9a079a7c94e11c4f55a27e7732b04b7f7e99b295bc88e716b822a90"
+    },
+    {
+      "name": "public-realm-kits",
+      "roots": [
+        "/park-kits/"
+      ],
+      "reason": "Kit filenames are selected from typed park recipes and composed into URLs at runtime.",
+      "fileCount": 643,
+      "logicalBytes": 379983730,
+      "pathDigest": "4c1f18cafb2c35ca6ae5d50ec9caa5c8dea347869b0f9df08e746ad63187fae0"
+    },
+    {
+      "name": "public-realm-skins",
+      "roots": [
+        "/park-skins/"
+      ],
+      "reason": "Park skin roles and adaptive sizes are composed into URLs at runtime.",
+      "fileCount": 252,
+      "logicalBytes": 11801590,
+      "pathDigest": "e5958de9263acb6c64bf8c52de68c21047fcdae5895275ab7f6fdc9e2fb735d9"
+    },
+    {
+      "name": "neighbourhood-park-pilot",
+      "roots": [
+        "/landscape-pilots/neighborhood-rustic-v5/"
+      ],
+      "reason": "Reviewed park components selected by the adaptive neighbourhood park renderer.",
+      "fileCount": 2,
+      "logicalBytes": 6625,
+      "pathDigest": "87d059a18d1ca3d0633f92bbe6883cb02ec5ab943d0ae07db0407ea762fc2ffc"
     },
     {
       "name": "park-trio",
@@ -37462,191 +37406,140 @@
         "/landscape-pilots/park-trio-v3/"
       ],
       "reason": "Published cinema, teaching garden and concert lawn modules selected by the adaptive park renderer.",
-      "fileCount": 7,
-      "logicalBytes": 3837824,
-      "pathDigest": "4284fcb5070dedde6ab09ccbb174bcee161813f4ecfecbf3ecbac654daecdd03"
+      "fileCount": 0,
+      "logicalBytes": 0,
+      "pathDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "native-street-modules",
+      "roots": [
+        "/street-kits/pilots/"
+      ],
+      "reason": "Versioned native street modules and locked references; module URLs are resolved from the delivery manifest.",
+      "fileCount": 0,
+      "logicalBytes": 0,
+      "pathDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "sports-park-modules",
+      "roots": [
+        "/landscape-pilots/sports-parks-v1/"
+      ],
+      "reason": "Sports equipment including the classroom basketball court is selected dynamically by park programme.",
+      "fileCount": 0,
+      "logicalBytes": 0,
+      "pathDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   ],
   "cleanupCandidates": {
-    "unclassifiedRuntimeFileCount": 21499,
-    "unclassifiedRuntimePathDigest": "d8dfcfa8b4c32545b80526cd831023de4a9f3f782c91f3f5dbdae2b7a533021a",
+    "unclassifiedRuntimeFileCount": 784,
+    "unclassifiedRuntimePathDigest": "af002f3a509cdb95534af2f92aabfc571b4e56a11b0758e4f451683fd7191c0e",
     "unclassifiedRuntimePathSample": [
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_0_angle_60.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_0_angle_90.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_0_thumb.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_1_angle_60.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_1_angle_90.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_1_thumb.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_2_angle_60.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_2_angle_90.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_2_thumb.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_3_angle_60.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_3_angle_90.jpg",
-      "/archetypes/buildings/adaptive_reuse_warehouse_lofts/variant_3_thumb.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_0_angle_60.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_0_angle_90.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_1_angle_60.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_1_angle_90.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_2_angle_60.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_2_angle_90.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_3_angle_60.jpg",
-      "/archetypes/buildings/administrative-faculty-office-building/variant_3_angle_90.jpg",
       "/archetypes/buildings/affordable-aspen/generation-provenance.json",
-      "/archetypes/buildings/affordable-aspen/variant_0_angle_60.png",
-      "/archetypes/buildings/affordable-aspen/variant_0_angle_90.png",
       "/archetypes/buildings/affordable-juniper/generation-provenance.json",
-      "/archetypes/buildings/affordable-juniper/variant_0_angle_60.png",
-      "/archetypes/buildings/affordable-juniper/variant_0_angle_90.png",
       "/archetypes/buildings/affordable-porchlight/generation-provenance.json",
-      "/archetypes/buildings/affordable-porchlight/variant_0_angle_60.png",
-      "/archetypes/buildings/affordable-porchlight/variant_0_angle_90.png",
       "/archetypes/buildings/affordable-stackyard/generation-provenance.json",
-      "/archetypes/buildings/affordable-stackyard/variant_0_angle_60.png",
-      "/archetypes/buildings/affordable-stackyard/variant_0_angle_90.png",
       "/archetypes/buildings/affordable-switchback/generation-provenance.json",
-      "/archetypes/buildings/affordable-switchback/variant_0_angle_60.png",
-      "/archetypes/buildings/affordable-switchback/variant_0_angle_90.png",
-      "/archetypes/buildings/airport-terminal-building/variant_0_angle_60.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_0_angle_90.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_1_angle_60.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_1_angle_90.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_2_angle_60.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_2_angle_90.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_3_angle_60.jpg",
-      "/archetypes/buildings/airport-terminal-building/variant_3_angle_90.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_0_angle_60.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_0_angle_90.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_0_thumb.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_1_angle_60.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_1_angle_90.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_1_thumb.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_2_angle_60.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_2_angle_90.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_2_thumb.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_3_angle_60.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_3_angle_90.jpg",
-      "/archetypes/buildings/alpine_mixed_use_lodge/variant_3_thumb.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_0_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_0_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_1_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_1_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_2_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_2_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_3_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-bell-gable-house/variant_3_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_0_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_0_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_1_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_1_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_2_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_2_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_3_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-brown-cafe/variant_3_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_0_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_0_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_1_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_1_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_2_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_2_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_3_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-canal-warehouse/variant_3_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_0_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_0_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_1_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_1_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_2_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_2_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_3_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-cornice-house/variant_3_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_0_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_0_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_1_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_1_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_2_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_2_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_3_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-hofje/variant_3_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-jordaan-house/variant_0_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-jordaan-house/variant_0_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-jordaan-house/variant_1_angle_60.jpg",
-      "/archetypes/buildings/amsterdam-jordaan-house/variant_1_angle_90.jpg",
-      "/archetypes/buildings/amsterdam-jordaan-house/variant_2_angle_60.jpg"
+      "/archetypes/buildings/brick-timber-courtyard-office/generation-provenance.json",
+      "/archetypes/buildings/brownstone_rowhouse_frontage/variant_0_angle_60.jpg",
+      "/archetypes/buildings/brownstone_rowhouse_frontage/variant_0_angle_90.jpg",
+      "/archetypes/buildings/contemporary_mid_rise_residential/variant_2_angle_60.jpg",
+      "/archetypes/buildings/contemporary_mid_rise_residential/variant_2_angle_90.jpg",
+      "/archetypes/buildings/contemporary_midrise_residential/variant_0.png",
+      "/archetypes/buildings/contemporary_midrise_residential/variant_1.png",
+      "/archetypes/buildings/contemporary_midrise_residential/variant_2.png",
+      "/archetypes/buildings/contemporary_midrise_residential/variant_3.png",
+      "/archetypes/buildings/contractor-storage-yard/generation-provenance.json",
+      "/archetypes/buildings/courtyard-childcare-centre/generation-provenance.json",
+      "/archetypes/buildings/enclosed-materials-recovery/generation-provenance.json",
+      "/archetypes/buildings/final-courtyard-block/generation-provenance.json",
+      "/archetypes/buildings/final-health-centre/generation-provenance.json",
+      "/archetypes/buildings/final-seniors-apartments/generation-provenance.json",
+      "/archetypes/buildings/final-transit-pavilion/generation-provenance.json",
+      "/archetypes/buildings/final-urban-grocery/generation-provenance.json",
+      "/archetypes/buildings/food_hall_market_hall/variant_0_angle_60.jpg",
+      "/archetypes/buildings/food_hall_market_hall/variant_0_angle_90.jpg",
+      "/archetypes/buildings/garden-mews-courtyard-housing/generation-provenance.json",
+      "/archetypes/buildings/historical_brick_main_street/variant_0_angle_60.jpg",
+      "/archetypes/buildings/historical_brick_main_street/variant_0_angle_90.jpg",
+      "/archetypes/buildings/horizon-manufactured-home/generation-provenance.json",
+      "/archetypes/buildings/industrial_brick_mixed_use/variant_0_angle_60.jpg",
+      "/archetypes/buildings/industrial_brick_mixed_use/variant_0_angle_90.jpg",
+      "/archetypes/buildings/maple-porch-manufactured-cottage/generation-provenance.json",
+      "/archetypes/buildings/municipal-works-depot/generation-provenance.json",
+      "/archetypes/buildings/narrow-lot-craftsman-cottage/generation-provenance.json",
+      "/archetypes/buildings/prairie-manufactured-home/generation-provenance.json",
+      "/archetypes/buildings/scandinavian_urban_residential/variant_0_angle_60.jpg",
+      "/archetypes/buildings/scandinavian_urban_residential/variant_0_angle_90.jpg",
+      "/archetypes/buildings/ubst-garden-hotel/generation-provenance.json",
+      "/archetypes/buildings/ubst-live-work-row/generation-provenance.json",
+      "/archetypes/buildings/ubst-student-courtyard/generation-provenance.json",
+      "/archetypes/buildings/ubst-timber-cohousing/generation-provenance.json",
+      "/archetypes/openspaces/amphitheater-lawn/variant_0.png",
+      "/archetypes/openspaces/amphitheater-lawn/variant_1.png",
+      "/archetypes/openspaces/amphitheater-lawn/variant_2.png",
+      "/archetypes/openspaces/amphitheater-lawn/variant_3.png",
+      "/archetypes/openspaces/amphitheater-performance-lawn/front_day.png",
+      "/archetypes/openspaces/amphitheater-performance-space/variant_0.png",
+      "/archetypes/openspaces/amphitheater-performance-space/variant_1.png",
+      "/archetypes/openspaces/amphitheater-performance-space/variant_2.png",
+      "/archetypes/openspaces/amphitheater-performance-space/variant_3.png",
+      "/archetypes/openspaces/bicycle-pump-track-park/source-provenance.json",
+      "/archetypes/openspaces/botanical-garden/front_day.png",
+      "/archetypes/openspaces/canal-waterway/front_day.png",
+      "/archetypes/openspaces/cemetery-memorial-grounds/front_day.png",
+      "/archetypes/openspaces/community-garden-allotments/front_day.png",
+      "/archetypes/openspaces/community-garden/variant_0.png",
+      "/archetypes/openspaces/community-garden/variant_1.png",
+      "/archetypes/openspaces/community-garden/variant_2.png",
+      "/archetypes/openspaces/community-garden/variant_3.png",
+      "/archetypes/openspaces/community-park/front_day.png",
+      "/archetypes/openspaces/courtyard-plaza/variant_0.png",
+      "/archetypes/openspaces/courtyard-plaza/variant_1.png",
+      "/archetypes/openspaces/courtyard-plaza/variant_2.png",
+      "/archetypes/openspaces/courtyard-plaza/variant_3.png",
+      "/archetypes/openspaces/courtyard/front_day.png",
+      "/archetypes/openspaces/custom-parks-plazas/front_day.png",
+      "/archetypes/openspaces/dog-park/front_day.png",
+      "/archetypes/openspaces/formal-civic-plaza/front_day.png",
+      "/archetypes/openspaces/fountain-decorative-water-feature/front_day.png",
+      "/archetypes/openspaces/fountain-water-feature/variant_0.png",
+      "/archetypes/openspaces/fountain-water-feature/variant_1.png",
+      "/archetypes/openspaces/fountain-water-feature/variant_2.png",
+      "/archetypes/openspaces/fountain-water-feature/variant_3.png",
+      "/archetypes/openspaces/green-parking-lot/variant_0.png",
+      "/archetypes/openspaces/green-parking-lot/variant_1.png",
+      "/archetypes/openspaces/green-parking-lot/variant_2.png",
+      "/archetypes/openspaces/green-parking-lot/variant_3.png",
+      "/archetypes/openspaces/green-parking-permeable/front_day.png",
+      "/archetypes/openspaces/japanese-garden/front_day.png",
+      "/archetypes/openspaces/market-square/front_day.png",
+      "/archetypes/openspaces/memorial-garden/front_day.png",
+      "/archetypes/openspaces/neighborhood-park/front_day.png",
+      "/archetypes/openspaces/neighbourhood-sports-green/source-provenance.json",
+      "/archetypes/openspaces/outdoor-amphitheater-performance-space/front_day.png",
+      "/archetypes/openspaces/playground-adventure-play/front_day.png",
+      "/archetypes/openspaces/playground-adventure/variant_0.png",
+      "/archetypes/openspaces/playground-adventure/variant_1.png",
+      "/archetypes/openspaces/playground-adventure/variant_2.png",
+      "/archetypes/openspaces/playground-adventure/variant_3.png",
+      "/archetypes/openspaces/pond-lake/front_day.png",
+      "/archetypes/openspaces/prairie-picnic-grove/source-provenance.json",
+      "/archetypes/openspaces/promenade-boardwalk/front_day.png",
+      "/archetypes/openspaces/regional-park/front_day.png",
+      "/archetypes/openspaces/riparian-buffer-creek-corridor/front_day.png",
+      "/archetypes/openspaces/riparian-buffer/variant_0.png",
+      "/archetypes/openspaces/riparian-buffer/variant_1.png",
+      "/archetypes/openspaces/riparian-buffer/variant_2.png",
+      "/archetypes/openspaces/riparian-buffer/variant_3.png",
+      "/archetypes/openspaces/sensory-wellness-garden/source-provenance.json",
+      "/archetypes/openspaces/skate-park/front_day.png",
+      "/archetypes/openspaces/splash-pad-area/variant_0.png"
     ],
     "familyDirectoriesAbsentFromRuntimeSignatures": [
-      "art-deco-setback-tower",
-      "brownstone-rowhouse-red-sandstone",
       "civic-modernism-rec-centre-v98-canonical",
-      "collegiate-gothic-education",
-      "collegiate-gothic-perpendicular",
-      "contemporary-midrise-variant-brick-bronze",
-      "courtyard-family-housing",
-      "glass-office-terracotta-fins",
-      "japanese-machiya-mixed-use",
       "market-historic-iron-glass-v98-canonical",
-      "modern-glass-office-institutional",
-      "modernist-civic-block",
-      "multifamily-piece1-contemporary-timber-glass-midrise-comparison.jpg",
-      "toronto-junction-printing-press",
-      "victorian-heritage-second-empire",
-      "wave10-aquatic-comparison.jpg",
-      "wave10-corten-library-comparison.jpg",
-      "wave10-courtyard-pilot-comparison.jpg",
-      "wave10-daylight-factory-comparison.jpg",
-      "wave10-fire-station-comparison.jpg",
-      "wave10-gas-station-comparison.jpg",
-      "wave10-hospital-comparison.jpg",
-      "wave10-motor-inn-comparison.jpg",
-      "wave10-retail-strip-comparison.jpg",
-      "wave10-school-comparison.jpg",
-      "wave10-townhome-comparison.jpg",
-      "wave11-autonomous-tech-campus-silicon-valley-comparison.jpg",
-      "wave11-coastal-mediterranean-resort-comparison.jpg",
-      "wave11-skyline-glass-office-cluster-comparison.jpg",
-      "wave12-cable-stayed-airport-terminal-comparison.jpg",
-      "wave12-collegiate-gothic-gatehouse-comparison.jpg",
-      "wave12-vertical-forest-residential-comparison.jpg",
-      "wave13-art-deco-cream-terracotta-tower-comparison.jpg",
-      "wave13-mid-century-glass-steel-pavilion-comparison.jpg",
-      "wave13-passive-house-timber-block-comparison.jpg",
-      "wave13-restored-kyoto-machiya-comparison.jpg",
-      "wave13-timber-glass-transit-station-block-comparison.jpg",
-      "wave14-art-deco-black-chrome-tower-comparison.jpg",
-      "wave14-art-deco-polychrome-zigzag-tower-comparison.jpg",
-      "wave14-dark-frame-clear-glass-office-comparison.jpg",
-      "wave14-egyptian-revival-theater-comparison.jpg",
-      "wave14-mass-timber-glass-office-comparison.jpg",
-      "wave14-mid-century-white-brise-soleil-pavilion-comparison.jpg",
-      "wave14-mid-century-wood-stone-pavilion-comparison.jpg",
-      "wave14-modern-black-screen-machiya-comparison.jpg",
-      "wave14-red-machiya-cafe-gallery-comparison.jpg",
-      "wave14-streamline-moderne-theater-comparison.jpg",
-      "wave14-variant-overview.jpg",
-      "wave15-bronze-curve-concert-hall-comparison.jpg",
-      "wave15-copenhill-ski-slope-energy-plant-comparison.jpg",
-      "wave15-deconstructivist-concrete-fire-station-comparison.jpg",
-      "wave15-glass-greenhouse-vertical-farm-comparison.jpg",
-      "wave15-historic-iron-glass-market-comparison.jpg",
-      "wave15-monumental-silo-cluster-comparison.jpg",
-      "wave15-parametric-wave-natatorium-comparison.jpg",
-      "wave15-program-diversity-overview.jpg",
-      "wave15-second-empire-clocktower-city-hall-comparison.jpg",
-      "wave15-steel-rib-intermodal-hub-comparison.jpg",
-      "wave15-titanium-fold-art-museum-comparison.jpg",
-      "wave16-classic-corner-bodega-mixed-use-comparison.jpg",
-      "wave16-classic-everyday-overview.jpg",
-      "wave16-classic-everyday-review.html",
-      "wave16-classic-neighbourhood-strip-mall-comparison.jpg",
-      "wave16-craftsman-brick-bungalow-comparison.jpg",
-      "wave16-midcentury-balcony-apartment-slab-comparison.jpg",
-      "wave16-new-law-brick-walkup-comparison.jpg",
-      "wave16-plateau-stone-montreal-duplex-comparison.jpg",
-      "wave16-provincial-brick-neighbourhood-school-comparison.jpg",
-      "wave16-red-brick-edwardian-foursquare-comparison.jpg",
-      "wave16-tilt-up-light-industrial-workshop-comparison.jpg",
-      "wave16-victorian-brick-rowhouse-terrace-comparison.jpg",
-      "wave6-nonresidential-comparison.jpg",
-      "wave8-reference-buildings-comparison.jpg",
-      "wave9-single-family-comparison.jpg"
+      "wave16-classic-everyday-review.html"
     ]
   }
 }
