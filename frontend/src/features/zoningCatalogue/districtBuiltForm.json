@@ -1,0 +1,314 @@
+{
+  "reviewedAt": "2026-12-08",
+  "scope": "S7 built-form rules for the most-used January districts. Read from the City's online Land Use Bylaw 1P2007 division pages on 2026-12-08 (an automated read of each page); confirm wording against the online bylaw before relying on a number. Every rule cites its section. Contextual rules keep their text, not a number.",
+  "districts": {
+    "R-CG": [
+      {
+        "topic": "Density",
+        "rule": "Maximum 75 units per hectare.",
+        "section": "529",
+        "value": 75,
+        "unit": "units/ha"
+      },
+      {
+        "topic": "Parcel coverage",
+        "rule": "Maximum 45% under 40 units/ha, 50% at 40 to under 50, 55% at 50 or more, for the listed building types; reduced by 21 m² (one stall) or 19 m² per stall for required parking not in a garage; 45% for other uses.",
+        "section": "534"
+      },
+      {
+        "topic": "Building depth",
+        "rule": "Maximum 65% of parcel depth (corner-parcel exception in 535(3)).",
+        "section": "535(1)",
+        "value": 65,
+        "unit": "% of parcel depth"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "Minimum 3.0 m from the front property line.",
+        "section": "537",
+        "value": 3.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Side setback",
+        "rule": "Minimum 1.2 m, with exceptions: none at a party wall, 0.6 m on a street side of a corner parcel, 3.0 m on one side of a laneless parcel without a front or side garage.",
+        "section": "539",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Rear setback",
+        "rule": "Minimum 7.5 m; 1.2 m on a laned or corner parcel.",
+        "section": "540",
+        "value": 7.5,
+        "unit": "m"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "At least 30% of the landscaped area must be soft surfaced; a landscape plan is needed for three or more units.",
+        "section": "542(7)",
+        "value": 30,
+        "unit": "% soft surfaced"
+      }
+    ],
+    "R-G": [
+      {
+        "topic": "Parcel area per home",
+        "rule": "At least 150.0 m² of parcel per Dwelling Unit.",
+        "section": "547.7(1)",
+        "value": 150,
+        "unit": "m² per unit"
+      },
+      {
+        "topic": "Parcel coverage",
+        "rule": "Maximum 60% of the parcel; 70% on a laned parcel; reduced by 21 m² per required stall not in a garage.",
+        "section": "547.8",
+        "value": 60,
+        "unit": "%"
+      },
+      {
+        "topic": "Front setback",
+        "rule": "Minimum 1.0 m from the front property line.",
+        "section": "547.10",
+        "value": 1.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Side setback",
+        "rule": "Minimum 1.2 m; on a laneless parcel 3.0 m on one side where no garage is provided; 1.0 m on the street side of a corner parcel; none at a party wall.",
+        "section": "547.11",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Rear setback",
+        "rule": "Minimum 7.5 m; 5.0 m on a laneless parcel with parking in a garage; 0.6 m on a laned parcel with a garage off the lane.",
+        "section": "547.12",
+        "value": 7.5,
+        "unit": "m"
+      }
+    ],
+    "M-CG": [
+      {
+        "topic": "Density",
+        "rule": "Maximum 111 units per hectare, or a lower number shown after \"d\" on the land use map.",
+        "section": "580",
+        "value": 111,
+        "unit": "units/ha"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "Depends on the contextual multi-residential building setback (the neighbours): equal to it when under 3.0 m; the greater of it less 1.5 m or 3.0 m when 3.0 m or more; 3.0 m when it is zero.",
+        "section": "583(1)–(3)"
+      },
+      {
+        "topic": "Lane setback",
+        "rule": "Minimum 1.2 m from a lane.",
+        "section": "583(4)",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Setback from another parcel",
+        "rule": "Minimum 1.2 m.",
+        "section": "583(5)",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "All required landscaped area must be at grade.",
+        "section": "584"
+      }
+    ],
+    "M-C1": [
+      {
+        "topic": "Density",
+        "rule": "Maximum 148 units per hectare, or a lower number after \"d\" on the map.",
+        "section": "590",
+        "value": 148,
+        "unit": "units/ha"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "The greater of the contextual multi-residential building setback or 3.0 m; a street-oriented building may use the contextual setback less 1.5 m.",
+        "section": "592(1)–(2)",
+        "value": 3.0,
+        "unit": "m minimum"
+      },
+      {
+        "topic": "Lane setback",
+        "rule": "Minimum 1.2 m from a lane.",
+        "section": "592(3)",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Setback from another parcel",
+        "rule": "Minimum 1.2 m; zero for a street-oriented building next to some commercial and mixed districts.",
+        "section": "592(4)–(5)",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "At least 90% of the required landscaped area at grade.",
+        "section": "593",
+        "value": 90,
+        "unit": "% at grade"
+      }
+    ],
+    "M-C2": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "Maximum 2.5, or a lower number after \"f\" on the map.",
+        "section": "599",
+        "value": 2.5,
+        "unit": "FAR"
+      },
+      {
+        "topic": "Density",
+        "rule": "No maximum unless a number after \"d\" is shown on the map.",
+        "section": "600"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "The greater of the contextual multi-residential building setback or 3.0 m; a street-oriented building may use the contextual setback less 1.5 m.",
+        "section": "602(1)–(2)",
+        "value": 3.0,
+        "unit": "m minimum"
+      },
+      {
+        "topic": "Lane setback",
+        "rule": "Minimum 1.2 m from a lane.",
+        "section": "602(3)",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Setback from another parcel",
+        "rule": "Minimum 1.2 m; zero for a street-oriented building next to some listed districts.",
+        "section": "602(4)–(5)",
+        "value": 1.2,
+        "unit": "m"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "At least 90% of the required landscaped area at grade.",
+        "section": "603",
+        "value": 90,
+        "unit": "% at grade"
+      }
+    ],
+    "M-H1": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "Maximum 4.0, or a lower number after \"f\" on the map.",
+        "section": "639",
+        "value": 4.0,
+        "unit": "FAR"
+      },
+      {
+        "topic": "Density",
+        "rule": "Minimum 150 units per hectare; no maximum unless a number after \"d\" is shown on the map.",
+        "section": "640",
+        "value": 150,
+        "unit": "units/ha minimum"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "Minimum 6.0 m; zero for a street-oriented building.",
+        "section": "642(1)–(2)",
+        "value": 6.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Lane setback",
+        "rule": "None (zero metres).",
+        "section": "642(3)",
+        "value": 0,
+        "unit": "m"
+      },
+      {
+        "topic": "Setback from another parcel",
+        "rule": "Minimum 3.0 m; zero next to commercial, industrial, special purpose and some multi-residential districts.",
+        "section": "642(4)–(5)",
+        "value": 3.0,
+        "unit": "m"
+      },
+      {
+        "topic": "Landscaping",
+        "rule": "At least 50% of the required landscaped area at grade.",
+        "section": "643",
+        "value": 50,
+        "unit": "% at grade"
+      }
+    ],
+    "MU-1": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "No maximum unless a number after \"f\" is shown on the map.",
+        "section": "1369"
+      },
+      {
+        "topic": "Density",
+        "rule": "No maximum unless a number after \"d\" is shown on the map.",
+        "section": "1370"
+      },
+      {
+        "topic": "Setback next to low-density homes",
+        "rule": "Where the parcel shares a line with a low-density residential, H-GO, M-CG or M-G parcel: rear setback area at least 6.0 m and side setback area at least 3.0 m.",
+        "section": "1374(1)",
+        "value": 6.0,
+        "unit": "m rear"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "No setback area required from a street; at grade the building may be at most 4.5 m back for 60% of its street façade.",
+        "section": "1374(2)(a), 1374(3)",
+        "value": 4.5,
+        "unit": "m maximum"
+      },
+      {
+        "topic": "Lane setback",
+        "rule": "7.5 m measured from the far side of a lane that separates the parcel from a residential or mixed use district; otherwise none.",
+        "section": "1374(2)(b)–(c)",
+        "value": 7.5,
+        "unit": "m"
+      }
+    ],
+    "MU-2": [
+      {
+        "topic": "Floor area ratio",
+        "rule": "No maximum unless a number after \"f\" is shown on the map.",
+        "section": "1379"
+      },
+      {
+        "topic": "Density",
+        "rule": "No maximum unless a number after \"d\" is shown on the map.",
+        "section": "1380"
+      },
+      {
+        "topic": "Setback next to low-density homes",
+        "rule": "Where the parcel shares a line with a low-density residential, H-GO, M-CG or M-G parcel: rear setback area at least 6.0 m and side setback area at least 3.0 m.",
+        "section": "1385(1)",
+        "value": 6.0,
+        "unit": "m rear"
+      },
+      {
+        "topic": "Street setback",
+        "rule": "No setback area required from a street; at grade the building may be at most 4.5 m back for 60% of its street façade.",
+        "section": "1385(2)(a), 1385(3)",
+        "value": 4.5,
+        "unit": "m maximum"
+      },
+      {
+        "topic": "Lane setback",
+        "rule": "7.5 m measured from the far side of a lane that separates the parcel from a residential or mixed use district; otherwise none.",
+        "section": "1385(2)(b)–(c)",
+        "value": 7.5,
+        "unit": "m"
+      }
+    ]
+  }
+}
