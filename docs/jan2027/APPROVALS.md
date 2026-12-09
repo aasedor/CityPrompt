@@ -22,6 +22,7 @@ A blank decision means "not approved yet". The default noted in brackets applies
 | 13 | Ship park/street reference images in renders? (comparison doc) | P2 | | |
 | 14 | Point clouds (PLY/LAS) as site context: a later feature with Lux? | D4 | | |
 | 15 | Planning report property value: (a) land-value method by proposed district, or (b) leave out for January | R2 | Assessment data has land area but no floor area (MASTER-CHANGES R2) | |
+| 17 | Which Calgary buildings, public art and local icons should we prepare first for the next catalogue review? | D13 | Supply names or locations and any reference images you want used. January keeps the existing selection while this list is pending. | |
 
 ## Catalogue approvals (D1)
 

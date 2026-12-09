@@ -62,7 +62,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | D10 | Pathway curve tool will not allow vertices closer than ~30 m | F4 | DESIGN D10 | Claude | **done** (`6005fd6b`): walking and cycling routes allow vertices min(width, max(3 m, width/4)) apart; roads keep the section-width rule. Browser check by Codex |
 | D11 | Map cleanup tool can do big damage on a misclick; needs confirm + obvious Undo + automatic version | F13 | DESIGN D11 | Claude | **done** (`0727bb09`): confirm step with box size, Undo in the panel and a 15 s toast, an automatic project version whenever a change hides more of the map, and a plain explanation. Browser check by Codex |
 | D12 | Existing 3D buildings do not hide (mask) design objects behind them | L-B4 | DESIGN D12 | Codex | **Part verified (this commit).** The merged viewer already clips existing tiles in world coordinates. In two controlled Chromium WebGL views, a tower outside the mask hid an authored structure behind it. The free Direct 3D capture returned the same occluding pixel in each view. All 54 tile mask and capture tests passed. The original downtown tester viewpoints remain to be reproduced. |
-| D13 | More Calgary buildings, art and icons | F15 | backlog | Andrew | deferred |
+| D13 | More Calgary buildings, art and icons | F15 | backlog | Andrew | **Deferred** (this commit). Approval #17 asks Andrew to name the local buildings, public art and icons for the next catalogue review. |
 
 ## Present and other
 
