@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { permitStatusColor, STATUS_COLOURED_DATASETS } from '@/features/publicData/permitStatus';
+import { PUBLIC_DATASETS } from '@/features/publicData/publicDatasets';
 import { STREET_TYPES_LAYER_ID, streetTypeColor } from './streetTypes';
 import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from '@/components/viewer/globe/direct3dCapture';
 import type { ReferenceLayer } from './api';
@@ -18,7 +19,7 @@ export function GlobeReferenceLayer({ layers, terrainHeight }: { layers: Referen
     {layers.map((layer) => studyMetadata(layer)
       ? <StudyOverlay key={layer.id} layer={layer} terrainHeight={terrainHeight} />
       : layer.id === 'public-data:community' ? <CommunityAreaFill key={layer.id} layer={layer} terrainHeight={terrainHeight} />
-      : <ReferenceOutline key={layer.id} layer={layer} />)}
+      : <ReferenceOutline key={layer.id} layer={layer} terrainHeight={terrainHeight} />)}
   </group>;
 }
 
@@ -57,7 +58,7 @@ function StudyOverlay({ layer, terrainHeight }: { layer: ReferenceLayer; terrain
   </group>;
 }
 
-function ReferenceOutline({ layer }: { layer: ReferenceLayer }) {
+function ReferenceOutline({ layer, terrainHeight }: { layer: ReferenceLayer; terrainHeight: number }) {
   // S6: status-coloured permit points draw one group per colour.
   const colourGroups = useMemo(() => {
     const streetTypes = layer.id === STREET_TYPES_LAYER_ID;
@@ -69,12 +70,13 @@ function ReferenceOutline({ layer }: { layer: ReferenceLayer }) {
     }
     return [...groups.entries()];
   }, [layer.id, layer.feature_collection, layer.color]);
-  if (colourGroups) return <>{colourGroups.map(([colour, features]) => <ReferenceOutline key={colour}
+  if (colourGroups) return <>{colourGroups.map(([colour, features]) => <ReferenceOutline key={colour} terrainHeight={terrainHeight}
     layer={{ ...layer, id: `${layer.id}:status:${colour}`, color: colour, feature_collection: { ...layer.feature_collection, features } }} />)}</>;
-  return <PlainReferenceOutline layer={layer} />;
+  const isPublicAreaOrLine = PUBLIC_DATASETS.some(dataset => layer.id === `public-data:${dataset.id}` && dataset.geometry !== 'point');
+  return <PlainReferenceOutline layer={layer} referenceHeight={isPublicAreaOrLine ? terrainHeight : undefined} />;
 }
 
-function PlainReferenceOutline({ layer }: { layer: ReferenceLayer }) {
+function PlainReferenceOutline({ layer, referenceHeight }: { layer: ReferenceLayer; referenceHeight?: number }) {
   const data = useMemo<TransportSnapshot>(() => {
     const features: TransportSnapshot['features'] = [];
     for (const [index, feature] of layer.feature_collection.features.entries()) {
@@ -87,5 +89,6 @@ function PlainReferenceOutline({ layer }: { layer: ReferenceLayer }) {
     }
     return { type: 'FeatureCollection', network: '5a', retrieved: layer.created_at, sources: {}, featureCount: features.length, features };
   }, [layer.feature_collection, layer.created_at, layer.source_filename]);
-  return <GlobeTransportVectors data={data} mapId={`reference:${layer.id}`} opacity={layer.opacity} color={layer.color} order={990} pointRadius={layer.id.startsWith('public-data:') ? 2.5 : undefined} />;
+  return <GlobeTransportVectors data={data} mapId={`reference:${layer.id}`} opacity={layer.opacity} color={layer.color}
+    order={990} pointRadius={layer.id.startsWith('public-data:') ? 2.5 : undefined} referenceHeight={referenceHeight} />;
 }

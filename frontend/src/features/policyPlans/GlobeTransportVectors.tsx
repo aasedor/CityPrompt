@@ -16,22 +16,23 @@ export function disposeTransportObjects(objects: Array<LineSegments2 | THREE.Mes
   });
 }
 /** Geographic ground contact, sampled incrementally, never projected from the camera. */
-export function GlobeTransportVectors({ data, mapId, opacity, order, color, pointRadius }: {
-  data: TransportSnapshot; mapId: string; opacity: number; order: number; color?: string; pointRadius?: number;
+export function GlobeTransportVectors({ data, mapId, opacity, order, color, pointRadius, referenceHeight }: {
+  data: TransportSnapshot; mapId: string; opacity: number; order: number; color?: string; pointRadius?: number; referenceHeight?: number;
 }) {
   const size = useThree(state => state.size), invalidate = useThree(state => state.invalidate);
   const tiles = useContext(TilesRendererContext), ground = useSharedSiteGround();
-  const resources = useMemo(() => buildGroundedTransport(data, mapId, order, { pointRadius }), [data, mapId, order, pointRadius]);
+  const resources = useMemo(() => buildGroundedTransport(data, mapId, order, { pointRadius, referenceHeight }), [data, mapId, order, pointRadius, referenceHeight]);
   const run = useRef({ index: 0, epoch: 0, changed: 0, lastCamera: new THREE.Matrix4(), nextScan: 0, queue: [] as GroundNode[], rescan: true });
   const scratch = useMemo(() => ({ frustum: new THREE.Frustum(), matrix: new THREE.Matrix4(), sphere: new THREE.Sphere(), ray: new THREE.Raycaster() }), []);
   useEffect(() => retainResourceForDeferredDisposal(resources, value => value.dispose()), [resources]);
   useEffect(() => {
+    if (referenceHeight !== undefined) return;
     run.current.index = 0; run.current.queue = []; run.current.rescan = true; run.current.epoch++;
     const changed = () => { run.current.changed = performance.now(); invalidate(); };
     tiles?.addEventListener('tiles-load-end', changed);
     tiles?.addEventListener('tile-visibility-change', changed);
     return () => { tiles?.removeEventListener('tiles-load-end', changed); tiles?.removeEventListener('tile-visibility-change', changed); };
-  }, [resources, tiles, ground.revision, invalidate]);
+  }, [resources, tiles, ground.revision, invalidate, referenceHeight]);
   useLayoutEffect(() => {
     for (const object of resources.objects) {
       (object.material as THREE.Material).opacity = opacity;
@@ -40,6 +41,7 @@ export function GlobeTransportVectors({ data, mapId, opacity, order, color, poin
     }
   }, [resources, opacity, color, size.width, size.height]);
   useFrame(({ camera }) => {
+    if (referenceHeight !== undefined) return;
     const state = run.current, now = performance.now();
     if (state.changed && now - state.changed > 700) {
       state.changed = 0; state.epoch++; state.rescan = true;

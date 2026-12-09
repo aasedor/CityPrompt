@@ -9,6 +9,18 @@ const data: TransportSnapshot = { type: 'FeatureCollection', network: '5a', retr
   { type: 'Feature', id: 'stop', properties: { category: 'service-stop', source: 'test' }, geometry: { type: 'Point', coordinates: [-114.07, 51.05] } },
 ] };
 describe('grounded transportation', () => {
+  it('places every assessment outline segment at the site terrain height without tile samples', () => {
+    const outlines = { ...data, features: [data.features[0]], featureCount: 1 };
+    const result = buildGroundedTransport(outlines, 'reference:public-data:assessments', 990, { referenceHeight: 1042 });
+    expect(result.nodes.length).toBeGreaterThan(5);
+    for (const node of result.nodes) {
+      expect(node.height).toBe(1042);
+      expect(WGS84_ELLIPSOID.getPositionElevation(node.position.clone().add(result.origin))).toBeCloseTo(1042.2, 3);
+    }
+    expect(result.objects[0].geometry.getAttribute('instanceGrounded').array.every(value => value === 1)).toBe(true);
+    result.dispose();
+  });
+
   it('uses one ground sample and a small flat marker for optional public points', () => {
     const points = { ...data, features: [data.features[1]], featureCount: 1 };
     const result = buildGroundedTransport(points, 'reference:public-data:trees', 990, { pointRadius: 2.5 });

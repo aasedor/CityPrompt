@@ -43,7 +43,7 @@ export function sampleGeographicSurface(lng: number, lat: number, roots: THREE.O
  * Map ink is composited over the 3D scene, without depth testing: tile relief,
  * trees and later LODs cannot swallow it. This changes visibility only, never
  * the geographic anchor or its height to suit a camera angle. */
-export function buildGroundedTransport(data: TransportSnapshot, mapId: string, order: number, options: { pointRadius?: number } = {}) {
+export function buildGroundedTransport(data: TransportSnapshot, mapId: string, order: number, options: { pointRadius?: number; referenceHeight?: number } = {}) {
   const origin = WGS84_ELLIPSOID.getCartographicToPosition(51.05 * RAD, -114.07 * RAD, 0, new THREE.Vector3());
   const nodes: GroundNode[] = [], lookup = new Map<string, GroundNode>(), objects: TransportObject[] = [];
   const nodeAt = (lng: number, lat: number) => {
@@ -174,13 +174,17 @@ export function buildGroundedTransport(data: TransportSnapshot, mapId: string, o
       prepare(new THREE.Mesh(geometry, material), batch.pointIds, .5);
     }
   }
-  return { origin, nodes, chunks: [...chunksByKey.values()], objects, dirty,
-    setHeight(node: GroundNode, height: number | null) {
-      if (height === null || !Number.isFinite(height) || node.height === height) return;
-      node.height = height;
-      WGS84_ELLIPSOID.getCartographicToPosition(node.lat * RAD, node.lng * RAD, height + LIFT, node.position).sub(origin);
-      node.update.forEach(update => update());
-    },
+  function setHeight(node: GroundNode, height: number | null) {
+    if (height === null || !Number.isFinite(height) || node.height === height) return;
+    node.height = height;
+    WGS84_ELLIPSOID.getCartographicToPosition(node.lat * RAD, node.lng * RAD, height + LIFT, node.position).sub(origin);
+    node.update.forEach(update => update());
+  }
+  if (options.referenceHeight !== undefined) {
+    for (const node of nodes) setHeight(node, options.referenceHeight);
+    dirty.clear();
+  }
+  return { origin, nodes, chunks: [...chunksByKey.values()], objects, dirty, setHeight,
     dispose() { objects.forEach(o => { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }); },
   };
 }
