@@ -4,6 +4,7 @@ import { isPersistedZoneId } from '@/utils/zoneIdentity';
 
 /** How often the studio checks the shared project for a teammate's saved changes. */
 export const TEAMMATE_POLL_MS = 25_000;
+const CHANGE_CONFIRMATION_MS = 1_500;
 
 export interface LocalZoneStamp { id: string; updated_at?: string | null }
 
@@ -46,42 +47,56 @@ export function describeTeammateChanges({ added, removed, edited }: TeammateChan
 }
 
 /**
- * Polls the shared project and reports a teammate's saved changes. A change is
- * only reported after two checks in a row disagree with this tab, so the gap
- * between this tab's own save and its refreshed drawings never raises it.
+ * A likely change gets a quick confirmation. The ordinary polling interval
+ * stays light, and a transient gap while refreshing local drawings stays quiet.
  */
 export function useTeammateChanges(projectId: string | undefined, zones: readonly LocalZoneStamp[], paused: boolean) {
   const [summary, setSummary] = useState<TeammateChangeSummary | null>(null);
   const zonesRef = useRef(zones);
   zonesRef.current = zones;
-  const pending = useRef(false);
   const signature = zones.filter(zone => isPersistedZoneId(zone.id)).map(zone => `${zone.id}:${zone.updated_at ?? ''}`).join('|');
 
   useEffect(() => {
     // This tab loaded new drawings (its own save or a reload): start fresh.
     setSummary(null);
-    pending.current = false;
-  }, [signature]);
+  }, [projectId, signature]);
 
   useEffect(() => {
     if (!projectId || paused) return undefined;
     let cancelled = false;
-    const check = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    let checking = false;
+    let changeConfirmed = false;
+    let confirmationTimer: number | undefined;
+    const check = async (confirmation = false) => {
+      if (checking || document.visibilityState === 'hidden') return;
+      checking = true;
       try {
         const activity = await versionsApi.activity(projectId);
         if (cancelled) return;
         const next = compareWithServer(zonesRef.current, activity);
-        if (!hasTeammateChanges(next)) { pending.current = false; setSummary(null); return; }
-        if (pending.current) setSummary(next);
-        pending.current = true;
+        window.clearTimeout(confirmationTimer);
+        if (!hasTeammateChanges(next)) {
+          changeConfirmed = false;
+          setSummary(null);
+        } else if (confirmation || changeConfirmed) {
+          changeConfirmed = true;
+          setSummary(next);
+        } else {
+          confirmationTimer = window.setTimeout(() => { void check(true); }, CHANGE_CONFIRMATION_MS);
+        }
       } catch {
         // A failed check is not a change; try again on the next interval.
+      } finally {
+        checking = false;
       }
     };
     const timer = window.setInterval(() => { void check(); }, TEAMMATE_POLL_MS);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, [projectId, paused]);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.clearTimeout(confirmationTimer);
+    };
+  }, [projectId, paused, signature]);
 
   return { summary, dismiss: () => setSummary(null) };
 }

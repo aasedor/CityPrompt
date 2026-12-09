@@ -36,15 +36,36 @@ describe('teammate change detection', () => {
     expect(describeTeammateChanges({ added: 1, removed: 0, edited: 2 })).toBe('1 new drawing, 2 changed drawings');
   });
 
-  it('only reports a change after two checks in a row disagree', async () => {
+  it('reports a confirmed teammate change within 30 seconds without polling more often when current', async () => {
     vi.useFakeTimers();
-    vi.spyOn(versionsApi, 'activity').mockResolvedValue({ zones: [{ id: A, updated_at: '2027-01-12T18:09:00Z' }] });
+    const activity = vi.spyOn(versionsApi, 'activity').mockResolvedValue({ zones: [{ id: A, updated_at: '2027-01-12T18:09:00Z' }] });
     const zones = [{ id: A, updated_at: '2027-01-12T18:00:00Z' }];
+    const { result } = renderHook(() => useTeammateChanges('p1', zones, false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS - 1); });
+    expect(activity).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(activity).toHaveBeenCalledOnce();
+    expect(result.current.summary).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_000); });
+    expect(activity).toHaveBeenCalledTimes(2);
+    expect(result.current.summary).toEqual({ added: 0, removed: 0, edited: 1 });
+  });
+
+  it('drops a transient discrepancy and resumes the normal poll interval', async () => {
+    vi.useFakeTimers();
+    const zones = [{ id: A, updated_at: '2027-01-12T18:00:00Z' }];
+    const activity = vi.spyOn(versionsApi, 'activity')
+      .mockResolvedValueOnce({ zones: [{ id: A, updated_at: '2027-01-12T18:09:00Z' }] })
+      .mockResolvedValue({ zones });
     const { result } = renderHook(() => useTeammateChanges('p1', zones, false));
     await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS); });
     expect(result.current.summary).toBeNull();
-    await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS); });
-    expect(result.current.summary).toEqual({ added: 0, removed: 0, edited: 1 });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_000); });
+    expect(activity).toHaveBeenCalledTimes(2);
+    expect(result.current.summary).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEAMMATE_POLL_MS - 4_000); });
+    expect(activity).toHaveBeenCalledTimes(3);
+    expect(result.current.summary).toBeNull();
   });
 
   it('does not poll while this tab is saving', async () => {
