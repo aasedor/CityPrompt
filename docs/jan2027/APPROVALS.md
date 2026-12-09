@@ -19,10 +19,10 @@ A blank decision means "not approved yet". The default noted in brackets applies
 | 10 | Buildings missing reference images: generate (paid) or hide for January | D3e | | |
 | 11 | Extra at-grade streets from the Lux branch: show to students? [default: no] | D3b | | |
 | 12 | People/animals: keep placed figures as instructions, or hide for January (fallback) | D6 | | |
-| 13 | Approve six Gemini park/street comparison images with a USD 1.00 cap? After reviewing the pairs, ship the setting or keep building references only? | P2 | [Reference experiment](../RENDER_REFERENCE_WIRING_2026-12.md). Estimated USD 0.45–0.65. Original 3D sources checked for aerial and oblique views; no paid calls made. | |
+| 13 | May we run six park and street comparison images using Gemini Nano Banana 2.1 at a USD 1.00 cap? After reviewing the pairs, should January add those references or keep building references only? | P2 | Original 3D sources were checked for aerial and oblique views. The six calls are estimated at USD 0.26–0.45. [Reference experiment](../RENDER_REFERENCE_WIRING_2026-12.md) | |
 | 14 | Point clouds (PLY/LAS) as site context: a later feature with Lux? | D4 | | |
 | 15 | Planning report property value: (a) land-value method by proposed district, or (b) leave out for January | R2 | Assessment data has land area but no floor area (MASTER-CHANGES R2) | |
-| 16 | May the P1 framing check run four paid images, two through OpenAI and two through Gemini? What spending cap do you approve? | P1 | Free Chromium capture checks are in progress. Provider calls require your approval of the count and budget. | |
+| 16 | May we run four framing images, two through OpenAI GPT Image 2.6 Flare and two through Gemini Nano Banana 2.1, at a USD 1.50 cap? | P1 | Use the same two authored camera views with both providers and score the position of fixed landmarks. Budget approximately USD 0.20–0.45 including input. Free captures matched the drawing buffer with the dock open and used USD 0. [OpenAI pricing](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare) and [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-2.1) | |
 
 ## Catalogue approvals (D1)
 

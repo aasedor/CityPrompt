@@ -16,6 +16,6 @@ The free checks captured the same downtown scratch project's aerial and oblique 
 
 For each scene, start with the free source and use the existing building-reference list in the first request. Keep the same building references in the second and add the largest eligible visible park and street only if capacity remains. Rank the candidates by visible authored pixels, require the exact archetype images and include at most one of each. Keep the existing provider limits of eight total references and seven for Gemini. Compare the results at the same scale beside the source view and note any changed or newly introduced features.
 
-The comparison requires six Gemini 3.1 Flash Image requests at 1K, two per scene. Published image output is about USD 0.40 total. Allow roughly USD 0.45–0.65 including text and image inputs and thinking, with a proposed USD 1.00 approval cap. Spend so far is USD 0. [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-image)
+The comparison calls for six Gemini Nano Banana 2.1 requests at 1K, two per scene. Published image output is USD 0.0336 per image, or about USD 0.20 total. Allow roughly USD 0.26–0.45 including inputs and thinking, with a proposed USD 1.00 approval cap. Spend so far is USD 0. [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-2.1)
 
 The classroom release retains the existing reference selection while the comparison and Andrew's decision are pending.
