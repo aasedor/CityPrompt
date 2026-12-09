@@ -1553,7 +1553,7 @@ interface GlobeSitePlannerMapProps {
   onZoneSelected: (zoneId: string | null) => void;
   onZoneDeleted?: (zoneId: string) => void;
   onBuildingDeleted?: (buildingId: string) => void;
-  onCopyZone?: (zoneId: string) => void;
+  onCopyZone?: (zoneId: string) => boolean | void;
   onPasteZone?: () => void;
   canPasteZone?: boolean;
   measureModeActive?: boolean;
@@ -4051,16 +4051,15 @@ export function GlobeSitePlannerMap({
       }
 
       // Copy (Ctrl+C / Cmd+C)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
-        if (selectedZoneId) {
-          onCopyZone?.(selectedZoneId);
-        }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+        if (selectedZoneId && onCopyZone?.(selectedZoneId)) e.preventDefault();
         return;
       }
 
       // Paste (Ctrl+V / Cmd+V)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
         if (canPasteZone) {
+          e.preventDefault();
           onPasteZone?.();
         }
         return;

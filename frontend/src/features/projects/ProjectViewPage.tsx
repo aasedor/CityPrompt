@@ -43,7 +43,7 @@ import { duplicateStreet } from '@/features/pickPlace/duplicateStreet';
 import { streetConnectionProblem } from '@/features/pickPlace/streetConnectionProblem';
 import { publicRoadConnectionFits } from '@/features/pickPlace/publicRoadConnection';
 import { ConnectionEditor } from '@/features/pickPlace/ConnectionEditor';
-import {NEW_GROUND_SURFACE_PROPERTIES,groundSurfaceFor,groundSurfaceProblem,isUnassignedGroundSurface,chooseGroundSurface} from '@/features/groundSurfaces/groundSurfaces';
+import {NEW_GROUND_SURFACE_PROPERTIES,groundSurfaceFor,groundSurfaceProblem,isUnassignedGroundSurface,chooseGroundSurface,offsetGroundSurface} from '@/features/groundSurfaces/groundSurfaces';
 import {GroundSurfacePanel} from '@/features/groundSurfaces/GroundSurfacePanel';
 import { DrawnParkingPanel } from '@/features/parks/DrawnParkingPanel';
 import { drawnParkingProperties, isDrawnParking, parkingOutlineProblem } from '@/features/parks/drawnParking';
@@ -347,6 +347,29 @@ export function ProjectViewPage() {
     handleZoneCreated,
     handleZoneUpdated,
   } = useSiteZones(id);
+  const [surfaceClipboard,setSurfaceClipboard] = useState<Pick<SiteZone,'project_id'|'zone_type'|'coordinates'|'properties'> | null>(null);
+  const nextSurfaceOffset = useRef(4);
+  const canPasteSurface = references.canEdit && surfaceClipboard !== null && surfaceClipboard.project_id === id;
+  const copySurface = useCallback((zoneId: string) => {
+    const zone = siteZones.find(item => item.id === zoneId);
+    if (!references.canEdit || !zone || !groundSurfaceFor(zone) || isDrawnParking(zone)) return false;
+    setSurfaceClipboard(structuredClone({
+      project_id: zone.project_id, zone_type: zone.zone_type, coordinates: zone.coordinates, properties: zone.properties,
+    }));
+    nextSurfaceOffset.current = 4;
+    toast.success('Ground surface copied.');
+    return true;
+  }, [references.canEdit,siteZones]);
+  const pasteSurface = useCallback(() => {
+    if (!canPasteSurface || !surfaceClipboard) return;
+    const coordinates = offsetGroundSurface(surfaceClipboard.coordinates,getActiveSiteBoundary(siteZones),nextSurfaceOffset.current);
+    if (!coordinates) {
+      toast.error('There is no room to offset this surface inside the site boundary.');
+      return;
+    }
+    nextSurfaceOffset.current += 4;
+    handleZoneCreated(coordinates,surfaceClipboard.zone_type,surfaceClipboard.properties);
+  }, [canPasteSurface,handleZoneCreated,siteZones,surfaceClipboard]);
   const readMapCentre = useMemo(() => globeRefs?.getMapCentre ?? (mapInstance ? () => mapInstance.getCenter() : undefined), [globeRefs?.getMapCentre, mapInstance]);
   const exploration = useMapExploration(id, readMapCentre,
     project?.location?.longitude, project?.location?.latitude, !getActiveSiteBoundary(siteZones));
@@ -1316,6 +1339,9 @@ export function ProjectViewPage() {
               handleZoneCreated(coordinates, type, properties);
             }}
             onZoneUpdated={reshapeObject}
+            onCopyZone={copySurface}
+            onPasteZone={pasteSurface}
+            canPasteZone={canPasteSurface}
             onZoneSelected={(zoneId) => { if (zoneId) selectZone(zoneId); else selectZone(null); }}
             onZoneDeleted={(zoneId) => deleteZone.mutate(zoneId)}
             onBuildingDeleted={(buildingId) => deleteModeledBuilding.mutate(buildingId)}
@@ -1370,6 +1396,11 @@ export function ProjectViewPage() {
                   title="Draw a ground surface">
                   <Layers3 size={20} aria-hidden="true" /> Ground surface
                 </button>
+                {canPasteSurface && <button type="button"
+                  onClick={pasteSurface} disabled={isSaving||Boolean(activeSitePlannerTool||placementDraft)}
+                  className="min-h-11 rounded-lg border-2 border-slate-900 bg-white px-3 text-sm font-bold disabled:opacity-50">
+                  Paste surface
+                </button>}
                 <button type="button"
                   onClick={async () => {
                     const result = await projectDetails.refetch();
@@ -1543,7 +1574,7 @@ export function ProjectViewPage() {
             onClose={closeObjectProperties} onDelete={()=>deleteZone.mutate(selectedZone.id)} onMore={()=>setAdvancedZoneId(selectedZone.id)} />
         )}
         {selectedZone && isDrawnParking(selectedZone) && <DrawnParkingPanel zone={selectedZone} disabled={isSaving} onClose={closeObjectProperties} onDelete={()=>deleteZone.mutate(selectedZone.id)} onChange={properties=>updateZone.mutate({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}/>}
-        {selectedZone && groundSurfaceFor(selectedZone) && !isDrawnParking(selectedZone) && <GroundSurfacePanel zone={selectedZone} disabled={isSaving} onClose={closeObjectProperties} onDelete={()=>deleteZone.mutate(selectedZone.id)} onChange={properties=>updateZone.mutate({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}/>}
+        {selectedZone && groundSurfaceFor(selectedZone) && !isDrawnParking(selectedZone) && <GroundSurfacePanel zone={selectedZone} disabled={isSaving} onClose={closeObjectProperties} onCopy={()=>copySurface(selectedZone.id)} onDelete={()=>deleteZone.mutate(selectedZone.id)} onChange={properties=>updateZone.mutate({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}/>}
         {selectedZone && !groundSurfaceFor(selectedZone) && !entrancePick && ((!assetForZone(selectedZone) && !isFixedSectionStreet(selectedZone)) || advancedZoneId === selectedZone.id) && !showHistory && !measureActive && (
           <ZonePropertiesPanel
             key={selectedZone.id}
