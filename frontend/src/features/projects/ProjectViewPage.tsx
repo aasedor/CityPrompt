@@ -1261,6 +1261,8 @@ export function ProjectViewPage() {
             zoningInspection={studyMap.editing
               ? { editing: true, selected: null, select: zone => studyMap.select(zone?.id ?? null) }
               : { selected: selectedZoning, select: selectZoning }}
+            studyOutline={studyMap.outline}
+            snapStudyVertex={studyMap.snap}
             policyMap={studyMap.editing ? { ...localPolicy, enabled: false } : localPolicy}
             cityPolicyMaps={studyMap.editing ? { ...cityPolicyMaps, layers: [] } : cityPolicyMaps}
             transportContext={transportContext}
@@ -1450,7 +1452,7 @@ export function ProjectViewPage() {
           {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
             onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
         </div>
-        {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
+        {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className={`absolute bottom-20 right-3 top-32 z-40 max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20 ${studyMap.editing?'hidden':'flex'}`}>
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
           <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
           <h3 className="pt-1 text-sm font-bold text-slate-900">Project layers</h3>

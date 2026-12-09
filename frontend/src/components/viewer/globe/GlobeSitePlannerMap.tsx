@@ -86,6 +86,7 @@ import { getActiveSiteBoundary } from '@/utils/siteBoundary';
 import { useViewerStore } from '@/store';
 import { GlobeZoningLabels, GlobeMapLabels } from '@/features/referenceLayers/GlobeZoningLabels';
 import { pickZoningArea, type ZoningInspectionControls } from '@/features/zoningCatalogue/zoningInspection';
+import type { StudyOutline } from '@/features/referenceLayers/useStudyMapDrawing';
 import { GlobePolicyMap, type GlobePolicyMapProps, type PolicyMapHandle } from '@/features/policyPlans/GlobePolicyMap';
 import { policyInspectionAllowed, pickEditableZoneBeforePolicy } from '@/features/policyPlans/policyPicking';
 import { GlobeCityPolicyMaps, type GlobeCityPolicyProps, type CityPolicyMapHandle } from '@/features/policyPlans/GlobeCityPolicyMaps';
@@ -1536,6 +1537,8 @@ interface GlobeSitePlannerMapProps {
   streetNames?: Pick<StreetNamesState, 'data' | 'enabled'>;
   zoningLabels?: Pick<ZoningLabelsState, 'data' | 'enabled' | 'labels' | 'lines' | 'fill' | 'fillOpacity'>;
   zoningInspection?: ZoningInspectionControls;
+  studyOutline?: StudyOutline | null;
+  snapStudyVertex?: (point: [number, number]) => [number, number];
   policyMap?: GlobePolicyMapProps;
   cityPolicyMaps?: GlobeCityPolicyProps;
   transportContext?: ExistingTransport;
@@ -1656,6 +1659,8 @@ export function GlobeSitePlannerMap({
   streetNames,
   zoningLabels,
   zoningInspection,
+  studyOutline,
+  snapStudyVertex,
   policyMap,
   cityPolicyMaps,
   transportContext = EMPTY_TRANSPORT,
@@ -4206,8 +4211,11 @@ export function GlobeSitePlannerMap({
 
   const addDrawingPointFromSurface = useCallback((surface: { lngLat: [number, number]; height: number }) => {
     if (!activeSitePlannerTool) return;
+    const isStudy = activeToolProperties?.cartography_study === true;
+    if (isStudy && drawingPointsRef.current.length >= 128) return;
 
-    const newPts = appendStreetDrawingValue(drawingPointsRef.current, surface.lngLat, activeSitePlannerTool === 'road' ? activeToolProperties : null);
+    const point = isStudy && snapStudyVertex ? snapStudyVertex(surface.lngLat) : surface.lngLat;
+    const newPts = appendStreetDrawingValue(drawingPointsRef.current, point, activeSitePlannerTool === 'road' ? activeToolProperties : null);
     const shouldFilterHeight = shouldFilterObjectTerrainHeight(activeSitePlannerTool);
     const tilesGroup = tilesRendererRef.current?.group;
     const drawingHeight = shouldFilterHeight && tilesGroup?.children?.length
@@ -4226,7 +4234,7 @@ export function GlobeSitePlannerMap({
     setDrawingPoints(newPts);
     setDrawingPointHeights(newHeights);
     requestAnimationFrame(updateCenterConnectionState);
-  }, [activeSitePlannerTool, activeToolProperties, updateCenterConnectionState]);
+  }, [activeSitePlannerTool, activeToolProperties, snapStudyVertex, updateCenterConnectionState]);
 
   const placeCenterVertex = useCallback(() => {
     if (!activeSitePlannerTool) return;
@@ -4445,25 +4453,8 @@ export function GlobeSitePlannerMap({
       return;
     }
 
-    const newPts = appendStreetDrawingValue(drawingPointsRef.current, clickLngLat, activeSitePlannerTool === 'road' ? activeToolProperties : null);
-    const shouldFilterHeight = shouldFilterObjectTerrainHeight(activeSitePlannerTool);
-    const tilesGroup = tilesRendererRef.current?.group;
-    const drawingHeight = shouldFilterHeight && tilesGroup?.children?.length
-      ? raycastObjectFilteredTerrainHeightAtLngLat(
-        clickLngLat[0],
-        clickLngLat[1],
-        tilesGroup,
-        new THREE.Raycaster(),
-        clickHeight,
-      ) ?? clickHeight
-      : clickHeight;
-    const newHeights = appendStreetDrawingValue(drawingPointHeightsRef.current, drawingHeight, activeSitePlannerTool === 'road' ? activeToolProperties : null);
-    drawingPointsRef.current = newPts;
-    drawingPointHeightsRef.current = newHeights;
-    setDrawingPoints(newPts);
-    setDrawingPointHeights(newHeights);
-    requestAnimationFrame(updateCenterConnectionState);
-  }, [cleanupPicking, zoningInspection?.editing, detailInteraction, walkMode, detailEditing, onPlaceDetail, externalInteractionPaused, allSiteZones, entrancePick, placementDraft, onPlaceAsset, activeSitePlannerTool, activeToolProperties, cancelDrawing, hasDrawingTool, interactionPaused, linear, markUserInteracted, measureModeActive, onZoneSelected, raycastSurfacePoint, setStreetViewPosition, siteZones, streetViewPegman, terrainElevation, updateCenterConnectionState]);
+    addDrawingPointFromSurface({ lngLat: clickLngLat, height: clickHeight });
+  }, [cleanupPicking, zoningInspection?.editing, detailInteraction, walkMode, detailEditing, onPlaceDetail, externalInteractionPaused, allSiteZones, entrancePick, placementDraft, onPlaceAsset, activeSitePlannerTool, activeToolProperties, addDrawingPointFromSurface, cancelDrawing, hasDrawingTool, interactionPaused, linear, markUserInteracted, measureModeActive, onZoneSelected, raycastSurfacePoint, setStreetViewPosition, siteZones, streetViewPegman, terrainElevation]);
 
   const handleZoneMeshClick = useCallback((zoneId: string) => {
     if (zoningInspection?.editing) return;
@@ -4553,7 +4544,7 @@ export function GlobeSitePlannerMap({
         return true;
       }
     }
-    const referenceHit = pickReferenceFeature(referenceOverlayGroup.current, zoningRaycaster, referenceLayers);
+    const referenceHit = zoningInspection?.editing ? null : pickReferenceFeature(referenceOverlayGroup.current, zoningRaycaster, referenceLayers);
     setReferenceSelection(referenceHit);
     if (referenceHit) {
       ignoreNextCanvasClickRef.current = false; markUserInteracted(); setSelectedBuildingId(null); onZoneSelected(null);
@@ -4983,7 +4974,7 @@ export function GlobeSitePlannerMap({
             />
 
           {/* Edit mode â€” vertex handles when zone selected in Select mode */}
-            {!placementDraft && !interactionPaused && !hasDrawingTool && !measureModeActive && selectedZoneId && (() => {
+            {!placementDraft && !interactionPaused && !hasDrawingTool && !measureModeActive && !zoningInspection?.editing && selectedZoneId && (() => {
               const zone = siteZones.find(z => z.id === selectedZoneId);
               return zone ? (
                 <GlobeEditMode
@@ -4997,6 +4988,21 @@ export function GlobeSitePlannerMap({
                 />
               ) : null;
             })()}
+            {!interactionPaused && !hasDrawingTool && zoningInspection?.editing && studyOutline && (
+              <GlobeEditMode
+                key={studyOutline.id}
+                zone={{ id: `study:${studyOutline.id}`, project_id: '', zone_type: 'development_area',
+                  coordinates: studyOutline.points, color: '#c9ff3d', sort_order: 0, created_at: '', updated_at: '' }}
+                verticesOnly
+                terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
+                onZoneUpdated={(_, coordinates) => {
+                  studyOutline.move(coordinates.map(([x, y]) => [x, y]));
+                  return false;
+                }}
+                globeControlsRef={globeControlsRef}
+                onInteractionStart={markUserInteracted}
+              />
+            )}
 
           {/* Street view pegman — hidden while a street capture is in flight
               (the marker + cone sit exactly where the capture camera stands) */}
@@ -5222,6 +5228,7 @@ export function GlobeSitePlannerMap({
         const bridge = tool === 'road' && modularBridgeProgramFor(activeToolProperties?.road_selected_variant_id);
         const canFinish = n >= min && !streetPreparationProblem;
         const canConnect = !isLineTool && canFinish && centerNearStartVertex;
+        const isStudy = activeToolProperties?.cartography_study === true;
         const placeLabel = canConnect
           ? 'Connect & Finish'
           : n === 0
@@ -5244,10 +5251,12 @@ export function GlobeSitePlannerMap({
                 onPointerDown={(event) => event.stopPropagation()}
                 onPointerUp={(event) => event.stopPropagation()}
               >
+                {isStudy && <p role="status" className="col-span-3 text-center text-xs text-white">{n} {n === 1 ? 'corner' : 'corners'}</p>}
                 <button
                   type="button"
                   onClick={placeCenterVertex}
-                  className={`col-span-3 min-h-12 rounded-xl px-3 py-2 text-sm font-black shadow-lg ${canConnect ? 'bg-emerald-400 text-slate-950 shadow-emerald-500/25' : 'bg-amber-500 text-slate-950 shadow-amber-500/25'}`}
+                  disabled={isStudy && n >= 128 && !canConnect}
+                  className={`col-span-3 min-h-12 rounded-xl px-3 py-2 text-sm font-black shadow-lg disabled:opacity-50 ${canConnect ? 'bg-emerald-400 text-slate-950 shadow-emerald-500/25' : 'bg-amber-500 text-slate-950 shadow-amber-500/25'}`}
                 >
                   {placeLabel}
                 </button>
@@ -5257,7 +5266,7 @@ export function GlobeSitePlannerMap({
                   disabled={n === 0}
                   className="min-h-11 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-950 shadow-lg disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-white/50"
                 >
-                  Undo
+                  {isStudy ? 'Undo last corner' : 'Undo'}
                 </button>
                 <button
                   type="button"
@@ -5288,6 +5297,7 @@ export function GlobeSitePlannerMap({
         const min = minPointsForTool(tool);
         const linear = isLinearTool(tool);
         const bridge = tool === 'road' && modularBridgeProgramFor(activeToolProperties?.road_selected_variant_id);
+        const isStudy = activeToolProperties?.cartography_study === true;
 
         let measurement = '';
         if (n >= 2 && linear) {
@@ -5329,14 +5339,20 @@ export function GlobeSitePlannerMap({
             <div className={`${streetDrawingNotice ? 'hidden' : ''} pointer-events-none absolute left-1/2 bottom-40 z-30 max-w-[90vw] -translate-x-1/2 rounded-lg bg-gray-900/90 px-4 py-2 text-center text-xs text-white backdrop-blur-sm border border-amber-500/30 sm:hidden`}>
               {mobileHint}
             </div>
-            <div className="pointer-events-none absolute left-1/2 bottom-24 z-30 hidden -translate-x-1/2 rounded-lg bg-gray-900/90 px-4 py-2 text-center text-xs text-white backdrop-blur-sm border border-amber-500/30 sm:block">
+            {isStudy ? <div className="absolute bottom-24 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg bg-gray-900/90 px-3 py-2 text-xs text-white sm:flex"
+              onPointerDown={event=>event.stopPropagation()} onPointerUp={event=>event.stopPropagation()}>
+              <p role="status" className="px-2">{n} {n === 1 ? 'corner' : 'corners'}</p>
+              <button type="button" disabled={n===0} onClick={undoDrawingPoint} className="min-h-11 rounded-lg bg-white px-3 font-semibold text-slate-950 disabled:opacity-50">Undo last corner</button>
+              <button type="button" disabled={n<min} onClick={finishDrawing} className="min-h-11 rounded-lg bg-[#c9ff3d] px-3 font-bold text-slate-950 disabled:opacity-50">Finish</button>
+              <button type="button" onClick={cancelDrawing} className="min-h-11 rounded-lg bg-slate-700 px-3 font-semibold">Cancel</button>
+            </div> : <div className="pointer-events-none absolute left-1/2 bottom-24 z-30 hidden -translate-x-1/2 rounded-lg bg-gray-900/90 px-4 py-2 text-center text-xs text-white backdrop-blur-sm border border-amber-500/30 sm:block">
               {desktopHint}
               {drawingPoints.length >= min && (
                 <button type="button" onClick={finishDrawing} disabled={Boolean(streetPreparationProblem)} className="pointer-events-auto ml-3 rounded bg-[#c9ff3d] px-3 py-1 font-bold text-black disabled:opacity-40">
                   Finish drawing
                 </button>
               )}
-            </div>
+            </div>}
           </>
         );
       })()}

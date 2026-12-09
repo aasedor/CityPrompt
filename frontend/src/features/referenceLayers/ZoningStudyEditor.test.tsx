@@ -22,6 +22,38 @@ const props={projectId:'project',accountId:'student',boundaryId:'site',boundary,
 const setup=(changes:Partial<typeof props>&{mapDrawing?:StudyMapDrawing;zoningData?:ZoningOverlay}={},client=new QueryClient({defaultOptions:{queries:{retry:false}}}))=>render(<QueryClientProvider client={client}><ZoningStudyEditor {...props} {...changes}/></QueryClientProvider>);
 beforeEach(()=>{vi.clearAllMocks();localStorage.clear();});
 describe('zoning study editing and recovery',()=>{
+  it('assigns a new district to the City area picked on the globe and undoes it',async()=>{
+    const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn()};
+    const zoningData:ZoningOverlay={bounds:[-114.12,51.01,-114.119,51.011],loadedAt:'2026-12-09',districts:[
+      {id:'original',label:'S-R',code:'S-R',anchor:boundary[0],polygon:[[...boundary,boundary[0]]]},
+    ]};
+    setup({mapDrawing,zoningData,layers:[]});
+    fireEvent.click(screen.getByRole('button',{name:'Rezone a parcel'}));
+    await screen.findByText('Select a City land-use area on the map.');
+    const cityArea=mapDrawing.preview.mock.lastCall![0].feature_collection.features[0];
+    act(()=>mapDrawing.onSelect.mock.lastCall![0](cityArea.id));
+    expect(screen.getByText(/Selected City area · S-R/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Assign district'}));
+    expect(await screen.findByRole('button',{name:'R-CG'})).toBeInTheDocument();
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features[0]).toMatchObject({
+      geometry:cityArea.geometry,properties:{origin:'student',label:'R-CG'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features).toHaveLength(0);
+  });
+
+  it('uses the same clipping and undo history when a globe corner is dragged',async()=>{
+    const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn(),editOutline:vi.fn()};
+    setup({mapDrawing});
+    act(()=>mapDrawing.onSelect.mock.lastCall![0]('one'));
+    const outline=mapDrawing.editOutline.mock.lastCall![0];
+    expect(outline.points).toEqual(boundary);
+    const moved:Position=[-114.11905,51.01005];
+    await act(async()=>outline.move([boundary[0],moved,...boundary.slice(2)]));
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features[0].geometry.coordinates[0]).toContainEqual(moved);
+    fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features[0].geometry.coordinates[0]).toContainEqual(boundary[1]);
+  });
   it('selects a drawn zone from the globe and edits its caption',async()=>{
     const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn()};
     setup({mapDrawing});

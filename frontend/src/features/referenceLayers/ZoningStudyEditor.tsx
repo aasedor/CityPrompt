@@ -11,7 +11,7 @@ import type { StudyMapDrawing } from './useStudyMapDrawing';
 import { referenceLayerQueryKey, referenceLayersApi, type ReferenceLayer } from './api';
 import { fetchZoningLabels, type Position, type ZoningOverlay } from './zoningLabels';
 import { CALGARY_BYLAW, readCalgaryDistrict, type CalgaryDistrict } from './calgaryDistricts';
-import { clipStudyZones, closedRing, downloadStudy, drawnRingProblem, studyFrame, studyMetadata, studySvg,
+import { clipStudyZones, closedRing, downloadStudy, drawnRingProblem, rezoneStudyArea, snapStudyPoint, studyFrame, studyMetadata, studySvg,
   studyTitle, studyZones, studyDistrictColor, studyMapLabels, studyZoneName, studyZoneCaption, studyPreviewLayer, zonesFromCalgary, type StudyCondition, type StudyZone } from './zoningStudy';
 
 interface Props {
@@ -70,6 +70,7 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
   const [selected,setSelected]=useState<string|null>(null);
   const [corner,setCorner]=useState(0);
   const [drawing,setDrawing]=useState(false);
+  const [rezone,setRezone]=useState<{ areas: StudyZone[]; selectedId: string | null } | null>(null);
   const [points,setPoints]=useState<Position[]>([]);
   const [preview,setPreview]=useState<StudyZone[]|null>(null);
   const [busy,setBusy]=useState(false);
@@ -81,6 +82,7 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
   const clipId=`study-boundary-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const drag=useRef<{ zoneId:string; corner:number; zones:StudyZone[] }|null>(null);
   const controller=useRef<AbortController|null>(null);
+  const moveGlobeOutline=useRef<(points: Position[]) => void>(()=>{});
   const slot=slots[condition];
   const zones=preview??slot.zones;
   const active=zones.find(zone=>zone.id===selected);
@@ -109,18 +111,33 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
   const latestSlots=useRef(slots);
   latestSlots.current=slots;
   const frame=useMemo(()=>studyFrame(boundary),[boundary]);
-  const mapLabels=useMemo(()=>studyMapLabels(zones,boundary),[zones,boundary]);
+  const shownZones=rezone?.areas??zones;
+  const mapLabels=useMemo(()=>studyMapLabels(shownZones,boundary),[shownZones,boundary]);
+  const rezoneArea=rezone?.areas.find(area=>area.id===rezone.selectedId);
   const currentSaved=findLayer(layers,condition);
   const conflict=(currentSaved?.content_hash??null)!==slot.baseHash;
   const earlierBoundary=currentSaved && JSON.stringify(studyMetadata(currentSaved)?.boundaryCoordinates)!==JSON.stringify(boundary);
 
   useEffect(()=>()=>controller.current?.abort(),[]);
-  const globePreview=useMemo(()=>studyPreviewLayer(zones,boundary,condition,1),[zones,boundary,condition]);
-  useEffect(()=>{if(condition==='proposed') mapDrawing?.preview({...globePreview,opacity:slot.opacity});},[mapDrawing,globePreview,slot.opacity,condition]);
+  const globePreview=useMemo(()=>studyPreviewLayer(shownZones,boundary,rezone?'existing':condition,rezone?0.65:slot.opacity),
+    [shownZones,boundary,rezone,condition,slot.opacity]);
+  useEffect(()=>{if(condition==='proposed') mapDrawing?.preview(globePreview);},[mapDrawing,globePreview,condition]);
   useEffect(()=>{
-    mapDrawing?.onSelect?.(id=>{setSelected(id);setCorner(0);});
+    mapDrawing?.onSelect?.(id=>{
+      if (rezone) setRezone(current=>current && {...current,selectedId:id});
+      else if (!busy && !drawing) {setSelected(id);setCorner(0);}
+    });
     return ()=>mapDrawing?.onSelect?.(null);
-  },[mapDrawing]);
+  },[mapDrawing,rezone,busy,drawing]);
+  useEffect(()=>{
+    const points=active?.rings[0].slice(0,-1);
+    if (condition!=='proposed' || busy || drawing || showPlan || !canEdit || !active || !points || points.length>128) {
+      mapDrawing?.editOutline?.(null);
+      return;
+    }
+    mapDrawing?.editOutline?.({id:active.id,points,move:next=>moveGlobeOutline.current(next)});
+    return ()=>mapDrawing?.editOutline?.(null);
+  },[mapDrawing,condition,busy,drawing,showPlan,canEdit,active]);
   useEffect(()=>()=>{mapDrawing?.cancel();mapDrawing?.preview(null);},[mapDrawing]);
   useEffect(()=>{
     if (!canEdit) return;
@@ -147,8 +164,11 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
     });setSelected(null);setPreview(null);setError(null);
   };
   const updateZone=(patch:Partial<StudyZone>)=>change(slot.zones.map(zone=>zone.id===selected?{...zone,...patch}:zone));
-  const select=(id:string)=>{setSelected(id);setCorner(0);};
-  const switchCondition=(next:StudyCondition)=>{mapDrawing?.cancel();setCondition(next);setNewType(next==='draft-2025'?'H-1I':'R-CG');setSelected(null);setPoints([]);setDrawing(false);setPreview(null);setError(null);setNotice(null);};
+  const select=(id:string)=>{
+    if(rezone){setRezone({...rezone,selectedId:id});return;}
+    setSelected(id);setCorner(0);
+  };
+  const switchCondition=(next:StudyCondition)=>{mapDrawing?.cancel();setCondition(next);setNewType(next==='draft-2025'?'H-1I':'R-CG');setSelected(null);setPoints([]);setDrawing(false);setRezone(null);setPreview(null);setError(null);setNotice(null);};
   const coordinates=(event:PointerEvent<SVGSVGElement|SVGCircleElement>):Position=>{
     const matrix=svg.current!.getScreenCTM()!;
     const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
@@ -179,6 +199,11 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
     catch(cause){setError(getApiErrorMessage(cause,'The outline could not be changed.'));}
     finally{setPreview(null);setBusy(false);}
   };
+  moveGlobeOutline.current=(next)=>{
+    if (!active || busy || drawing || rezone || !canEdit || next.length!==outer.length) return;
+    const moved=next.findIndex(([x,y],index)=>x!==outer[index][0] || y!==outer[index][1]);
+    if (moved>=0) void commitGeometry(changedCorner(slot.zones,active.id,moved,next[moved]),active.id,moved);
+  };
   const finish=async(drawnPoints:Position[]=points)=>{
     const problem=drawnRingProblem(drawnPoints);if(problem){setError(problem);return;}
     const district=districtChoices.find(choice=>choice.designation===newType);
@@ -189,11 +214,34 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
     try{const clipped=await clipStudyZones([zone],boundary);if(!clipped.length)throw new Error('Draw inside the site boundary.');change([...slot.zones,...clipped]);setSelected(clipped[0].id);setCorner(0);setPoints([]);setDrawing(false);}
     catch(cause){setError(getApiErrorMessage(cause,'This outline could not finish.'));}finally{setBusy(false);setDrawing(false);}
   };
+  const loadCalgaryAreas=async()=>{
+    controller.current?.abort();
+    controller.current=new AbortController();
+    const signal=AbortSignal.any([controller.current.signal,AbortSignal.timeout(30_000)]);
+    const data=zoningData??await fetchZoningLabels(boundary,signal);
+    return clipStudyZones(zonesFromCalgary(data),boundary);
+  };
   const copyCalgary=async()=>{
-    setBusy(true);setError(null);controller.current?.abort();controller.current=new AbortController();
-    try {const data=zoningData??await fetchZoningLabels(boundary,AbortSignal.any([controller.current.signal,AbortSignal.timeout(30_000)]));
-      const clipped=await clipStudyZones(zonesFromCalgary(data),boundary);change(clipped);setSelected(null);setNotice('Calgary outlines, full district designations and descriptions copied. You can undo this replacement.');
+    setBusy(true);setError(null);
+    try {change(await loadCalgaryAreas());setSelected(null);setNotice('Calgary outlines, full district designations and descriptions copied. You can undo this replacement.');
     }catch(cause){setError(getApiErrorMessage(cause,'Calgary outlines could not load.'));}finally{setBusy(false);}
+  };
+  const startRezoning=async()=>{
+    setSelected(null);setBusy(true);setError(null);setNotice(null);
+    try {
+      const areas=await loadCalgaryAreas();
+      if(!areas.length) throw new Error('No published Calgary land-use areas were found inside this site.');
+      setRezone({areas,selectedId:null});
+    }catch(cause){setError(getApiErrorMessage(cause,'Calgary land-use areas could not load.'));}finally{setBusy(false);}
+  };
+  const assignDistrict=async()=>{
+    const district=districtChoices.find(choice=>choice.designation===newType);
+    if (!rezoneArea || !district || newType===CUSTOM_ZONE) return;
+    setBusy(true);setError(null);
+    try {
+      const next=await clipStudyZones(rezoneStudyArea(slot.zones,rezoneArea,district),boundary);
+      change(next);setSelected(next[next.length-1].id);setCorner(0);setRezone(null);
+    }catch(cause){setError(getApiErrorMessage(cause,'This district could not be assigned.'));}finally{setBusy(false);}
   };
   const save=async()=>{
     setBusy(true);setError(null);const savedCondition=condition;const submitted=slot.zones;
@@ -243,7 +291,7 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
       void finish(drawn);return true;
     },()=>{setDrawing(false);setPoints([]);});
   };
-  return <StudyEditorShell globe={Boolean(mapDrawing)} onClose={onClose}>
+  return <StudyEditorShell globe={Boolean(mapDrawing)} mapActive={drawing||Boolean(rezone)||Boolean(active&&!showPlan)} onClose={onClose}>
     <p className="mb-3 text-xs leading-relaxed text-stone-600">1. Use your saved site boundary. 2. Choose a zone type. 3. Draw its corners{mapDrawing?' on the Google 3D map':''}. Existing land use shows City records. Save your proposed changes as a separate layer.</p>
     <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Study conditions">
       {(['existing','proposed'] as const).map(value=><button key={value} role="tab" aria-selected={condition===value} disabled={busy} className={`${button} ${condition===value?'!border-stone-900 !bg-lime-200':''}`} onClick={()=>switchCondition(value)}>{value==='existing'?'Existing land use':'Proposed land use'}</button>)}
@@ -264,15 +312,25 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
           </>:<p className="flex items-center gap-2 text-xs text-stone-600"><span className="h-4 w-4 border border-stone-300" style={{backgroundColor:districtColour(newType)}}/>{isDraft?'Illustrative student palette · draft zones':'Calgary land-use class colour'}</p>}
         </div>
         <div className="mb-2 flex flex-wrap gap-2">
-          <button className={button} disabled={!canEdit||busy||drawing||(newType===CUSTOM_ZONE&&!customName.trim())} onClick={startDrawing}>Draw zone</button>
-          {drawing && <>{(!mapDrawing||showPlan)&&<button className={button} disabled={busy||points.length<3} onClick={()=>void finish()}>Finish zone</button>}<button className={button} disabled={busy} onClick={()=>{mapDrawing?.cancel();setPoints([]);setDrawing(false);}}>Cancel drawing</button></>}
-          <button className={button} disabled={!canEdit||busy||!slot.past.length||drawing} onClick={()=>restore('past')}>Undo</button>
-          <button className={button} disabled={!canEdit||busy||!slot.future.length||drawing} onClick={()=>restore('future')}>Redo</button>
+          <button className={button} disabled={!canEdit||busy||drawing||Boolean(rezone)||(newType===CUSTOM_ZONE&&!customName.trim())} onClick={startDrawing}>Draw zone</button>
+          {condition==='proposed'&&!rezone&&<button className={button} disabled={!canEdit||busy||drawing} onClick={()=>void startRezoning()}>Rezone a parcel</button>}
+          {drawing && <>{(!mapDrawing||showPlan)&&<>
+            <button className={button} disabled={busy||!points.length} onClick={()=>setPoints(previous=>previous.slice(0,-1))}>Undo last corner</button>
+            <button className={button} disabled={busy||points.length<3} onClick={()=>void finish()}>Finish zone</button>
+          </>}<button className={button} disabled={busy} onClick={()=>{mapDrawing?.cancel();setPoints([]);setDrawing(false);}}>Cancel drawing</button></>}
+          <button className={button} disabled={!canEdit||busy||!slot.past.length||drawing||Boolean(rezone)} onClick={()=>restore('past')}>Undo</button>
+          <button className={button} disabled={!canEdit||busy||!slot.future.length||drawing||Boolean(rezone)} onClick={()=>restore('future')}>Redo</button>
         </div>
-        <p className="mb-2 text-xs text-stone-600">{drawing?mapDrawing&&!showPlan?'Click or tap corners on the map; press Enter or use the map’s Finish button. Esc cancels. Shapes are clipped to your site.':`${points.length} corners · click or tap each corner, then finish. Shapes are clipped to the site.`:'Choose an area below to edit its type, caption or corners.'}</p>
+        {rezone ? <div className="mb-3 space-y-2 rounded-xl border border-stone-200 p-3 text-xs">
+          <p role="status">{rezoneArea?`Selected City area · ${studyZoneName(rezoneArea)}. Choose its proposed district above.`:'Select a City land-use area on the map.'}</p>
+          <div className="flex flex-wrap gap-2">
+            <button className={button} disabled={busy||!rezoneArea||newType===CUSTOM_ZONE} onClick={()=>void assignDistrict()}>Assign district</button>
+            <button className={button} disabled={busy} onClick={()=>setRezone(null)}>Cancel rezoning</button>
+          </div>
+        </div> : <p role={drawing&&(!mapDrawing||showPlan)?'status':undefined} className="mb-2 text-xs text-stone-600">{drawing?mapDrawing&&!showPlan?'Place corners on the map, then use Finish. Your outline is clipped to the site.':`${points.length} corners · click or tap each corner, then finish. Shapes are clipped to the site.`:'Select an area to edit its district, caption or corners.'}</p>}
         <div className="mb-3 space-y-2 rounded-xl border border-stone-200 bg-white/80 p-3">
         <label className="block text-xs font-semibold">Map fill opacity · {Math.round(slot.opacity*100)}%<input aria-label="Study fill opacity" type="range" min={0} max={100} step={1} value={Math.round(slot.opacity*100)} disabled={!canEdit||busy} onChange={event=>{const opacity=Number(event.target.value)/100;setSlots(previous=>({...previous,[condition]:{...previous[condition],opacity}}));}} className="mt-2 min-h-11 w-full accent-stone-800"/></label>
-        <button className={`${button} w-full !border-stone-900 !bg-stone-900 !text-white`} disabled={!canEdit||busy||drawing||!dirty||!slot.zones.every(zone=>zone.label.trim())} onClick={()=>void save()}>{busy?'Working…':'Save map layer'}</button>
+        <button className={`${button} w-full !border-stone-900 !bg-stone-900 !text-white`} disabled={!canEdit||busy||drawing||Boolean(rezone)||!dirty||!slot.zones.every(zone=>zone.label.trim())} onClick={()=>void save()}>{busy?'Working…':'Save map layer'}</button>
         <p role="status" className="text-xs text-stone-600">{!canEdit?'View and export only · an editor can change this study.':dirty?storageProblem?'Draft is in this tab only. Keep it open and save.':'Unsaved study · draft kept on this device.':slot.baseHash?'Study matches the saved map layer.':'No study saved yet.'}</p>
         {notice&&<p role="status" className="rounded-lg bg-lime-50 p-2 text-xs text-stone-800">{notice}</p>}
         {error&&<p role="alert" className="rounded-lg bg-amber-50 p-2 text-xs text-amber-950">{error}</p>}
@@ -281,7 +339,7 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
         <div hidden={Boolean(mapDrawing&&!showPlan)}>
         <svg ref={svg} role="application" aria-label="Zoning drawing canvas" tabIndex={0} viewBox="0 0 1000 760" className={`w-full rounded-xl border border-stone-300 bg-[#fffdf5] ${drawing?'cursor-crosshair':''}`} style={{touchAction:'none',userSelect:'none'}}
           onKeyDown={event=>{if(event.key==='Enter'&&drawing){event.preventDefault();void finish();}}}
-          onPointerDown={event=>{if(drawing&&canEdit&&!busy){event.preventDefault();const point=coordinates(event);setPoints(previous=>previous.length<128?[...previous,point]:previous);}}}
+          onPointerDown={event=>{if(drawing&&canEdit&&!busy){event.preventDefault();const point=snapStudyPoint(coordinates(event),boundary,zones.flatMap(zone=>zone.rings));setPoints(previous=>previous.length<128?[...previous,point]:previous);}}}
           onPointerMove={event=>{if(drag.current)setPreview(changedCorner(drag.current.zones,drag.current.zoneId,drag.current.corner,coordinates(event)));}}
           onPointerUp={event=>{const current=drag.current;if(!current)return;drag.current=null;void commitGeometry(changedCorner(current.zones,current.zoneId,current.corner,coordinates(event)),current.zoneId,current.corner);}}
           onPointerCancel={()=>{drag.current=null;setPreview(null);}}>
@@ -289,8 +347,8 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
           <text x="60" y="78" fontSize="14" fill="#5e6659">{projectName.slice(0,65)}</text>
           <defs><clipPath id={clipId}><path d={frame.path([closedRing(boundary)])}/></clipPath></defs>
           <path d={frame.path([closedRing(boundary)])} fill="#eeede4"/>
-          <g clipPath={`url(#${clipId})`}>{zones.map(zone=><g key={zone.id}>
-            <path d={frame.path(zone.rings)} fill={zone.color} fillRule="evenodd" stroke={zone.id===selected?'#141b12':'#34362f'} strokeWidth={zone.id===selected?3.5:1.5} role="button" aria-label={`Select ${studyZoneName(zone)}`} tabIndex={drawing?-1:0}
+          <g clipPath={`url(#${clipId})`}>{shownZones.map(zone=><g key={zone.id}>
+            <path d={frame.path(zone.rings)} fill={zone.color} fillRule="evenodd" stroke={zone.id===(rezone?.selectedId??selected)?'#141b12':'#34362f'} strokeWidth={zone.id===(rezone?.selectedId??selected)?3.5:1.5} role="button" aria-label={`Select ${studyZoneName(zone)}`} tabIndex={drawing?-1:0}
               onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select(zone.id);}}}
               onPointerDown={event=>{if(!drawing){event.stopPropagation();select(zone.id);}}}/>
           </g>)}</g>
@@ -320,7 +378,7 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
         <p className="mt-3 text-xs leading-relaxed text-stone-600"><a className="underline" href={isDraft?DRAFT_ZONING_SOURCE:CALGARY_BYLAW} target="_blank" rel="noreferrer">{isDraft?'May 2025 draft zone definitions':'Calgary bylaw districts'}</a>{!isDraft&&<> · <a className="underline" href={CALGARY_COLOUR_SOURCE} target="_blank" rel="noreferrer">City land-use class colours</a> · catalogue {CALGARY_CATALOGUE_DATE}</>}. Student concepts; zoning compliance is not checked.</p>
         </details>
       </div>
-      <aside aria-label="Zone editing" className="space-y-3 text-sm">
+      <aside aria-label="Zone editing" hidden={Boolean(rezone)} className="space-y-3 text-sm">
         {!isDraft&&<button className={`${button} w-full`} disabled={!canEdit||busy||drawing} onClick={()=>void copyCalgary()}>Copy Calgary outlines</button>}
         {condition==='proposed'&&<button className={`${button} w-full`} disabled={!canEdit||busy||drawing||!slots.existing.zones.length} onClick={()=>{change(slots.existing.zones.map(zone=>({...zone,id:crypto.randomUUID()})));setSelected(null);}}>Copy existing study</button>}
         {active&&<div className="space-y-3 rounded-xl border border-stone-200 p-3">

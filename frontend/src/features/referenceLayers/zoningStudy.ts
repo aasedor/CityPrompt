@@ -38,6 +38,55 @@ export const zonesFromCalgary = (data: ZoningOverlay): StudyZone[] => data.distr
   color: studyDistrictColor(zone.label), rings: zone.polygon,
 }));
 
+/** Apply a district to an already site-clipped City area. Keep the proposal's
+ * ID when the same outline is selected again. */
+export function rezoneStudyArea(zones: StudyZone[], area: StudyZone, district: CalgaryDistrict): StudyZone[] {
+  const outline = JSON.stringify(area.rings);
+  const existing = zones.find(zone => JSON.stringify(zone.rings) === outline);
+  if (!existing && zones.length >= 256) throw new Error('Keep the study to 256 zones or fewer.');
+  return [...zones.filter(zone => zone.id !== existing?.id), {
+    id: existing?.id ?? crypto.randomUUID(),
+    label: district.designation,
+    color: studyDistrictColor(district.designation),
+    district,
+    origin: 'student',
+    rings: area.rings,
+  }];
+}
+
+export function snapStudyPoint(point: Position, boundary: Position[], studyRings: Position[][]): Position {
+  const latM = 111320;
+  const lonM = latM * Math.cos(point[1] * Math.PI / 180);
+  const toleranceSquared = 1.5 ** 2;
+  let nearestCorner: Position | undefined;
+  let nearestEdge = point;
+  let cornerDistance = toleranceSquared;
+  let edgeDistance = toleranceSquared;
+  for (const ring of [boundary, ...studyRings]) {
+    for (let index = 0; index < ring.length; index++) {
+      const start = ring[index];
+      const end = ring[(index + 1) % ring.length];
+      const x = (start[0] - point[0]) * lonM, y = (start[1] - point[1]) * latM;
+      const dx = (end[0] - start[0]) * lonM, dy = (end[1] - start[1]) * latM;
+      const distance = x * x + y * y;
+      if (distance < cornerDistance) {
+        nearestCorner = start;
+        cornerDistance = distance;
+      }
+      const lengthSquared = dx * dx + dy * dy;
+      if (lengthSquared === 0) continue;
+      const t = -(x * dx + y * dy) / lengthSquared;
+      if (t <= 0 || t >= 1) continue;
+      const candidateDistance = (x + dx * t) ** 2 + (y + dy * t) ** 2;
+      if (candidateDistance < edgeDistance) {
+        nearestEdge = [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
+        edgeDistance = candidateDistance;
+      }
+    }
+  }
+  return nearestCorner ?? nearestEdge;
+}
+
 export function studyPreviewLayer(zones: StudyZone[], boundary: Position[], condition: StudyCondition, opacity: number): ReferenceLayer {
   const collection = { type: 'FeatureCollection' as const, _citypromptStudy: { schema: 1, condition, boundaryCoordinates: boundary },
     features: zones.map(zone => ({ type: 'Feature' as const, id: zone.id, geometry: { type: 'Polygon' as const, coordinates: zone.rings },

@@ -12,7 +12,7 @@ A blank decision means "not approved yet". The default noted in brackets applies
 | 3 | Render credit policy for the class (per student or group, weekly amount) | P5 | | |
 | 4 | Include the building resize branch (`claude/building-resize-pilot`, 32 behind)? [default: no] | — | | |
 | 5 | Delete leftover branches five-building / claude-details-live / street-view-live? [default: keep] | MERGE-ORDER | | |
-| 6 | Land Use Map Studio drawing controls: confirm or change the proposed list | S8 | | |
+| 6 | Land Use Map Studio drawing controls: confirm or change the proposed list | S8 | Parcel rezoning, globe corner editing, reachable drawing controls and 1.5 m snapping are available for review. Should splitting an area be added to the January scope? | |
 | 7 | Site assessment placed at the end of City Data? [default: yes] | S6 | | |
 | 8 | Building category labels in bylaw language (table in D2) | D2 | Built by Claude on the release branch as drafted, with one split: Mixed Use is its own category. 9 Dec: Andrew renamed Industrial & Utilities to **Industrial, Utilities & Transit** (CTrain and transit stations are there); works depot and brewery stay where they are. Terms checked in the online bylaw: Single Detached Dwelling, Semi-detached Dwelling, Duplex Dwelling, Rowhouse Building, Townhouse, Multi-Residential Development (in `districtRules.json`); Backyard Suite (s.153.1); Parking Lot – Structure (s.253, so the label stays plain "Parking Structures" and the note names the bylaw use). Ids unchanged. Change any label in `pickerCategories.ts` / `guide.ts` | |
 | 9 | Building picker card style (contact sheet in `docs/picker-audit/`) [default: exact-variant front reference] | D3d | | |
