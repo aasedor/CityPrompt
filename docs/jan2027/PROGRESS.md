@@ -72,3 +72,9 @@ CHECK results: City road classification page describes six classes (used verbati
 Checks: nginx -t passes; gzip measured on real files (5A 6.79 → 1.70 MB). type-check and lint pass; touched suites pass.
 Blocked / needs Andrew: R2 value method (a or b in MASTER-CHANGES).
 Next: unchanged — Phase 1 on the hydrated checkout.
+
+## 2026-12-09 03:40 UTC — Phase 0 (Claude items, batch 5) — claude/jan2027-batch2 → claude/jan2027-release (Claude, cloud)
+Done: D2 bylaw-term building labels (ab4182fe), awaiting Andrew's wording (APPROVALS #8). Recorded: R2 use/height/LAP flags already
+exist as client comparisons; parking CHECK result; R2 value decision added as APPROVALS #15.
+Checks: pickPlace + calgaryCatalogue + projects + onboarding 1,497 passed / 3 failed (the known M2b three); type-check and lint pass.
+Blocked / needs Andrew: APPROVALS #8 (D2 wording) and #15 (R2 value method).
