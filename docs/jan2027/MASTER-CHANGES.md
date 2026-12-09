@@ -86,6 +86,12 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Claude + Codex | **part done** (`71ad37ff`, this commit): the globe offers Economy 3D detail on software rendering or a sustained low frame rate. Help now includes the GPU steps and the Economy instruction, and the live tip avoids the drawing controls. Five quick-guide tests passed, including keyboard focus and Help. Software-rendered Chromium showed the original tip. An integrated-GPU laptop check remains. |
 | X3 | Lux Modus release process (GitHub updates, LFS, migrations, seeding) | L-E2 | PRESENT X3 | Codex + Andrew + Lux | **part done** (this commit): documented the tag handoff, LFS and asset checks, migrations, seed commands, server checks and ownership. Checked commands against the repository and smoke evidence. The updated release-note draft records the report save result, both migrations, LFS and HTTP checks (this commit). Andrew and Lux still need to review the process and run it on Lux's preview. |
 
+## Phase 3 findings
+
+| ID | Change | Source | Package item | Owner | Status |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Direct `/projects/new` link resolves as a project ID | Final student walkthrough | Projects | Codex | **Open.** Requests for this URL return HTTP 422. The visible Projects â†’ New Project workflow created both Anderson and Beltline successfully. `phase3-project-new-direct-link.json` records the failing requests. |
+
 ## Feedback noted, no code change
 
 - **F8** Policy overlays: strong positive ("might be the underdog in this whole software"). Keep them prominent. S9 makes them faster.
