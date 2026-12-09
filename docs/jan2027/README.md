@@ -44,6 +44,8 @@ Keep `docs/CLASSROOM_READINESS_PLAN_2026-09-20.md` in mind: independent authorin
 
 ## First steps on Andrew's desktop
 
+**Codex: start with `CODEX-MASTER-PROMPT.md`.** It is the full prompt for all three phases.
+
 **Andrew, tonight:** `TONIGHT-CHECKLIST.md` is a 45-minute check of everything Claude built. `LUX-RELEASE-NOTE-DRAFT.md` is a draft of the note to Lux.
 
 1. `git fetch origin && git switch -c codex/jan2027-design origin/claude/jan2027-release` (or `-site` / `-present`).

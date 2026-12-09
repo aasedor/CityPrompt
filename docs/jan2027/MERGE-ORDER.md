@@ -47,7 +47,8 @@ Branch names from here: Codex works on `codex/jan2027-site`, `codex/jan2027-desi
 8. Present package on `codex/jan2027-present`, in its priority order (see CODEX-PRESENT.md §0).
    **H1 Help goes last**, after everything else is merged, because the tour must match the final UI.
    Andrew's sign-offs for all three packages go in one file: `docs/jan2027/APPROVALS.md`.
-9. Andrew reviews, then one PR `claude/jan2027-release` → `deployment-version`. **Freeze: 2026-12-31.**
+9. Codex merges each package into `codex/jan2027-release` (created from `claude/jan2027-release`; see `CODEX-MASTER-PROMPT.md`).
+   Andrew reviews, then opens one PR `codex/jan2027-release` → `deployment-version`. **Freeze: 2026-12-31.**
 10. After merge: write the Lux Modus handoff (what changed, LFS objects, Model Library seed commands, the R1 database migration,
     R2 policy/Urban DNA seed, `CLASSROOM_RELEASE` setting, server config for gzip/cache/wasm)
     the same way `LUXMODUS_HANDOFF.md` was written.
