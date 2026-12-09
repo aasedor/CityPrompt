@@ -5,8 +5,9 @@ import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from '@/components/viewer/globe/d
 import type { ReferenceLayer } from './api';
 import { referenceGeometryPaths } from './referenceGeometry';
 import { closedRing, studyMetadata, studyZones, studyZoneName } from './zoningStudy';
-import { zoningAnchor, type ZoningOverlay } from './zoningLabels';
+import { zoningAnchor, type Position, type ZoningOverlay } from './zoningLabels';
 import { GlobeZoningLabels } from './GlobeZoningLabels';
+import { GlobeZoningSurface } from './GlobeZoningSurface';
 
 import { GlobeTransportVectors } from '../policyPlans/GlobeTransportVectors';
 import type { TransportSnapshot } from '../policyPlans/transportVectors';
@@ -16,8 +17,25 @@ export function GlobeReferenceLayer({ layers, terrainHeight }: { layers: Referen
   return <group name="reference-overlays" userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}>
     {layers.map((layer) => studyMetadata(layer)
       ? <StudyOverlay key={layer.id} layer={layer} terrainHeight={terrainHeight} />
+      : layer.id === 'public-data:community' ? <CommunityAreaFill key={layer.id} layer={layer} terrainHeight={terrainHeight} />
       : <ReferenceOutline key={layer.id} layer={layer} />)}
   </group>;
+}
+
+function CommunityAreaFill({ layer, terrainHeight }: { layer: ReferenceLayer; terrainHeight: number }) {
+  const data = useMemo<ZoningOverlay>(() => ({
+    bounds: layer.bounds,
+    loadedAt: layer.created_at,
+    districts: layer.feature_collection.features.flatMap(({ geometry, id }) => {
+      const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates
+        : geometry.type === 'Polygon' ? [geometry.coordinates] : [];
+      return polygons.map((polygon, index) => {
+        const rings = polygon.map(ring => ring.map(([lng, lat]): Position => [lng, lat]));
+        return { id: `${id}:${index}`, label: '', anchor: rings[0][0], polygon: rings, color: layer.color };
+      });
+    }),
+  }), [layer]);
+  return <GlobeZoningSurface data={data} terrainHeight={terrainHeight} lines={false} fill fillOpacity={layer.opacity * 0.22} />;
 }
 
 function StudyOverlay({ layer, terrainHeight }: { layer: ReferenceLayer; terrainHeight: number }) {

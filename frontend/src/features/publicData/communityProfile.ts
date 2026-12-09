@@ -3,6 +3,7 @@ import type { ReferenceGeometry, ReferenceLayer } from '@/features/referenceLaye
 /** S5: computed figures added to the Census community profile rows. */
 export const COMMUNITY_AREA_FIELD = 'Community area (km², computed)';
 export const COMMUNITY_DENSITY_FIELD = 'Population density (people/km², computed)';
+export const COMMUNITY_EXTENT_FIELD = 'Map extent';
 const POPULATION_FIELD = 'Population in private households';
 const AGE_FIELDS = ['Age 0–14', 'Age 15–64', 'Age 65–84', 'Age 85+'] as const;
 const EARTH_RADIUS_M = 6_378_137;
@@ -47,6 +48,7 @@ export function withCommunityDensity(properties: Record<string, string | number 
 
 export interface CommunitySummary {
   name: string; population: number | null; areaKm2: number | null; density: number | null;
+  extent: string | null;
   ages: { label: string; count: number | null; percent: number | null }[];
 }
 
@@ -60,10 +62,12 @@ export function communitySummaries(layer: ReferenceLayer | undefined): Community
     const population = count(properties[POPULATION_FIELD]);
     const ageCounts = AGE_FIELDS.map(label => ({ label, count: count(properties[label]) }));
     const ageTotal = ageCounts.every(age => age.count !== null) ? ageCounts.reduce((sum, age) => sum + (age.count ?? 0), 0) : null;
+    const extent = properties[COMMUNITY_EXTENT_FIELD];
     byName.set(name, {
       name, population,
       areaKm2: count(properties[COMMUNITY_AREA_FIELD]),
       density: count(properties[COMMUNITY_DENSITY_FIELD]),
+      extent: typeof extent === 'string' ? extent : null,
       ages: ageCounts.map(age => ({ ...age, percent: ageTotal && age.count !== null ? Math.round(age.count / ageTotal * 1000) / 10 : null })),
     });
   }

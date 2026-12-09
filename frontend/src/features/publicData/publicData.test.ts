@@ -60,6 +60,27 @@ describe('optional public data requests', () => {
     expect(line[2][1]).toBeCloseTo(bounds[3], 7);
   });
 
+  it('keeps clipped community profiles filled, including holes, and identifies the full-community figures', async () => {
+    const outside = [[-114.10, 51.02], [-114.06, 51.02], [-114.06, 51.06], [-114.10, 51.06], [-114.10, 51.02]];
+    const hole = [[-114.079, 51.041], [-114.078, 51.041], [-114.078, 51.042], [-114.079, 51.042], [-114.079, 51.041]];
+    respond([{ the_geom: { type: 'Polygon', coordinates: [outside, hole] }, community_name: 'Test community', total_pop_household: '1200' }]);
+
+    const layer = await fetchPublicLayer('community', bounds, new AbortController().signal);
+    const feature = layer.feature_collection.features[0];
+    expect(feature.geometry.type).toBe('MultiPolygon');
+    if (feature.geometry.type !== 'MultiPolygon') throw new Error('Expected a filled community area');
+    const [exterior, interior] = feature.geometry.coordinates[0];
+    expect(exterior).toHaveLength(5);
+    expect(exterior[0]).toEqual(exterior[exterior.length - 1]);
+    expect(exterior).toContainEqual([bounds[0], bounds[1]]);
+    expect(exterior).toContainEqual([bounds[2], bounds[3]]);
+    expect(interior).toHaveLength(5);
+    expect(interior).toContainEqual(hole[0]);
+    expect(feature.properties['Map extent']).toBe('Area continues beyond this view.');
+    expect(feature.properties['Population in private households']).toBe('1200');
+    expect(feature.properties['Community area (km², computed)']).toBeGreaterThan(1);
+  });
+
   it('marks truncated, invalid and empty results without claiming complete coverage', async () => {
     respond(Array.from({ length: PUBLIC_DATA_LIMITS.rows + 1 }, (_, i) => ({ point, name: `School ${i}` })));
     const limited = await fetchPublicLayer('schools', bounds, new AbortController().signal);

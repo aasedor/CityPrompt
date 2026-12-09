@@ -94,6 +94,7 @@ function CommunitySummaryList({ layer }: { layer: Parameters<typeof communitySum
       <p>Population {community.population === null ? 'not published' : community.population.toLocaleString()}
         {community.density !== null && <> · {community.density.toLocaleString()} people/km² <span className="text-slate-500">(computed from {community.areaKm2?.toLocaleString()} km²)</span></>}</p>
       {community.ages.some(age => age.percent !== null) && <p>{community.ages.map(age => `${age.label.replace('Age ', '')}: ${age.percent ?? '?'}%`).join(' · ')}</p>}
+      {community.extent && <p className="text-slate-600">{community.extent}</p>}
     </div>)}
     <p className="text-slate-500">Whole-community figures, not the part inside your site.</p>
   </section>;
