@@ -78,3 +78,10 @@ Done: D2 bylaw-term building labels (ab4182fe), awaiting Andrew's wording (APPRO
 exist as client comparisons; parking CHECK result; R2 value decision added as APPROVALS #15.
 Checks: pickPlace + calgaryCatalogue + projects + onboarding 1,497 passed / 3 failed (the known M2b three); type-check and lint pass.
 Blocked / needs Andrew: APPROVALS #8 (D2 wording) and #15 (R2 value method).
+
+## 2026-12-09 05:40 UTC — LAP coverage CHECK (Claude, cloud)
+The City's "Completed plans" page lists 8 local area plans; all 8 are bundled (Chinook, East Calgary International Avenue, Heritage,
+North Hill, Riley, South Shaganappi, West Elbow, Westbrook), plus the Beltline ARP Parts 1 and 2. In progress, not approved: South Bow,
+Carburn, South McKnight (launched 2026). Pending: Limited Scale Policy amendments to six bundled LAPs (North Hill, South Shaganappi,
+Riley, Chinook, West Elbow, East Calgary), public hearing 9 Nov 2026, outcome not confirmed. If approved, those plans' bundled editions
+predate it: Codex to CHECK and update edition text and policy summaries (map designations are unchanged by these policies).
