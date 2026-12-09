@@ -43,7 +43,7 @@ async function show(zones: SiteZone[], captureAvailable = true) {
   await act(async () => {});
   return capture;
 }
-const generate = () => screen.getByRole('button', { name: /Generate image/ }) as HTMLButtonElement;
+const generate = () => screen.getByRole('button', { name: 'Render' }) as HTMLButtonElement;
 const freeExport = () => screen.getByRole('button', { name: 'Export current 3D view · free' }) as HTMLButtonElement;
 beforeEach(async () => {
   // Real SHA256 in jsdom without adding Node types to the browser project.

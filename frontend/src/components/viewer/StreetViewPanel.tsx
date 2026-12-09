@@ -5,7 +5,7 @@ import {AnimateRenderButton} from './AnimateRenderButton';
  * is placed on the map. Shows compass direction, rotation controls, and a
  * generate button. Displays the rendered street view in a modal.
  */
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useId, useMemo, useRef } from 'react';
 import { Eye, ArrowLeft, ArrowRight, Loader2, X, Download, Save, Wand2 } from 'lucide-react';
 import { useViewerStore } from '@/store';
 import {
@@ -31,7 +31,10 @@ import { imageModelLabel, imageModelsForChoice, imageModelUnavailable } from '@/
 import { ImageModelSelect } from './ImageModelSelect';
 import { useImageModelChoice } from './useImageModelChoice';
 import { runImageModelBatch } from './runImageModelBatch';
-import { RenderStyleGuideButton } from './RenderStyleGuideButton';
+import {
+  RenderEntourageControls, RenderMoreOptions, RenderPanelHeading, RenderPrimaryButton,
+  RenderPrompt, RenderResultCard, RenderStyleChoices,
+} from './RenderPanelControls';
 import { MOVIE_STILL_PRESET } from './movieStillPreset';
 import { AFTER_RAIN_PRESET, AUTUMN_PRESET } from './seasonalRenderPresets';
 
@@ -137,6 +140,17 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
   // A street view starts with one image call; comparisons are an explicit choice.
   const { imageModel, setImageModel, availability: imageModelAvailability } = useImageModelChoice({ compareByDefault: false, projectId });
   const selectedEngineUnavailable = imageModelsForChoice(imageModel, imageModelAvailability).some(model => imageModelUnavailable(imageModelAvailability, model));
+  const imageCostId = useId();
+  const requestedModels = imageModelsForChoice(directStreetMode ? imageModel : 'compare-all-three', imageModelAvailability);
+  const plannedModels = directStreetMode ? requestedModels : requestedModels.filter(model => !imageModelUnavailable(imageModelAvailability, model));
+  const imageCount = plannedModels.length;
+  const costs = plannedModels.map(model => imageModelAvailability?.models.find(entry => entry.id === model)?.minimum_credit_cost);
+  const minimumCost = costs.length && costs.every(cost => typeof cost === 'number' && Number.isFinite(cost) && cost >= 0)
+    ? costs.reduce<number>((total, cost) => total + (cost ?? 0), 0) : null;
+  const creditNote = imageModelAvailability?.credit_exempt ? 'credit-exempt account'
+    : minimumCost === null ? 'uses image credits' : `at least ${minimumCost} image credits`;
+  const costNotice = imageCount === 0 ? 'No image engines are available.'
+    : `${imageCount} AI image${imageCount === 1 ? '' : 's'} · ${creditNote}`;
   const [imageProgress, setImageProgress] = useState('');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   // Real Street View / Places / satellite grounding, anchored at the pegman.
@@ -572,23 +586,13 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
   if (result) {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div className="relative mx-4 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-gray-900 shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-            <div className="flex items-center gap-2 text-white">
-              <Eye size={18} className="text-amber-400" />
-              <div>
-                <span className="font-semibold">
-                  Street View AI Render ({result.providerLabel || STREET_VIEW_RENDER_LABEL}) — Looking {compassLabel(streetViewPegman.angle)}
-                </span>
-                {result.streetViewCaptureDate !== undefined && (
-                  <p className="text-xs text-white/70">
-                    Google Street View photo · {result.streetViewCaptureDate ?? 'Date unavailable'}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="street-view-card relative mx-4 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl">
+          <RenderPanelHeading title="Street View image" icon={<Eye size={16} />} onClose={() => setResult(null)} closeLabel="Close Street View image"
+            description={<>Looking {compassLabel(streetViewPegman.angle)}
+              {result.streetViewCaptureDate !== undefined && <span className="block">
+                Google Street View photo · {result.streetViewCaptureDate ?? 'Date unavailable'}
+              </span>}
+            </>}>
               {projectId && !result.error && savedRendersByImage[getRenderImageKey(result)] && <AnimateRenderButton projectId={projectId} render={savedRendersByImage[getRenderImageKey(result)]}/>}
               {projectId && (
                 <button
@@ -620,46 +624,25 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
                   {saving ? 'Saving...' : result && savedImageKeys.has(getRenderImageKey(result)) ? 'Saved' : 'Save'}
                 </button>
               )}
-              <button
-                onClick={() => setResult(null)}
-                className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </div>
-          {/* Image — click to enlarge */}
-          <div className="flex-1 overflow-auto p-4">
-            {Boolean(result.reviewWarnings?.length) && (
-              <details className="mb-3 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-100">
-                <summary className="cursor-pointer font-semibold">Compare with the 3D source</summary>
-                <ul className="mt-2 list-disc space-y-1 pl-4">
-                  {result.reviewWarnings!.map((warning) => <li key={warning}>{warning}</li>)}
-                </ul>
-              </details>
-            )}
-            <div className="relative">
-              <img
-                src={result.imageUrl}
-                alt={`${result.providerLabel || 'Street view'} render`}
-                className={`h-auto w-full rounded-lg transition ${result.error ? '' : 'cursor-pointer hover:opacity-90'}`}
-                onClick={() => !result.error && setLightboxOpen(true)}
-                title={result.error ? result.error : 'Click to enlarge'}
-              />
-              <span className={`pointer-events-none absolute left-3 top-3 rounded px-2 py-1 text-xs font-bold text-white ${result.error ? 'bg-red-500/90' : 'bg-black/70'}`}>
-                {result.providerLabel || 'Street View'}
-              </span>
-            </div>
-            {previews.length > 1 && (
-              <div className="mt-3">
-                <div className="mb-1 flex items-center justify-between text-[11px] text-white/50">
+          </RenderPanelHeading>
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-2">
+            <RenderResultCard imageUrl={result.imageUrl} alt={`${result.providerLabel || 'Street view'} render`}
+              label={result.providerLabel || 'Street View'} error={result.error} onOpen={() => setLightboxOpen(true)} />
+            {(Boolean(result.reviewWarnings?.length) || previews.length > 1) && <RenderMoreOptions>
+              <section className="p-3" aria-label="Compare with the original 3D view">
+                <h4 className="text-xs font-bold">Compare with the original 3D view</h4>
+                {Boolean(result.reviewWarnings?.length) && <ul className="my-2 list-disc space-y-1 pl-4 text-xs text-amber-100">
+                  {result.reviewWarnings!.map(warning => <li key={warning}>{warning}</li>)}
+                </ul>}
+                {previews.length > 1 && <>
+                <div className="mt-1 flex items-center justify-between text-xs text-white/75">
                   <span>{previews[selectedPreviewIndex ?? 0]?.providerLabel || 'Choose a render'}</span>
                   <span>{previews.length} views</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {previews.map((preview, index) => (
                     <button
-                      key={preview.providerLabel || preview.model || index}
+                      key={`${preview.providerLabel || preview.model || 'preview'}-${index}`}
                       onClick={() => {
                         setSelectedPreviewIndex(index);
                         setResult(preview);
@@ -689,51 +672,29 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
                     </button>
                   ))}
                 </div>
+                </>}
+              </section>
+            </RenderMoreOptions>}
+          </div>
+          <div className="shrink-0 space-y-2 border-t border-current/20 px-3 py-2">
+            <RenderPrompt value={customPrompt} onChange={setCustomPrompt} disabled={isGenerating} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={handleRotateLeft} className="street-view-icon-button rounded-lg p-2" title="Rotate left 45°">
+                  <ArrowLeft size={16} />
+                </button>
+                <span className="min-w-[40px] text-center text-sm font-medium">{compassLabel(streetViewPegman.angle)}</span>
+                <button type="button" onClick={handleRotateRight} className="street-view-icon-button rounded-lg p-2" title="Rotate right 45°">
+                  <ArrowRight size={16} />
+                </button>
               </div>
-            )}
-          </div>
-          <div className="border-t border-white/10 px-5 py-3">
-            <label htmlFor="street-render-custom-prompt" className="mb-1 block text-xs font-medium text-white">Custom prompt <span className="text-white/50">(optional)</span></label>
-            <textarea
-              spellCheck={true}
-              lang="en-CA"
-              id="street-render-custom-prompt"
-              value={customPrompt}
-              onChange={(event) => setCustomPrompt(event.target.value)}
-              placeholder="Describe the lighting, atmosphere, or details you want…"
-              rows={2}
-              className="w-full resize-y rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-amber-400 focus:outline-none"
-            />
-          </div>
-          {/* Footer — re-render controls */}
-          <div className="flex items-center justify-between border-t border-white/10 px-5 py-3">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleRotateLeft}
-                className="rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
-                title="Rotate left 45°"
-              >
-                <ArrowLeft size={16} />
-              </button>
-              <span className="min-w-[40px] text-center text-sm font-medium text-white">
-                {compassLabel(streetViewPegman.angle)}
-              </span>
-              <button
-                onClick={handleRotateRight}
-                className="rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
-                title="Rotate right 45°"
-              >
-                <ArrowRight size={16} />
-              </button>
+              <p id={imageCostId} className="text-xs font-semibold">{costNotice}</p>
+              <RenderPrimaryButton onClick={handleGenerate} aria-describedby={imageCostId}
+                disabled={isGenerating || isPreviewing || needsCommunity3D || (directStreetMode && selectedEngineUnavailable)}>
+                {isGenerating ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Eye size={14} aria-hidden />}
+                {isGenerating ? 'Rendering…' : 'Re-render Previews'}
+              </RenderPrimaryButton>
             </div>
-            <button
-              onClick={handleGenerate}
-              disabled={isGenerating || needsCommunity3D}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-medium text-white hover:bg-amber-600 disabled:opacity-50"
-            >
-              {isGenerating ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
-              {isGenerating ? 'Rendering...' : 'Re-render Previews'}
-            </button>
           </div>
         </div>
 
@@ -814,185 +775,66 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
           <button type="button" aria-label="Close 3D preview" onClick={() => setSourcePreview(null)} className="absolute right-2 top-2 rounded bg-black/75 p-2 text-white"><X size={16} /></button>
         </figure>
       )}
-      <div className="street-view-card street-view-card--panel flex max-h-[80dvh] flex-wrap items-center justify-center gap-3 overflow-y-auto rounded-lg px-4 py-3 backdrop-blur-xl">
-        <div className="w-full">
-          <label htmlFor="street-render-custom-prompt" className="mb-1 block text-xs font-bold">Custom prompt <span className="font-normal opacity-60">(optional)</span></label>
-          <textarea
-            spellCheck={true}
-            lang="en-CA"
-            id="street-render-custom-prompt"
-            value={customPrompt}
-            onChange={(event) => setCustomPrompt(event.target.value)}
-            placeholder="Describe the lighting, atmosphere, or details you want…"
-            rows={2}
-            className="w-full resize-y rounded-lg border-2 border-[#151515]/20 bg-white/80 px-3 py-2 text-xs text-[#151515] placeholder:text-[#151515]/50 focus:border-[#151515] focus:outline-none"
-          />
-        </div>
-        {/* Direction controls */}
-        <button
-          onClick={handleRotateLeft}
-          className="street-view-icon-button flex h-9 w-9 items-center justify-center rounded-full transition"
-          title="Rotate left 45 degrees"
-        >
-          <ArrowLeft size={16} />
-        </button>
-
-        {/* Compass */}
-        <div className="flex flex-col items-center">
-          <div
-            className="street-view-compass relative flex h-12 w-12 items-center justify-center rounded-full"
-          >
-            <div
-              className="street-view-compass-needle absolute h-5 w-0.5 origin-bottom"
-              style={{
-                transform: `rotate(${streetViewPegman.angle}deg)`,
-                bottom: '50%',
-              }}
-            />
-            <span className="text-[10px] font-black">
+      <div className="street-view-card street-view-card--panel flex max-h-[80dvh] flex-col overflow-hidden rounded-lg backdrop-blur-xl">
+        <RenderPanelHeading title="Street View" icon={<Eye size={16} />} onClose={handleClose} closeLabel="Close street view">
+          <div className="flex items-center gap-1.5" aria-label="Street View direction">
+            <button type="button" onClick={handleRotateLeft} className="street-view-icon-button flex h-9 w-9 items-center justify-center rounded-full transition" title="Rotate left 45 degrees">
+              <ArrowLeft size={16} />
+            </button>
+            <span className="street-view-compass flex h-9 min-w-9 items-center justify-center rounded-full px-1 text-xs font-black" aria-label="View heading">
               {compassLabel(streetViewPegman.angle)}
             </span>
+            <button type="button" onClick={handleRotateRight} className="street-view-icon-button flex h-9 w-9 items-center justify-center rounded-full transition" title="Rotate right 45 degrees">
+              <ArrowRight size={16} />
+            </button>
           </div>
-          <span className="street-view-helper mt-1 text-[9px] font-black uppercase">
-            Rotate
-          </span>
-        </div>
-
-        <button
-          onClick={handleRotateRight}
-          className="street-view-icon-button flex h-9 w-9 items-center justify-center rounded-full transition"
-          title="Rotate right 45 degrees"
-        >
-          <ArrowRight size={16} />
-        </button>
-
-        {/* Divider */}
-        <div className="street-view-divider hidden h-16 w-px sm:block" />
-
-        {/* Style selector */}
-        <div className="street-view-style-list max-h-36 min-w-[220px] flex-1 overflow-y-auto rounded-lg p-2">
-          <RenderStyleGuideButton styles={STREET_VIEW_STYLES} selectedStyle={selectedStyle} onStyle={setSelectedStyle} disabled={isGenerating} className="mb-2" />
-          {directStreetMode && <div className="mb-2"><ImageModelSelect value={imageModel} onChange={setImageModel} disabled={isGenerating} availability={imageModelAvailability} />{imageProgress && <p role="status" className="mt-1 text-xs">{imageProgress}</p>}</div>}
-          {STREET_VIEW_STYLE_GROUPS.map(group => (
-            <div key={group.label}>
-              <div className="street-view-group-label mb-1 text-[9px] font-black uppercase tracking-wider">{group.label}</div>
-              <div className="mb-2 flex flex-wrap gap-1.5 last:mb-0">
-                {group.ids.map(id => {
-                  const s = STREET_VIEW_STYLES.find(x => x.id === id);
-                  if (!s) return null;
-                  return (
-                    <button
-                      key={s.id}
-                      onClick={() => setSelectedStyle(s.id)}
-                      className={`street-view-style-pill rounded-full px-2.5 py-1 text-[10px] font-black uppercase transition ${
-                        selectedStyle === s.id
-                          ? 'street-view-style-pill--active'
-                          : 'street-view-style-pill--idle'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  );
-                })}
-              </div>
+        </RenderPanelHeading>
+        <div className="min-h-0 overflow-y-auto">
+          <div className="space-y-2 px-3 pb-2">
+            <RenderStyleChoices groups={STREET_VIEW_STYLE_GROUPS} styles={STREET_VIEW_STYLES} selectedStyle={selectedStyle}
+              onStyle={setSelectedStyle} disabled={isGenerating} />
+            <RenderEntourageControls people={includePeople} vehicles={includeVehicles}
+              onPeople={setIncludePeople} onVehicles={setIncludeVehicles} disabled={isGenerating} />
+            <RenderPrompt value={customPrompt} onChange={setCustomPrompt} disabled={isGenerating} />
+          </div>
+          <RenderMoreOptions>
+            <div className="space-y-2 px-3 py-2">
+              {directStreetMode && <ImageModelSelect value={imageModel} onChange={setImageModel} disabled={isGenerating} availability={imageModelAvailability} />}
+              {canUseStreetViewContext && <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold"
+                title="Use a nearby panorama to guide details of the existing street">
+                <input type="checkbox" checked={useStreetViewContext} disabled={isGenerating}
+                  onChange={event => setUseStreetViewContext(event.target.checked)} className="h-4 w-4 shrink-0 accent-amber-400" />
+                Use Google Street View context
+              </label>}
+              {!directStreetMode && <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold">
+                <input type="checkbox" checked={useRealContext} onChange={event => setUseRealContext(event.target.checked)}
+                  className="h-4 w-4 shrink-0 accent-amber-400" />
+                Real site context (Google Street View API)
+              </label>}
+              {globeCapture && <button type="button" aria-pressed={directStreetMode} disabled={isGenerating}
+                onClick={() => setDirectStreetMode(value => !value)}
+                title="Switch between Direct 3D and the classic provider comparison"
+                className="min-h-9 rounded-lg border border-white/30 px-3 text-xs font-bold hover:bg-white/10 disabled:opacity-50">
+                {directStreetMode ? `✓ Direct 3D · ${imageModel === 'compare-all-three' ? '3 images' : '1 image'}` : 'Classic comparison · 3 images'}
+              </button>}
             </div>
-          ))}
+          </RenderMoreOptions>
         </div>
-
-        {canUseStreetViewContext && <label className="flex min-h-11 max-w-[160px] cursor-pointer items-center gap-2 text-xs font-semibold"
-          title="Use a nearby panorama to guide details of the existing street">
-          <input type="checkbox" checked={useStreetViewContext} disabled={isGenerating}
-            onChange={event => setUseStreetViewContext(event.target.checked)}
-            className="h-4 w-4 shrink-0 accent-[#c9ff3d]" />
-          <span>Use Google Street View context</span>
-        </label>}
-
-        {/* Real-world context toggle — colour inherits the always-cream card; an explicit
-            text-[#151515] would get flipped to near-white by dark mode and vanish on the card. */}
-        {!directStreetMode && <label className="flex max-w-[150px] cursor-pointer items-center gap-2 text-[10px] font-black uppercase leading-tight">
-          <input
-            type="checkbox"
-            checked={useRealContext}
-            onChange={(e) => setUseRealContext(e.target.checked)}
-            className="h-3.5 w-3.5 shrink-0 accent-[#c9ff3d]"
-          />
-          <span>
-            Real site context
-            <br />
-            (Google Street View API)
-          </span>
-        </label>}
-
-        {/* Direct 3D street: single inventory-locked call via the Direct 3D
-            endpoint (review-first). Only meaningful on the globe mount. */}
-        {globeCapture && (
-          <button
-            type="button"
-            onClick={() => setDirectStreetMode((v) => !v)}
-            title="One inventory-locked render through the selected GPT Image engine. Off = classic Gemini + GPT provider test."
-            className={`rounded-full px-3 py-1.5 text-[10px] font-black uppercase leading-tight transition ${
-              directStreetMode ? 'bg-[#c9ff3d] text-black' : 'bg-black/5 text-black/55 hover:bg-black/10'
-            }`}
-          >
-            {directStreetMode ? `✓ Direct 3D · ${imageModel === 'compare-all-three' ? '3 images' : '1 image'}` : 'Classic comparison · 3 images'}
-          </button>
-        )}
-
-        {/* Add people / vehicles toggles — default off for clean hero renders */}
-        <div className="flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={() => setIncludePeople((v) => !v)}
-            className={`rounded-full px-3 py-1.5 text-[10px] font-black uppercase leading-tight transition ${
-              includePeople ? 'bg-[#c9ff3d] text-black' : 'bg-black/5 text-black/55 hover:bg-black/10'
-            }`}
-          >
-            {includePeople ? '✓ People' : 'Add People'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIncludeVehicles((v) => !v)}
-            className={`rounded-full px-3 py-1.5 text-[10px] font-black uppercase leading-tight transition ${
-              includeVehicles ? 'bg-[#c9ff3d] text-black' : 'bg-black/5 text-black/55 hover:bg-black/10'
-            }`}
-          >
-            {includeVehicles ? '✓ Vehicles' : 'Add Vehicles'}
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+          <p id={imageCostId} className="text-xs font-semibold">{costNotice}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {globeCapture && <button type="button" onClick={() => void previewStreetSource()} disabled={isGenerating || isPreviewing}
+              className="street-view-icon-button min-h-11 rounded-full px-3 text-xs font-bold disabled:opacity-50">
+              {isPreviewing ? 'Preparing 3D view…' : 'Preview 3D view'}
+            </button>}
+            <RenderPrimaryButton onClick={handleGenerate} aria-describedby={imageCostId}
+              disabled={isGenerating || isPreviewing || needsCommunity3D || (directStreetMode && selectedEngineUnavailable)}>
+              {isGenerating ? <><Loader2 size={16} className="animate-spin" aria-hidden />
+                Rendering {directStreetMode ? imageProgress || 'Direct 3D Street' : STREET_VIEW_RENDER_LABEL}</>
+                : <><Eye size={16} aria-hidden />Render</>}
+            </RenderPrimaryButton>
+          </div>
         </div>
-
-        {/* Divider */}
-        <div className="street-view-divider hidden h-16 w-px sm:block" />
-
-        {/* Generate button */}
-        {globeCapture && <button type="button" onClick={() => void previewStreetSource()} disabled={isGenerating || isPreviewing} className="rounded-full border-2 border-[#151515] px-3 py-2 text-xs font-bold disabled:opacity-50">
-          {isPreviewing ? 'Preparing 3D view…' : 'Preview 3D view'}
-        </button>}
-        <button
-          onClick={handleGenerate}
-          disabled={isGenerating || isPreviewing || needsCommunity3D || (directStreetMode && selectedEngineUnavailable)}
-          className="street-view-generate-button flex min-h-12 items-center gap-2 rounded-full px-5 py-3 text-sm font-black uppercase transition disabled:opacity-50"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 size={16} className="animate-spin" />
-              Rendering {directStreetMode ? imageProgress || 'Direct 3D Street' : STREET_VIEW_RENDER_LABEL}
-            </>
-          ) : (
-            <>
-              <Eye size={16} />
-              Render
-            </>
-          )}
-        </button>
-
-        {/* Close */}
-        <button
-          onClick={handleClose}
-          className="street-view-close-button flex h-8 w-8 items-center justify-center rounded-full transition"
-          title="Close street view"
-        >
-          <X size={16} />
-        </button>
       </div>
     </div>
   );

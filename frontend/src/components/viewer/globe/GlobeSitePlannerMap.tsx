@@ -1576,6 +1576,7 @@ interface GlobeSitePlannerMapProps {
     camera: THREE.Camera;
     terrainHeight: number;
     isSettled?: boolean;
+    isImageViewportReady?: boolean;
     /** Waits for a stable Google-tile window before a paid screenshot. */
     waitForTilesSettled?: () => Promise<boolean>;
     /** Show/hide placed GLB building models — the render pipeline uses this
@@ -1588,6 +1589,7 @@ interface GlobeSitePlannerMapProps {
       skipTileWait?: boolean;
       includeGeometryPasses?: boolean;
       maxLongEdge?: number;
+      lockViewport?: boolean;
     }) => Promise<Direct3DCaptureBundle>;
     /** Run a street-level capture with scene hygiene: hides the pegman marker,
      *  and — when authored 3D building models are present ('model3d') — hides
@@ -3075,6 +3077,7 @@ export function GlobeSitePlannerMap({
     skipTileWait?: boolean;
     includeGeometryPasses?: boolean;
     maxLongEdge?: number;
+    lockViewport?: boolean;
   } = {}): Promise<Direct3DCaptureBundle> => {
     if (direct3DCapturePromiseRef.current) {
       return Promise.reject(new Direct3DCaptureError(
@@ -3107,6 +3110,10 @@ export function GlobeSitePlannerMap({
 
       const restoreContextCamera = options.landscapeBoundary
         ? frameLandscapeContext(camera, options.landscapeBoundary, terrainElevationRef.current, globeControlsRef.current) : null;
+      const viewport = options.lockViewport ? { camera: camera.clone(), width: canvas.width, height: canvas.height } : null;
+      const controls = viewport ? globeControlsRef.current : null;
+      const controlsEnabled = controls?.enabled;
+      if (controls) controls.enabled = false;
       const previousModelsVisible = buildingModelsVisibleRef.current;
       try {
         if (restoreContextCamera) setBuildingModelsVisible(true);
@@ -3154,7 +3161,10 @@ export function GlobeSitePlannerMap({
           assertPublicRealmTrialsReady(scene);
           await waitForNativeParksReady(scene, terrainZonesRef.current);
           await waitForNativeStreetsReady(scene, terrainZonesRef.current);
-          const captured = await captureDirect3DScene(renderer, scene, camera, {
+          if (viewport && (canvas.width !== viewport.width || canvas.height !== viewport.height)) {
+            throw new Direct3DCaptureError('capture_failed', 'The image frame changed size. Capture the current view again.');
+          }
+          const captured = await captureDirect3DScene(renderer, scene, viewport?.camera ?? camera, {
             includeGeometryPasses: options.includeGeometryPasses,
             maxLongEdge: options.maxLongEdge,
             // Close-up scene framing may contain only the proposal. The server
@@ -3178,6 +3188,7 @@ export function GlobeSitePlannerMap({
           setSelectedBuildingId(previousSelectedBuildingId);
         }
       } finally {
+        if (controls && controlsEnabled !== undefined && globeControlsRef.current === controls) controls.enabled = controlsEnabled;
         restoreContextCamera?.();
         if (restoreContextCamera) setBuildingModelsVisible(previousModelsVisible);
       }
@@ -3777,6 +3788,7 @@ export function GlobeSitePlannerMap({
       camera,
       terrainHeight: terrainElevation,
       isSettled: isSceneSettled,
+      isImageViewportReady: isInitialCameraApplied,
       waitForTilesSettled: waitForCurrentTiles,
       setBuildingModelsVisible,
       captureDirect3D,
@@ -3805,7 +3817,7 @@ export function GlobeSitePlannerMap({
         },
       });
     }
-  }, [buildingGroundingIssues, captureDirect3D, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles, withStreetCaptureScene]);
+  }, [buildingGroundingIssues, captureDirect3D, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles, withStreetCaptureScene]);
 
   // Prevent page scroll
   useEffect(() => {
@@ -5388,7 +5400,7 @@ export function GlobeSitePlannerMap({
         </div>
       )}
 
-      {!captureOverlaysHidden && gpuAdviceNeeded(gpuCheck, gpuAdviceDismissed) && gpuCheck && <div className="pointer-events-none absolute left-4 right-4 top-48 z-30 sm:right-auto sm:top-28">
+      {!captureOverlaysHidden && !interactionPaused && !hasDrawingTool && gpuAdviceNeeded(gpuCheck, gpuAdviceDismissed) && gpuCheck && <div className="pointer-events-none absolute left-4 right-4 top-48 z-40 sm:left-1/2 sm:right-auto sm:top-28 sm:-translate-x-1/2">
         <GpuAdviceNotice check={gpuCheck} quality={workingQuality} onDismiss={dismissGpuAdvice}
           onEconomy={() => { setWorkingStats(null); changeWorkingQuality('economy'); }} />
       </div>}

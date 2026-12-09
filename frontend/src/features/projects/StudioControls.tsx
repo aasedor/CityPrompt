@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useNarrowViewport } from '@/hooks/useNarrowViewport';
 import { createPortal } from 'react-dom';
-import { Check, FileText, HelpCircle, History, Layers, Loader2, Maximize2, Minimize2, RotateCw, Users, X } from 'lucide-react';
+import { Check, FileText, HelpCircle, History, Layers, Loader2, Map, Maximize2, Minimize2, RotateCw, Users, X } from 'lucide-react';
 
 export function StudioToolSheet({navigation,notice,children}:{navigation:ReactNode;notice?:ReactNode;children:ReactNode}) {
   const narrow=useNarrowViewport();
@@ -19,12 +19,14 @@ export function StudioToolSheet({navigation,notice,children}:{navigation:ReactNo
   </div>;
 }
 
-export function StudioControls({ layersOpen, onLayers, onReport, onTeam, onVersions, onHelp }: {
-  layersOpen: boolean; onLayers: () => void; onReport: () => void; onTeam: () => void; onVersions?: () => void; onHelp: () => void;
+export function StudioControls({ layersOpen, onLayers, onReport, onTeam, onVersions, onPlanMap, onHelp }: {
+  layersOpen: boolean; onLayers: () => void; onReport: () => void; onTeam: () => void; onVersions?: () => void;
+  onPlanMap?: () => void; onHelp: () => void;
 }) {
   const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-900 hover:bg-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900';
   return <nav aria-label="Project tools" className="flex flex-wrap gap-1 rounded-xl border border-slate-300 bg-white/95 p-1 shadow-lg backdrop-blur-sm">
     <button type="button" className={button} onClick={onLayers} aria-expanded={layersOpen} aria-label="Layers"><Layers size={17} /><span className="hidden sm:inline">Layers</span></button>
+    {onPlanMap && <button type="button" className={button} onClick={onPlanMap} aria-label="Plan map"><Map size={17} /><span className="hidden sm:inline">Plan map</span></button>}
     <button type="button" className={button} onClick={onReport} aria-label="Planning report"><FileText size={17} /><span className="hidden sm:inline">Planning report</span></button>
     <button type="button" className={button} onClick={onTeam} aria-label="Share"><Users size={17} /><span className="hidden sm:inline">Share</span></button>
     {onVersions && <button type="button" className={button} onClick={onVersions} aria-label="Versions"><History size={17} /><span className="hidden sm:inline">Versions</span></button>}

@@ -6,6 +6,7 @@ import { groundSurfaceFor } from '@/features/groundSurfaces/groundSurfaces';
 import { authoredSurfaceRevision, getAuthoredSurfaceCaptureClaims } from '@/features/groundSurfaces/groundSurfaceCapture';
 import { useRenderDraft } from './useRenderDraft';
 import { ImagePresentationControls } from './ImagePresentationControls';
+import { RenderMoreOptions, RenderPanelHeading, RenderPrimaryButton, RenderPrompt, RenderResultCard } from '../RenderPanelControls';
 import { RecoverImageAttempts } from './RecoverImageAttempts';
 import { imageModelLabel, imageModelsForChoice, imageModelUnavailable } from '@/config/imageModels';
 import { useAuthStore } from '@/store';
@@ -19,11 +20,11 @@ import { runImageModelBatch } from '../runImageModelBatch';
  * generates a mask from zone polygons, and sends to Gemini.
  */
 
-import { useState, useCallback, useEffect, useMemo, useRef, type HTMLAttributes, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState, useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { useQueryClient } from '@tanstack/react-query';
-import { Boxes, Camera, GripHorizontal, Loader2, Download, X, Check, Image as ImageIcon, Orbit, Trees } from 'lucide-react';
+import { Boxes, Camera, Loader2, Download, X, Check, Image as ImageIcon, Orbit, Trees } from 'lucide-react';
 import type { Building, SiteZone, SavedRender } from '@/types';
 import { useGlobeAIRender, type GlobeRenderResult, type GlobeRenderProgress, type OpenAIImageQuality, HIGH_FIDELITY_STYLES } from './useGlobeAIRender';
 import { rendersApi, resolveApiFileUrl } from '@/services/api';
@@ -156,11 +157,10 @@ interface GlobeAIRenderPanelProps {
     skipTileWait?: boolean;
     includeGeometryPasses?: boolean;
     maxLongEdge?: number;
+    lockViewport?: boolean;
   }) => Promise<Direct3DCaptureBundle>;
   onRenderComplete?: (result: GlobeRenderResult) => void;
   onBeforeRender?: () => void | Promise<void>;
-  dragHandleProps?: HTMLAttributes<HTMLDivElement>;
-  isDragging?: boolean;
   onLightboxOpenChange?: (open: boolean) => void;
   onRenderSaved?: (render: SavedRender) => void;
   onClose?: () => void;
@@ -238,8 +238,6 @@ export function GlobeAIRenderPanel({
   captureDirect3D,
   onRenderComplete,
   onBeforeRender,
-  dragHandleProps,
-  isDragging = false,
   onLightboxOpenChange,
   onRenderSaved,
   onClose,
@@ -313,7 +311,7 @@ export function GlobeAIRenderPanel({
   const [renderProgress, setRenderProgress] = useState<GlobeRenderProgress | null>(null);
   // Lightbox: render currently shown full-screen (null = closed).
   const [lightboxRender, setLightboxRender] = useState<LightboxRender | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const imageCostId = useId();
   const savedImageKeysRef = useRef<Set<string>>(new Set());
   const pipelineChoiceTouchedRef = useRef(false);
   const authoritativeZones = communitySourceZones ?? siteZones;
@@ -864,8 +862,7 @@ export function GlobeAIRenderPanel({
     setIsCheckingDirectCapture(true);
     setError(null);
     try {
-      await onBeforeRender?.();
-      const capture = await captureDirect3D({ includeGeometryPasses: true });
+      const capture = await captureDirect3D({ includeGeometryPasses: true, lockViewport: true });
       setDirectCapturePreview(await createDirect3DCaptureQAPreview(capture));
     } catch (err: unknown) {
       setDirectCapturePreview(null);
@@ -873,7 +870,7 @@ export function GlobeAIRenderPanel({
     } finally {
       setIsCheckingDirectCapture(false);
     }
-  }, [captureDirect3D, direct3DAvailable, isCheckingDirectCapture, isRendering, onBeforeRender]);
+  }, [captureDirect3D, direct3DAvailable, isCheckingDirectCapture, isRendering]);
 
   const handleDirectRender = useCallback(async () => {
     if (isCheckingDirectCapture) return;
@@ -899,12 +896,11 @@ export function GlobeAIRenderPanel({
     try {
       // Always take a fresh paid-action capture. The free QA preview is never
       // reused because the user may have moved the camera in the meantime.
-      await onBeforeRender?.();
       setDirectCapturePreview(null);
       const surfaceRevision = authoredSurfaceRevision(currentSurfaceZones.current);
       const surfaceClaims = getAuthoredSurfaceCaptureClaims(currentSurfaceZones.current);
       const [capture, authoredSurfaceClaims] = await Promise.all([
-        captureDirect3D({ includeGeometryPasses: true }), surfaceClaims,
+        captureDirect3D({ includeGeometryPasses: true, lockViewport: true }), surfaceClaims,
       ]);
       if (surfaceRevision !== authoredSurfaceRevision(currentSurfaceZones.current)) {
         throw new Error('Ground surfaces changed during capture. Capture the current scene again.');
@@ -983,7 +979,6 @@ export function GlobeAIRenderPanel({
     direct3DAvailable,
     isCheckingDirectCapture,
     isRendering,
-    onBeforeRender,
     onRenderComplete,
     planGeometryStale,
     projectId,
@@ -1184,71 +1179,12 @@ export function GlobeAIRenderPanel({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [handleStepSavedRender, lightboxRender?.savedRenderId, savedRenders.length]);
 
-  const { className: dragHandleClassName, ...dragHandleRest } = dragHandleProps ?? {};
-
-  const handlePanelPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 100;
-    const y = ((event.clientY - rect.top) / rect.height) * 100;
-    event.currentTarget.style.setProperty('--globe-ai-x', `${x.toFixed(2)}%`);
-    event.currentTarget.style.setProperty('--globe-ai-y', `${y.toFixed(2)}%`);
-  }, []);
-
-  const handlePanelPointerLeave = useCallback(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    panel.style.setProperty('--globe-ai-x', '50%');
-    panel.style.setProperty('--globe-ai-y', '46%');
-  }, []);
-
   return (
     <>
-    <div
-      ref={panelRef}
-      onPointerMove={handlePanelPointerMove}
-      onPointerLeave={handlePanelPointerLeave}
-      className={`globe-ai-dynamic-bg flex max-h-[min(46rem,calc(100dvh-10rem))] w-full flex-col rounded-lg border-2 border-[#151515] shadow-[10px_10px_0_0_#151515] backdrop-blur-xl ${isRendering ? 'mx-auto max-w-md overflow-y-auto globe-ai-rendering' : 'overflow-hidden'}`}
-    >
-      {/* Header */}
-      <div
-        {...dragHandleRest}
-        className={`shrink-0 select-none border-b-2 border-[#151515] bg-[#fff9ec] px-4 py-2.5 ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        } ${dragHandleClassName ?? ''}`}
-        title="Drag to move"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="flex items-center gap-2 text-sm font-black uppercase text-[#151515]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg border-2 border-[#151515] bg-[#28c7e8] text-[#151515] shadow-[2px_2px_0_0_#151515]">
-              <Orbit size={15} />
-            </span>
-            Render this view · Image
-          </h3>
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase text-[#151515]/60">
-            <Camera size={12} />
-            Current view
-            <GripHorizontal size={13} className="text-[#151515]/35" />
-            {onClose && (
-              <button
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onClose();
-                }}
-                className="ml-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#151515] bg-[#ff5a3d] text-white shadow-[2px_2px_0_0_#151515] transition hover:bg-[#ff725c] focus:outline-none focus:ring-2 focus:ring-[#c9ff3d]"
-                aria-label="Close AI Render panel"
-                title="Close"
-              >
-                <X size={14} strokeWidth={3} />
-              </button>
-            )}
-          </div>
-        </div>
-        <p className="mt-1 text-[10px] font-bold text-[#151515]/55">
-          Set the globe exactly how you want it. Previews capture the view on screen.
-        </p>
-      </div>
-
+    <div className="street-view-card flex h-full min-h-0 w-full flex-col overflow-hidden">
+      <RenderPanelHeading title="Render this view · Image" icon={<Orbit size={16} />}
+        description="The outlined view is what will be rendered." onClose={onClose} closeLabel="Close AI Render panel" />
+      <div className="min-h-0 flex-1 overflow-y-auto">
       {isRendering ? (
         <div className="shrink-0 px-4 py-3">
           <div className="flex items-center gap-3 rounded-lg border-2 border-white/15 bg-black/25 px-3 py-2 text-white">
@@ -1265,10 +1201,8 @@ export function GlobeAIRenderPanel({
             </div>
           </div>
         </div>
-      ) : (
-      <div className="min-h-0 flex-1 overflow-y-auto">
-      {!result && <>
-      {projectId && <RecoverImageAttempts projectId={projectId} />}
+      ) : <>
+        {!result && <>
       <ImagePresentationControls style={selectedStyle}
         onStyle={style => { setSelectedStyle(style); setDirectFidelityPolicy(resolveDirect3DFidelityPolicy(style)); }}
         isStyleDisabled={style => isRenderStyleDisabled(renderPipeline, style, hasPlacedMassing)}
@@ -1277,23 +1211,23 @@ export function GlobeAIRenderPanel({
           : resolveDirect3DPresentationMode(style) === 'reproject'
             ? 'Creates a different projection of your design. Check the resulting layout before presenting.' : undefined}
         addPeople={addPeople} addVehicles={addVehicles} onPeople={setAddPeople} onVehicles={setAddVehicles} />
-      <div className="border-b border-white/15 bg-slate-900/90 px-4 py-3 text-white">
-        <label htmlFor="globe-render-custom-prompt" className="mb-1 block text-xs font-bold">Custom prompt <span className="font-normal text-white/60">(optional)</span></label>
-        <textarea
-          spellCheck={true}
-          lang="en-CA"
-          id="globe-render-custom-prompt"
-          value={customPrompt}
-          onChange={(event) => setCustomPrompt(event.target.value)}
-          placeholder="Describe the lighting, atmosphere, or details you want…"
-          rows={2}
-          className="w-full resize-y rounded-lg border-2 border-white/20 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/40 focus:border-[#c9ff3d] focus:outline-none"
-        />
-      </div>
-      {!direct3DAvailable && renderPipeline === 'direct3d' && <p role="status" className="bg-slate-900 px-4 py-2 text-sm text-amber-200">{direct3DUnavailableReason}</p>}
-      {imageGenerationUnavailable && renderPipeline === 'direct3d' && <p role="status" className="bg-slate-900 px-4 py-2 text-sm text-amber-200">Your selected image engine is unavailable. Choose an available engine in Advanced image controls, or export your current 3D view below. Your engine preference is preserved.</p>}
-      <details className="border-b border-white/20 bg-slate-900/90 text-white">
-      <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-300">Advanced image controls</summary>
+
+          <div className="px-3 pb-2"><RenderPrompt value={customPrompt} onChange={setCustomPrompt} /></div>
+      {!direct3DAvailable && renderPipeline === 'direct3d' && <p role="status" className="bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-950">{direct3DUnavailableReason}</p>}
+      {imageGenerationUnavailable && renderPipeline === 'direct3d' && <p role="status" className="bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-950">Your selected image engine is unavailable. Choose an available engine in More options or export your current 3D view.</p>}
+        </>}
+      {error && (
+        <div className="px-4 py-2">
+          <div role="alert" className="rounded-lg border border-red-500/40 bg-red-50 px-3 py-2 text-xs font-bold text-red-800">
+            {error}
+          </div>
+        </div>
+      )}
+
+
+        <RenderMoreOptions>
+          {!result && <>
+            {projectId && <RecoverImageAttempts projectId={projectId} />}
       <div className="border-b-2 border-white/10 px-4 py-2">
         <div className="flex items-start gap-2 rounded-lg border-2 border-[#151515] bg-[#c9ff3d] px-3 py-2 text-[#151515] shadow-[3px_3px_0_0_#151515]">
           <Camera size={15} className="mt-0.5 shrink-0" />
@@ -1394,20 +1328,10 @@ export function GlobeAIRenderPanel({
 
       </div>
 
-      {/* Error display */}
-      </details>
-      </>}
-      {error && (
-        <div className="px-4 py-2">
-          <div role="alert" className="rounded-lg border-2 border-[#ff5a3d] bg-red-500/20 px-3 py-2 text-xs font-bold text-red-200">
-            {error}
-          </div>
-        </div>
-      )}
-
+          </>}
       {!result && renderPipeline === 'direct3d' && (
-        <details className="border-b border-white/20 bg-slate-900/90 px-4 py-2 text-white">
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Source checks · advanced</summary>
+        <section className="border-b border-white/20 px-4 py-2" aria-label="Source checks">
+          <h4 className="mb-2 text-sm font-bold">Source checks</h4>
           <label className="mb-3 block text-sm font-bold">Design fidelity
             <select value={directFidelityPolicy} disabled={isRendering}
               onChange={event => setDirectFidelityPolicy(event.target.value as Direct3DFidelityPolicy)}
@@ -1457,109 +1381,12 @@ export function GlobeAIRenderPanel({
               </div>
             </div>
           )}
-        </details>
+        </section>
       )}
 
-      {/* Preview grid (only when multiple previews exist) */}
-      {previews.length > 1 && (
-        <div className="px-4 pb-2">
-          <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400">
-            <span>{selectedPreviewIndex !== null ? previews[selectedPreviewIndex]?.providerLabel || `Preview ${selectedPreviewIndex + 1}` : 'Choose a render'}</span>
-            <span>{previews.length} provider test</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {previews.map((p, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  handleSelectPreview(i);
-                  if (!p.error) {
-                    openResultLightbox(p, `siteforge-globe-${p.providerLabel || `preview-${i + 1}`}`);
-                  }
-                }}
-                className={`relative aspect-video overflow-hidden rounded border-2 transition ${
-                  p.error
-                    ? 'border-red-400/70 hover:border-red-300'
-                    : selectedPreviewIndex === i
-                      ? 'border-amber-400 ring-2 ring-amber-400/40'
-                      : 'border-white/10 hover:border-white/40'
-                }`}
-                title={p.error
-                  ? `${p.providerLabel || `Preview ${i + 1}`} failed: ${p.error}`
-                  : `${p.providerLabel || `Preview ${i + 1}`}${formatImageQualityLabel(p.imageQuality) ? ` / ${formatImageQualityLabel(p.imageQuality)}` : ''}${p.seed !== undefined ? ` (seed ${p.seed})` : ''} - open larger`}
-              >
-                <img
-                  src={p.imageUrl}
-                  alt={`${p.providerLabel || `Preview ${i + 1}`} render`}
-                  className="h-full w-full object-cover"
-                />
-                <span className="pointer-events-none absolute left-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {[p.providerLabel || `Preview ${i + 1}`, formatImageQualityLabel(p.imageQuality)].filter(Boolean).join(' / ')}
-                </span>
-                {p.error && (
-                  <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    Failed
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Result */}
-      {result && (
-        <div className="px-4 pb-3">
-          <div className="relative rounded-lg overflow-hidden border border-white/10">
-            {result.providerLabel && (
-              <span className="pointer-events-none absolute left-2 top-2 z-10 rounded bg-black/70 px-2 py-1 text-[10px] font-bold text-white">
-                {[result.providerLabel, formatImageQualityLabel(result.imageQuality)].filter(Boolean).join(' / ')}
-              </span>
-            )}
-            <img
-              src={result.imageUrl}
-              alt={`${result.providerLabel || 'AI'} render`}
-              className="w-full cursor-zoom-in"
-              onClick={() => openResultLightbox(result, 'siteforge-globe-render')}
-              title="Click to enlarge"
-            />
-            <div className="absolute bottom-0 left-0 right-0 flex justify-between items-center bg-gradient-to-t from-black/80 to-transparent px-2 py-1.5">
-              {result.error ? (
-                <span className="text-[10px] font-medium text-red-200">
-                  {result.error}
-                </span>
-              ) : (
-                <>
-                  <button
-                    onClick={handleSave}
-                    disabled={saving || saveStatus === 'saved' || Boolean(result.savedRender)}
-                    className="flex items-center gap-1 text-[10px] text-white/80 hover:text-white disabled:opacity-70"
-                  >
-                    {saving && <Loader2 size={10} className="animate-spin" />}
-                    {saveStatus === 'saved' && <Check size={10} />}
-                    {result.savedRender ? 'Saved' : saving
-                      ? 'Saving...'
-                      : saveStatus === 'saved'
-                        ? 'Saved'
-                        : saveStatus === 'error'
-                          ? 'Retry save'
-                          : 'Save to Project'}
-                  </button>
-                  <button
-                    onClick={handleDownload}
-                    className="text-[10px] text-white/80 hover:text-white flex items-center gap-1"
-                  >
-                    <Download size={10} />
-                    Download
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          {projectId && result.savedRender && !result.error && <div className="mt-2"><AnimateRenderButton projectId={projectId} render={result.savedRender}/></div>}
           {directReview?.outcome === 'review_required' && (
-            <details className="mt-2 rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-white">
-              <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold">Compare with the original 3D view</summary>
+            <section className="border-b border-white/15 px-3 py-2" aria-label="Compare with the original 3D view">
+              <h4 className="mb-2 text-xs font-semibold">Compare with the original 3D view</h4>
               <figure className="overflow-hidden rounded-lg border border-white/15 bg-black/30">
                 <button type="button" className="w-full" aria-label="Open original 3D view" onClick={() => setLightboxRender({
                   imageUrl: directReview.sourceImageUrl,
@@ -1577,9 +1404,9 @@ export function GlobeAIRenderPanel({
               {directReview.warnings.length > 0 && <ul className="mt-2 list-disc pl-4 text-[11px] text-white/70">
                 {directReview.warnings.map((warning) => <li key={warning}>{warning}</li>)}
               </ul>}
-            </details>
+            </section>
           )}
-          {directDiagnostics && (<details className="mt-2 rounded-lg bg-slate-900 px-3 text-white"><summary className="min-h-11 cursor-pointer py-3 text-sm">Render diagnostics · advanced</summary>
+          {directDiagnostics && (<section className="border-b border-white/15 px-3 py-2" aria-label="Render diagnostics"><h4 className="mb-2 text-xs font-semibold">Render diagnostics</h4>
             {directDiagnostics.displayed_image_variant === 'provider_original' && (
               <p className="mb-2 text-xs text-amber-100" role="status">
                 AI original shown — compare its geometry with the 3D source. The measurements below
@@ -1714,10 +1541,7 @@ export function GlobeAIRenderPanel({
                 </>
               )}
             </div>
-          </details>)}
-        </div>
-      )}
-
+          </section>)}
       {/* 3D building models — generate from archetype-assigned zones + render mode */}
       {SHOW_LEGACY_COMMUNITY_3D_TOOLS && projectId && communityZones.length > 0 && (
         <div className="border-t-2 border-white/10 px-4 py-3">
@@ -1910,39 +1734,42 @@ export function GlobeAIRenderPanel({
           )}
         </div>
       )}
-      </div>
-      )}
-
+        </RenderMoreOptions>
+      </>}
       {/* Render button */}
-      <div className="shrink-0 border-t-2 border-[#151515] bg-[#fff9ec] px-4 py-3">
-        {!result && renderPipeline === 'direct3d' && imageCreditBlockedReason && (
-          <p id="globe-image-credits" role="status" className="mb-2 text-xs font-semibold text-slate-800">{imageCreditBlockedReason}</p>
-        )}
-        {!result && renderPipeline === 'direct3d' && !imageCreditBlockedReason && paidImageModels.length > 0
-          && !imageModelAvailability?.credit_exempt && minimumImageCredits !== null && (
-          <p className="mb-2 text-xs text-slate-700">At least {minimumImageCredits} tokens · {imageCreditBalance} available. Final cost is checked before generation.</p>
-        )}
+      <footer className="sticky bottom-0 z-10 space-y-1.5 border-t border-current/20 bg-[rgb(255,249,236)] px-3 py-2">
+        {!result && <p id={imageCostId} role={imageCreditBlockedReason ? 'status' : undefined} className="text-xs font-semibold">
+          {renderPipeline === 'direct3d' && imageCreditBlockedReason ? imageCreditBlockedReason
+            : renderPipeline === 'direct3d' && paidImageModels.length > 0 && !imageModelAvailability?.credit_exempt && minimumImageCredits !== null
+              ? `At least ${minimumImageCredits} tokens · ${imageCreditBalance} available. Final cost is checked before generation.`
+              : renderPipeline === 'direct3d' && imageModelAvailability?.credit_exempt
+                ? 'AI image · credit-exempt account'
+                : 'AI generation uses image credits'}
+          {renderPipeline === 'direct3d' && directImageModel === 'compare-all-three'
+            ? ' · 3 image calls, saved separately' : renderPipeline === 'classic'
+              ? ` · ${renderCallCount} image call${renderCallCount === 1 ? '' : 's'}` : ''}
+        </p>}
         {stalePlanMessage && (
           <p className="mb-2 rounded border border-red-500/40 bg-red-50 px-2.5 py-2 text-[11px] font-bold text-red-800">
             Redraw the master plan for the current boundary before rendering.
           </p>
         )}
+        <div className="flex flex-wrap items-center gap-2">
         {renderPipeline === 'direct3d' && (
-          <button type="button" className="mb-2 min-h-11 w-full rounded-lg border-2 border-slate-900 bg-white px-3 text-sm font-bold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900" disabled={!direct3DAvailable || isCheckingDirectCapture || isRendering}
+          <button type="button" className="street-view-icon-button min-h-11 rounded-full px-3 text-xs font-bold disabled:opacity-50" disabled={!direct3DAvailable || isCheckingDirectCapture || isRendering}
             onClick={async () => {
               if (!captureDirect3D || isCheckingDirectCapture || isRendering) return;
               setIsCheckingDirectCapture(true); setError(null);
               try {
-                await onBeforeRender?.();
-                const capture = await captureDirect3D({ includeGeometryPasses: false, maxLongEdge: 2048 });
+                const capture = await captureDirect3D({ includeGeometryPasses: false, maxLongEdge: 2048, lockViewport: true });
                 setLightboxRender({ imageUrl: capture.beautyImageBase64.startsWith('data:') ? capture.beautyImageBase64 : `data:image/png;base64,${capture.beautyImageBase64}`,
                   style: 'Original 3D view', providerLabel: 'Exact 3D capture · no AI changes', downloadName: `cityprompt-3d-view-${Date.now()}.png`, canSave: false });
               } catch (err) { setError(apiErrorMessage(err, 'Could not export the current 3D view.')); }
               finally { setIsCheckingDirectCapture(false); }
             }}>Export current 3D view · free</button>
         )}
-        <button
-          aria-describedby={!result && renderPipeline === 'direct3d' && imageCreditBlockedReason ? 'globe-image-credits' : undefined}
+        <RenderPrimaryButton
+          aria-describedby={!result ? imageCostId : undefined}
           onClick={result ? () => {
             setResult(null); setPreviews([]); setSelectedPreviewIndex(null);
             setDirectCapturePreview(null); setDirectDiagnostics(null); setDirectReview(null);
@@ -1956,7 +1783,7 @@ export function GlobeAIRenderPanel({
             || !camera
             || (renderPipeline === 'direct3d' && !direct3DAvailable)
           )}
-          className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#151515] bg-gradient-to-r from-[#28c7e8] via-[#c9ff3d] to-[#ffe45e] px-4 py-2.5 text-sm font-black text-[#151515] shadow-[5px_5px_0_0_#151515] transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[3px_3px_0_0_#151515] disabled:opacity-50"
+          className="flex-1"
         >
           {isRendering ? (
             <>
@@ -1980,19 +1807,92 @@ export function GlobeAIRenderPanel({
           ) : (
             <>
               <Camera size={16} />
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span>{renderPipeline === 'direct3d' ? 'Generate image' : 'Generate Current View Previews'}</span>
-                <span className="text-[10px] font-bold opacity-70">
-                  {renderPipeline === 'direct3d'
-                    ? directImageModel === 'compare-all-three'
-                      ? '3 image calls · GPT Image 2, Flare, Sunburst · all saved to Project Renders'
-                      : '1 image · uses your current view'
-                    : `${renderCallCount} image call${renderCallCount === 1 ? '' : 's'} · uses the globe view on screen now`}
-                </span>
-              </span>
+              <span>Render</span>
             </>
           )}
-        </button>
+        </RenderPrimaryButton>
+        </div>
+      </footer>
+
+      {!isRendering && <>
+      {/* Preview grid (only when multiple previews exist) */}
+      {previews.length > 1 && (
+        <div className="px-4 pb-2">
+          <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400">
+            <span>{selectedPreviewIndex !== null ? previews[selectedPreviewIndex]?.providerLabel || `Preview ${selectedPreviewIndex + 1}` : 'Choose a render'}</span>
+            <span>{previews.length} provider test</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {previews.map((p, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  handleSelectPreview(i);
+                  if (!p.error) {
+                    openResultLightbox(p, `siteforge-globe-${p.providerLabel || `preview-${i + 1}`}`);
+                  }
+                }}
+                className={`relative aspect-video overflow-hidden rounded border-2 transition ${
+                  p.error
+                    ? 'border-red-400/70 hover:border-red-300'
+                    : selectedPreviewIndex === i
+                      ? 'border-amber-400 ring-2 ring-amber-400/40'
+                      : 'border-white/10 hover:border-white/40'
+                }`}
+                title={p.error
+                  ? `${p.providerLabel || `Preview ${i + 1}`} failed: ${p.error}`
+                  : `${p.providerLabel || `Preview ${i + 1}`}${formatImageQualityLabel(p.imageQuality) ? ` / ${formatImageQualityLabel(p.imageQuality)}` : ''}${p.seed !== undefined ? ` (seed ${p.seed})` : ''} - open larger`}
+              >
+                <img
+                  src={p.imageUrl}
+                  alt={`${p.providerLabel || `Preview ${i + 1}`} render`}
+                  className="h-full w-full object-cover"
+                />
+                <span className="pointer-events-none absolute left-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {[p.providerLabel || `Preview ${i + 1}`, formatImageQualityLabel(p.imageQuality)].filter(Boolean).join(' / ')}
+                </span>
+                {p.error && (
+                  <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    Failed
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {result && <div className="px-3 py-2">
+        {directReview?.outcome === 'review_required' && <p className="mb-1 text-xs font-semibold">Review the geometry in More options.</p>}
+        <RenderResultCard compact imageUrl={result.imageUrl} alt={`${result.providerLabel || 'AI'} render`}
+          label={[result.providerLabel, formatImageQualityLabel(result.imageQuality)].filter(Boolean).join(' / ')}
+          error={result.error} onOpen={() => openResultLightbox(result, 'siteforge-globe-render')}>
+                  <button
+                    onClick={handleSave}
+                    disabled={saving || saveStatus === 'saved' || Boolean(result.savedRender)}
+                    className="flex items-center gap-1 text-[10px] text-white/80 hover:text-white disabled:opacity-70"
+                  >
+                    {saving && <Loader2 size={10} className="animate-spin" />}
+                    {saveStatus === 'saved' && <Check size={10} />}
+                    {result.savedRender ? 'Saved' : saving
+                      ? 'Saving...'
+                      : saveStatus === 'saved'
+                        ? 'Saved'
+                        : saveStatus === 'error'
+                          ? 'Retry save'
+                          : 'Save to Project'}
+                  </button>
+                  <button
+                    onClick={handleDownload}
+                    className="text-[10px] text-white/80 hover:text-white flex items-center gap-1"
+                  >
+                    <Download size={10} />
+                    Download
+                  </button>
+        </RenderResultCard>
+          {projectId && result.savedRender && !result.error && <div className="mt-2"><AnimateRenderButton projectId={projectId} render={result.savedRender}/></div>}
+      </div>}
+      </>}
       </div>
     </div>
 

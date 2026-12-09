@@ -19,9 +19,10 @@ A blank decision means "not approved yet". The default noted in brackets applies
 | 10 | Approve routing the renderer to the three existing exact published images, or keep those variants out of the January picker until the references are resolved? | D3e | [Reference gaps](../picker-audit/render-reference-gaps.jpg). Terraced Science Centre, Passage Tower and Folded-Roof Market Hall each have existing exact registered artwork with verified bytes. Reusing those files requires no new image generation. Nine other exact elevations currently resolve through legacy paths. | |
 | 11 | Extra at-grade streets from the Lux branch: show to students? [default: no] | D3b | | |
 | 12 | People/animals: keep placed figures as instructions, or hide for January (fallback) | D6 | | |
-| 13 | Ship park/street reference images in renders? (comparison doc) | P2 | | |
+| 13 | Approve six Gemini park/street comparison images with a USD 1.00 cap? After reviewing the pairs, ship the setting or keep building references only? | P2 | [Reference experiment](../RENDER_REFERENCE_WIRING_2026-12.md). Estimated USD 0.45–0.65. Original 3D sources checked for aerial and oblique views; no paid calls made. | |
 | 14 | Point clouds (PLY/LAS) as site context: a later feature with Lux? | D4 | | |
 | 15 | Planning report property value: (a) land-value method by proposed district, or (b) leave out for January | R2 | Assessment data has land area but no floor area (MASTER-CHANGES R2) | |
+| 16 | May the P1 framing check run four paid images, two through OpenAI and two through Gemini? What spending cap do you approve? | P1 | Free Chromium capture checks are in progress. Provider calls require your approval of the count and budget. | |
 
 ## Catalogue approvals (D1)
 

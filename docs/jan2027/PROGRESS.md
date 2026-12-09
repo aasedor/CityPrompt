@@ -116,3 +116,19 @@ Next: continue the pending Phase 1 browser checks and collect the full-suite res
 ## 2026-12-09 — Phase 2 — Council follow-up
 
 The 9–16 November hearing enacted all six Limited Scale amendments on 16 November. The six plan summaries and original map snapshot labels passed in Chromium. The proposed R-CG cut to 60 units/ha was defeated in July. Section 529 still specifies 75 units/ha. `TEST-REPORT.md` records the City and Council sources.
+
+## 2026-12-09 — Phase 2 Present checkpoint
+
+- R2 `6305f87c71fe14c3fca2892fc896e79092ceb901`. The saved report opened native Chromium print and the export endpoint returned HTTP 200. Inspected the four A4 proof pages. The HTML download remains available. All 25 report tests and type-check passed. The richer report fixture, bylaw flags and approval #15 remain.
+- P1. The original Image panel covered 44.5% of a 1366 × 704 canvas while the free capture included its full width and height. The docked panel showed zero overlap with same-size free captures at three viewport sizes. Two desktop aerial tests passed. The narrow oblique case exported 390 × 405, matching the drawing buffer. A street-level attempt reached Direct 3D and returned “No visible compiled 3D proposal” on the bench-only fixture. Recheck street level and the 1% edge tolerance with an authored class project. Free source captures and the Chromium PDF proof are in ignored `artifacts/jan2027-test/`. No paid call was made.
+- Full frontend run at the Phase 1 checkpoint finished with 4,924 passes and five failures. Three were test timeouts. The remaining failures cover the generated foundation landing support and the tram platform showcase. The hydrated Linux backend rerun reached failures in the first third and remains unresolved. The bundle budget is still a package merge gate.
+
+## 2026-12-09 — Phase 2 — Site and Design integration
+
+The Site checkpoint completed type-check and lint, with 4,949 frontend tests passing and two inherited failures. The Site and Design integration `b10db33f4` passed type-check and lint and all 4,970 frontend tests. That integration includes fixes for both the tram platform and landing support regressions. The native hydrated backend run passed 3,467 tests with 76 skipped. Both migrations had already run on the scratch database.
+
+The browser downloaded the authored Design ZIP. Independent readers verified the DXF, GeoJSON, scaled SVG/PDF and GLB. Production browser import reached all six formats and the Rhino WASM returned the correct MIME type. The detailed record of format placement, export limits and remaining vendor-tool checks is in each item's master row.
+
+Present's native layout check fitted the Image controls and one local fixture result at 1440×900 and 1366×768. Street View opened from Walk with More options collapsed. The Plan map saved and reopened a hidden custom label before the scratch edit was restored. These checks made no paid calls.
+
+GitHub has the Site and Design checkpoint on `codex/jan2027-release`. The published candidate, final build and class-project walkthroughs require later checks.
