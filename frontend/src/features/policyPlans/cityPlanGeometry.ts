@@ -50,20 +50,22 @@ export function cityPlanTileGeometry(
 
 /** Match a map pixel, ignoring transparent paper and off-map margins. */
 export function opaqueMapPixel(
-  image: HTMLImageElement,
+  image: HTMLImageElement | ImageBitmap,
   uv: THREE.Vector2,
   context: CanvasRenderingContext2D,
 ): boolean {
-  if (!image.naturalWidth || !image.naturalHeight) return false;
+  const width = 'naturalWidth' in image ? image.naturalWidth : image.width;
+  const height = 'naturalHeight' in image ? image.naturalHeight : image.height;
+  if (!width || !height) return false;
   const x = Math.max(
     0,
-    Math.min(image.naturalWidth - 1, Math.floor(uv.x * image.naturalWidth)),
+    Math.min(width - 1, Math.floor(uv.x * width)),
   );
   const y = Math.max(
     0,
     Math.min(
-      image.naturalHeight - 1,
-      Math.floor((1 - uv.y) * image.naturalHeight),
+      height - 1,
+      Math.floor((1 - uv.y) * height),
     ),
   );
   context.clearRect(0, 0, 1, 1);

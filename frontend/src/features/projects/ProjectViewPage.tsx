@@ -364,7 +364,7 @@ export function ProjectViewPage() {
   const zoningLabels = useZoningLabels(id, siteZones, exploration);
   const publicData = usePublicDataLayers(id, siteZones);
   const localPolicy = useLocalAreaPolicy(id, siteZones, exploration);
-  const cityPolicyMaps = useCityPolicyMaps(id);
+  const cityPolicyMaps = useCityPolicyMaps(id, getActiveSiteBoundary(siteZones)?.coordinates);
   const [zoningSelection, setZoningSelection] = useState<{ projectId?: string; zone: ZoneInspection | null; overlay: typeof zoningLabels.data } | null>(null);
   const selectZoning = useCallback((zone: ZoneInspection | null) => setZoningSelection({ projectId: id, zone, overlay: zoningLabels.data }), [id, zoningLabels.data]);
   const inspectZoningLegend = (zoneId: string) => {

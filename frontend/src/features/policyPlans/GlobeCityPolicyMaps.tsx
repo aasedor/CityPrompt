@@ -15,6 +15,7 @@ import { CITY_PLAN_ASSETS, type PlanTile } from "./citywidePlans";
 import type { CityPolicyMapsState } from "./useCityPolicyMaps";
 import { cityPlanTileGeometry, opaqueMapPixel } from "./cityPlanGeometry";
 import { GlobeTransportVectors } from './GlobeTransportVectors';
+import { policyMapTextures } from './policyMapTextures';
 
 export type CityPolicyMapHandle = {
   pick: (x: number, y: number, camera: THREE.Camera) => string | null;
@@ -85,7 +86,7 @@ export const GlobeCityPolicyMaps = forwardRef<
           }
           const material = (hit.object as THREE.Mesh)
             .material as THREE.MeshBasicMaterial;
-          const image = material.map?.image as HTMLImageElement | undefined;
+          const image = material.map?.image as HTMLImageElement | ImageBitmap | undefined;
           if (
             hit.uv &&
             image &&
@@ -111,7 +112,8 @@ export const GlobeCityPolicyMaps = forwardRef<
           layer.enabled &&
           layer.opacity > 0 &&
           (layer.vectorData ? <GlobeTransportVectors key={layer.map.id} data={layer.vectorData} mapId={layer.map.id}
-            opacity={layer.opacity} order={970 + index} /> : layer.data && (
+            opacity={layer.opacity} order={970 + index}
+            initialHeight={layer.hasLocalScope && !layer.citywide ? terrainHeight : undefined} /> : layer.data && (
             <RasterMap
               key={`${layer.map.id}:${retryVersion[layer.map.id] ?? 0}`}
               layer={layer}
@@ -137,32 +139,52 @@ function useMapTexture(
   useEffect(() => {
     if (!url) return;
     let cancelled = false;
-    const texture = new THREE.TextureLoader().load(
-      url,
-      (value) => {
-        if (cancelled) {
-          value.dispose();
-          return;
-        }
-        value.colorSpace = THREE.SRGBColorSpace;
-        value.generateMipmaps = true;
-        value.minFilter = THREE.LinearMipmapLinearFilter;
-        setLoaded({ url, texture: value });
-      },
-      undefined,
-      () => {
-        if (!cancelled) onError(mapId);
-      },
-    );
+    const lease = policyMapTextures.acquire(url);
+    void lease.texture.then(texture => {
+      if (!cancelled) setLoaded({ url, texture });
+    }, () => {
+      if (!cancelled) onError(mapId);
+    });
     return () => {
       cancelled = true;
-      texture.dispose();
+      lease.release();
     };
   }, [url, mapId, onError]);
   return loaded && loaded.url === url ? loaded.texture : undefined;
 }
 
 type LoadedLayer = GlobeCityPolicyProps["layers"][number];
+type VisibleTile = { index: number; detail: boolean };
+
+function useVisibleMapDetails(data: NonNullable<LoadedLayer['data']>, visible: VisibleTile[], ready: boolean) {
+  const [loaded, setLoaded] = useState<{ visible: VisibleTile[]; textures: Map<number, THREE.Texture> }>();
+  useEffect(() => {
+    if (!ready) return;
+    const indices = visible.filter(tile => tile.detail).map(tile => tile.index);
+    if (!indices.length) return;
+    const leases: ReturnType<typeof policyMapTextures.acquire>[] = [];
+    const textures = new Map<number, THREE.Texture>();
+    let cancelled = false;
+    async function loadVisibleSet() {
+      for (let offset = 0; offset < indices.length && !cancelled; offset += 6) {
+        await Promise.all(indices.slice(offset, offset + 6).map(async index => {
+          const lease = policyMapTextures.acquire(`${CITY_PLAN_ASSETS}/${data.id}/${data.tiles[index].id}.webp`);
+          leases.push(lease);
+          textures.set(index, await lease.texture);
+        }));
+      }
+      if (!cancelled) setLoaded({ visible, textures });
+    }
+    // Keep the complete overview if any detail image is late or unavailable.
+    void loadVisibleSet().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      leases.forEach(lease => lease.release());
+    };
+  }, [data, ready, visible]);
+  return loaded?.visible === visible ? loaded.textures : undefined;
+}
+
 function RasterMap({
   layer,
   terrainHeight,
@@ -206,10 +228,9 @@ function RasterMap({
     [geometry],
   );
   const size = useThree((state) => state.size);
-  const [visible, setVisible] = useState<{ index: number; detail: boolean }[]>(
-    [],
-  );
-  const last = useRef(0),
+  const [visible, setVisible] = useState<VisibleTile[]>([]);
+  const details = useVisibleMapDetails(data, visible, Boolean(overview));
+  const last = useRef(-Infinity),
     signature = useRef("");
   const scratch = useMemo(
     () => ({
@@ -229,7 +250,7 @@ function RasterMap({
         camera.matrixWorldInverse,
       ),
     );
-    const next: typeof visible = [];
+    const next: Array<VisibleTile & { distance: number }> = [];
     geometry.forEach((value, index) => {
       scratch.sphere.copy(value.boundingSphere!);
       scratch.sphere.center.add(origin);
@@ -242,30 +263,29 @@ function RasterMap({
         (scratch.sphere.radius / distance) *
         size.height *
         Math.abs(camera.projectionMatrix.elements[5]);
-      next.push({ index, detail: pixelDiameter > 240 });
+      next.push({ index, detail: pixelDiameter > 240, distance });
     });
     const key = next
       .map((item) => `${item.index}:${Number(item.detail)}`)
       .join(",");
     if (key !== signature.current) {
       signature.current = key;
-      setVisible(next);
+      setVisible(next.sort((a,b) => a.distance - b.distance));
     }
   });
   return (
     <group name={`city-policy:${data.id}`} position={origin}>
       {overview &&
-        visible.map(({ index, detail }) => (
+        visible.map(({ index }) => (
           <RasterTile
             key={data.tiles[index].id}
             tile={data.tiles[index]}
             geometry={geometry[index]}
             overview={overview}
-            detail={detail}
+            texture={details?.get(index)}
             mapId={data.id}
             opacity={layer.opacity}
             order={order}
-            onError={onError}
           />
         ))}
     </group>
@@ -276,26 +296,19 @@ function RasterTile({
   tile,
   geometry,
   overview,
-  detail,
+  texture,
   mapId,
   opacity,
   order,
-  onError,
 }: {
   tile: PlanTile;
   geometry: THREE.BufferGeometry;
   overview: THREE.Texture;
-  detail: boolean;
+  texture?: THREE.Texture;
   mapId: string;
   opacity: number;
   order: number;
-  onError: (id: string) => void;
 }) {
-  const texture = useMapTexture(
-    detail ? `${CITY_PLAN_ASSETS}/${mapId}/${tile.id}.webp` : undefined,
-    mapId,
-    onError,
-  );
   const detailGeometry = useMemo(() => {
     const result = geometry.clone(),
       uv = result.attributes.uv;

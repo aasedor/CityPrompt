@@ -82,6 +82,11 @@ export function CityPolicyMapsPanel({ state, groups = ALL_GROUPS, title = 'City-
                             <option value="vector">City vector network</option><option value="pdf">Published PDF · compare</option>
                           </select>
                         </label>}
+                        {layer.format==='vector' && layer.hasLocalScope && <label className="flex min-h-11 items-center gap-2 text-[11px]">
+                          <input type="checkbox" checked={layer.citywide ?? false}
+                            onChange={event=>state.setCitywide(layer.map.id,event.target.checked)} />
+                          Show citywide
+                        </label>}
                         {layer.routeOptions && <label className="block text-[11px]">Choose transit route
                           <select aria-label="Choose transit route" value={layer.routeOptions.some(f => f.id === layer.routeId) ? layer.routeId : ''}
                             onChange={event => state.setRouteId(event.target.value)}
@@ -92,7 +97,7 @@ export function CityPolicyMapsPanel({ state, groups = ALL_GROUPS, title = 'City-
                           </select>
                         </label>}
                         {layer.vectorData && <>
-                          <p className="text-[10px]">City data snapshot · {layer.vectorData.retrieved.slice(0, 10)} UTC. Click a {group === 'TRANSIT' ? 'route or stop' : 'route or hub'} for details.</p>
+                          <p className="text-[10px]">City data snapshot · {layer.vectorData.retrieved.slice(0, 10)} UTC. {layer.vectorData.featureCount ? `Click a ${group === 'TRANSIT' ? 'route or stop' : 'route or hub'} for details.` : 'No published features near this site.'}</p>
                           <ul aria-label={group === 'TRANSIT' ? `${layer.map.title} legend` : `${group} Map ${layer.map.number} vector legend`} className="my-2 space-y-1 text-[10px]">
                             {[...new Set(layer.vectorData.features.map(f => f.properties.category))].map((category: TransportCategory) => {
                               const style = TRANSPORT_STYLES[category];
