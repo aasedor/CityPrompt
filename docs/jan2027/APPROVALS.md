@@ -9,7 +9,7 @@ A blank decision means "not approved yet". The default noted in brackets applies
 |---|---|---|---|---|
 | 1 | Paid video on or off for students in January? [default: off, `CLASSROOM_RELEASE=true`] | V1 | | |
 | 2 | Which video controls fail for you? | V1 | | |
-| 3 | Render credit policy for the class (per student or group, weekly amount) | P5 | | |
+| 3 | Should the class allowance be per student or per group, and how many CityPrompt render credits should be available each week? | P5 | The current standard account allowance is 1,000 credits per seven days per account. Free PNG export appears before the paid action in Image. A group allowance needs a sharing and enforcement rule before either host changes its configuration. CityPrompt credits measure app usage. Provider test budgets are in USD. | |
 | 4 | Include the building resize branch (`claude/building-resize-pilot`, 32 behind)? [default: no] | — | | |
 | 5 | Delete leftover branches five-building / claude-details-live / street-view-live? [default: keep] | MERGE-ORDER | | |
 | 6 | Land Use Map Studio drawing controls: confirm or change the proposed list | S8 | | |
