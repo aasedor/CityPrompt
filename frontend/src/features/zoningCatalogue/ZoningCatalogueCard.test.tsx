@@ -27,6 +27,14 @@ describe('zoning catalogue panel', () => {
     expect(row.querySelector('details')).toHaveAttribute('open');
     expect(within(row).getByRole('link', { name: 'What “Rowhouse Building” means · s.287' })).toHaveAttribute('href', expect.stringContaining('#section287'));
   });
+  it('shows the shared C-COR1 qualification once and keeps both cited uses', () => {
+    render(<CatalogueMatches zone={zone('C-COR1')} />);
+    fireEvent.click(screen.getByText(/^More information needed/));
+    const row = within(screen.getByRole('heading', { name: 'Inglewood Corner Merchants' }).closest('li')!);
+    expect(row.getByRole('link', { name: 'Office · s.777(2)' })).toBeInTheDocument();
+    expect(row.getByRole('link', { name: 'Retail and Consumer Service · s.777(2)' })).toBeInTheDocument();
+    expect(row.getAllByText(/^This route depends on an existing building/)).toHaveLength(1);
+  });
   it('focuses on selection and supports Escape and the close button', () => {
     const close = vi.fn();
     const { rerender } = render(<ZoningCatalogueCard zone={zone('M-C1')} onClose={close} />);

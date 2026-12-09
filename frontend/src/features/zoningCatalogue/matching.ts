@@ -49,6 +49,7 @@ function matchUses(result: CatalogueMatch, program: CatalogueProgram, rule: Dist
 }
 
 function finishMatch(result: CatalogueMatch) {
+  result.reasons = [...new Set(result.reasons)];
   if (result.status !== 'outside' && !result.reasons.length) {
     result.status = result.uses.some(r => r.category === 'discretionary') ? 'discretionary' : 'permitted';
   }

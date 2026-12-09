@@ -282,14 +282,62 @@ describe('zoning study editing and recovery',()=>{
   });
 });
 
-it('removes future-bylaw authoring and applies the main selector to the selected map zone',async()=>{
-  const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn()};
-  setup({mapDrawing});
+it('draws and saves independently labelled areas with the chosen next district',async()=>{
+  const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn()};
+  const view=setup({mapDrawing,layers:[]});
   expect(screen.queryByRole('tab',{name:/Draft bylaw/})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Housing'}));
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0](boundary.slice(0,3));});
+  fireEvent.change(screen.getByLabelText('Map caption'),{target:{value:'Courtyard homes'}});
+  const firstColour=(screen.getByLabelText('Zone colour') as HTMLInputElement).value;
   fireEvent.change(screen.getByLabelText('New zone type'),{target:{value:'C-COR1'}});
-  expect(screen.getByLabelText('Calgary district')).toHaveValue('C-COR1');
-  await waitFor(()=>expect(mapDrawing.preview).toHaveBeenLastCalledWith(expect.objectContaining({feature_collection:expect.objectContaining({features:[expect.objectContaining({properties:expect.objectContaining({label:'C-COR1',district:expect.objectContaining({designation:'C-COR1'})})})]})})));
+  expect(screen.getByLabelText('Calgary district')).toHaveValue('R-CG');
+  expect(screen.getByLabelText('Zone colour')).toHaveValue(firstColour);
+  expect(screen.getByLabelText('Map caption')).toHaveValue('Courtyard homes');
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0]([boundary[0],boundary[2],boundary[3]]);});
+  fireEvent.change(screen.getByLabelText('Map caption'),{target:{value:'Main street'}});
+  fireEvent.click(screen.getByRole('button',{name:'R-CG Courtyard homes'}));
+  expect(screen.getByLabelText('New zone type')).toHaveValue('C-COR1');
+  fireEvent.change(screen.getByLabelText('Calgary district'),{target:{value:'S-SPR'}});
+  expect(screen.getByLabelText('New zone type')).toHaveValue('C-COR1');
+  const saved={...mapDrawing.preview.mock.lastCall![0],id:'saved',content_hash:'b'.repeat(64)};
+  vi.mocked(api.put).mockResolvedValue({data:saved});
+  fireEvent.click(screen.getByRole('button',{name:'Save map layer'}));
+  await screen.findByText('Proposed land-use study saved as its own map layer.');
+  expect(vi.mocked(api.put).mock.calls[0][1]).toMatchObject({zones:[
+    {label:'Courtyard homes',color:'#d3e6bd',district:{designation:'S-SPR'}},
+    {label:'Main street',district:{designation:'C-COR1'}},
+  ]});
+  view.unmount();
+  setup({layers:[saved]});
+  expect(screen.getByRole('button',{name:'S-SPR Courtyard homes'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'C-COR1 Main street'})).toBeInTheDocument();
+});
+
+it('keeps custom names and colours for the next drawing separate from selected area edits',async()=>{
+  const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn()};
+  setup({mapDrawing,layers:[]});
+  fireEvent.change(screen.getByLabelText('New zone type'),{target:{value:'__custom__'}});
+  fireEvent.change(screen.getByLabelText('Custom zone name'),{target:{value:'Schoolyard'}});
+  fireEvent.change(screen.getByLabelText('Custom colour'),{target:{value:'#336633'}});
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0](boundary.slice(0,3));});
+  fireEvent.change(screen.getByLabelText('Custom zone name'),{target:{value:'Library plaza'}});
+  fireEvent.change(screen.getByLabelText('Custom colour'),{target:{value:'#885500'}});
+  expect(screen.getByLabelText('Map caption')).toHaveValue('Schoolyard');
+  expect(screen.getByLabelText('Zone colour')).toHaveValue('#336633');
+  fireEvent.change(screen.getByLabelText('Map caption'),{target:{value:'School garden'}});
+  fireEvent.change(screen.getByLabelText('Zone colour'),{target:{value:'#227722'}});
+  expect(screen.getByLabelText('Custom zone name')).toHaveValue('Library plaza');
+  expect(screen.getByLabelText('Custom colour')).toHaveValue('#885500');
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0]([boundary[0],boundary[2],boundary[3]]);});
+  const features=mapDrawing.preview.mock.lastCall![0].feature_collection.features;
+  expect(features).toMatchObject([
+    {properties:{custom:true,label:'School garden',color:'#227722'}},
+    {properties:{custom:true,label:'Library plaza',color:'#885500'}},
+  ]);
 });
 
 it('keeps official outlines on repeated cached Existing visits instead of a legacy study preview',async()=>{

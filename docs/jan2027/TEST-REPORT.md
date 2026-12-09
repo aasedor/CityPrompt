@@ -110,6 +110,10 @@ The Chromium checks used the production build of `99595f48a` at `http://localhos
 | X1, X2 | Part verified | The browser displayed the software-rendering advice and Help retains its graphics steps. The performance panel measured 2 fps on this software-rendered view. A physical integrated-GPU comparison and a timed error-toast retest remain open. |
 | H1 | Pass in project-page tests and native preview | All nine steps completed in signed-in Beltline at 1366 × 768 and 390 × 844 with zero browser errors or failed requests. `phase3-beltline-help-1366x768-H1.jpg`, `phase3-beltline-help-390x844-H1.jpg`. Two project-page tests also verified focus returning to Help. |
 
+### Land Use Map Studio follow-up
+
+All 53 tests in `ZoningStudyEditor.test.tsx`, `ZoningCatalogueCard.test.tsx` and `matching.test.ts` passed. The editor tests drew two districts, edited their captions and the first district independently, saved the proposal and reopened the returned layer. A second case drew two custom zones with different names and colours. The C-COR1 catalogue test initially rendered the same qualification twice for Inglewood Corner Merchants and logged duplicate React keys. It now renders that note once and keeps both section 777(2) links.
+
 ### Runtime findings
 
 - The scratch compiler returned HTTP 422 with `family_not_found` for saved buildings before the Model Library was seeded. A finite batch of 11 already-published revisions was seeded into the scratch database and storage. Exact bytes and bindings passed verification. Two of the original three Anderson buildings then compiled at HTTP 200. One old validation model still needs its binding. See `phase3-library-seed.log` and `phase3-native-actions.json`.
