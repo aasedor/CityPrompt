@@ -5385,7 +5385,7 @@ export function GlobeSitePlannerMap({
         </div>
       )}
 
-      {!captureOverlaysHidden && gpuAdviceNeeded(gpuCheck, gpuAdviceDismissed) && gpuCheck && <div className="pointer-events-none absolute left-4 right-4 top-48 z-30 sm:right-auto sm:top-28">
+      {!captureOverlaysHidden && !interactionPaused && !hasDrawingTool && gpuAdviceNeeded(gpuCheck, gpuAdviceDismissed) && gpuCheck && <div className="pointer-events-none absolute left-4 right-4 top-48 z-40 sm:left-1/2 sm:right-auto sm:top-28 sm:-translate-x-1/2">
         <GpuAdviceNotice check={gpuCheck} quality={workingQuality} onDismiss={dismissGpuAdvice}
           onEconomy={() => { setWorkingStats(null); changeWorkingQuality('economy'); }} />
       </div>}

@@ -77,4 +77,13 @@ describe('Quick-start guide', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close guide' }));
     expect(localStorage.getItem('onboarding-tour-completed')).toBe('true');
   });
+  it('offers the graphics steps when the student opens Help', () => {
+    render(<OnboardingTour placementMode forceShow />);
+    const section = screen.getByText('Improve 3D performance', { exact: true }).closest('details');
+    expect(section).not.toHaveAttribute('open');
+    fireEvent.click(screen.getByText('Improve 3D performance', { exact: true }));
+    expect(section).toHaveAttribute('open');
+    expect(screen.getByText(/Settings → System → Display → Graphics/)).toBeVisible();
+    expect(screen.getByText(/choose Economy/)).toBeVisible();
+  });
 });

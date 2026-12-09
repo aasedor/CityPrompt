@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { GpuSteps } from './globe/gpuAdvice';
 
 // ---------------------------------------------------------------------------
 // Tour step definitions
@@ -389,8 +390,9 @@ interface TooltipProps {
   onBack: () => void;
   onSkip: () => void;
   finishLabel: string;
+  graphicsHelp: boolean;
 }
-function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSkip, finishLabel }: TooltipProps) {
+function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSkip, finishLabel, graphicsHelp }: TooltipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ top: 12, left: 12 });
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
@@ -429,9 +431,9 @@ function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSki
       else if (event.key === 'ArrowRight') { event.preventDefault(); onNext(); }
       else if (event.key === 'ArrowLeft') { event.preventDefault(); onBack(); }
       else if (event.key === 'Tab') {
-        const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
-        const first = buttons[0];
-        const last = buttons[buttons.length - 1];
+        const controls = [...(ref.current?.querySelectorAll<HTMLElement>(':is(button, summary):not(:disabled)') ?? [])];
+        const first = controls[0];
+        const last = controls[controls.length - 1];
         if (!first) { event.preventDefault(); return; }
         if (event.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
           event.preventDefault(); last.focus();
@@ -458,6 +460,11 @@ function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSki
       <h2 id="cityprompt-tour-title" className="mt-2 text-xl font-bold">{step.title}</h2>
       <p id="cityprompt-tour-body" className="mt-2 text-base leading-relaxed text-slate-700">{step.body}</p>
       <p className="mt-3 text-xs text-slate-500">Close the guide to try it. Nothing is generated during this guide.</p>
+      {graphicsHelp && <details className="mt-3 rounded-lg border border-slate-300 px-3 pb-2">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Improve 3D performance</summary>
+        <p className="text-sm">In the 3D detail menu, choose Economy to reduce the graphics workload.</p>
+        <GpuSteps />
+      </details>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onSkip} className={buttonClass + ' text-slate-700 hover:bg-slate-100'}>Close guide</button>
         <div className="flex gap-2">
@@ -527,6 +534,7 @@ export function OnboardingTour({ forceShow, onComplete, placementMode = false }:
     <div aria-hidden className="fixed inset-0 z-[998]" />
     <TourTooltip step={steps[stepIndex]} stepIndex={stepIndex} total={steps.length}
       finishLabel={placementMode ? 'Start designing' : 'Start drawing'}
+      graphicsHelp={forceShow === true}
       targetRect={targetRect} onNext={handleNext} onBack={handleBack} onSkip={dismiss} />
   </>, document.body);
 }
