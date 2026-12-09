@@ -1466,7 +1466,11 @@ export function ProjectViewPage() {
                   <div className="flex flex-col gap-1">
                     {pendingDrafts.length === 0 && !saveError && !siteZonesError && <StudioSaveStatus saving={isSaving} draftCount={0} draftsPersistOnDevice={draftsPersistOnDevice} loadError={false} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
                       discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}
-                    <ProjectExportButton projectName={project.name} zones={siteZones} layers={references.layers} />
+                    <ProjectExportButton projectName={project.name} zones={siteZones} layers={references.layers}
+                      buildings={project.buildings} details={projectDetails.data}
+                      fallbackOrigin={project.location?[project.location.longitude,project.location.latitude]:undefined}
+                      blockedReason={isSaving||pendingDrafts.length||saveError?'Save your changes before exporting.':
+                        projectDetails.isLoading?'Loading saved project details…':projectDetails.isError?'Reload the project to restore its saved details.':undefined} />
                   </div>
                 ) : null
               }
