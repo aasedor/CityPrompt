@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Download, FileText, RefreshCw } from 'lucide-react';
+import { Download, FileText, Printer, RefreshCw } from 'lucide-react';
 import type { ParkAccessSnapshot } from '@/components/viewer/globe/parkAccessConnections';
 import { useAuthStore } from '@/store';
 import {
@@ -24,6 +24,53 @@ const primaryMetrics = ['building_count', 'gfa_m2', 'gfa_ft2', 'residential_unit
 const legacyUnitBreakdown = new Set(['recorded_units', 'catalogue_dwellings', 'compiled_detached_dwellings']);
 const quantityStatus = (metric: StudentReport['analysis']['metrics'][number]) => metric.value == null
   ? 'Unknown' : metric.key === 'retail_units' ? 'Recorded' : metric.confidence < 1 ? 'Estimate' : 'Calculated';
+
+function openReportPrintDialog(blob: Blob, isCurrent: () => boolean) {
+  return new Promise<void>((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const preview = document.createElement('iframe');
+    preview.title = 'Planning report print preview';
+    preview.setAttribute('aria-hidden', 'true');
+    preview.setAttribute('sandbox', 'allow-modals allow-same-origin');
+    preview.tabIndex = -1;
+    preview.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;border:0';
+
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      preview.remove();
+      URL.revokeObjectURL(url);
+    };
+    const fail = () => {
+      cleanup();
+      reject(new Error('The planning report print preview could not open.'));
+    };
+    const timeout = window.setTimeout(fail, 20_000);
+
+    preview.addEventListener('load', () => {
+      window.clearTimeout(timeout);
+      if (!isCurrent()) {
+        cleanup();
+        resolve();
+        return;
+      }
+      const printWindow = preview.contentWindow;
+      if (!printWindow) {
+        fail();
+        return;
+      }
+      printWindow.addEventListener('afterprint', cleanup, { once: true });
+      try {
+        printWindow.print();
+        resolve();
+      } catch {
+        fail();
+      }
+    }, { once: true });
+    preview.addEventListener('error', fail, { once: true });
+    preview.src = url;
+    document.body.appendChild(preview);
+  });
+}
 
 export function StudentPlanningReport(props: Props) {
   // A project switch must immediately discard the previous project's visible
@@ -107,7 +154,7 @@ function ProjectPlanningReport({ projectId, zoneIds, planChangeToken, canEdit = 
       }
     }
   };
-  const download = async () => {
+  const exportReport = async (format: 'html' | 'print') => {
     if (!report) return;
     const lifetime = lifecycle.current;
     const reportId = report.id;
@@ -115,7 +162,12 @@ function ProjectPlanningReport({ projectId, zoneIds, planChangeToken, canEdit = 
     setError(null);
     try {
       const blob = await studentReportsApi.export(reportId);
-      if (lifetime !== lifecycle.current || selectedId.current !== reportId) return;
+      const isCurrent = () => lifetime === lifecycle.current && selectedId.current === reportId;
+      if (!isCurrent()) return;
+      if (format === 'print') {
+        await openReportPrintDialog(blob, isCurrent);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -133,10 +185,13 @@ function ProjectPlanningReport({ projectId, zoneIds, planChangeToken, canEdit = 
         <p className="mt-2 text-xs text-slate-500">Calculated quantities, concept estimates and unknown values are identified with their measurement source. Preparing a report uses saved data without an AI generation charge.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {canEdit && <button onClick={() => void create()} disabled={working || loading} className="min-h-11 rounded-lg bg-teal-800 px-4 py-2 text-sm font-medium text-white hover:bg-teal-900 disabled:opacity-50">{working ? 'Preparing…' : report ? 'Request a new report' : 'Request report'}</button>}
-          {report && <button onClick={() => void download()} disabled={working} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"><Download size={16} />Download printable report</button>}
+          {report && <>
+            <button type="button" onClick={() => void exportReport('print')} disabled={working} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"><Printer size={16} />Print / save PDF</button>
+            <button type="button" onClick={() => void exportReport('html')} disabled={working} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"><Download size={16} />Download printable report</button>
+          </>}
           <button onClick={() => void refresh(selectedId.current ?? undefined)} disabled={loading || working} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"><RefreshCw size={16} />Refresh</button>
         </div>
-        {report && <p className="mt-2 text-xs text-slate-500">Open the downloaded HTML and choose Print → Save as PDF. Earlier saved responses are retained in the archive.</p>}
+        {report && <p className="mt-2 text-xs text-slate-500">Choose Save as PDF in your browser’s print dialog. Earlier saved responses are retained in the archive.</p>}
       </header>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {loading && <p role="status" className="text-sm text-slate-500">Checking saved report…</p>}

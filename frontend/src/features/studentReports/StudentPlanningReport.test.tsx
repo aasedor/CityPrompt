@@ -141,6 +141,34 @@ describe('StudentPlanningReport', () => {
     expect(revokeUrl).toHaveBeenCalledWith('blob:local-report');
   });
 
+  it('opens the saved report in the print dialog and releases the preview after printing', async () => {
+    const html = new Blob(['<h1>Planning report</h1>'], { type: 'text/html' });
+    const createUrl = vi.fn(() => 'about:blank');
+    const revokeUrl = vi.fn();
+    vi.stubGlobal('URL', { createObjectURL: createUrl, revokeObjectURL: revokeUrl });
+    vi.mocked(studentReportsApi.latest).mockResolvedValue(report);
+    vi.mocked(studentReportsApi.export).mockResolvedValue(html);
+
+    const print = vi.fn();
+    const printWindow = Object.assign(new EventTarget(), { print });
+    const contentWindow = vi.spyOn(HTMLIFrameElement.prototype, 'contentWindow', 'get')
+      .mockReturnValue(printWindow as unknown as Window);
+
+    render(<StudentPlanningReport projectId="project-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Print / save PDF' }));
+
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    contentWindow.mockRestore();
+    expect(screen.getByTitle('Planning report print preview')).toBeInTheDocument();
+
+    expect(studentReportsApi.export).toHaveBeenCalledWith('report-1');
+    expect(createUrl).toHaveBeenCalledWith(html);
+
+    printWindow.dispatchEvent(new Event('afterprint'));
+    expect(screen.queryByTitle('Planning report print preview')).not.toBeInTheDocument();
+    expect(revokeUrl).toHaveBeenCalledWith('about:blank');
+  });
+
   it('does not start a download after the report panel unmounts', async () => {
     const pending = deferred<Blob>();
     const createUrl = vi.fn();
