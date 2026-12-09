@@ -1,72 +1,30 @@
-# Draft: note to Lux Modus for the January 2027 release
+# Draft release note for Lux Modus
 
-Andrew edits and sends this after the release is merged to `deployment-version` and live on cityprompt.ca. Fill in the bracketed parts.
-Remove any item that didn't survive testing. Don't include tester names or the feedback files.
+Andrew sends this note after reviewing the candidate and confirming the release tag, commit and preview URL.
 
----
+**Subject** CityPrompt January 2027 classroom release for Lux Modus review
 
-Subject: CityPrompt January 2027 release: changes and what to check on your copy
+Hi Lux Modus team,
 
-Hi [name],
+Please review the January CityPrompt release for Urban Studies 451, which starts on 8 January 2027. The candidate is on [codex/jan2027-release](https://github.com/aasedor/CityPrompt/tree/codex/jan2027-release). Andrew will send the approved `deployment-version` commit and release tag after review. Your integration target and preview checklist are in the [Lux release process](LUX-RELEASE-PROCESS.md).
 
-The January 2027 CityPrompt release is now live on cityprompt.ca ([link]). It is merged on `deployment-version` at [commit].
-It includes your branch's work (import formats, junction rules, street sections) together with the classroom updates below.
-Could you compare it with your copy? The checks at the end are the ones most likely to differ.
+## Student workflow
 
-**Site**
-- The Site menu is reorganised into Site Context, Land Use and Policy. Calgary Transit moves to Site Context, and public data is split
-  into Demographic Data and City Data.
-- New Street types layer (City Street Centreline `CTP_CLASS`).
-- Demographic Data shows population, age shares and density for nearby communities.
-- Building permits are coloured by status. Permits at one address are grouped into one marker.
-- Clicking a land-use district now opens its rules first (height and uses with bylaw sections).
-- "Zoning map studio" is renamed Land Use Map Studio. GIS import (zipped Shapefile, GeoJSON) is visible in Site Context.
-- Site boundary corners can be removed one at a time.
+- Site groups its tools under Site Context, Land Use and Policy. The Street types layer uses the City's street centreline classifications. Demographic Data includes community density. Permit markers show status and group permits at the same address.
+- District cards show uses, height and sourced built-form rules. Land Use Map Studio lets students assign proposed districts and draw their own areas. Six local area plans now cite their enacted Limited Scale amendments and retain the edition of the underlying map.
+- Design groups street options by TAC class and supports editing individual elements of a cross-section. The building importer supports GLB, single-file glTF, OBJ, FBX, Collada and Rhino 3DM. The export ZIP includes DXF, GeoJSON, SVG, PDF and GLB of the authored proposal. Its 3D model uses an authored flat site datum.
+- Present offers free PNG export, free video preview and Walk under the January classroom setting. The Image panel docks beside the desktop view so students can frame what they will capture. Help follows the Site, Design and Present sequence through the planning report, sharing and versions.
+- A teammate notice covers saved drawings and scene detail revisions. Share offers a view-only presentation link. Versions supports named checkpoints, a backup before restore and Save as copy.
+- The Planning report includes FAR, residential units per hectare and open-space share when measurements are available. Our reproduction on a migrated local database returned HTTP 422 for an optional park-access snapshot with no saved sources. The repaired request omits that snapshot and saved successfully. The selected saved report opens the browser's Print / save PDF dialog. Setbacks and parking link to the current bylaw for manual checks when parcel or stall evidence is missing.
 
-**Design**
-- Building categories use Land Use Bylaw terms. Streets are grouped by TAC class (Freeways, Arterials, Collectors, Local Roads,
-  Special Roads).
-- Building import adds Collada (.dae) and single-file glTF alongside GLB, OBJ, FBX and Rhino 3DM.
-- Export: a ZIP with DXF, GeoJSON and an SVG plan, on Calgary 3TM, UTM 11N or local metres. It contains only authored design, never
-  Google 3D Tiles content.
-- Moving an object no longer changes its rotation. An exact-distance move is added.
-- Map cleanup asks before applying, offers Undo, and saves a project version first.
-- New ground surfaces stand out until a finish is chosen. Pathways allow tighter curves.
+## Before classroom acceptance
 
-**Present and collaboration**
-- Versions: save a named version, restore (the current state is backed up first), save as copy. Daily automatic backups.
-  A notice appears when a groupmate has saved changes.
-- Planning report: adds FAR, units per hectare and open space share. [Add the outcome of the report fix.]
-- Plan legend groups repeated categories. Error messages stay until dismissed. A tip appears on devices with slow 3D graphics.
-- "Render this view" is removed from Design. Image export lives in Present.
-
-**What your deployment needs**
-1. Database: run migrations to head. The new migration is `034_project_versions`.
-   Planning reports need `029_student_reports`, so please confirm it has run on your database.
-2. Git LFS: the policy-map images (`frontend/public/policy-maps/**/*.webp`) and 3D models are LFS files. If LFS sync is still blocked
-   on your side, the policy maps will half-load and some models will be missing. Please check that `overview.webp` is an image and
-   not a 132-byte text pointer.
-3. Web server: we now compress JSON/GeoJSON and cache the versioned policy-map folders for a year. The equivalent nginx lines:
-
-   ```nginx
-   gzip on; gzip_vary on; gzip_comp_level 6; gzip_min_length 1024;
-   gzip_types application/json application/geo+json application/javascript text/css text/plain image/svg+xml;
-   location ^~ /policy-maps/ {
-       try_files $uri =404;
-       add_header Cache-Control "public, max-age=31536000, immutable";
-       location ~* \.geojson$ { default_type application/geo+json; try_files $uri =404;
-                                add_header Cache-Control "public, max-age=31536000, immutable"; }
-   }
-   ```
-   On our test, the 5A transport map dropped from 6.8 MB to 1.7 MB.
-4. `.wasm` must be served as `application/wasm` (used by the Rhino import).
-
-**Quick comparison checks on your copy**
-- Site step order and the Street types layer.
-- Policy map overviews appear (LFS).
-- Versions: save and restore on a test project (migration 034).
-- Planning report generates (migration 029, seeded policy documents).
-- Import a .dae building.
+1. Hydrate Git LFS for the tagged candidate. Run the [hosted frontend build](../../scripts/build_hosted_frontend.py) and the hydrated runtime asset check. Verify actual model and policy image bytes on the Lux preview. The two hosts need the same asset revision, Model Library records and storage objects.
+2. On a backed-up preview database, run `python -m alembic upgrade head` from `backend`. Verify that `029_student_reports` ran and that the current revision is `034_project_versions`. Both were verified on our local scratch database. Add any missing approved Model Library bindings and the Calgary policy corpus using the [release process](LUX-RELEASE-PROCESS.md).
+3. Apply the classroom configuration, including `CLASSROOM_RELEASE=true` and `DIRECT_3D_JOBS_ENABLED=true` for the January default. Set the class credit policy after Andrew confirms it. Verify `/ready` and the frontend and API revision on your own preview. Share links should use your preview origin.
+4. Verify Rhino's loader serves `application/wasm`. Check `application/geo+json` and gzip on the 5A transport map and immutable caching for versioned policy assets. The local nginx check compressed that map from 6.8 MB to 1.7 MB. The existing public host returned the uncompressed file when checked, so the Lux preview needs a direct response check. [Classroom nginx config](../../deployment/classroom/nginx.conf)
+5. On the same preview, try a sourced district card, one authored street section, one real model import, the authorized export formats, an editor invitation and restore, a new Planning report and PDF, and the free image and video actions. Record the preview SHA and any differing result in Lux's tracker. [Test plan](TEST-PLAN.md) and [local evidence](TEST-REPORT.md)
 
 Thanks,
+
 Andrew
