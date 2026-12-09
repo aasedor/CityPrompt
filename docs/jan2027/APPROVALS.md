@@ -52,3 +52,7 @@ Each item: trial result, screenshots, model hash. Approval wording goes into the
 
 | Date | Item | Provider | Count | Approved by Andrew |
 |---|---|---|---|---|
+
+## Bridge approach source
+
+D3c. Which revision and clause of Calgary Transit’s LRT Design Guidelines Manual should the classroom tool use for rail bridge approach grades? The public City bridge guide refers to that manual. The pedestrian and cycling rules are documented in `research/D3C-BRIDGE-RAMP-RULES.md`.
