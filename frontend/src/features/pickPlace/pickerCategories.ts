@@ -10,7 +10,7 @@ export const PICKER_CATEGORIES = [
   { id: 'towers', domain: 'building', label: 'Multi-Residential Development: High-Rise', groups: ['towers'] },
   { id: 'workplaces', domain: 'building', label: 'Retail, Office & Hotel', groups: ['shops', 'offices', 'hotels'] },
   { id: 'civic', domain: 'building', label: 'Civic, Education & Recreation', groups: ['civic'] },
-  { id: 'industry', domain: 'building', label: 'Industrial & Utilities', groups: ['industry', 'indoor_food', 'infrastructure', 'building_other'] },
+  { id: 'industry', domain: 'building', label: 'Industrial, Utilities & Transit', groups: ['industry', 'indoor_food', 'infrastructure', 'building_other'] },
   { id: 'parkades', domain: 'building', label: 'Parking Structures', groups: ['parkades'] },
   { id: 'gardens', domain: 'park_plaza', label: 'Gardens', groups: ['gardens'] },
   { id: 'play-sport', domain: 'park_plaza', label: 'Play & sport', groups: ['play_sport'] },

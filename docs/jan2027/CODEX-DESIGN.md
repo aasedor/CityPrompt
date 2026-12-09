@@ -112,7 +112,7 @@ Draft mapping (Andrew confirms the wording before merge. Put it in the approvals
 | Towers | **Multi-Residential Development: High-Rise** | towers |
 | Shops & workplaces | **Retail, Office & Hotel** | shops, offices, hotels |
 | Civic & culture | **Civic, Education & Recreation** | civic |
-| Industry & infrastructure | **Industrial & Utilities** | industry, indoor_food, infrastructure, building_other |
+| Industry & infrastructure | **Industrial, Utilities & Transit** (Andrew, 9 Dec: transit stations live here) | industry, indoor_food, infrastructure, building_other |
 | Parkades | **Parking Structures** | parkades |
 
 Group labels in `guide.ts` follow the same rule: "Detached homes" → "Single Detached Dwellings"; "Duplexes & semi-detached homes" →
