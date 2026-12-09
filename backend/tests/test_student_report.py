@@ -625,6 +625,24 @@ def test_reference_attributes_are_site_scoped_and_do_not_change_proposal_metrics
     assert values(analysis)["proposal_zones"] == 0
 
 
+def test_building_report_links_unchecked_setbacks_and_parking_to_the_bylaw():
+    report = analyze_snapshot(snapshot([zone("site_boundary"), zone("building")]))
+    findings = {item["id"]: item for item in report["findings"]}
+
+    for key, division in (("setback-review", 1), ("parking-review", 6)):
+        item = findings[key]
+        assert item["kind"] == "unresolved_question"
+        assert item["observation"].startswith("Not checked.")
+        assert any(
+            source["url"].endswith(f"?part=3&div={division}") for source in item["sources"]
+        )
+
+    park_only = analyze_snapshot(snapshot([zone("site_boundary"), zone("green_space")]))
+    assert not {"setback-review", "parking-review"}.intersection(
+        item["id"] for item in park_only["findings"]
+    )
+
+
 def test_findings_locate_outside_geometry_without_claiming_legal_conformance():
     outside = zone("building", rectangle(x=0.0009), floors=4)
     report = analyze_snapshot(snapshot([zone("site_boundary"), outside]))

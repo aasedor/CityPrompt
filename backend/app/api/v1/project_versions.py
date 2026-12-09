@@ -112,7 +112,7 @@ async def list_versions(project_id: uuid.UUID, user: User = Depends(require_auth
 
 @router.get("/{project_id}/activity")
 async def project_activity(project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
-    """Lightweight change signal: saved drawing ids and edit times, without geometry.
+    """Lightweight change signal for saved drawings and scene detail edits.
 
     The studio polls this so a student sees when a teammate has changed the
     shared project and can reload before overwriting their work.
@@ -121,8 +121,15 @@ async def project_activity(project_id: uuid.UUID, user: User = Depends(require_a
     rows = (await db.execute(
         select(SiteZone.id, SiteZone.updated_at).where(SiteZone.project_id == project_id)
     )).all()
-    return {"zones": [{"id": str(zone_id), "updated_at": updated_at.isoformat() if updated_at else None}
-                      for zone_id, updated_at in rows]}
+    detail_revision = Project.metadata_["scene_details"]["revision"].as_integer().label("scene_details_revision")
+    revision = (await db.execute(
+        select(detail_revision).where(Project.id == project_id)
+    )).scalar_one_or_none()
+    return {
+        "zones": [{"id": str(zone_id), "updated_at": updated_at.isoformat() if updated_at else None}
+                  for zone_id, updated_at in rows],
+        "details_revision": revision or 0,
+    }
 
 
 @router.post("/{project_id}/versions", status_code=status.HTTP_201_CREATED)

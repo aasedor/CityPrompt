@@ -1133,6 +1133,41 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         basis="Planning implementation reasoning",
         uncertainty="No replacement district is recommended without verified proposal requirements and current municipal rules.",
     )
+    if quantity_zones:
+        finding(
+            "setback-review",
+            "Setbacks and parcel coverage",
+            "Not checked. The report does not have verified parcel edges and classifications for the proposed building envelopes.",
+            "Identify the applicable district and parcel lines, then compare the proposal's yard distances and coverage with that district's rules.",
+            kind="unresolved_question",
+            basis="Saved concept placement and Calgary Land Use Bylaw 1P2007",
+            sources=[
+                {
+                    "title": "Calgary Land Use Bylaw 1P2007 district rules",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html",
+                },
+                {
+                    "title": "Public realm setbacks",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html?part=3&div=1",
+                    "section": "Part 3, Division 1",
+                },
+            ],
+        )
+        finding(
+            "parking-review",
+            "Parking and loading",
+            "Not checked. The report does not have a verified inventory of vehicle, bicycle, accessible and loading stalls.",
+            "Confirm the rule for each applicable use and compare the proposed stall schedule with the bylaw.",
+            kind="unresolved_question",
+            basis="Saved concept placement and Calgary Land Use Bylaw 1P2007",
+            sources=[
+                {
+                    "title": "Motor vehicle, bicycle and loading stalls",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html?part=3&div=6",
+                    "section": "Part 3, Division 6",
+                },
+            ],
+        )
     findings.extend(snapshot.get("comparison_findings", []))
     if snapshot.get("comparison_unavailable"):
         finding(

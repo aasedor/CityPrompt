@@ -710,6 +710,7 @@ export interface ProjectVersionList {
 
 export interface ProjectActivity {
   zones: { id: string; updated_at: string | null }[];
+  details_revision?: number;
 }
 
 export const versionsApi = {
