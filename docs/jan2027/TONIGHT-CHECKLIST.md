@@ -18,7 +18,7 @@ Note each result next to its line (✓ / ✗ + what you saw). Anything ✗ goes 
 - [ ] **S3** Turn on **Street types**. Streets near the site show in coloured lines with a legend, and "What the classes mean" opens.
 - [ ] **S5** In **Demographic Data**, tick Community profiles. A card lists nearby communities with population, age shares and people/km².
 - [ ] **S6** In **City Data**, tick Building permits. Points are coloured by status with a legend, and addresses with several permits show "+N more".
-- [ ] **S7** Turn on the Land Use Map and click a district. The card opens on **District rules** (height, uses; setbacks and coverage for R-CG, R-G, M-CG, M-C1, M-C2, M-H1, MU-1, MU-2). Spot-check two numbers against the bylaw. "Which catalogue buildings and parks fit?" still works.
+- [ ] **S7** Turn on the Land Use Map and click a district. The card opens on **District rules** (height, uses, and setbacks/coverage for the 17 most-used districts). Spot-check two or three numbers against the bylaw. "Which catalogue buildings and parks fit?" still works.
 - [ ] **S8** The studio is called **Land Use Map Studio**.
 - [ ] **S9** Open Policy, then tick an MDP map. The overview should appear quickly (fuller fix is Codex's).
 - [ ] **S11** Click a site boundary corner. **Remove corner** appears, and the Delete key also works. You can't go below 3 corners.
