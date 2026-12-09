@@ -51,6 +51,23 @@ describe('teammate change detection', () => {
     expect(result.current.summary).toEqual({ added: 0, removed: 0, edited: 1 });
   });
 
+  it('shows a detail-only change and clears it when the current revision loads', async () => {
+    vi.useFakeTimers();
+    const zones = [{ id: A, updated_at: '2027-01-12T18:00:00Z' }];
+    vi.spyOn(versionsApi, 'activity').mockResolvedValue({ zones, details_revision: 2 });
+    const { result, rerender } = renderHook(
+      ({ revision }) => useTeammateChanges('p1', zones, false, revision),
+      { initialProps: { revision: 1 } },
+    );
+    await act(async () => { await vi.advanceTimersByTimeAsync(29_000); });
+    expect(result.current.summary).toEqual({ added: 0, removed: 0, edited: 0, detailsChanged: true });
+    expect(describeTeammateChanges(result.current.summary!)).toBe('updated scene details');
+
+    rerender({ revision: 2 });
+    await act(async () => { await vi.advanceTimersByTimeAsync(29_000); });
+    expect(result.current.summary).toBeNull();
+  });
+
   it('drops a transient discrepancy and resumes the normal poll interval', async () => {
     vi.useFakeTimers();
     const zones = [{ id: A, updated_at: '2027-01-12T18:00:00Z' }];

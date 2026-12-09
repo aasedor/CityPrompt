@@ -390,7 +390,7 @@ export function ProjectViewPage() {
   }, [zoningSelection, selectedZoning, studyMap.editing, selectedZoneId, selectZoning]);
   const { savedVersionReload, reloadSavedVersion } = useZonePropertiesReload(id, selectedZoneId, reloadZones);
   const navigate = useNavigate();
-  const teammateChanges = useTeammateChanges(id, siteZones, isSaving || pendingDrafts.length > 0);
+  const teammateChanges = useTeammateChanges(id, siteZones, isSaving || pendingDrafts.length > 0, projectDetails.data?.revision);
   useDailyVersion(id, Boolean(project && project.permission !== 'viewer'));
 
   const initializedSiteToolProjectRef = useRef<string | null>(null);
@@ -1385,7 +1385,7 @@ export function ProjectViewPage() {
             onPlanMap={import.meta.env.VITE_MAPBOX_TOKEN ? () => changeProjectMap('mapbox') : undefined}
             onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onVersions={() => { setActiveSitePlannerTool(null); setShowVersions(true); }} onHelp={() => setShowTour(true)} />
           {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
-            onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
+            onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch(), projectDetails.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
         </div>
         {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>

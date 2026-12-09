@@ -65,6 +65,8 @@ class MemoryDB:
         rows = [row for row in self.rows.get(entity, []) if all(self._matches(row, c) for c in self._criteria(statement.whereclause))]
         if len(statement.column_descriptions) > 1:
             return Result([tuple(getattr(row, d["name"]) for d in statement.column_descriptions) for row in rows])
+        if entity is Project and statement.column_descriptions[0]["name"] == "scene_details_revision":
+            return Result([((row.metadata_ or {}).get("scene_details") or {}).get("revision") for row in rows])
         if statement.column_descriptions[0]["name"] == "id" and statement.column_descriptions[0].get("expr") is not None and entity is not None and statement.column_descriptions[0]["type"].__class__.__name__ == "UUID":
             rows = [row.id for row in rows]
         return Result(rows)
@@ -240,6 +242,11 @@ async def test_activity_lists_saved_drawings_without_geometry(world):
     activity = await api.project_activity(project.id, viewer, db)
     assert {item["id"] for item in activity["zones"]} == {str(world["boundary"].id), str(world["building"].id)}
     assert all(set(item) == {"id", "updated_at"} for item in activity["zones"])
+    assert activity["details_revision"] == project.metadata_["scene_details"]["revision"]
+    project.metadata_ = {**project.metadata_, "scene_details": {"revision": 5, "benches": []}}
+    updated = await api.project_activity(project.id, viewer, db)
+    assert updated["zones"] == activity["zones"]
+    assert updated["details_revision"] == 5
     outsider = User("Outsider")
     with pytest.raises(HTTPException):
         await api.project_activity(project.id, outsider, db)
