@@ -56,7 +56,7 @@ describe('Globe image credit admission', () => {
     expect(freeExport().disabled).toBe(false);
     fireEvent.click(generate()); expect(state.directRender).not.toHaveBeenCalled();
     fireEvent.click(freeExport());
-    await waitFor(() => expect(capture).toHaveBeenCalledWith({ includeGeometryPasses: false, maxLongEdge: 2048 }));
+    await waitFor(() => expect(capture).toHaveBeenCalledWith({ includeGeometryPasses: false, maxLongEdge: 2048, lockViewport: true }));
     await waitFor(() => expect(screen.getByAltText('Enlarged render')).toBeTruthy());
     expect(state.directRender).not.toHaveBeenCalled();
   });

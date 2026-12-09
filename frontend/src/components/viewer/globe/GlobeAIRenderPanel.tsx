@@ -19,11 +19,11 @@ import { runImageModelBatch } from '../runImageModelBatch';
  * generates a mask from zone polygons, and sends to Gemini.
  */
 
-import { useState, useCallback, useEffect, useMemo, useRef, type HTMLAttributes, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { useQueryClient } from '@tanstack/react-query';
-import { Boxes, Camera, GripHorizontal, Loader2, Download, X, Check, Image as ImageIcon, Orbit, Trees } from 'lucide-react';
+import { Boxes, Camera, Loader2, Download, X, Check, Image as ImageIcon, Orbit, Trees } from 'lucide-react';
 import type { Building, SiteZone, SavedRender } from '@/types';
 import { useGlobeAIRender, type GlobeRenderResult, type GlobeRenderProgress, type OpenAIImageQuality, HIGH_FIDELITY_STYLES } from './useGlobeAIRender';
 import { rendersApi, resolveApiFileUrl } from '@/services/api';
@@ -156,11 +156,10 @@ interface GlobeAIRenderPanelProps {
     skipTileWait?: boolean;
     includeGeometryPasses?: boolean;
     maxLongEdge?: number;
+    lockViewport?: boolean;
   }) => Promise<Direct3DCaptureBundle>;
   onRenderComplete?: (result: GlobeRenderResult) => void;
   onBeforeRender?: () => void | Promise<void>;
-  dragHandleProps?: HTMLAttributes<HTMLDivElement>;
-  isDragging?: boolean;
   onLightboxOpenChange?: (open: boolean) => void;
   onRenderSaved?: (render: SavedRender) => void;
   onClose?: () => void;
@@ -238,8 +237,6 @@ export function GlobeAIRenderPanel({
   captureDirect3D,
   onRenderComplete,
   onBeforeRender,
-  dragHandleProps,
-  isDragging = false,
   onLightboxOpenChange,
   onRenderSaved,
   onClose,
@@ -864,8 +861,7 @@ export function GlobeAIRenderPanel({
     setIsCheckingDirectCapture(true);
     setError(null);
     try {
-      await onBeforeRender?.();
-      const capture = await captureDirect3D({ includeGeometryPasses: true });
+      const capture = await captureDirect3D({ includeGeometryPasses: true, lockViewport: true });
       setDirectCapturePreview(await createDirect3DCaptureQAPreview(capture));
     } catch (err: unknown) {
       setDirectCapturePreview(null);
@@ -873,7 +869,7 @@ export function GlobeAIRenderPanel({
     } finally {
       setIsCheckingDirectCapture(false);
     }
-  }, [captureDirect3D, direct3DAvailable, isCheckingDirectCapture, isRendering, onBeforeRender]);
+  }, [captureDirect3D, direct3DAvailable, isCheckingDirectCapture, isRendering]);
 
   const handleDirectRender = useCallback(async () => {
     if (isCheckingDirectCapture) return;
@@ -899,12 +895,11 @@ export function GlobeAIRenderPanel({
     try {
       // Always take a fresh paid-action capture. The free QA preview is never
       // reused because the user may have moved the camera in the meantime.
-      await onBeforeRender?.();
       setDirectCapturePreview(null);
       const surfaceRevision = authoredSurfaceRevision(currentSurfaceZones.current);
       const surfaceClaims = getAuthoredSurfaceCaptureClaims(currentSurfaceZones.current);
       const [capture, authoredSurfaceClaims] = await Promise.all([
-        captureDirect3D({ includeGeometryPasses: true }), surfaceClaims,
+        captureDirect3D({ includeGeometryPasses: true, lockViewport: true }), surfaceClaims,
       ]);
       if (surfaceRevision !== authoredSurfaceRevision(currentSurfaceZones.current)) {
         throw new Error('Ground surfaces changed during capture. Capture the current scene again.');
@@ -983,7 +978,6 @@ export function GlobeAIRenderPanel({
     direct3DAvailable,
     isCheckingDirectCapture,
     isRendering,
-    onBeforeRender,
     onRenderComplete,
     planGeometryStale,
     projectId,
@@ -1184,8 +1178,6 @@ export function GlobeAIRenderPanel({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [handleStepSavedRender, lightboxRender?.savedRenderId, savedRenders.length]);
 
-  const { className: dragHandleClassName, ...dragHandleRest } = dragHandleProps ?? {};
-
   const handlePanelPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - rect.left) / rect.width) * 100;
@@ -1207,16 +1199,10 @@ export function GlobeAIRenderPanel({
       ref={panelRef}
       onPointerMove={handlePanelPointerMove}
       onPointerLeave={handlePanelPointerLeave}
-      className={`globe-ai-dynamic-bg flex max-h-[min(46rem,calc(100dvh-10rem))] w-full flex-col rounded-lg border-2 border-[#151515] shadow-[10px_10px_0_0_#151515] backdrop-blur-xl ${isRendering ? 'mx-auto max-w-md overflow-y-auto globe-ai-rendering' : 'overflow-hidden'}`}
+      className={`globe-ai-dynamic-bg flex h-full min-h-0 w-full flex-col border-2 border-[#151515] ${isRendering ? 'overflow-y-auto globe-ai-rendering' : 'overflow-hidden'}`}
     >
       {/* Header */}
-      <div
-        {...dragHandleRest}
-        className={`shrink-0 select-none border-b-2 border-[#151515] bg-[#fff9ec] px-4 py-2.5 ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        } ${dragHandleClassName ?? ''}`}
-        title="Drag to move"
-      >
+      <div className="shrink-0 border-b-2 border-[#151515] bg-[#fff9ec] px-4 py-2.5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 text-sm font-black uppercase text-[#151515]">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg border-2 border-[#151515] bg-[#28c7e8] text-[#151515] shadow-[2px_2px_0_0_#151515]">
@@ -1227,7 +1213,6 @@ export function GlobeAIRenderPanel({
           <div className="flex items-center gap-2 text-[10px] font-black uppercase text-[#151515]/60">
             <Camera size={12} />
             Current view
-            <GripHorizontal size={13} className="text-[#151515]/35" />
             {onClose && (
               <button
                 onPointerDown={(event) => event.stopPropagation()}
@@ -1245,7 +1230,7 @@ export function GlobeAIRenderPanel({
           </div>
         </div>
         <p className="mt-1 text-[10px] font-bold text-[#151515]/55">
-          Set the globe exactly how you want it. Previews capture the view on screen.
+          The outlined view is what will be rendered.
         </p>
       </div>
 
@@ -1933,8 +1918,7 @@ export function GlobeAIRenderPanel({
               if (!captureDirect3D || isCheckingDirectCapture || isRendering) return;
               setIsCheckingDirectCapture(true); setError(null);
               try {
-                await onBeforeRender?.();
-                const capture = await captureDirect3D({ includeGeometryPasses: false, maxLongEdge: 2048 });
+                const capture = await captureDirect3D({ includeGeometryPasses: false, maxLongEdge: 2048, lockViewport: true });
                 setLightboxRender({ imageUrl: capture.beautyImageBase64.startsWith('data:') ? capture.beautyImageBase64 : `data:image/png;base64,${capture.beautyImageBase64}`,
                   style: 'Original 3D view', providerLabel: 'Exact 3D capture · no AI changes', downloadName: `cityprompt-3d-view-${Date.now()}.png`, canSave: false });
               } catch (err) { setError(apiErrorMessage(err, 'Could not export the current 3D view.')); }

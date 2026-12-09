@@ -22,6 +22,7 @@ A blank decision means "not approved yet". The default noted in brackets applies
 | 13 | Ship park/street reference images in renders? (comparison doc) | P2 | | |
 | 14 | Point clouds (PLY/LAS) as site context: a later feature with Lux? | D4 | | |
 | 15 | Planning report property value: (a) land-value method by proposed district, or (b) leave out for January | R2 | Assessment data has land area but no floor area (MASTER-CHANGES R2) | |
+| 16 | May the P1 framing check run four paid images, two through OpenAI and two through Gemini? What spending cap do you approve? | P1 | Free Chromium capture checks are in progress. Provider calls require your approval of the count and budget. | |
 
 ## Catalogue approvals (D1)
 

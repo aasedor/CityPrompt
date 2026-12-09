@@ -16,7 +16,7 @@ import { canonicalBuildingAsset } from '@/features/pickPlace/canonicalBuildingPl
 import { canonicalStreetAsset } from '@/features/pickPlace/canonicalStreetPlacement';
 import { streetFacingDegrees } from '@/features/pickPlace/streetFacing';
 import { catalogueZoneForBuilding } from '@/features/pickPlace/catalogueDeletion';
-import { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect, type PointerEvent as ReactPointerEvent } from 'react';
+import { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -138,7 +138,6 @@ import type {
   Direct3DCaptureOptions,
 } from '@/components/viewer/globe/direct3dCapture';
 
-const GLOBE_RENDER_PANEL_WIDTH = 704;
 const PLAN_LAYER_PREFIX = 'Plan — ';
 const SitePlannerMap = lazy(() => import('@/components/viewer/SitePlannerMap').then((module) => ({ default: module.SitePlannerMap })));
 const GlobeSitePlannerMap = lazy(() => import('@/components/viewer/globe/GlobeSitePlannerMap').then((module) => ({ default: module.GlobeSitePlannerMap })));
@@ -213,8 +212,6 @@ export function ProjectViewPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [measureActive, setMeasureActive] = useState(false);
   const [aiPanelLightboxOpen, setAiPanelLightboxOpen] = useState(false);
-  const [globeRenderPosition, setGlobeRenderPosition] = useState<{ x: number; y: number } | null>(null);
-  const [isDraggingGlobeRender, setIsDraggingGlobeRender] = useState(false);
   const [globeRefs, setGlobeRefs] = useState<{
     clearBuildingSelection?: () => void;
     getMapCentre?: () => { lng: number; lat: number };
@@ -222,6 +219,7 @@ export function ProjectViewPage() {
     camera: any;
     terrainHeight: number;
     isSettled?: boolean;
+    isImageViewportReady?: boolean;
     waitForTilesSettled?: () => Promise<boolean>;
     setBuildingModelsVisible?: (visible: boolean) => void;
     captureDirect3D?: (options?: {
@@ -229,6 +227,7 @@ export function ProjectViewPage() {
       skipTileWait?: boolean;
       includeGeometryPasses?: boolean;
       maxLongEdge?: number;
+      lockViewport?: boolean;
     }) => Promise<Direct3DCaptureBundle>;
     withStreetCaptureScene?: <T>(fn: (kind: 'model3d' | 'context3d') => Promise<T>) => Promise<T>;
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: import('three').Camera) => Promise<Direct3DCaptureBundle | null>;
@@ -240,7 +239,6 @@ export function ProjectViewPage() {
   const videoCaptureSceneRef = useRef<VideoCaptureScene>({ projectId: id, zones: [], buildings: [] });
   const queryClient = useQueryClient();
   const prevStatusMap = useRef<Record<string, string>>({});
-  const globeRenderDragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
 
   // Globe street view capture
   const { captureStreetView } = useGlobeAIRender();
@@ -703,74 +701,6 @@ export function ProjectViewPage() {
     selectZone(zoneId);
   }, [selectZone]);
 
-  const clampGlobeRenderPosition = useCallback((position: { x: number; y: number }) => {
-    if (typeof window === 'undefined') return position;
-    const panelWidth = Math.min(GLOBE_RENDER_PANEL_WIDTH, Math.max(320, window.innerWidth - 32));
-    return {
-      x: Math.min(Math.max(12, position.x), Math.max(12, window.innerWidth - panelWidth - 12)),
-      y: Math.min(Math.max(12, position.y), Math.max(12, window.innerHeight - 96)),
-    };
-  }, []);
-
-  const getDefaultGlobeRenderPosition = useCallback(() => {
-    if (typeof window === 'undefined') return { x: 320, y: 420 };
-    const panelWidth = Math.min(GLOBE_RENDER_PANEL_WIDTH, Math.max(320, window.innerWidth - 32));
-    const panelHeight = Math.min(420, window.innerHeight * 0.44);
-    return clampGlobeRenderPosition({
-      x: (window.innerWidth - panelWidth) / 2,
-      y: window.innerHeight - panelHeight - 16,
-    });
-  }, [clampGlobeRenderPosition]);
-
-  const handleGlobeRenderDragStart = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-
-    const handleRect = event.currentTarget.getBoundingClientRect();
-    const origin = globeRenderPosition ?? (
-      handleRect.width > 0 && handleRect.height > 0
-        ? clampGlobeRenderPosition({ x: handleRect.left, y: handleRect.top })
-        : getDefaultGlobeRenderPosition()
-    );
-    globeRenderDragRef.current = {
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: origin.x,
-      originY: origin.y,
-    };
-    setGlobeRenderPosition(origin);
-    setIsDraggingGlobeRender(true);
-
-    const handlePointerMove = (moveEvent: PointerEvent) => {
-      const drag = globeRenderDragRef.current;
-      if (!drag) return;
-      setGlobeRenderPosition(clampGlobeRenderPosition({
-        x: drag.originX + moveEvent.clientX - drag.startX,
-        y: drag.originY + moveEvent.clientY - drag.startY,
-      }));
-    };
-
-    const handlePointerUp = () => {
-      globeRenderDragRef.current = null;
-      setIsDraggingGlobeRender(false);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
-  }, [clampGlobeRenderPosition, getDefaultGlobeRenderPosition, globeRenderPosition]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setGlobeRenderPosition((position) => position ? clampGlobeRenderPosition(position) : position);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [clampGlobeRenderPosition]);
-
   const handleMeasureModeChange = useCallback((active: boolean) => {
     setMeasureActive(active);
     if (active) {
@@ -830,7 +760,6 @@ export function ProjectViewPage() {
     setShowHistory(false);
     setMeasureActive(false);
     setShowVideoRender(false);
-    setGlobeRenderPosition(null);
     setShowGlobeRender(true);
     setShowProjectRenders(false);
   }, [cityPromptWorkflow]);
@@ -1193,7 +1122,8 @@ export function ProjectViewPage() {
   // --- Globe mode: full-screen Google 3D Tiles ---
   if (settings.mapMode === 'globe') {
     return (
-      <div className="fixed inset-x-0 bottom-0 top-16 z-50 bg-black">
+      <div className="fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col bg-black md:flex-row">
+        <div className="relative min-h-0 min-w-0 flex-1">
         <Suspense fallback={<MapLoadingFallback mode="3D" />}>
           <GlobeSitePlannerMap
             walkControlTarget={walkControlTarget}
@@ -1596,43 +1526,7 @@ export function ProjectViewPage() {
           />
         )}
 
-        {/* AI Render expanded panel — bottom dock keeps the properties panel reachable. */}
-        {showGlobeRender && (
-          <div
-            className="absolute z-30"
-            style={{
-              left: globeRenderPosition?.x ?? '50%',
-              top: globeRenderPosition?.y,
-              bottom: globeRenderPosition ? undefined : 48,
-              transform: globeRenderPosition ? undefined : 'translateX(-50%)',
-            }}
-          >
-            <div className="w-[44rem] max-w-[calc(100vw-2rem)]">
-              <GlobeAIRenderPanel
-                canvas={globeRefs?.canvas ?? null}
-                camera={globeRefs?.camera ?? null}
-                siteZones={globeRenderZones}
-                communitySourceZones={visibleZones}
-                detailsRevision={renderDetailsRevision}
-                buildings={visibleBuildings}
-                terrainHeight={globeRefs?.terrainHeight ?? 1045}
-                projectId={project?.id}
-                selectedZoneId={selectedZoneId}
-                modeledBuildingIds={modeledBuildingIds}
-                setBuildingModelsVisible={globeRefs?.setBuildingModelsVisible}
-                captureDirect3D={globeRefs?.captureDirect3D}
-                onBeforeRender={prepareForAIRenderCapture}
-                isDragging={isDraggingGlobeRender}
-                onLightboxOpenChange={setAiPanelLightboxOpen}
-                onRenderSaved={rememberSavedRender}
-                dragHandleProps={{
-                  onPointerDown: handleGlobeRenderDragStart,
-                }}
-                onClose={() => setShowGlobeRender(false)}
-              />
-            </div>
-          </div>
-        )}
+        {showGlobeRender && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 border-2 border-lime-300" />}
 
         {showVideoRender && id && (
           <VideoGeneratePanel
@@ -1825,6 +1719,29 @@ export function ProjectViewPage() {
             buildingId={legoZone.building_id ?? legoZone.building_ids?.[0] ?? null}
             onClose={() => setLegoZone(null)}
           />
+        )}
+        </div>
+        {showGlobeRender && (
+          <aside aria-label="Image render options" className="z-30 h-[48%] shrink-0 md:h-full md:w-[25rem]">
+            <GlobeAIRenderPanel
+              canvas={globeRefs?.isImageViewportReady ? globeRefs.canvas : null}
+              camera={globeRefs?.camera ?? null}
+              siteZones={globeRenderZones}
+              communitySourceZones={visibleZones}
+              detailsRevision={renderDetailsRevision}
+              buildings={visibleBuildings}
+              terrainHeight={globeRefs?.terrainHeight ?? 1045}
+              projectId={project.id}
+              selectedZoneId={selectedZoneId}
+              modeledBuildingIds={modeledBuildingIds}
+              setBuildingModelsVisible={globeRefs?.setBuildingModelsVisible}
+              captureDirect3D={globeRefs?.isImageViewportReady ? globeRefs.captureDirect3D : undefined}
+              onBeforeRender={prepareForAIRenderCapture}
+              onLightboxOpenChange={setAiPanelLightboxOpen}
+              onRenderSaved={rememberSavedRender}
+              onClose={() => setShowGlobeRender(false)}
+            />
+          </aside>
         )}
       </div>
     );
