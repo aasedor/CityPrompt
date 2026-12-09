@@ -5,6 +5,7 @@ import { CANONICAL_CHOICES } from '@/features/pickPlace/canonicalCatalogue';
 import type { PlaceAsset } from '@/features/pickPlace/assetRegistry';
 import { matchCatalogue, rulesForZone, RULES_REVIEWED_AT } from './matching';
 import type { CatalogueMatch, DistrictRule, ZoneInspection } from './types';
+import builtForm from './districtBuiltForm.json';
 
 export const ZONING_CATALOGUE_BUILDINGS = [...new Map(CANONICAL_CHOICES.filter(c => c.domain === 'building')
   .flatMap(c => c.placements).filter((a): a is PlaceAsset => a.kind === 'object' && a.zoneType === 'building')
@@ -67,6 +68,13 @@ export function CatalogueMatches({ zone }: { zone: ZoneInspection }) {
   </div>;
 }
 
+interface BuiltFormRule { topic: string; rule: string; section: string; value?: number; unit?: string }
+export const BUILT_FORM_REVIEWED_AT = builtForm.reviewedAt;
+/** S7: cited setback, coverage and density rules for the most-used districts. Others return none. */
+export function builtFormRules(code: string): BuiltFormRule[] {
+  return (builtForm.districts as Record<string, BuiltFormRule[]>)[code] ?? [];
+}
+
 /** S7: what the district allows, shown before any catalogue matching. */
 export function heightSummary(rule: DistrictRule, mappedHeight?: number): string {
   const h = rule.height;
@@ -107,7 +115,13 @@ export function DistrictRules({ zone, onShowCatalogue }: { zone: ZoneInspection;
     <p className="text-xs text-stone-600">These are the uses reviewed for CityPrompt's catalogue (snapshot {RULES_REVIEWED_AT}). The bylaw lists more uses for this district.</p>
     <section aria-label="Built form rules">
       <h3 className="font-bold">Setbacks, coverage and floor area</h3>
-      <p className="text-xs text-stone-600">Not checked here yet. See the bylaw for built form rules.</p>
+      {builtFormRules(district.code).length ? <>
+        <dl className="mt-1 space-y-1.5">{builtFormRules(district.code).map(rule => <div key={`${rule.topic}-${rule.section}`}>
+          <dt className="font-semibold">{rule.topic}</dt>
+          <dd>{rule.rule} <a className="underline underline-offset-2" href={section(rule.section)} target="_blank" rel="noreferrer">s.{rule.section}</a></dd>
+        </div>)}</dl>
+        <p className="mt-1 text-xs text-stone-600">Read from the online bylaw on {BUILT_FORM_REVIEWED_AT}. The district-wide rule only: map modifiers, exceptions and relaxations can change it.</p>
+      </> : <p className="text-xs text-stone-600">Not checked here yet. See the bylaw for built form rules.</p>}
     </section>
     <a href={rule.source} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-[#37594b] underline">Open {district.code} in Land Use Bylaw 1P2007 <ExternalLink size={13} aria-hidden /></a>
     <button type="button" onClick={onShowCatalogue} className="min-h-11 w-full rounded-xl border border-[#151515] bg-[#c9ff3d] px-3 text-sm font-semibold">Which catalogue buildings and parks fit?</button>

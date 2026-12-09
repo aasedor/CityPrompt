@@ -83,7 +83,8 @@ describe('zoning catalogue panel', () => {
     expect(screen.getByRole('link', { name: '10 m maximum · s.541' })).toHaveAttribute('href', expect.stringContaining('#section541'));
     const permitted = screen.getByRole('region', { name: 'Permitted uses' });
     expect(within(permitted).getAllByRole('link').length).toBeGreaterThan(0);
-    expect(screen.getByRole('region', { name: 'Built form rules' })).toHaveTextContent('See the bylaw');
+    expect(screen.getByRole('region', { name: 'Built form rules' })).toHaveTextContent('Minimum 3.0 m from the front property line.');
+    expect(screen.getByRole('link', { name: 's.537' })).toHaveAttribute('href', expect.stringContaining('#section537'));
     expect(screen.getByRole('link', { name: /Open R-CG in Land Use Bylaw 1P2007/ })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Permitted use candidates' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Which catalogue buildings and parks fit?' }));
