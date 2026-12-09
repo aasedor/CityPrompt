@@ -43,7 +43,9 @@ export function sampleGeographicSurface(lng: number, lat: number, roots: THREE.O
  * Map ink is composited over the 3D scene, without depth testing: tile relief,
  * trees and later LODs cannot swallow it. This changes visibility only, never
  * the geographic anchor or its height to suit a camera angle. */
-export function buildGroundedTransport(data: TransportSnapshot, mapId: string, order: number, options: { pointRadius?: number; referenceHeight?: number } = {}) {
+export function buildGroundedTransport(data: TransportSnapshot, mapId: string, order: number, options: {
+  pointRadius?: number; referenceHeight?: number; initialHeight?: number; lineDepthTest?: boolean;
+} = {}) {
   const origin = WGS84_ELLIPSOID.getCartographicToPosition(51.05 * RAD, -114.07 * RAD, 0, new THREE.Vector3());
   const nodes: GroundNode[] = [], lookup = new Map<string, GroundNode>(), objects: TransportObject[] = [];
   const nodeAt = (lng: number, lat: number) => {
@@ -105,7 +107,7 @@ export function buildGroundedTransport(data: TransportSnapshot, mapId: string, o
       const geometry = new LineSegmentsGeometry().setPositions(new Float32Array(batch.segments.length * 6));
       const grounded = new THREE.InstancedBufferAttribute(new Float32Array(batch.segments.length), 1);
       geometry.setAttribute('instanceGrounded', grounded);
-      const material = new LineMaterial({ color: style.color, linewidth: 4, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, dashed: style.dashed, dashSize: 30, gapSize: 20 });
+      const material = new LineMaterial({ color: style.color, linewidth: 4, transparent: true, depthTest: options.lineDepthTest ?? false, depthWrite: false, toneMapped: false, dashed: style.dashed, dashSize: 30, gapSize: 20 });
       // A collapsed segment is not a safe hidden line: the wide-line shader
       // normalizes its zero direction and can produce screen-spanning spikes.
       // Cull unknown instances before any perspective/line-width calculations.
@@ -180,8 +182,9 @@ export function buildGroundedTransport(data: TransportSnapshot, mapId: string, o
     WGS84_ELLIPSOID.getCartographicToPosition(node.lat * RAD, node.lng * RAD, height + LIFT, node.position).sub(origin);
     node.update.forEach(update => update());
   }
-  if (options.referenceHeight !== undefined) {
-    for (const node of nodes) setHeight(node, options.referenceHeight);
+  const initialHeight = options.referenceHeight ?? options.initialHeight;
+  if (initialHeight !== undefined) {
+    for (const node of nodes) setHeight(node, initialHeight);
     dirty.clear();
   }
   return { origin, nodes, chunks: [...chunksByKey.values()], objects, dirty, setHeight,

@@ -63,23 +63,34 @@ function ReferenceOutline({ layer, terrainHeight }: { layer: ReferenceLayer; ter
   const colourGroups = useMemo(() => {
     const streetTypes = layer.id === STREET_TYPES_LAYER_ID;
     if (!streetTypes && (!layer.id.startsWith('public-data:') || !STATUS_COLOURED_DATASETS.has(layer.id.replace('public-data:', '')))) return null;
-    const groups = new Map<string, ReferenceLayer['feature_collection']['features']>();
-    for (const feature of layer.feature_collection.features) {
+    const groups = new Map<string, number[]>();
+    for (const [index, feature] of layer.feature_collection.features.entries()) {
       const colour = streetTypes ? streetTypeColor(feature) : permitStatusColor(feature) ?? layer.color;
-      groups.set(colour, [...(groups.get(colour) ?? []), feature]);
+      let group = groups.get(colour);
+      if (!group) groups.set(colour, group = []);
+      group.push(index);
     }
     return [...groups.entries()];
   }, [layer.id, layer.feature_collection, layer.color]);
-  if (colourGroups) return <>{colourGroups.map(([colour, features]) => <ReferenceOutline key={colour} terrainHeight={terrainHeight}
-    layer={{ ...layer, id: `${layer.id}:status:${colour}`, color: colour, feature_collection: { ...layer.feature_collection, features } }} />)}</>;
   const isPublicAreaOrLine = PUBLIC_DATASETS.some(dataset => layer.id === `public-data:${dataset.id}` && dataset.geometry !== 'point');
-  return <PlainReferenceOutline layer={layer} referenceHeight={isPublicAreaOrLine ? terrainHeight : undefined} />;
+  const referenceHeight = isPublicAreaOrLine ? terrainHeight : undefined;
+  const isStreetTypes = layer.id === STREET_TYPES_LAYER_ID;
+  if (colourGroups) return <>{colourGroups.map(([colour, featureIndices]) =>
+    <PlainReferenceOutline key={colour} layer={layer} color={colour} featureIndices={featureIndices} referenceHeight={referenceHeight}
+      initialHeight={isStreetTypes ? terrainHeight : undefined} lineDepthTest={isStreetTypes} />
+  )}</>;
+  return <PlainReferenceOutline layer={layer} referenceHeight={referenceHeight} />;
 }
 
-function PlainReferenceOutline({ layer, referenceHeight }: { layer: ReferenceLayer; referenceHeight?: number }) {
+function PlainReferenceOutline({ layer, referenceHeight, featureIndices, color = layer.color, initialHeight, lineDepthTest }: {
+  layer: ReferenceLayer; referenceHeight?: number; featureIndices?: number[]; color?: string; initialHeight?: number; lineDepthTest?: boolean;
+}) {
   const data = useMemo<TransportSnapshot>(() => {
     const features: TransportSnapshot['features'] = [];
-    for (const [index, feature] of layer.feature_collection.features.entries()) {
+    const source = layer.feature_collection.features;
+    // Transport hit IDs refer back to the source layer, even in colour batches.
+    for (const index of featureIndices ?? source.keys()) {
+      const feature = source[index];
       const paths = referenceGeometryPaths(feature.geometry);
       const properties = { category: 'existing-pathway' as const, source: layer.source_filename };
       paths.lines.forEach((line, i) => features.push({ type: 'Feature', id: `${index}:line:${i}`, properties,
@@ -88,7 +99,8 @@ function PlainReferenceOutline({ layer, referenceHeight }: { layer: ReferenceLay
         properties: { ...properties, category: 'service-stop' }, geometry: { type: 'Point', coordinates: point } }));
     }
     return { type: 'FeatureCollection', network: '5a', retrieved: layer.created_at, sources: {}, featureCount: features.length, features };
-  }, [layer.feature_collection, layer.created_at, layer.source_filename]);
-  return <GlobeTransportVectors data={data} mapId={`reference:${layer.id}`} opacity={layer.opacity} color={layer.color}
-    order={990} pointRadius={layer.id.startsWith('public-data:') ? 2.5 : undefined} referenceHeight={referenceHeight} />;
+  }, [layer.feature_collection, layer.created_at, layer.source_filename, featureIndices]);
+  return <GlobeTransportVectors data={data} mapId={`reference:${layer.id}`} opacity={layer.opacity} color={color}
+    order={990} pointRadius={layer.id.startsWith('public-data:') ? 2.5 : undefined} referenceHeight={referenceHeight}
+    initialHeight={initialHeight} lineDepthTest={lineDepthTest} />;
 }
