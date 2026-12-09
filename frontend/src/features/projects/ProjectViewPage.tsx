@@ -1813,7 +1813,7 @@ export function ProjectViewPage() {
           </div>
         </div>
         <div className="flex gap-2 self-start sm:self-auto">
-          <button type="button" className="btn-secondary shrink-0" onClick={() => changeProjectMap('globe')}>Back to 3D</button>
+          <button type="button" data-tour="back-to-3d" className="btn-secondary shrink-0" onClick={() => changeProjectMap('globe')}>Back to 3D</button>
           <ProjectPdfDownloadButton projectId={project.id} />
           <button
             onClick={() => setShowShare(true)}

@@ -9,42 +9,43 @@ describe('Quick-start guide', () => {
     localStorage.clear();
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
   });
-  it('guides placement through site, editing, recovery and free download without operating the project', () => {
+  it('guides students from Site through Versions without taking any action', () => {
     const action = vi.fn();
     const finish = vi.fn();
     render(<><button data-tour="workflow-site" onClick={action}>Site</button>
+      <button data-tour="workflow-design" onClick={action}>Design</button>
       <button data-tour="workflow-present" onClick={action}>Present</button>
+      <button aria-label="Planning report" onClick={action}>Report</button>
+      <button aria-label="Share" onClick={action}>Share</button>
+      <button aria-label="Versions" onClick={action}>Versions</button>
       <OnboardingTour placementMode forceShow onComplete={finish} /></>);
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Choose your site');
-    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Try an edit and Undo');
-    expect(screen.getByText(/drag its Move handle/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText(/Presets use no image-generation tokens/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText(/Wait for Drawings saved and 3D saved/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText(/Export current 3D view · free, then Download render/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Start designing' }));
+    for (const title of [
+      'Draw the site boundary', 'Read the city context', 'Place buildings and parks',
+      'Connect and finish the site', 'Import and export', 'Frame and preview',
+      'Review the planning report', 'Share the project',
+    ]) {
+      expect(screen.getByRole('dialog')).toHaveAccessibleName(title);
+      if (title === 'Frame and preview') expect(screen.getByText(/Export current 3D view · free/)).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    }
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Save a version');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(finish).toHaveBeenCalledOnce();
     expect(action).not.toHaveBeenCalled();
   });
-  it('follows drawing to 3D to render without triggering a generation', () => {
-    const renderAction = vi.fn();
-    const finish = vi.fn();
-    render(<><button data-tour="ai-render-btn" onClick={renderAction}>AI Render</button><OnboardingTour forceShow onComplete={finish} /></>);
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Start with one building');
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Add a park');
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Connect places with a road');
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Create a presentation image');
-    fireEvent.click(screen.getByRole('button', { name: 'Start drawing' }));
-    expect(finish).toHaveBeenCalledOnce();
-    expect(renderAction).not.toHaveBeenCalled();
+
+  it('points from Plan map back to the main 3D workflow', () => {
+    const open3D = vi.fn();
+    render(<><button data-tour="back-to-3d" onClick={open3D}>Back to 3D</button><OnboardingTour forceShow /></>);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Return to the 3D studio');
+    fireEvent.click(screen.getByText('Workflow', { exact: true }));
+    expect(screen.getByRole('link', {name:'Land Use Bylaw'})).toHaveAttribute('href', expect.stringContaining('online-land-use-bylaw'));
+    expect(screen.getByRole('link', {name:'Local area plans'})).toHaveAttribute('href', expect.stringContaining('/local-area/'));
+    expect(screen.getByRole('link', {name:'City land use data'})).toHaveAttribute('href', expect.stringContaining('data.calgary.ca'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(open3D).not.toHaveBeenCalled();
   });
+
   it('contains keyboard focus, makes Enter operate only the focused button, and restores focus', async () => {
     const user = userEvent.setup();
     const backgroundKey = vi.fn();
@@ -52,16 +53,16 @@ describe('Quick-start guide', () => {
     const opener = document.createElement('button');
     document.body.append(opener);
     opener.focus();
-    const { unmount } = render(<OnboardingTour forceShow />);
+    const { unmount } = render(<OnboardingTour placementMode forceShow />);
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveFocus();
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Add a park');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Read the city context');
     screen.getByRole('button', { name: 'Back' }).focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Start with one building');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Draw the site boundary');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(backgroundKey).not.toHaveBeenCalled();

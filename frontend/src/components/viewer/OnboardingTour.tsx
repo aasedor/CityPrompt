@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { CALGARY_SOURCES } from '@/features/calgaryCatalogue/guide';
+import { CALGARY_BYLAW } from '@/features/referenceLayers/calgaryDistricts';
+import { ZONING_SOURCE } from '@/features/referenceLayers/zoningLabels';
 import { GpuSteps } from './globe/gpuAdvice';
 
 // ---------------------------------------------------------------------------
@@ -11,63 +14,82 @@ interface TourStep {
   target: string;
   title: string;
   body: string;
-  /** Optional animation key */
-  animation?: 'draw-boundary' | 'draw-road' | 'place-building' | 'ai-render';
-  /** Which side to position the tooltip relative to the target */
-  placement?: 'top' | 'bottom' | 'left' | 'right';
+  animation?: 'draw-boundary' | 'draw-road';
 }
 
-const STEPS: TourStep[] = [
-  {
-    target: '[data-tour="tool-buildings"]',
-    title: 'Start with one building',
-    body: 'Choose Building and click at least 3 corners on the map. Press Enter or double-click to finish. On a phone, move the map under the crosshair, place points, then tap Finish. Try this after closing the guide.',
-    animation: 'place-building',
-    placement: 'top',
-  },
-  {
-    target: '[data-tour="tool-parksPlazas"]',
-    title: 'Add a park',
-    body: 'Choose Park and draw an outline the same way. Leave room for people to walk, gather and play. Backspace removes the last point while drawing; Escape clears an unfinished drawing.',
-    animation: 'draw-boundary',
-    placement: 'top',
-  },
-  {
-    target: '[data-tour="tool-streetsPaths"]',
-    title: 'Connect places with a road',
-    body: 'Choose Road and click at least 2 points along its route. Each click adds a bend. Press Enter or double-click to finish, then use Select to change the street or path settings.',
-    animation: 'draw-road',
-    placement: 'top',
-  },
-  {
-    target: '[data-tour="select-btn"]',
-    title: 'Make it yours',
-    body: 'Choose Select, then click a drawing to edit its settings. Try a different building type or number of floors. Undo and Redo help you explore. More Tools holds optional site boundaries, measuring and other drawing tools.',
-    placement: 'top',
-  },
-  {
-    target: '[data-tour="ai-render-btn"]',
-    title: 'Create a presentation image',
-    body: 'Your scene updates in 3D automatically. Choose AI Render, then review the image settings before starting. Check the result against your design before presenting it. Start small: one building, one park and one road. Reopen this guide from Help whenever you need it.',
-    animation: 'ai-render',
-    placement: 'top',
-  },
-];
+const STEPS: TourStep[] = [{
+  target: '[data-tour="back-to-3d"]',
+  title: 'Return to the 3D studio',
+  body: 'Choose Back to 3D to open Site, Design and Present. The Workflow card below shows the classroom sequence and links to Calgary’s sources.',
+}];
 
 const PLACEMENT_STEPS: TourStep[] = [
-  {target:'[data-tour="workflow-site"]',title:'Choose your site',body:'In Site, choose Draw site boundary and click around an empty parcel. Follow its shape and keep existing roads outside. Press Enter to finish, then Confirm site & design. For a first exercise, aim for several buildings, one street and a park that fit the surrounding neighbourhood.',placement:'right'},
-  {target:'[data-tour="tool-streetsPaths"]',title:'Lay out a street',body:'Open Streets and choose a street from the catalogue. Click two or more route points, then press Enter. Select the street to drag its white points. To reach an existing road, enable Connect to a public road and bring one end to its visible edge. Check from above and in 3D.',placement:'right'},
-  {target:'[data-tour="place-infill_home"]',title:'Place buildings beside it',body:'Open Buildings and try Infill homes or Beltline brick mixed-use mid-rise. Search by name and choose the matching Detailed 3D card. Position the preview, then click to place. Nearby overlaps snap into usable space when possible. Supported entrances connect to nearby sidewalks; check the actual path. Use Place another for more buildings.',placement:'right'},
-  {target:'[data-tour="place-neighbourhood_park"]',title:'Give people a place to gather',body:'Open Parks and choose Neighbourhood park or a teaching garden. Keep its starting size for the full programme and place it close to the street. Look for a path from the sidewalk into the park; move it closer if the connection is missing.',placement:'right'},
-  {target:'[data-tour="select-btn"]',title:'Try an edit and Undo',body:'Select an object and drag its Move handle to move it. Use white corners to resize or the orange handle to rotate where available. Try Undo, then Redo. A wider infill plot can add houses; a fixed building keeps its proportions. Keep doors, sidewalks and park paths clear.',placement:'right'},
-  {target:'[data-tour="workflow-site"]',title:'Finish the spaces between',body:'Open Site → Review site boundary. For a level redevelopment site, choose Clear site for redevelopment under Site ground, then Save changes. Choose a preset, Generate 3D Site Landscape, then Apply landscape. Presets use no image-generation tokens. After layout edits, regenerate the landscape if it disappears or needs updating.',placement:'right'},
-  {target:'[data-tour="select-btn"]',title:'Save, reopen and review',body:'Wait for Drawings saved and 3D saved, then reload the project. Check that your buildings, street and park return. If a level site has an exposed edge, use Review ground → Close gaps at site edges and keep its level unchanged. Wait for measurements before applying.',placement:'right'},
-  {target:'[data-tour="workflow-present"]',title:'Download your first image',body:'Open 3 Present. Use Focus plan, right-drag to orbit and scroll to zoom. Choose Image → Export current 3D view · free, then Download render in the preview. Open the saved PNG and check your design. AI styles are optional; compare their results with this original. Reopen Help whenever you need it.',placement:'right'},
+  {
+    target: '[data-tour="workflow-site"]',
+    title: 'Draw the site boundary',
+    body: 'In Site, choose Draw site boundary and mark the corners of your parcel. Choose Finish drawing, then review the saved boundary. On a phone, move the map under the crosshair and tap to add each point.',
+    animation: 'draw-boundary',
+  },
+  {
+    target: '[data-tour="workflow-site"]',
+    title: 'Read the city context',
+    body: 'Open Site Context for streets and transit. Use Land Use to read the district rules and sketch proposed districts in Land Use Map Studio. Open Policy for the plans that cover the site.',
+  },
+  {
+    target: '[data-tour="workflow-design"]',
+    title: 'Place buildings and parks',
+    body: 'In Design, open Buildings or Parks and browse the catalogue categories. Choose a model, position the preview and click to place it. On a phone, choose Open design tools to reveal the controls.',
+  },
+  {
+    target: '[data-tour="workflow-design"]',
+    title: 'Connect and finish the site',
+    body: 'Use Streets to draw a street or path from the catalogue. Add route points, then choose Finish drawing. Use Add details for trees or furnishings and Ground surface to draw and finish paving.',
+    animation: 'draw-road',
+  },
+  {
+    target: '[data-tour="workflow-design"]',
+    title: 'Import and export',
+    body: 'Use Import building to bring in your own model. After saving, Export project downloads the authored design as DXF, GeoJSON, SVG, PDF and GLB.',
+  },
+  {
+    target: '[data-tour="workflow-present"]',
+    title: 'Frame and preview',
+    body: 'In Present, use Focus plan and frame your view. Open Image, choose Export current 3D view · free, then Download render to save the PNG. Use Video preview · free for a route or Walk to inspect the proposal at eye level.',
+  },
+  {
+    target: 'button[aria-label="Planning report"]',
+    title: 'Review the planning report',
+    body: 'Open Planning report to generate a report from the saved proposal. Review its quantities, source links and findings. Use Print / save PDF to keep a copy.',
+  },
+  {
+    target: 'button[aria-label="Share"]',
+    title: 'Share the project',
+    body: 'Use Share to invite teammates as editors or viewers. Copy the view-only presentation link when readers only need to see the project.',
+  },
+  {
+    target: 'button[aria-label="Versions"]',
+    title: 'Save a version',
+    body: 'Use Versions to name a checkpoint before a major edit. Restore a checkpoint to recover your work, or use Save as copy to explore a separate proposal.',
+  },
 ];
 
-// ---------------------------------------------------------------------------
-// Mini SVG animations for each step
-// ---------------------------------------------------------------------------
+function WorkflowHelp() {
+  return <details className="mt-3 rounded-lg border border-slate-300 px-3 pb-2">
+    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Workflow</summary>
+    <ul className="space-y-1 text-sm">
+      <li><strong>Site</strong> Draw the boundary and check city context, land use and policy.</li>
+      <li><strong>Design</strong> Place and connect the proposal, add details, import or export.</li>
+      <li><strong>Present</strong> Frame a free image, preview a route or Walk the design.</li>
+      <li><strong>Planning report</strong> Review the saved proposal and print to PDF.</li>
+      <li><strong>Share and Versions</strong> Invite teammates and save a checkpoint.</li>
+    </ul>
+    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-sm">
+      <a href={CALGARY_BYLAW} target="_blank" rel="noreferrer" className="underline">Land Use Bylaw</a>
+      <a href={CALGARY_SOURCES.localPlans.url} target="_blank" rel="noreferrer" className="underline">Local area plans</a>
+      <a href={ZONING_SOURCE} target="_blank" rel="noreferrer" className="underline">City land use data</a>
+    </div>
+  </details>;
+}
 
 // ---------------------------------------------------------------------------
 // Canvas-based click-to-draw animation
@@ -234,10 +256,10 @@ function useDrawAnimation(canvasRef: React.RefObject<HTMLCanvasElement | null>, 
   }, [canvasRef, config]);
 }
 
-function StepAnimation({ type }: { type: TourStep['animation'] }) {
+function StepAnimation({ type }: { type: NonNullable<TourStep['animation']> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const config: DrawConfig | null = useMemo(() => type === 'draw-boundary' ? {
+  const config: DrawConfig = useMemo(() => type === 'draw-boundary' ? {
     shapes: [{
       points: [[60,120],[100,25],[240,18],[340,55],[320,130],[160,140]],
       closed: true,
@@ -247,7 +269,7 @@ function StepAnimation({ type }: { type: TourStep['animation'] }) {
     msPerVertex: 770,
     msFill: 660,
     msPause: 1300,
-  } : type === 'draw-road' ? {
+  } : {
     shapes: [{
       points: [[70,110],[140,65],[240,75],[330,45]],
       closed: false,
@@ -257,81 +279,15 @@ function StepAnimation({ type }: { type: TourStep['animation'] }) {
     msPerVertex: 770,
     msFill: 0,
     msPause: 1650,
-  } : type === 'place-building' ? {
-    shapes: [
-      {
-        points: [[55,30],[165,30],[165,100],[55,100]],
-        closed: true,
-        stroke: '#8b5cf6',
-        fill: '#8b5cf6',
-      },
-      {
-        points: [[230,45],[340,45],[340,110],[230,110]],
-        closed: true,
-        stroke: '#8b5cf6',
-        fill: '#8b5cf6',
-      },
-    ],
-    msPerVertex: 770,
-    msFill: 660,
-    msPause: 1300,
-  } : null, [type]);
+  }, [type]);
 
-  useDrawAnimation(canvasRef, config ?? {
-    shapes: [],
-    msPerVertex: 770, msFill: 0, msPause: 0,
-  });
+  useDrawAnimation(canvasRef, config);
 
-  if (!type) return null;
-
-  const common = 'w-full h-24 rounded-lg bg-primary-950/5 overflow-hidden';
-
-  // Canvas-based animations for boundary, road, building
-  if (type === 'draw-boundary' || type === 'draw-road' || type === 'place-building') {
-    return (
-      <div className={common}>
-        <canvas ref={canvasRef} className="h-full w-full" />
-      </div>
-    );
-  }
-
-  // AI Render: SVG sparkle effect (no drawing needed)
-  if (type === 'ai-render') {
-    return (
-      <div className={common}>
-        <svg viewBox="0 0 200 80" className="h-full w-full">
-          <polygon points="20,65 40,12 130,8 180,28 170,68 70,72" fill="#f59e0b" opacity="0.08" stroke="#f59e0b" strokeWidth="1" strokeDasharray="4,3" />
-          {/* Road running through the middle */}
-          <polyline points="35,40 75,38 130,40 175,36" fill="none" stroke="#4b5563" strokeWidth="3" strokeLinecap="round" opacity="0.35" />
-          {/* Buildings above the road */}
-          <rect x="58" y="16" width="28" height="18" rx="2" fill="#8b5cf6" opacity="0.35" />
-          <rect x="108" y="14" width="32" height="20" rx="2" fill="#8b5cf6" opacity="0.35" />
-          {/* Buildings below the road */}
-          <rect x="65" y="48" width="25" height="16" rx="2" fill="#8b5cf6" opacity="0.35" />
-          <rect x="115" y="46" width="30" height="18" rx="2" fill="#8b5cf6" opacity="0.35" />
-          <g opacity="0">
-            <animate attributeName="opacity" values="0;1;1;0" dur="2.5s" repeatCount="indefinite" begin="0.5s" />
-            <circle cx="100" cy="40" r="2" fill="#818cf8">
-              <animate attributeName="r" values="2;25;30" dur="2s" repeatCount="indefinite" begin="0.5s" />
-              <animate attributeName="opacity" values="0.6;0.15;0" dur="2s" repeatCount="indefinite" begin="0.5s" />
-            </circle>
-            <line x1="100" y1="25" x2="100" y2="15" stroke="#818cf8" strokeWidth="2" strokeLinecap="round">
-              <animate attributeName="y2" values="25;10" dur="1s" repeatCount="indefinite" begin="0.8s" />
-              <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0.8s" />
-            </line>
-            <line x1="115" y1="30" x2="125" y2="22" stroke="#818cf8" strokeWidth="2" strokeLinecap="round">
-              <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="1s" />
-            </line>
-            <line x1="85" y1="30" x2="75" y2="22" stroke="#818cf8" strokeWidth="2" strokeLinecap="round">
-              <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="1.2s" />
-            </line>
-          </g>
-        </svg>
-      </div>
-    );
-  }
-
-  return null;
+  return (
+    <div className="h-24 w-full overflow-hidden rounded-lg bg-primary-950/5">
+      <canvas ref={canvasRef} className="h-full w-full" />
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +312,7 @@ function SpotlightOverlay({ rect }: { rect: DOMRect | null }) {
       className="fixed inset-0 z-[998] transition-all duration-300"
       width="100%"
       height="100%"
+      aria-hidden="true"
       style={{ pointerEvents: 'none' }}
     >
       <defs>
@@ -389,10 +346,9 @@ interface TooltipProps {
   onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
-  finishLabel: string;
   graphicsHelp: boolean;
 }
-function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSkip, finishLabel, graphicsHelp }: TooltipProps) {
+function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSkip, graphicsHelp }: TooltipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ top: 12, left: 12 });
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
@@ -403,20 +359,28 @@ function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSki
     return () => media?.removeEventListener?.('change', update);
   }, []);
   useLayoutEffect(() => {
-    const card = ref.current?.getBoundingClientRect();
-    if (!card) return;
-    const pad = 16;
-    let left = (window.innerWidth - card.width) / 2;
-    let top = (window.innerHeight - card.height) / 2;
-    if (targetRect) {
-      left = targetRect.left + targetRect.width / 2 - card.width / 2;
-      top = targetRect.top - card.height - pad;
-      if (top < 12) top = targetRect.bottom + pad;
-    }
-    setPos({
-      left: Math.max(12, Math.min(left, window.innerWidth - card.width - 12)),
-      top: Math.max(12, Math.min(top, window.innerHeight - card.height - 12)),
-    });
+    const element = ref.current;
+    if (!element) return;
+    const positionCard = () => {
+      const card = element.getBoundingClientRect();
+      const pad = 16;
+      let left = (window.innerWidth - card.width) / 2;
+      let top = (window.innerHeight - card.height) / 2;
+      if (targetRect) {
+        left = targetRect.left + targetRect.width / 2 - card.width / 2;
+        top = targetRect.top - card.height - pad;
+        if (top < 12) top = targetRect.bottom + pad;
+      }
+      const next = {
+        left: Math.max(12, Math.min(left, window.innerWidth - card.width - 12)),
+        top: Math.max(12, Math.min(top, window.innerHeight - card.height - 12)),
+      };
+      setPos(previous => previous.left === next.left && previous.top === next.top ? previous : next);
+    };
+    positionCard();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionCard);
+    observer?.observe(element);
+    return () => observer?.disconnect();
   }, [targetRect, stepIndex, reducedMotion]);
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -431,7 +395,8 @@ function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSki
       else if (event.key === 'ArrowRight') { event.preventDefault(); onNext(); }
       else if (event.key === 'ArrowLeft') { event.preventDefault(); onBack(); }
       else if (event.key === 'Tab') {
-        const controls = [...(ref.current?.querySelectorAll<HTMLElement>(':is(button, summary):not(:disabled)') ?? [])];
+        const controls = [...(ref.current?.querySelectorAll<HTMLElement>(':is(button, summary, a[href]):not(:disabled)') ?? [])]
+          .filter(control => control.tagName === 'SUMMARY' || !control.closest('details:not([open])'));
         const first = controls[0];
         const last = controls[controls.length - 1];
         if (!first) { event.preventDefault(); return; }
@@ -456,10 +421,10 @@ function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSki
     style={{ top: pos.top, left: pos.left }}>
     {step.animation && !reducedMotion && <div aria-hidden className="px-5 pt-4"><StepAnimation type={step.animation} /></div>}
     <div className="p-5">
-      <p className="text-sm font-semibold text-slate-600" aria-live="polite">Quick guide · Step {stepIndex + 1} of {total}</p>
+      {total > 1 && <p className="text-sm font-semibold text-slate-600" aria-live="polite">Step {stepIndex + 1} of {total}</p>}
       <h2 id="cityprompt-tour-title" className="mt-2 text-xl font-bold">{step.title}</h2>
       <p id="cityprompt-tour-body" className="mt-2 text-base leading-relaxed text-slate-700">{step.body}</p>
-      <p className="mt-3 text-xs text-slate-500">Close the guide to try it. Nothing is generated during this guide.</p>
+      {graphicsHelp && <WorkflowHelp />}
       {graphicsHelp && <details className="mt-3 rounded-lg border border-slate-300 px-3 pb-2">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Improve 3D performance</summary>
         <p className="text-sm">In the 3D detail menu, choose Economy to reduce the graphics workload.</p>
@@ -469,7 +434,7 @@ function TourTooltip({ step, stepIndex, total, targetRect, onNext, onBack, onSki
         <button type="button" onClick={onSkip} className={buttonClass + ' text-slate-700 hover:bg-slate-100'}>Close guide</button>
         <div className="flex gap-2">
           <button type="button" disabled={stepIndex === 0} onClick={onBack} className={buttonClass + ' border border-slate-300 disabled:opacity-40 hover:bg-slate-100'}>Back</button>
-          <button type="button" onClick={onNext} className={buttonClass + ' bg-slate-900 text-white hover:bg-slate-700'}>{stepIndex === total - 1 ? finishLabel : 'Next'}</button>
+          <button type="button" onClick={onNext} className={buttonClass + ' bg-slate-900 text-white hover:bg-slate-700'}>{stepIndex === total - 1 ? 'Done' : 'Next'}</button>
         </div>
       </div>
     </div>
@@ -533,7 +498,6 @@ export function OnboardingTour({ forceShow, onComplete, placementMode = false }:
     <SpotlightOverlay rect={targetRect} />
     <div aria-hidden className="fixed inset-0 z-[998]" />
     <TourTooltip step={steps[stepIndex]} stepIndex={stepIndex} total={steps.length}
-      finishLabel={placementMode ? 'Start designing' : 'Start drawing'}
       graphicsHelp={forceShow === true}
       targetRect={targetRect} onNext={handleNext} onBack={handleBack} onSkip={dismiss} />
   </>, document.body);

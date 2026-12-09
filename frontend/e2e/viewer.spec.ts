@@ -112,6 +112,43 @@ test.describe('Integrated project workspace', () => {
     }
   });
 
+  for (const viewport of [{width:1366,height:768}, {width:390,height:844}]) {
+    test(`Help spotlights each classroom control at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.route('**/api/v1/projects/proj-1/versions', async route => {
+        if (route.request().method() === 'POST') {
+          await route.fulfill({ status: 201, json: { id: 'daily-version', kind: 'auto' } });
+        } else {
+          await route.fulfill({ json: { versions: [], can_edit: true, can_delete: true } });
+        }
+      });
+      await page.goto('/projects/proj-1');
+      const projectTools = page.getByRole('navigation', { name: 'Project tools' });
+      await projectTools.getByRole('button', { name: 'Help' }).click();
+      const guide = page.getByRole('dialog');
+      const steps = [
+        ['Draw the site boundary', '[data-tour="workflow-site"]'],
+        ['Read the city context', '[data-tour="workflow-site"]'],
+        ['Place buildings and parks', '[data-tour="workflow-design"]'],
+        ['Connect and finish the site', '[data-tour="workflow-design"]'],
+        ['Import and export', '[data-tour="workflow-design"]'],
+        ['Frame and preview', '[data-tour="workflow-present"]'],
+        ['Review the planning report', 'button[aria-label="Planning report"]'],
+        ['Share the project', 'button[aria-label="Share"]'],
+        ['Save a version', 'button[aria-label="Versions"]'],
+      ];
+      for (const [index, [title, target]] of steps.entries()) {
+        await expect(guide).toHaveAccessibleName(title);
+        const box = await page.locator(target).boundingBox();
+        expect(box).not.toBeNull();
+        await expect(page.locator('#tour-mask rect').last()).toHaveAttribute('width', String(box!.width + 16));
+        await guide.getByRole('button', { name: index < steps.length - 1 ? 'Next' : 'Done', exact: true }).click();
+      }
+      await expect(guide).toHaveCount(0);
+      await expect(projectTools.getByRole('button', { name: 'Help' })).toBeFocused();
+    });
+  }
+
   test('saves the site surface from Review site boundary and restores it on reload', async ({ page }) => {
     const boundary: SiteZone = {
       id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
