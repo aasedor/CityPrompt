@@ -1260,7 +1260,8 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
         >
           {/* key remounts the material when the ground drape toggles so the
               map define recompiles (toggling `map` in place leaves it white) */}
-          {alleyAsphalt ? <primitive attach="material" object={alleyAsphalt.material} dispose={null} />
+          {/* Fiber leaves primitives to their owner. A dispose prop would replace the material's disposer. */}
+          {alleyAsphalt ? <primitive attach="material" object={alleyAsphalt.material} />
           : surfaceFinish ? <meshStandardMaterial color="#ffffff" map={surfaceTexture!} roughness={.96} side={THREE.DoubleSide} depthTest depthWrite polygonOffset polygonOffsetFactor={-6} polygonOffsetUnits={-12}/> : sectionOwnsGround ? (
             // Retain the editor hit target, but not an independently seated
             // slab covering street bands or recessed park assemblies.
