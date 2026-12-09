@@ -57,10 +57,11 @@ it.each([
   const boundary={id:'site',zone_type:'site_boundary',coordinates:[[-115,50],[-113,50],[-113,52],[-115,52]],
     properties:{terrain_elevation_m:1000,terrain_strategy:'level',community_3d_mask_existing_tiles:true}} as unknown as SiteZone;
   const onStatusChange=vi.fn();
+  const onApproachLabelChange=vi.fn();
   const asset=MODULAR_BRIDGE_ASSETS.find(item=>item.id===variant);
   if(!asset)throw new Error(`Production bridge missing: ${variant}`);
   const props={points:[points[0]],pointHeights:[1000],properties:asset.properties,
-    zones:[boundary],terrainHeight:1000,skipSnapping:true,onStatusChange,
+    zones:[boundary],terrainHeight:1000,skipSnapping:true,onStatusChange,onApproachLabelChange,
     raycastSurface:()=>({lngLat:cursor as [number,number],height:1000})};
   const view=render(<GlobeStreetDrawingPreview {...props}/>);
   expect(view.queryByTestId('bridge-model')).toBeNull();
@@ -68,6 +69,9 @@ it.each([
   act(()=>harness.frame!({clock:{elapsedTime:1}}));
   expect(view.queryByTestId('bridge-model')).not.toBeNull();
   expect(harness.zone?.properties?.plan_route_controls).toEqual(points);
+  if (variant === 'tied_arch_shared_bridge_route_v1' || variant === 'swooping_cycle_flyover_route_v1') {
+    expect(onApproachLabelChange).toHaveBeenLastCalledWith(expect.stringMatching(/\d\.\d m start .* \d\.\d m end/));
+  } else expect(onApproachLabelChange).toHaveBeenLastCalledWith('');
   view.rerender(<GlobeStreetDrawingPreview {...props} points={points}/>);
   cursor=[-113.999,51+20/111320];
   fireEvent.pointerMove(harness.canvas,{clientX:900,clientY:450});

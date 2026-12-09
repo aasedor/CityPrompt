@@ -34,6 +34,7 @@ import { extractRenderableStreetCenterline, effectiveRoadWidth } from '@/utils/r
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 import { raycastTerrainHeightAtLatLng } from './GlobeZoneLayer';
 import { resolvePreparedSiteTerrainForZone } from './sitePreparationSurface';
+import { bridgeGroundApproachMesh } from './bridgeGroundApproachMesh';
 import {
   getObjectFilteredTerrainHeight,
   isPlausibleTerrainAnchor,
@@ -339,6 +340,9 @@ function StreetRibbonDetail({
   const nativePilot = nativeStreetPilotForZone(zone, preview);
   const nativeProblem = nativePilot && centerLngLat
     ? nativeStreetLocalRouteProblem(nativePilot, centerLngLat.local, zone.properties?.road_native_stops) : null;
+  const bridgeApproach = useMemo(() => nativePilot && centroid && !nativeProblem && preparedTerrain !== null
+    ? bridgeGroundApproachMesh(zone, centroid) : null, [nativePilot, centroid, nativeProblem, preparedTerrain, zone]);
+  useEffect(() => () => bridgeApproach?.dispose(), [bridgeApproach]);
   const requiresPreparedAlignment = Boolean(preparedSite) && preparedTerrain === null && !sharedGround.active;
   const alignmentStatus = !requiresPreparedAlignment ? 'ready' : alignmentUnavailable ? 'unavailable' : stationTerrain ? 'ready' : 'sampling';
   const alignmentData = {streetGroundStatus: alignmentStatus, streetGroundZoneId: zone.id,
@@ -868,6 +872,10 @@ function StreetRibbonDetail({
             ? -6 - Array.from(nativePilot!.id).reduce((sum, char, index) => sum + char.charCodeAt(0) * (index + 1), 0) / 10000
             : -6}/>
       </mesh>)}
+      {bridgeApproach && <mesh geometry={bridgeApproach} receiveShadow name="bridge-ground-approaches" renderOrder={RENDER_ORDER_FLATWORK}>
+        <meshStandardMaterial color={nativePilot?.id === 'swooping_cycle_flyover_route_v1' ? '#4a4a49' : '#a29e90'}
+          roughness={.86} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-6} />
+      </mesh>}
       {geometries.markings.map(({ marking, geometry }, index) => (
         <mesh
           key={`${marking.offsetM}-${index}`}

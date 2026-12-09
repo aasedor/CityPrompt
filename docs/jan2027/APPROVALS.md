@@ -55,4 +55,4 @@ Each item: trial result, screenshots, model hash. Approval wording goes into the
 
 ## Bridge approach source
 
-D3c. Which revision and clause of Calgary Transit’s LRT Design Guidelines Manual should the classroom tool use for rail bridge approach grades? The public City bridge guide refers to that manual. The pedestrian and cycling rules are documented in `research/D3C-BRIDGE-RAMP-RULES.md`.
+D3c. Confirm the approach street classification for both road bridges and the governing revision and clause of Calgary Transit’s LRT Design Guidelines Manual for the rail bridge approaches. The V footbridge has ground-level doors facing inward, so review a separate path connection design before exposing automatic snapping for that bridge. A step-free alternative for stair bridges needs a reviewed connection to the elevated deck. The January classroom roster should use the D3c fallback for bridges that still lack a verified ground-level connection. [Bridge rules and evidence](research/D3C-BRIDGE-RAMP-RULES.md)

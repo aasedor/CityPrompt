@@ -1,16 +1,18 @@
-import type { SiteZone } from '@/types';
+import type { SiteZone, SiteZoneProperties } from '@/types';
 import { collapseStraightStreetStations, extractZoneCenterline } from '@/utils/roadGeometry';
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { isFixedSectionStreet, streetSectionWidth } from './streetPlacement';
 import { CANAL_VARIANT, BRIDGE_VARIANT } from '@/components/viewer/globe/specialistStreetProgram';
 import { isElevatedRail } from '@/components/viewer/globe/elevatedRailProgram';
 import { MIN_STREET_JUNCTION_SINE } from '@/components/viewer/globe/streetJunctionPolicy';
+import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
+import { isSurfacePath } from './surfacePath';
 
 /** Snap an endpoint to a through street at an oblique or perpendicular angle.
  * Keep the adjacent point fixed and reserve enough straight approach for both
  * complete street sections; a near-end connection slides gently inward.
  * Only catalogue streets participate; reference layers never become proposals. */
-export function snapStreetEndpoint(line: number[][], index: number, zones: SiteZone[], ownerId?: string, incomingWidth = 16): number[][] {
+export function snapStreetEndpoint(line: number[][], index: number, zones: SiteZone[], ownerId?: string, incomingWidth = 16, incoming?: SiteZoneProperties): number[][] {
   if (line.length < 2 || (index !== 0 && index !== line.length - 1)
     || line.some(p => p.length < 2 || !p.slice(0, 2).every(Number.isFinite))) return line;
   const point = line[index], adjacent = line[index === 0 ? 1 : index - 1];
@@ -21,6 +23,20 @@ export function snapStreetEndpoint(line: number[][], index: number, zones: SiteZ
   let best: { point: number[]; distance: number } | undefined;
   for (const street of [...zones].sort((a, b) => a.id.localeCompare(b.id))) {
     if (street.id === ownerId || !isFixedSectionStreet(street) || street.properties?._imported_from) continue;
+    const approach = bridgeGroundApproachesForZone(street);
+    if (approach) {
+      if (!isSurfacePath({ zone_type: 'road', properties: incoming })) continue;
+      for (const { direction, foot, width } of approach.ends) {
+        if (incomingWidth > width + .02) continue;
+        const [x, y] = local(foot);
+        const outward = -direction * (x * approach.axis.east + y * approach.axis.north);
+        const distance = Math.hypot(x - px, y - py);
+        if (outward < 1 || outward < .97 * Math.hypot(x, y)
+          || distance > 4 || (best && distance >= best.distance)) continue;
+        best = { point: foot, distance };
+      }
+      continue;
+    }
     const target = collapseStraightStreetStations(extractZoneCenterline(street));
     const variant=street.properties?.road_selected_variant_id;
     if(isElevatedRail(variant))continue;
@@ -86,6 +102,7 @@ export function snapStreetEndpoint(line: number[][], index: number, zones: SiteZ
   return best ? line.map((p, i) => i === index ? best!.point : p) : line;
 }
 
-export function snapStreetEnds(line: number[][], zones: SiteZone[], ownerId?: string, incomingWidth = 16): number[][] {
-  return snapStreetEndpoint(snapStreetEndpoint(line, 0, zones, ownerId, incomingWidth), line.length - 1, zones, ownerId, incomingWidth);
+export function snapStreetEnds(line: number[][], zones: SiteZone[], ownerId?: string, incomingWidth = 16, incoming?: SiteZoneProperties): number[][] {
+  const start = snapStreetEndpoint(line, 0, zones, ownerId, incomingWidth, incoming);
+  return snapStreetEndpoint(start, line.length - 1, zones, ownerId, incomingWidth, incoming);
 }

@@ -7,9 +7,10 @@ import uuid
 
 import pytest
 from geoalchemy2.shape import from_shape
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 
 from app.api.v1.site_zones import _validate_elevated_rail_neighbours
+from app.services.native_bridge_clearance import validate_modular_bridge_footprint
 
 
 BRIDGE = "timber_covered_bridge_route_v1"
@@ -167,6 +168,40 @@ async def test_stale_bridge_polygon_cannot_hide_a_collision_behind_its_previous_
         await check_neighbours(stale, crossing(140))
     with pytest.raises(ValueError, match="bridge"):
         await check_neighbours(crossing(140), stale)
+
+
+@pytest.mark.parametrize(
+    "variant,archetype,length,width,extension,foot_lateral",
+    [
+        ("tied_arch_shared_bridge_route_v1", "shared_cycle_pedestrian_bridge", 65, 16, 2.840087, 2.65),
+        ("swooping_cycle_flyover_route_v1", "dedicated_cycle_bridge", 350, 54, 1.5, 0.210730),
+    ],
+)
+async def test_saved_source_access_reserves_full_footprint_and_accepts_its_path(
+    variant, archetype, length, width, extension, foot_lateral
+):
+    properties = {
+        "road_selected_variant_id": variant,
+        "road_archetype_id": archetype,
+        "width": width,
+        "lane_count": 0,
+        "bridge_ground_approaches": True,
+        "plan_centerline": [[0, 0], [0, length / 111320]],
+    }
+    footprint = strip(-width / 2, -extension, width / 2, length + extension)
+    validate_modular_bridge_footprint(Polygon(footprint), properties)
+    with pytest.raises(ValueError, match="footprint"):
+        validate_modular_bridge_footprint(Polygon(strip(-width / 2, 0, width / 2, length)), properties)
+    path_properties = crossing(0, kind="path")[1]
+    route = [[(foot_lateral + 1.5) / 111320, (-extension - 10) / 111320],
+             [foot_lateral / 111320, -extension / 111320]]
+    outline = LineString(route).buffer(0.9 / 111320, cap_style=2)
+    path = (list(outline.exterior.coords), {**path_properties, "plan_centerline": route})
+    await check_neighbours((footprint, properties), path)
+    await check_neighbours(path, (footprint, properties))
+    await check_neighbours(transform(path), transform((footprint, properties)))
+    with pytest.raises(ValueError, match="ground-level landing"):
+        await check_neighbours(crossing(length / 2, kind="path"), (footprint, properties))
 
 
 async def test_neighbour_query_uses_only_the_persisted_road_enum():

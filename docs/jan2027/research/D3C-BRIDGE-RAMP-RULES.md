@@ -48,3 +48,13 @@ Suggested default: 5% maximum for cycle approaches, labelled with the Vancouver 
 Approach length = deck height ÷ grade, plus landings. At 5%, the 3.32 m tied-arch footbridge needs about 66 m per end; the 7 m
 V-footbridge needs about 140 m per end. Students need to see that cost of height in the drawing preview (D3c step 4). It's a useful
 teaching point, and also a reason to offer stairs alongside ramps on walking bridges.
+
+## January implementation and evidence
+
+The approved source profiles contain access geometry that a zero `approachM` does not describe. The tied arch has skewed stairs with a first tread at about 0.194 m. The S-flyover has a native cycle ramp at each end that starts at 0.06 m, slightly below the prepared path finish. The V footbridge reaches grade through four stair flights inside each tower, with the ground doors facing inward. [Production source review](../../reviews/drawn-bridge-production-nine-2026-10-31.md)
+
+The tied arch now gets a ramp to its first tread and a landing at each end. On the prepared site, the tread sits about 0.114 m above the 0.08 m pathway finish, so each ramp run is about 1.37 m. The S-flyover gets a paved link from its first exposed native ramp section to a ground-level landing. The site plan reserves about 2.84 m beyond each structural end for the tied arch and 1.5 m for the flyover. The draw preview reports the full length of each new connection.
+
+Both bridges retain their approved source modules. The saved footprint includes the approach reservation and retains two controls for the structural span. Paths of compatible width snap to both feet. The server checks the footprint against the approved profiles and accepts an intersecting path only at its landing. The camera and 3D capture use the same approach profile. The approach geometry uses the prepared plane and authored plan coordinates. [Implementation](../../../frontend/src/components/viewer/globe/bridgeGroundApproaches.ts)
+
+168 focused frontend tests passed. They cover the two Calgary ramp examples, path snapping to both ends, footprint and control recovery after reload, endpoint edits, and agreement between the mesh and walking heights. 124 backend clearance and compiler tests passed, including project-neighbour validation in both save directions, oblique placement, and rejection of a missing approach reservation. A native browser run through draw, save, reopen, walkthrough, and capture remains open. Both styles still require the prepared level site specified by their approvals. Unequal banks, step-free alternatives to existing stairs, V tower connections, and vehicle and rail approaches require further work.

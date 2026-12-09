@@ -2,6 +2,7 @@ import clipping, { type Pair } from 'polygon-clipping';
 import type { SiteZone } from '@/types';
 import { extractZoneCenterline } from '@/utils/roadGeometry';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
+import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
 import { isSurfacePath } from './surfacePath';
 
 /** The exact timber end headstock extends 5/3 m past its nominal module seam.
@@ -19,7 +20,32 @@ export function modularBridgeConnectionProblem(bridge: Pick<SiteZone,'coordinate
       const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-q[0]*p[1];
     },0))/2;
     if (overlap.reduce((sum,polygon)=>sum+area(polygon[0])-polygon.slice(1).reduce((holes,ring)=>holes+area(ring),0),0)<=1e-6) return null;
-    if(program.adapter==='source-span-bridge-v1')
+    const approaches = bridgeGroundApproachesForZone(bridge);
+    if (approaches) {
+      if (isSurfacePath(other)) {
+        const otherRoute = extractZoneCenterline(other);
+        const last = otherRoute.length - 1;
+        const routeEnds = [[otherRoute[0], otherRoute[1]], [otherRoute[last], otherRoute[last - 1]]];
+        const width = Number(other.properties?.width);
+        const overlapStations = overlap.flat(2).map(([x, y]) =>
+          approaches.project([a[0] + x / sx, a[1] + y / 111320]).station);
+        const touchesFoot = approaches.ends.some(({ direction, foot, footStation, landingStart, width: approachWidth }) => {
+          if (!(width > 0 && width <= approachWidth + .02)) return false;
+          if (overlapStations.some(station => direction * station < landingStart - .02)) return false;
+          const footLateral = approaches.project(foot).lateral;
+          return routeEnds.some(([point, next]) => {
+            if (!point || !next) return false;
+            const endpoint = approaches.project(point), adjacent = approaches.project(next);
+            const gap = Math.hypot(endpoint.station - footStation, endpoint.lateral - footLateral);
+            const outward = direction * (adjacent.station - endpoint.station);
+            return gap <= .02 && outward > 0 && outward >= .97 * Math.hypot(outward, adjacent.lateral - endpoint.lateral);
+          });
+        });
+        if (touchesFoot) return null;
+      }
+      return 'Keep other routes clear of this bridge. Connect a pathway at its ground-level landing.';
+    }
+    if (program.adapter==='source-span-bridge-v1')
       return 'Keep other objects clear of this bridge structure. Routes may meet at its endpoints.';
     if (other.properties?.lane_count !== 0 || !isSurfacePath(other))
       return 'Keep other bridges and vehicle streets clear of this bridge. Connect at a ground-level endpoint.';

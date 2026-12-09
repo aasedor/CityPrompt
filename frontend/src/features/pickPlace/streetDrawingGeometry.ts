@@ -11,6 +11,7 @@ import { snapStreetBoundaryPlacement } from './streetBoundaryPlacement';
 import { isSurfacePath } from './surfacePath';
 import { bufferPathwayToPolygon } from '@/utils/pathwayFootprint';
 import { fitBridgeDrawingSpan } from './bridgeDrawingSpan';
+import { bridgeGroundApproachFootprint, supportsBridgeGroundApproaches } from '@/components/viewer/globe/bridgeGroundApproaches';
 
 /** One geometry path for the unsaved preview and the final authored road. */
 export function streetDrawingGeometry(points: number[][], properties: SiteZoneProperties, zones: SiteZone[], options: {
@@ -24,12 +25,15 @@ export function streetDrawingGeometry(points: number[][], properties: SiteZonePr
   if (connection) return connection;
   const bounded = bridge ? fitted : options.skipSnapping ? points : snapStreetToBoundary(points, width, boundary, properties);
   const authored = bridge ? fitted : options.skipSnapping ? points : properties.pick_place_street_section
-    ? snapStreetEnds(bounded, zones, undefined, width)
+    ? snapStreetEnds(bounded, zones, undefined, width, properties)
     : snapRoadEndpoints(bounded, zones, properties.road_level);
   const centerline = roundAuthoredStreetRoute(authored, width, properties);
-  const geometry = { coordinates: isSurfacePath({zone_type:'road',properties})
-    ? bufferPathwayToPolygon(centerline,width) : bufferLineToPolygon(centerline, width), properties: {
-    ...properties, plan_centerline: centerline,
+  const bridgeProperties = bridge && supportsBridgeGroundApproaches(properties.road_selected_variant_id)
+    ? { ...properties, bridge_ground_approaches: true } : properties;
+  const approachFootprint = bridge ? bridgeGroundApproachFootprint(centerline, bridgeProperties, width) : null;
+  const geometry = { coordinates: approachFootprint ?? (isSurfacePath({zone_type:'road',properties})
+    ? bufferPathwayToPolygon(centerline,width) : bufferLineToPolygon(centerline, width)), properties: {
+    ...bridgeProperties, plan_centerline: centerline,
     ...(properties.pick_place_street_section ? { plan_route_controls: authored } : { procedural_road: 1 }),
   } };
   if (options.skipSnapping) return geometry;
