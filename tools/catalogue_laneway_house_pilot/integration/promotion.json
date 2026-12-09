@@ -54,7 +54,7 @@
     }
   },
   "model_file": "laneway-garden-studio-clay-v007.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v007.json",
   "approval": {
     "authorized_by": "",
     "quote": "",

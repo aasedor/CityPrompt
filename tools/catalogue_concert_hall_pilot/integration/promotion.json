@@ -64,7 +64,7 @@
     }
   },
   "model_file": "concert-timber-acoustic-clay-v009.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v009.json",
   "approval": {
     "authorized_by": "",
     "quote": "",
