@@ -20,7 +20,7 @@ const stops: TransportSnapshot = { ...routes, network: 'service-stops', featureC
   sources: { stops: { url: 'https://data.calgary.ca/d/muzh-c9qc', featureCount: 1 } },
   features: [{ type: 'Feature', id: 'stop', properties: { category: 'service-stop', source: 'stops', name: 'WB Example', stopNumber: '1234',
     routes: [{ number: '7', name: 'Marda Loop' }, { number: '9', name: 'Dalhousie' }] }, geometry: { type: 'Point', coordinates: [-114.1, 51.05] } }] };
-const fetchMap = vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('service-stops.geojson') ? stops : routes }));
+const fetchMap = vi.fn(async (url: string) => ({ ok: true, json: async () => url.split('?')[0].endsWith('service-stops.geojson') ? stops : routes }));
 function TestWrapper({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -32,7 +32,9 @@ describe('Calgary Transit service layers', () => {
     const routeData = parseTransportSnapshot(JSON.parse(routeJson), 'service-routes');
     const stopData = parseTransportSnapshot(JSON.parse(stopJson), 'service-stops');
     expect(routeData.features).toHaveLength(261);
-    expect(stopData.features).toHaveLength(6213);
+    expect(stopData.features).toHaveLength(6234);
+    expect(routeData.features.find(f => f.id === '83b24bc9-0469-456c-8388-5a8028539c91')?.properties.routeNumber).toBe('201');
+    expect(routeData.sources.routes.updated).toMatch(/^2026-12-03/);
     expect(routeData.features.every(f => f.properties.routeNumber && f.properties.name && f.geometry.type === 'MultiLineString')).toBe(true);
     expect(stopData.features.every(f => f.properties.stopNumber && f.properties.designation === 'ACTIVE' && f.geometry.type === 'Point')).toBe(true);
     expect(stopData.sources['stop-routes'].updated).toBeTruthy();
@@ -70,6 +72,30 @@ describe('Calgary Transit service layers', () => {
     expect(screen.getByText(/9.*Dalhousie/)).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText(/Read the plan/)).not.toBeInTheDocument();
+  });
+
+  it('restores an old route preference outside the one-kilometre window when Show citywide is selected', async () => {
+    const remote: TransportSnapshot = { ...routes, features: [routes.features[0], { ...routes.features[1],
+      geometry: { type: 'LineString', coordinates: [[-114.10, 51.064], [-114.099, 51.064]] },
+    }] };
+    const fetchRoutes = vi.fn(async () => ({ ok: true, json: async () => remote }));
+    vi.stubGlobal('fetch', fetchRoutes);
+    localStorage.setItem('cityprompt:city-policy:v1:older', JSON.stringify({
+      'service-routes': { enabled: true, routeId: '9', opacity: 0.4 },
+    }));
+    const site = [[-114.10, 51.05], [-114.099, 51.05], [-114.10, 51.051]];
+    const { result } = renderHook(() => useCityPolicyMaps('older', site), { wrapper: TestWrapper });
+    const layer = () => result.current.layers.find(l => l.map.id === 'service-routes')!;
+    await waitFor(() => expect(layer().routeOptions?.map(f => f.id)).toEqual(['7']));
+    expect(layer().vectorData?.features).toEqual([]);
+    expect(layer().opacity).toBe(0.4);
+    render(<CityPolicyMapsPanel state={result.current} />);
+    expect(screen.getByLabelText('Choose transit route')).toHaveValue('9');
+    expect(screen.getByRole('option', { name: 'Saved route unavailable in this view' })).toBeInTheDocument();
+    act(() => result.current.setCitywide('service-routes', true));
+    await waitFor(() => expect(layer().vectorData?.features.map(f => f.id)).toEqual(['9']));
+    expect(layer().routeId).toBe('9');
+    expect(fetchRoutes).toHaveBeenCalledWith(expect.stringContaining('service-routes.geojson?v=2026-12-09'), expect.anything());
   });
 
   it('offers separate existing-service controls without a PDF source selector', async () => {
