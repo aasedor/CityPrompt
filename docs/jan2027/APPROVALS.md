@@ -7,8 +7,8 @@ A blank decision means "not approved yet". The default noted in brackets applies
 
 | # | Question | Package | Evidence (prepared by Codex/Claude) | Decision (Andrew) |
 |---|---|---|---|---|
-| 1 | Paid video on or off for students in January? [default: off, `CLASSROOM_RELEASE=true`] | V1 | | |
-| 2 | Which video controls fail for you? | V1 | | |
+| 1 | Paid video on or off for students in January? If on, what per-student cap? [default: off, `CLASSROOM_RELEASE=true`] | V1 | The scratch server used the classroom flag. Chromium showed Video preview · free and the Walk button in Present. Confirm the chosen switch on Andrew's and Lux's hosts before release. | |
+| 2 | Which video controls fail for you, on which device, and at what step? | V1 | The current route editor moves a point by selecting it and clicking the new location. It stores up to 24 screen-space points. Dragging, 3D ground routes, height, speed and scrubbing still need an agreed scope. | |
 | 3 | Should the class allowance be per student or per group, and how many CityPrompt render credits should be available each week? | P5 | The current standard account allowance is 1,000 credits per seven days per account. Free PNG export appears before the paid action in Image. A group allowance needs a sharing and enforcement rule before either host changes its configuration. CityPrompt credits measure app usage. Provider test budgets are in USD. | |
 | 4 | Include the building resize branch (`claude/building-resize-pilot`, 32 behind)? [default: no] | — | | |
 | 5 | Delete leftover branches five-building / claude-details-live / street-view-live? [default: keep] | MERGE-ORDER | | |
