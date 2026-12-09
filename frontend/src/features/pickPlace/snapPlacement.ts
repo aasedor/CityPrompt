@@ -6,7 +6,7 @@ import { bufferLineToPolygon, effectiveRoadWidth, extractRenderableStreetCenterl
 import { resolvePedestrianConnections } from './pedestrianConnections';
 import { nativeParkApproaches } from '@/features/parks/nativeParkReservations';
 import { placementEdgeSnapCandidates, buildingPlacementEnvelope } from './buildingPlacementEdges';
-import { streetSurfaceMaskZone } from '@/components/viewer/globe/streetSurfaceMask';
+import { streetPlacementFootprint } from '@/components/viewer/globe/streetSurfaceMask';
 import { siteBoundarySnapCandidates } from './siteBoundarySnapping';
 import { isSurfacePath } from './streetConnectionProblem';
 import { ShapeUtils, Vector2 } from 'three';
@@ -44,7 +44,14 @@ export function snapPlacement(coordinates: number[][], zones: SiteZone[], bounda
   const reserves: SiteZone[] = zones.filter(z=>z.zone_type==='road' && !isSurfacePath(z)).flatMap(road=>{
     // The constructed street includes its sidewalks. Do not impose an extra
     // blanket three-metre setback on every park or unreviewed building plot.
-    if (road.coordinates.length>=3) return [{...streetSurfaceMaskZone(road),id:`snap-road:${road.id}`,zone_type:'parking' as const}];
+    if (road.coordinates.length >= 3) {
+      return [{
+        ...road,
+        id: `snap-road:${road.id}`,
+        zone_type: 'parking' as const,
+        coordinates: streetPlacementFootprint(road),
+      }];
+    }
     const line=extractRenderableStreetCenterline(road);
     return line.length<2 ? [] : [{...road,id:`snap-road:${road.id}`,zone_type:'parking' as const,coordinates:bufferLineToPolygon(line,effectiveRoadWidth(road.properties))}];
   });

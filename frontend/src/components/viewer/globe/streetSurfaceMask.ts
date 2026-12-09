@@ -1,6 +1,7 @@
 import type { SiteZone } from '@/types';
 import { bufferLineToPolygon, extractRenderableStreetCenterline } from '@/utils/roadGeometry';
-import { isFixedSectionStreet } from '@/features/pickPlace/streetPlacement';
+import { isFixedSectionStreet, streetAssetForZone } from '@/features/pickPlace/streetPlacement';
+import { readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { resolvePilotStreetSectionProfile } from './streetSectionProfiles';
 
 /** Detailed bands own the ground for catalogue sections, including streets
@@ -9,6 +10,15 @@ import { resolvePilotStreetSectionProfile } from './streetSectionProfiles';
 export function streetSectionOwnsGround(zone: SiteZone): boolean {
   return zone.coordinates.length >= 4 && (isFixedSectionStreet(zone) || zone.properties?.connect_to_public_road === true)
     && Boolean(resolvePilotStreetSectionProfile(zone)) && extractRenderableStreetCenterline(zone).length >= 2;
+}
+
+/**
+ * Legacy streets reserve their saved outline for placement even when their
+ * width and centreline let the renderer infer a detailed junction profile.
+ */
+export function streetPlacementFootprint(zone: SiteZone): number[][] {
+  if (!streetAssetForZone(zone) && !readCustomSection(zone.properties)) return zone.coordinates;
+  return streetSurfaceMaskZone(zone).coordinates;
 }
 
 /** Clear only constructed bands. Transparent boundary setbacks must retain

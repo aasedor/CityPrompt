@@ -5,7 +5,7 @@ import type { SiteZone } from '@/types';
 import { computeCentroid, METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { assetForZone, type PlaceAsset } from './catalogue';
 import { buildingPlacementEnvelope } from './buildingPlacementEdges';
-import { streetSurfaceMaskZone } from '@/components/viewer/globe/streetSurfaceMask';
+import { streetPlacementFootprint } from '@/components/viewer/globe/streetSurfaceMask';
 import { isSurfacePath } from './streetConnectionProblem';
 import { groundSurfaceFor, groundSurfaceProblem } from '@/features/groundSurfaces/groundSurfaces';
 
@@ -79,7 +79,7 @@ export function placementProblem(
       if (groundPath && ['building','residential','green_space'].includes(zone.zone_type)) continue;
       if (zone.zone_type === 'road' && !ownProperties?.road_archetype_id && isSurfacePath(zone)) continue;
       if (zone.zone_type === 'road' && allowStreetIntersections) continue;
-      const other=zone.zone_type==='road' ? streetSurfaceMaskZone(zone).coordinates : buildingPlacementEnvelope(zone);
+      const other=zone.zone_type==='road' ? streetPlacementFootprint(zone) : buildingPlacementEnvelope(zone);
       if (envelopesOverlap(footprint,local(other))) {
         const label = zone.name?.trim() || assetForZone(zone)?.label
           || (zone.zone_type === 'road' ? 'a street' : zone.zone_type === 'green_space' ? 'another park' : zone.zone_type === 'parking' ? 'a parking area' : 'another building plot');
