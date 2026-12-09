@@ -1,5 +1,5 @@
 import { ExternalLink, Map as MapIcon } from 'lucide-react';
-import { LOCAL_AREA_PLANS } from './localAreaPlans';
+import { LIMITED_SCALE_DATE, LIMITED_SCALE_SOURCE, LOCAL_AREA_PLANS } from './localAreaPlans';
 import type { LocalAreaPolicyState } from './useLocalAreaPolicy';
 
 export function LocalAreaPlanPanel({ state }: { state: LocalAreaPolicyState }) {
@@ -53,7 +53,21 @@ export function LocalAreaPlanPanel({ state }: { state: LocalAreaPolicyState }) {
       {plan.sourceNotice && <p className="text-[10px] leading-relaxed text-amber-950">{plan.sourceNotice}</p>}
       <p className="text-[10px] leading-relaxed text-[#5c554d]">{plan.limitations ?? 'Urban Form only. Building Scale, hatching, Active Frontage and other additional policy symbols are not shown here. Read those maps and written policies in the full plan before proposing rezoning.'}</p>
     </>}
-    {plan && <a className="flex min-h-11 items-center gap-2 border-t border-[#151515]/10 pt-2 text-[10px] leading-relaxed text-[#5c554d] underline underline-offset-2" href={`${plan.source}#page=${plan.mapPage}`} target="_blank" rel="noreferrer"><span>Approved {plan.name} plan · Map {plan.mapNumber ?? 3}<br />{plan.edition}</span><ExternalLink size={12} aria-hidden className="shrink-0" /></a>}
+    {plan && <a className="flex min-h-11 items-center gap-2 border-t border-[#151515]/10 pt-2 text-[10px] leading-relaxed text-[#5c554d] underline underline-offset-2" href={`${plan.source}#page=${plan.mapPage}`} target="_blank" rel="noreferrer"><span>Approved {plan.name} plan · Map {plan.mapNumber ?? 3}<br />{plan.limitedScaleBylaw && 'Map snapshot · '}{plan.edition}</span><ExternalLink size={12} aria-hidden className="shrink-0" /></a>}
+    {plan?.limitedScaleBylaw && <details className="rounded-xl border border-[#151515]/15 bg-white/80 px-3 text-xs leading-relaxed">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">Limited Scale amendment · {LIMITED_SCALE_DATE}</summary>
+      <p>Bylaw {plan.limitedScaleBylaw} applies where both the Urban Form map shows Neighbourhood Local and the Building Scale map shows Limited. Check both maps for your site.</p>
+      <p className="mt-2">One or two homes are supported. Secondary suites allowed by the land use district are excluded from the count.</p>
+      <p className="mt-2">Three or more homes are supported where a parcel has a rear lane and meets at least one of these conditions.</p>
+      <ul className="mt-1 list-disc space-y-1 pl-5">
+        <li>Within a transit station Core or Transition Zone.</li>
+        <li>On a designated Main Street or across a lane from a Main Street parcel.</li>
+        <li>On a corner parcel.</li>
+        <li>Next to or across a road or lane from a school, park or open space larger than 0.5 ha and at least 25 m in every dimension.</li>
+      </ul>
+      <p className="mt-2">Consider sunlight and shade on neighbouring parcels and protect healthy trees and landscaping. Council prioritized mature trees visible from the curb, shading public space or between the street-facing façade and sidewalk.</p>
+      <a className="flex min-h-11 items-center gap-2 font-semibold underline" href={LIMITED_SCALE_SOURCE} target="_blank" rel="noreferrer">Read the City’s Limited Scale policy <ExternalLink size={12} aria-hidden /></a>
+    </details>}
     <details className="border-t border-[#151515]/10 pt-1 text-[10px] text-[#5c554d]"><summary className="min-h-11 cursor-pointer py-3">Plans still in progress</summary><p>South Bow, Carburn and South McKnight do not yet have approved maps in this collection.</p><a className="flex min-h-11 items-center gap-1 underline" href="https://www.calgary.ca/planning/local-area/in-progress.html" target="_blank" rel="noreferrer">View the City’s current plan status<ExternalLink size={11} aria-hidden /></a></details>
   </section>;
 }

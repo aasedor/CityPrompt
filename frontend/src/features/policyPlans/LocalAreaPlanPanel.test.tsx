@@ -32,6 +32,20 @@ beforeEach(async () => {
 });
 
 describe('local area plan workflow', () => {
+  it('shows the enacted Riley policy alongside the original map and links it from Neighbourhood Local', async () => {
+    render(setup()());
+    fireEvent.click(screen.getByText('Limited Scale amendment · 16 November 2026'));
+    expect(screen.getByText(/Bylaw 40P2026/)).toBeVisible();
+    expect(screen.getByText(/has a rear lane/)).toBeVisible();
+    expect(screen.getByText(/at least 25 m/)).toBeVisible();
+    expect(screen.getByText(/Council prioritized mature trees/)).toBeVisible();
+    expect(screen.getByText(/Map snapshot.*April 2025 consolidation/)).toBeVisible();
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(await screen.findByRole('button', { name: 'About Neighbourhood Local' }));
+    expect(screen.getByRole('link', { name: 'Read the 16 November 2026 Limited Scale amendment' })).toBeVisible();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'heritage' } });
+    expect(screen.queryByText('Limited Scale amendment · 16 November 2026')).not.toBeInTheDocument();
+  });
   it('browses, clips and explains each Beltline concept map with its own source', async () => {
     render(setup()({zones:[site(-114.08,51.04)]}));
     fireEvent.click(screen.getByRole('switch'));

@@ -48,3 +48,9 @@ Remaining Phase 1 browser coverage includes S2, S3, S5, S6, S7, S11, D2, D3, D5,
 | D7 Design | Pass | The Design step had no Render this view button. `phase1-design-workflow.png`. |
 | R1 guest link | Partial pass | A signed-out browser could view the presentation and saw the read-only notice. The Share heading still reads Presentation link. `phase1-read-only-presentation.png`. |
 | D4 accepted formats | Partial pass | The real Design import control accepts .glb, .gltf, .obj, .fbx, .dae and .3dm. `phase1-building-import-entry.png`. |
+
+### S7 Council follow-up
+
+Calgary Council enacted the six local area plan amendments on 16 November 2026, at the end of the hearing that opened on 9 November. The plans show the adopted Limited Scale rules alongside their map snapshot edition. Chromium confirmed 38P2026 (North Hill), 39P2026 (East Calgary), 40P2026 (Riley), 41P2026 (South Shaganappi), 42P2026 (Chinook) and 43P2026 (West Elbow). The notice did not appear on Heritage, Westbrook or Beltline Part 1. No page errors. Evidence is in `phase2-s7-browser.json` and `phase2-s7-riley-amendment.png`. [City Limited Scale policy](https://www.calgary.ca/planning/local-area/lap-limited-scale-policy.html), [Council minutes, item 7.3.1](https://pub-calgary.escribemeetings.com/Meeting.aspx?Id=b2a6ece3-36ee-41e2-b964-003e8ed8c692&Agenda=PostMinutes&lang=English&Item=43)
+
+Council defeated 24P2026 (60 units/ha) on 23 July 2026. The current R-CG maximum in section 529 remains 75 units/ha. Council passed the separate rear-yard amendment 25P2026. [Council minutes, item 7.3.1](https://pub-calgary.escribemeetings.com/Meeting.aspx?Id=a4998327-6e8d-4cb0-8e12-90260f7ca4d1&Agenda=PostMinutes&lang=English&Item=43), [Current Land Use Bylaw, Part 5, Division 11](https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html?part=5&div=11)

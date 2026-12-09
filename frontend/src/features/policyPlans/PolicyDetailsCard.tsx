@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { RILEY_SOURCE } from './rileyPolicy';
+import { LIMITED_SCALE_DATE, LIMITED_SCALE_SOURCE } from './localAreaPlans';
 import type { LocalAreaPolicyState } from './useLocalAreaPolicy';
 
 export function PolicyDetailsCard({ selected, onClose }: { selected: LocalAreaPolicyState['selected']; onClose: () => void }) {
@@ -23,6 +24,7 @@ export function PolicyDetailsCard({ selected, onClose }: { selected: LocalAreaPo
       <div><h3 className="mb-2 text-xs font-bold uppercase tracking-wide">Planning considerations</h3><ul className="list-disc space-y-2 pl-4">{designation.considerations.map(text => <li key={text}>{text}</li>)}</ul></div>
       <div className="space-y-2 border-t border-[#151515]/10 pt-3 text-xs text-[#5c554d]">
         <p>Student summary of the approved {plan?.name ?? 'Riley'} plan. Read alongside {plan?.mapLabel === 'Land Use Concept' ? 'density, heritage, character-area and site-specific policies' : 'Building Scale and area-specific policies'} and the current Land Use Bylaw when proposing a change.</p>
+        {plan?.limitedScaleBylaw && designation.name === 'Neighbourhood Local' && <a className="flex min-h-11 items-center gap-2 font-semibold text-[#37594b] underline underline-offset-2" href={LIMITED_SCALE_SOURCE} target="_blank" rel="noreferrer">Read the {LIMITED_SCALE_DATE} Limited Scale amendment <ExternalLink size={14} aria-hidden /></a>}
         {designation.relatedSections && <p>{designation.relatedSections}</p>}
         <a className="flex min-h-11 items-center gap-2 font-semibold text-[#37594b] underline underline-offset-2" href={`${plan?.source ?? RILEY_SOURCE.split('#')[0]}#page=${designation.pdfPage}`} target="_blank" rel="noreferrer"><span>{designation.section.endsWith(' legend') ? `Read ${designation.section}` : `Read section ${designation.section}`} · page {designation.page}</span><ExternalLink size={14} aria-hidden /></a>
         <p className="text-[10px]">{plan?.title ?? 'Riley Communities Local Area Plan'} · {plan?.edition ?? '25P2025 / 38P2025'}</p>

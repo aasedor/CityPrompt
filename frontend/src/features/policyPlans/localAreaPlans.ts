@@ -11,7 +11,20 @@ type PlanIndex = Omit<PolicySnapshot, 'features'> & {
   mapLabel?: string; mapNumber?: number; limitations?: string; sourceNotice?: string;
   mapPage: number; references: DesignationReference[]; alignmentChecks: number; alignmentMaxMetres: number;
 };
-export const LOCAL_AREA_PLANS = ([...index, ...beltlineIndex] as unknown as PlanIndex[]).map(plan => ({ ...plan, designations: localDesignations(plan.id, plan.references) }));
+// Council adopted these six amendments on the last day of the 9–16 November hearing.
+const limitedScaleBylaws: Partial<Record<string, string>> = {
+  'north-hill': '38P2026',
+  'east-calgary': '39P2026',
+  riley: '40P2026',
+  'south-shaganappi': '41P2026',
+  chinook: '42P2026',
+  'west-elbow': '43P2026',
+};
+export const LIMITED_SCALE_DATE = '16 November 2026';
+export const LIMITED_SCALE_SOURCE = 'https://www.calgary.ca/planning/local-area/lap-limited-scale-policy.html';
+export const LOCAL_AREA_PLANS = ([...index, ...beltlineIndex] as unknown as PlanIndex[]).map(plan => ({
+  ...plan, limitedScaleBylaw: limitedScaleBylaws[plan.id], designations: localDesignations(plan.id, plan.references),
+}));
 export type LocalAreaPlan = typeof LOCAL_AREA_PLANS[number];
 export const localAreaPlan = (id: string) => LOCAL_AREA_PLANS.find(plan => plan.id === id);
 export type LocalPolicyPreferences = PolicyPreferences & { planId: string };

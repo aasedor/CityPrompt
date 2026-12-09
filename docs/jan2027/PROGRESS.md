@@ -112,3 +112,7 @@ The editor accepted a real invitation in a separate local Chromium profile and s
 Site menu order, Calgary Transit placement, the Land Use Map Studio name and GIS entry were observed on localhost. The system displayed the slower-graphics tip once under Chromium software rendering. Further browser items are tracked in `TEST-REPORT.md`. The 3D context fetch returned 503 on the isolated fixture. No paid AI job was started. The fixture was a downtown collaboration project, with the true Anderson and Beltline classroom projects still due.
 
 Next: continue the pending Phase 1 browser checks and collect the full-suite results. After the Phase 1 checkpoint, start the package branches with the Planning Report PDF and flag work. Keep the bundle budget as a merge gate.
+
+## 2026-12-09 — Phase 2 — Council follow-up
+
+The 9–16 November hearing enacted all six Limited Scale amendments on 16 November. The six plan summaries and original map snapshot labels passed in Chromium. The proposed R-CG cut to 60 units/ha was defeated in July. Section 529 still specifies 75 units/ha. `TEST-REPORT.md` records the City and Council sources.

@@ -45,7 +45,7 @@ export const RILEY_DESIGNATIONS: RileyDesignation[] = [
     considerations: [
       'Homes are the main use; work-live units and home businesses may also fit. Consider privacy, sunlight, setbacks and the street-facing character.',
       'Read the Building Scale map too: the pale-yellow colour alone does not identify a height or housing-form limit.',
-      'If the site also has the Limited Scale modifier, additional policies apply. The plan does not support multi-residential building forms in that particular combination.',
+      'If the site also has the Limited Scale modifier, read the 16 November 2026 amendment for where forms with three or more homes are supported.',
     ],
   },
   {
