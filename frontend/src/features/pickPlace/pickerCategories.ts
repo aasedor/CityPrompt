@@ -3,14 +3,15 @@ import type { CanonicalChoice } from './canonicalCatalogue';
 
 /** Student browsing groups only: these never change geometry or district metadata. */
 export const PICKER_CATEGORIES = [
-  { id: 'low-density', domain: 'building', label: 'Low density', groups: ['detached', 'two_home'] },
-  { id: 'townhomes', domain: 'building', label: 'Townhomes & rowhouses', groups: ['ground_housing'] },
-  { id: 'apartments', domain: 'building', label: 'Apartments & mixed use', groups: ['apartments', 'mixed'] },
-  { id: 'towers', domain: 'building', label: 'Towers', groups: ['towers'] },
-  { id: 'workplaces', domain: 'building', label: 'Shops & workplaces', groups: ['shops', 'offices', 'hotels'] },
-  { id: 'civic', domain: 'building', label: 'Civic & culture', groups: ['civic'] },
-  { id: 'industry', domain: 'building', label: 'Industry & infrastructure', groups: ['industry', 'indoor_food', 'infrastructure', 'building_other'] },
-  { id: 'parkades', domain: 'building', label: 'Parkades', groups: ['parkades'] },
+  { id: 'low-density', domain: 'building', label: 'Single Detached & Semi-detached Dwellings', groups: ['detached', 'two_home'] },
+  { id: 'townhomes', domain: 'building', label: 'Rowhouse Buildings & Townhouses', groups: ['ground_housing'] },
+  { id: 'apartments', domain: 'building', label: 'Multi-Residential Development', groups: ['apartments'] },
+  { id: 'mixed-use', domain: 'building', label: 'Mixed Use', groups: ['mixed'] },
+  { id: 'towers', domain: 'building', label: 'Multi-Residential Development: High-Rise', groups: ['towers'] },
+  { id: 'workplaces', domain: 'building', label: 'Retail, Office & Hotel', groups: ['shops', 'offices', 'hotels'] },
+  { id: 'civic', domain: 'building', label: 'Civic, Education & Recreation', groups: ['civic'] },
+  { id: 'industry', domain: 'building', label: 'Industrial & Utilities', groups: ['industry', 'indoor_food', 'infrastructure', 'building_other'] },
+  { id: 'parkades', domain: 'building', label: 'Parking Structures', groups: ['parkades'] },
   { id: 'gardens', domain: 'park_plaza', label: 'Gardens', groups: ['gardens'] },
   { id: 'play-sport', domain: 'park_plaza', label: 'Play & sport', groups: ['play_sport'] },
   { id: 'community-parks', domain: 'park_plaza', label: 'Community parks', groups: ['small_park', 'neighbourhood', 'regional', 'space_other'] },

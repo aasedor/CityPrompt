@@ -14,13 +14,14 @@ A blank decision means "not approved yet". The default noted in brackets applies
 | 5 | Delete leftover branches five-building / claude-details-live / street-view-live? [default: keep] | MERGE-ORDER | | |
 | 6 | Land Use Map Studio drawing controls: confirm or change the proposed list | S8 | | |
 | 7 | Site assessment placed at the end of City Data? [default: yes] | S6 | | |
-| 8 | Building category labels in bylaw language (table in D2) | D2 | | |
+| 8 | Building category labels in bylaw language (table in D2) | D2 | Built by Claude on the release branch as drafted, with one split: Mixed Use is its own category. Terms checked in the online bylaw: Single Detached Dwelling, Semi-detached Dwelling, Duplex Dwelling, Rowhouse Building, Townhouse, Multi-Residential Development (in `districtRules.json`); Backyard Suite (s.153.1); Parking Lot – Structure (s.253, so the label stays plain "Parking Structures" and the note names the bylaw use). Ids unchanged. Change any label in `pickerCategories.ts` / `guide.ts` | |
 | 9 | Building picker card style (contact sheet in `docs/picker-audit/`) [default: exact-variant front reference] | D3d | | |
 | 10 | Buildings missing reference images: generate (paid) or hide for January | D3e | | |
 | 11 | Extra at-grade streets from the Lux branch: show to students? [default: no] | D3b | | |
 | 12 | People/animals: keep placed figures as instructions, or hide for January (fallback) | D6 | | |
 | 13 | Ship park/street reference images in renders? (comparison doc) | P2 | | |
 | 14 | Point clouds (PLY/LAS) as site context: a later feature with Lux? | D4 | | |
+| 15 | Planning report property value: (a) land-value method by proposed district, or (b) leave out for January | R2 | Assessment data has land area but no floor area (MASTER-CHANGES R2) | |
 
 ## Catalogue approvals (D1)
 
