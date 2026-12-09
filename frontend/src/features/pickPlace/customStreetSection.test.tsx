@@ -11,13 +11,13 @@ import { PlacementPalette } from './PlacementPalette';
 import { customStreetProperties, readCustomSection, type CustomSection } from './customStreetSection';
 
 describe('project-authored cross-sections', () => {
-  it('builds a balanced section from the Streets menu and flips its component order', () => {
+  it('builds a balanced section from the Streets menu and flips its component order', async () => {
     const draw = vi.fn();
     render(<PlacementPalette onCustomStreet={draw} selected={null} onPick={vi.fn()} onPickStreet={vi.fn()}
       onPickCanonical={vi.fn()} onCancel={vi.fn()} status="idle" message="" onRetry={vi.fn()}/>);
     fireEvent.click(screen.getByRole('button', {name:'Streets'}));
     fireEvent.click(screen.getByRole('button', {name:'Custom cross-section'}));
-    fireEvent.change(screen.getByLabelText('Start from a street'), {target:{value:'blank'}});
+    fireEvent.change(await screen.findByLabelText('Start from a street'), {target:{value:'blank'}});
     fireEvent.change(screen.getByLabelText('Right-of-way (m)'), {target:{value:'5'}});
     fireEvent.click(screen.getByRole('button', {name:'+ Sidewalk'}));
     expect(screen.getByRole('button', {name:'Draw this street'})).toBeDisabled();

@@ -1,10 +1,9 @@
 import { isSpecialistStreet } from '@/components/viewer/globe/specialistStreetProgram';
 import { localStreetChoices, localStreetTrials } from './LocalStreetTrials';
-import { CustomSectionEditor } from './CustomSectionEditor';
 import { customStreetPresets } from './customStreetPresets';
 import { CUSTOM_STREET_ID, type CustomSection } from './customStreetSection';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Building2, Trees, Route, ParkingSquare, Upload } from 'lucide-react';
 import { ImportGlbDialog } from './ImportGlbDialog';
 import type { PlaceAssetId } from './catalogue';
@@ -19,6 +18,8 @@ import { CALGARY_GROUPS } from '@/features/calgaryCatalogue/guide';
 import { CatalogueCategoryTiles } from './CatalogueCategoryTiles';
 import { CatalogueFacetControls } from './CatalogueFacetControls';
 import { choiceMatchesFacets, type CatalogueFacets } from './catalogueFacets';
+
+const CustomSectionEditor = lazy(() => import('./CustomSectionEditor').then(module => ({ default: module.CustomSectionEditor })));
 
 const sections = [
   { id: 'building', label: 'Buildings', icon: Building2 },
@@ -115,9 +116,13 @@ export function PlacementPalette({ projectId, onCustomStreet, projectSections = 
       {status === 'error' && <button onClick={onRetry} className="mt-1 min-h-11 underline">Retry 3D update</button>}
       {status === 'ready' && canRefreshDetail && <button onClick={onRetry} className="mt-1 min-h-11 underline">Refresh detailed models</button>}
     </div>
-    {customOpen && onCustomStreet && <CustomSectionEditor projectId={projectId} presets={[...projectSections, ...customStreetPresets]}
-      onClose={() => { setCustomOpen(false); setOpen(true); }}
-      onApply={section => { setCustomOpen(false); close(); onCustomStreet(section); }} />}
+    {customOpen && onCustomStreet && (
+      <Suspense fallback={<p role="status">Loading street editor…</p>}>
+        <CustomSectionEditor projectId={projectId} presets={[...projectSections, ...customStreetPresets]}
+          onClose={() => { setCustomOpen(false); setOpen(true); }}
+          onApply={section => { setCustomOpen(false); close(); onCustomStreet(section); }} />
+      </Suspense>
+    )}
     {open && <StudioDialog title="Community catalogue" onClose={close} layout="catalogue" expanded={expanded} onToggleExpand={() => setExpanded(value => !value)}>
       <div className="h-full min-h-0 space-y-3 overflow-y-auto overscroll-contain text-slate-900">
         <div className="shrink-0 space-y-3">
