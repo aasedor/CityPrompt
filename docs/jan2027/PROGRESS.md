@@ -132,3 +132,127 @@ The browser downloaded the authored Design ZIP. Independent readers verified the
 Present's native layout check fitted the Image controls and one local fixture result at 1440×900 and 1366×768. Street View opened from Walk with More options collapsed. The Plan map saved and reopened a hidden custom label before the scratch edit was restored. These checks made no paid calls.
 
 GitHub has the Site and Design checkpoint on `codex/jan2027-release`. The published candidate, final build and class-project walkthroughs require later checks.
+
+## 2026-12-09 — Phase 3 acceptance and release handoff
+
+The January UBST 451 candidate is on `codex/jan2027-release`, based on `939e3bfe4` from `origin/claude/jan2027-release`. Local automated checks pass. Anderson and Beltline were created in the production preview through Projects → New Project. Hosted acceptance, an authored-only video download and the open walkthrough cases below remain.
+
+The verified release source is `4ba9df388`. The three package branches and the release branch are available on [GitHub](https://github.com/aasedor/CityPrompt/branches). Use the [Phase 3 test evidence](TEST-REPORT.md#phase-3-production-preview), [student walkthrough](TEST-PLAN.md#phase-3-results) and [Lux draft](LUX-RELEASE-NOTE-DRAFT.md) for the acceptance record.
+
+### Final checks
+
+- `npm run type-check`, `npm run lint`, `npx vitest run` (4,985 tests across 559 files), `npm run check-budget`, production build and native backend `pytest` (3,470 passed, 76 skipped) passed. Bundle sizes in KiB were JS 8,532.0 / 8,544.0, initial JS 472.1 / 600, largest chunk 2,666.3 / 3,584, and CSS 186.5 / 192.
+- Hydrated catalogue delivery passed all 127 tests, promotion preflight checked 90 buildings, and the runtime manifest verified 4,659 file records. Scratch PostGIS confirmed `029_student_reports` and current head `034_project_versions`.
+- The Windows build used one Terser worker and linked the verified public asset tree for preview to fit available disk space. The hosted build still needs to run with hydrated LFS, compiled starter assets, workers and the Model Library on that host.
+- Anderson saved a seven-vertex boundary, custom roads and section, two junctions, a tight walking route, paths to both footbridge landings, a steel road bridge and three initial buildings. The authored ZIP carried five formats. Beltline saved a four-corner boundary, loaded live City overlays and reopened a one-feature GeoJSON reference imported in Site. The signed-in Beltline Help tour completed all nine steps on desktop and phone.
+
+### Item-by-item status
+
+| Item | Status | Source commit(s) | Verification and remaining work |
+| --- | --- | --- | --- |
+| M1 · Integration | Pass | `939e3bfe4`, `0c6e701c4` | Verified inherited catalogue, Lux and tender history. Package and integrated branch checks recorded below. |
+| M2 · Hydration and bundle | Pass locally | `6d36ab307`, `f0eac1174`, `4ba9df388` | Final production build and budgets, 4,659 runtime records, 127 catalogue tests, 90 building promotion checks and both verified migrations. Hosted build remains. |
+| M2b · Merge regressions | Pass | `9e8179aff`, `73f4f8093` | Verified the 16 dev picker heroes, legacy entrance clearance and landing support contact with focused coverage and full Vitest. |
+| M3 · Old branches | Andrew | `3a052ec13` | Compared `ed1efef92` with the later opt-in implementation. See approvals #4–5. |
+| M4 · Lux release process | Draft ready | `1bd651563`, `870b0bbb1` | Verified repo commands and local smoke checks. Lux needs its own preview and release-process sign-off. |
+| S1 · Site menu | Pass | `9aebc19b` | Confirmed the group order in the Site step and Layers drawer. |
+| S2 · Street names | Pass | `939e3bfe4` | Kept the inherited layer and enabled it on the saved Beltline block with live Street types. |
+| S3 · Street types | Pass in local preview | `4b02693e`, `2d1ab00e7` | 10 AV SW opened Urban Boulevard / B. Three City extracts had zero blank classes. The City service publishes B/FT/null without a code domain. |
+| S4 · Calgary Transit | Part verified | `9aebc19b` | Routes and stops enabled under Site Context and Red Line selected on Beltline. Stop-card and saved-filter retest open. |
+| S5 · Demographics | Pass | `d0fdb703`, `a8353b9dd` | Beltline card matched the City profile’s 25,880 people. Density 8,806/km²; whole-community scope shown. |
+| S5b · Community polygons | Pass | `f2841ed91` | Areas and holes remained filled in browser and 34 focused tests. |
+| S6 · Permit status | Pass | `45907887`, `cb7b91b43` | Checked City status/dates, 74 mapped points in the bounded browser result and 30 focused tests. |
+| S6b · Assessment outlines | Pass locally | `f2b0e16d3` | Live assessment outlines and 40 focused checks used the ground datum. Light parcel fill remains optional. |
+| S6c · Suburban growth layer | Pass | `49f3c8274` | Reproduced City HTTP 403 and confirmed the retired option sends no request. Other City Data entries still load. |
+| S7 · District cards and plans | Part verified | `5eb615c8`, `1ddcb110`, `15ea763fd` | Checked 20 of 84 rules, corrected three, confirmed R-CG remains 75 units/ha and verified six enacted plan amendments. Beltline opened DC50Z2001 by map click and CC-COR by legend. CC-COR built form and Anderson district coverage remain. |
+| S8 · Land Use Map Studio | Mixed study passes | `ec589568`, `f2df54a23` | Beltline rezoned two Direct Control parcels, added one custom civic area and reopened the three-area layer. Earlier globe selection, phone drawing and 44 focused tests passed. Touch drag remains. |
+| S9 · Policy performance | Improved, targets open | `fb13ffa0`, `2bd46b9c`, `a06b31597` | MDP cold 45.17 → 21.88 s, warm 1.07 s. Near-site 5A 1.83 s in local preview. Cold, detail and warm targets and Lux headers remain open. |
+| S10 · More City maps | Deferred | — | Optional map additions were left for a separate pass. |
+| S11 · Boundary editing | Pass | `8f4001c3` | Removed a corner on Anderson, persisted seven vertices and reopened. Andrew closed the opacity question. |
+| S12 · GIS import | GeoJSON passes | `ec589568` | Imported one WGS84 polygon on Beltline at HTTP 201 and read it back after reload at HTTP 200. Native zipped Shapefile and optional DXF reference trial remain. |
+| D1 · Catalogue promotion | Blocked and Andrew | `e4ad8faec` | Two of 11 reviewed GLBs matched the hydrated seed. Nine exact GLBs could not be found. Reviewed parks and street candidates are listed in Approvals. Student trials and promotion remain. |
+| D2 · Building categories | Verified in picker | `ab4182fea`, `665eb3129` | Andrew’s category wording and two related purpose filters are present. Bylaw spelling and brewery data cleanup remain open. |
+| D3 · TAC street classes | Part verified | `fa06b1d4` | Category tests and live street tabs passed. Per-card TAC and Calgary labels remain open. |
+| D3a · Street cross-sections | Pass locally | `f3f5485d1` | Saved an edited 20 m collector with 3.05 m lane, 3.65 m planted boulevard, Oak and a bench. Verified the A3 PDF and 26 street-kit GLBs. |
+| D3b · Junctions | Core verified | `807da2490`, `a6740d5a7` | Native perpendicular and roughly 60° junctions saved. Tests cover rail separation and tram stops. Curved collector and full matrix remain. |
+| D3c · Bridge approaches | Part verified | `b62e1e195`, `419a10a81` | Anderson tied arch and both offset landing paths saved. A steel road span saved. S-flyover, full Walk test, unequal banks and step-free V bridge remain. |
+| D3d · Picker imagery | Andrew | `212f298bd`, `efba9f393` | 110 image URLs returned HTTP 200 and matched hydrated bytes. Compare the three styles in approval #9. |
+| D3e · Render references | Andrew | `212f298bd`, `efba9f393` | 107 verified nominations. Three exact published references need the routing decision in #10. |
+| D4 · Building import | Part verified | `9961f248`, `8f2ed93ad` | Uploads returned 201 for all six accepted formats, five files saved in place and reopened, and Rhino WASM returned `application/wasm`. GLB/glTF placement, final Anderson imports and PLY/LAS decision remain. |
+| D5 · Ground surfaces | Saved and reopened, console error open | `7badbfda`, `07a8c703a` | Anderson saved the unassigned hatch, changed to asphalt, pasted a distinct asphalt drawing and reopened both. 54 focused checks pass. One Chromium dispose error remains. |
+| D6 · People and wildlife | Andrew | `65d71db69` | Traced the shared landscape identity and existing people action. Figure treatment and same-camera samples await #12. |
+| D7 · Design render entry | Pass | `ea542717` | Design showed authoring tools and Present held Image, verified on Anderson. |
+| D8 · Authored exports | Pass in independent readers | `5ca6a394`, `f167e1473` | Anderson DXF audited with 24 entities and zero errors, GeoJSON had 24 valid geometries, SVG/PDF 420 × 594 mm at 1:500, PDF 11 layers and GLB 187 meshes. Vendor desktop checks open. |
+| D9 · Exact positions and rotation | Tests pass | `e2149b3b` | Placement logic preserves rotation and exposes numeric movement. Native near-neighbour drag and numeric verification open. |
+| D10 · Tight path curves | Pass | `6005fd6b` | Native five-click walking curve saved with 11 centreline vertices. |
+| D11 · Map cleanup and undo | Tests pass | `0727bb09` | Focused confirmation, undo and backup tests. Native application and undo on the final site remain. |
+| D12 · Foreground occlusion | Part verified | `9d925a6d9` | Two WebGL views and free offscreen output preserved foreground occlusion. Two named city tower views remain. |
+| D13 · Calgary landmarks | Andrew | `aa7102c8e` | Priorities requested in #17. |
+| P1 · Capture framing | Free views pass, paid evidence open | `1586ef071`, `800edc198` | Four native views across three screen sizes matched drawing-buffer size. Dock overlap 0%, and 20 authored landmarks matched at 0 px shift. Paid provider check awaits #16. |
+| P2 · Park and street references | Andrew | `a91f37fc4`, `800edc198` | Three paired scenes specified and free sources checked. Approval #13 covers the Gemini comparison and release choice. |
+| P3 · Image and Street View panels | Pass | `846e0057a`, `3f5e62d75` | Controls and local result fit at 1366 × 768 and 1440 × 900. Street View primary options visible and More options collapsed. |
+| P4 · Plan map legend | Pass | `3fed22c92` | Verified categories, persisted custom label and hide setting, and Back to 3D in native browser. |
+| P5 · Free-first and class credits | UI pass, policy Andrew | `64ebf0997` | Free PNG first. Current limit 1,000 CityPrompt credits per account per seven days. Approval #3 sets classroom policy. |
+| V1 · Free route and paid video | Preview passes, authored-only download fails | `1200b0fe7` | Three points and a move worked. A 4 s, 96-frame 720p MP4 took about 490 s and played in Chrome. Its Google context fails authored-only delivery. Paid video and additional controls await #1–2. |
+| R1 · Sharing and versions | Core verified | `091428c79`, `0172d291d` | Editor accepted; read-only link passed; 29.268 s alert, named restore and backup verified in prior two-account trial. Beltline independent copy HTTP 201. Final viewer/revoke and multi-model restore exercise remain. |
+| R2 · Planning report and PDF | Pass, value Andrew | `77fc30a48`, `6305f87c7`, `94072a6ed` | Reproduced and fixed HTTP 422. Anderson saved at HTTP 201, and printed to six A4 pages. Setbacks and parking show source-linked unchecked findings. Approval #15 sets the value method. |
+| H1 · Student Help | Pass | `99595f48a` | All nine tour steps completed in signed-in Beltline at 1366 × 768 and 390 × 844. Two project-page tests also passed. |
+| X1 · Error notices | Tests pass | `330aab13` | 12-second deduplicated and dismissible notices have focused coverage. Final live timer check open. |
+| X2 · Graphics help | Part verified | `71ad37ff`, `a6bb67f96` | Software-rendering notice and Economy advice verified. The software-rendered scene measured 2 fps. Physical integrated-GPU check open. |
+| X3 · Lux handoff | Draft ready | `1bd651563`, `870b0bbb1` | Handoff covers LFS, migrations, seed, WASM, gzip, host revision and readiness. External preview verification is pending. |
+| T1 · Direct new project URL | Open | `8d295d230` | `/projects/new` was treated as an ID and returned 422. Both projects were created through the visible Projects action. |
+
+### Decisions for Andrew
+
+Record decisions in [APPROVALS.md](APPROVALS.md). Item #8 and S11 opacity are already decided.
+
+1. Paid video on or off for January students? If on, what per-student cap?
+2. Which video control fails, on which device, and at what step?
+3. Should allowances be per student or per group, and how many CityPrompt render credits should each get every week?
+4. Include `claude/building-resize-pilot`?
+5. Keep the five-building, `claude-details-live` and `street-view-live` branches, or which should be considered for later deletion?
+6. Is the implemented Land Use Map Studio control list right for January, and should splitting an area be included?
+7. Should Site Assessment be last in City Data?
+8. Already decided. Use **Industrial, Utilities & Transit** for the category and retain the works depot and brewery in their current groups.
+9. Use exact variant front views, classroom hero renders, or the current mix for the January picker?
+10. Use the three verified exact references for Terraced Science Centre, Passage Tower and Folded-Roof Market Hall, or hide those variants until references are resolved?
+11. Show the extra Lux at-grade street types to students?
+12. Use placed people and wildlife as position-specific render guides, or hide their Add details categories for January?
+13. Approve six Gemini park and street comparisons at a USD 1.00 cap? After comparing them, add those references or keep building references only?
+14. Should PLY/LAS import be a later Lux site-context feature?
+15. Compare nearby assessed property value per m² of parcel land for matching proposed districts, with a comparable-count threshold, or omit the indicative value estimate?
+16. Approve two OpenAI GPT Image 2.6 Flare and two Gemini Nano Banana 2.1 images for framing checks, at a USD 1.50 combined cap?
+17. Which Calgary buildings, public art and local icons should be prepared first?
+
+- **D1** Which reviewed model revisions, parks, streets and street features are approved for January once their named trials pass? Can you provide the nine exact reviewed GLBs listed as missing? The individual candidates, exact hashes and trial status are in the [catalogue approval table](APPROVALS.md#catalogue-approvals-d1).
+- **D3c** What are the approach-street classifications for each road bridge, and which revision and clause of Calgary Transit’s LRT Design Guidelines Manual govern the rail approaches? Which step-free route should be developed for the stair bridges, including the V bridge’s inward doors? [Bridge research](research/D3C-BRIDGE-RAMP-RULES.md)
+- **M4 / X3** Who owns the tag and preview verification on each side, and will Lux use the approved tag and smoke-test workflow in the draft? [Lux release process](LUX-RELEASE-PROCESS.md)
+
+### Open release and test issues
+
+- **Hosting** Local `/ready` returned 503. Database, Redis and storage were ready. Image worker, reference worker and starter assets were unavailable. One legacy catalogue family still returned 422 in scratch after 11 published bindings were seeded. Public-road context returned 503 on the scratch stack. Lux and the classroom host need hydrated assets, model bindings, the Calgary policy seed, workers, WASM, gzip, revision and readiness checks.
+- **Beltline** Finish the transit stop card, district built-form coverage, phone study-corner drag, viewer invitation and revoke, teammate edit and multi-model restore. The named-project editor corner selection timed out. An earlier two-account project confirmed drawing changes and backup recovery.
+- **Anderson** Finish the full building category, park, add-details and import roster, the curved junction and branch matrices, unequal banks, physical walking checks, exact object move, cleanup and named-city occlusion trials. The ground-surface round trip saved correctly and logged `a.dispose is not a function`. Vendor CAD/GIS apps and a physical integrated-GPU laptop were unavailable. Site tools and exports were exercised in real saved projects and independent readers as noted above.
+- **Present** Native free PNGs cover four combinations of the requested three screen sizes and three viewpoints. The rest of the cross-product and paid provider framing are unverified. The four-second preview played in installed Chrome after downloading. The embedded headless player timed out. The current route pipeline holds Google tiles through capture, so authored-only video remains a release gate. The in-app scrub and physical graphics timing remain open. The test record tracks those results by item.
+- **Report** The indicative value method and measured setback/parking conclusions remain open. Near-site policy overviews are faster and their cold/detail/warm targets remain open. T1 is filed for the direct link.
+
+### Paid testing
+
+| Item | Paid images | Estimated USD | Proposed cap |
+| --- | ---: | ---: | ---: |
+| P1 · Two matched camera angles with each provider | 4 (2 OpenAI, 2 Gemini) | 0.20–0.45 | 1.50 |
+| P2 · Three matched park and street pairs | 6 (Gemini Nano Banana 2.1) | 0.26–0.45 | 1.00 |
+
+Usage was **0 paid images, 0 paid videos, USD 0**. D6 starts with free same-camera sources. Prices were estimated from the provider pages. [OpenAI GPT Image 2.6 Flare](https://developers.openai.com/api/docs/models/gpt-image-2.6-flare), [Gemini Nano Banana 2.1](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-2.1)
+
+Four original free 3D PNGs were delivered to the existing Anderson review destination in Drive. Their checksums and the short review note were verified against local files. The direct 3D source captures show the authored camera views. The preview clip remains local QA evidence. Paid provider fidelity remains unverified.
+
+### Protected tender change
+
+Tender commit `8bc9b0758`, already in merge `0c6e701c4`, added a high-speed rail colour to `frontend/src/data/archetypeShadeMap.ts`. Diff checks against the Codex base found zero changes to that file, `promptAssembler.ts` and `clipRenderToZones()`.
+
+### Open the release PR
+
+1. Open the [CityPrompt compare page](https://github.com/aasedor/CityPrompt/compare/deployment-version...codex/jan2027-release?expand=1). Verify **base** `deployment-version` and **compare** `codex/jan2027-release`.
+2. Select **Create pull request**. Use **January 2027 classroom release** as the title. In the body link this progress entry and `TEST-REPORT.md`, include the final check results and both Alembic revisions, and list outstanding acceptance work and decisions.
+3. Open it as a draft for review. Record your choices in `APPROVALS.md` and confirm classroom and Lux preview acceptance with the exact release source before marking it ready. The target code freeze is 31 December 2026 and the class begins 8 January 2027. [Lux release process](LUX-RELEASE-PROCESS.md)

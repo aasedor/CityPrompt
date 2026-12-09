@@ -79,3 +79,20 @@ Run it twice: **Phase 1** (merged work only) and **Phase 3** (after the packages
 
 Write `docs/jan2027/TEST-REPORT.md`: for each check, **pass / fail / blocked / needs Andrew**, with a screenshot name and one line of notes.
 Fix failures before reporting where the fix belongs to an item already in your package. List anything else as a new row in `MASTER-CHANGES.md`.
+
+## Phase 3 results
+
+The production preview created and reopened both requested sites. Anderson saved eight boundary corners and then seven after removal, a custom collector, an arterial, two local streets, a Calgary alley, a tight path, a bridge with paths at both feet and a road bridge. The initial Anderson model placement, authored exports, saved report and PDF were verified. Beltline reopened its four-corner site and displayed live street, transit and land-use overlays.
+
+| Student step | Result | Local evidence |
+| --- | --- | --- |
+| Create both sites and edit the boundary | Pass through Projects. T1 records HTTP 422 for a direct `/projects/new` visit. | `phase3-created-projects.json`, `phase3-anderson-seven-corners.jpg` |
+| Use City context and import GIS | City controls and live overview pass. Imported and reopened a GeoJSON outline. Beltlineâ€™s Direct Control card opened on the map and CC-COR rules opened through the legend. The proposed study reopened with two rezoned parcels and a custom area. Transit-stop cards and broader district coverage remain. | `phase3-beltline-district-proof.json`, `phase3-beltline-gis-proof.json`, `phase3-beltline-study-proof.json` |
+| Build a site and inspect its roads and bridges | Main street and bridge drawing pass. Additional model, park, detail, curved junction and bridge-variant trials remain. | `phase3-native-actions.json`, `phase3-anderson-bridge-east-landing.jpg` |
+| Export in five formats | Pass in independent readers. Vendor desktop checks remain. | `phase3-d8-student-export.zip`, `phase3-d8-format-proof.json` |
+| Share and save project versions | Editor accepted, guest stayed read-only, named version saved, independent copy opened. Final viewer/revoke and multi-model restore remain. | `phase3-beltline-sharing.json`, `phase3-beltline-copy.json` |
+| Save a Planning report and print PDF | Anderson returned 201, exported HTML at 200 and printed six A4 pages. Value awaits Andrew. | `phase3-anderson-planning-report.jpg`, `phase3-anderson-planning-report.pdf` |
+| Capture images and edit a video route | Four free PNGs matched the visible frame at 20 landmarks. A four-second free preview downloaded and played. Its Google context fails the authored-only export requirement. | `phase3-p1-landmark-check.json`, `phase3-anderson-short-video-proof.json` |
+| Tour the workflow | All nine steps passed on desktop and phone. | `phase3-beltline-help-1366x768-H1.jpg`, `phase3-beltline-help-390x844-H1.jpg` |
+
+See [the Phase 3 results and evidence](TEST-REPORT.md#phase-3-production-preview) for open subchecks, screenshot paths, console and HTTP findings.
