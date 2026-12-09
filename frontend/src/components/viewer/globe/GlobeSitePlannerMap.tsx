@@ -5018,7 +5018,7 @@ export function GlobeSitePlannerMap({
         {contextPresentation.loadCapture && contextPresentation.provider?.kind === '3d-tiles' && <AlternateContextLayer
           provider={contextPresentation.provider} zones={tileMaskZones} terrainHeight={terrainElevation}
           onReady={contextPresentation.onReady} onFailure={contextPresentation.onFailure} />}
-        {contextPresentation.provider?.kind === 'gaussian-splat' && <GaussianContextLayer
+        {import.meta.env.DEV && contextPresentation.provider?.kind === 'gaussian-splat' && <GaussianContextLayer
           zones={allSiteZones} enabled={contextPresentation.loadCapture} onReady={contextPresentation.onReady} onFailure={contextPresentation.onFailure} />}
 
         {/* Click handling is attached in onCreated (canvas click + dblclick listeners) */}
