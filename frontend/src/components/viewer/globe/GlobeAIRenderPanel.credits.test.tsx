@@ -39,7 +39,7 @@ async function show() {
   await act(async () => {});
   return capture;
 }
-const generate = () => screen.getByRole('button', { name: /Generate image/ }) as HTMLButtonElement;
+const generate = () => screen.getByRole('button', { name: 'Render' }) as HTMLButtonElement;
 const freeExport = () => screen.getByRole('button', { name: 'Export current 3D view · free' }) as HTMLButtonElement;
 
 beforeEach(() => {
@@ -49,6 +49,19 @@ beforeEach(() => {
 });
 
 describe('Globe image credit admission', () => {
+  it('starts with a compact prompt, paid action, and free export when advanced options are closed', async () => {
+    state.availability = availability(1000);
+    await show();
+    const extra = screen.getByText('More options', { selector: 'summary' });
+    expect(extra.closest('details')?.open).toBe(false);
+    expect(screen.getByRole('textbox', { name: /Custom prompt/ }).getAttribute('rows')).toBe('1');
+    expect(screen.getByRole('button', { name: 'Render' }).getAttribute('aria-describedby')).toBeTruthy();
+    expect(freeExport().disabled).toBe(false);
+    fireEvent.click(extra);
+    expect(screen.getByRole('combobox', { name: 'Image engine' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Check source details' })).toBeTruthy();
+    expect(state.directRender).not.toHaveBeenCalled();
+  });
   it('blocks a zero-credit editor with a clear reason while keeping free export working', async () => {
     const capture = await show();
     expect(generate().disabled).toBe(true);

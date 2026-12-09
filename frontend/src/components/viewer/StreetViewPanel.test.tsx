@@ -25,7 +25,23 @@ const surface = (parking = false): SiteZone => ({
     : {ground_surface_material:'black_pavers'},
 });
 
+function openMoreOptions() {
+  const summary = screen.getByText('More options', { selector: 'summary' });
+  if (!summary.closest('details')?.open) fireEvent.click(summary);
+}
+
 describe('student street render', () => {
+  it('keeps the image cost, one-line prompt, and render action on the main street panel', async () => {
+    render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn()} />);
+    const extra = screen.getByText('More options', { selector: 'summary' });
+    expect(extra.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByRole('textbox', { name: /Custom prompt/ })).toHaveAttribute('rows', '1');
+    expect(screen.getByRole('button', { name: 'Render' })).toHaveAccessibleDescription(/1 AI image.*credits/i);
+    fireEvent.click(extra);
+    expect(await screen.findByRole('combobox', { name: 'Image engine' })).toBeVisible();
+    expect(mocks.direct).not.toHaveBeenCalled();
+    expect(mocks.classic).not.toHaveBeenCalled();
+  });
   it('can include an opted-in Google Street View reference in one Direct 3D street render', async () => {
     mocks.imageModels.mockResolvedValue({
       default_model: 'gpt-image-2',
@@ -42,11 +58,12 @@ describe('student street render', () => {
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
 
+    openMoreOptions();
     const context = await screen.findByRole('checkbox', { name: 'Use Google Street View context' });
     expect(context).not.toBeChecked();
     fireEvent.click(context);
     fireEvent.change(screen.getByRole('textbox', { name: /Custom prompt/ }), { target: { value: 'Soft morning light' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add People' }));
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
 
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledOnce());
@@ -61,6 +78,7 @@ describe('student street render', () => {
     });
     expect(mocks.classic).not.toHaveBeenCalled();
     expect(await screen.findByText('Google Street View photo · 2026-07')).toBeInTheDocument();
+    openMoreOptions();
     fireEvent.click(screen.getByAltText('Original 3D view render'));
     expect(screen.queryByText('Google Street View photo · 2026-07')).not.toBeInTheDocument();
   });
@@ -74,6 +92,7 @@ describe('student street render', () => {
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
 
+    openMoreOptions();
     const context = await screen.findByRole('checkbox', { name: 'Use Google Street View context' });
     fireEvent.click(context);
     expect(context).toBeChecked();
@@ -151,7 +170,8 @@ describe('student street render', () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
     expect(await screen.findByAltText('Original 3D view render')).toHaveAttribute('src', '/clean-source.png');
-    expect(screen.getByText('Compare roof outlines against the source.')).toBeInTheDocument();
+    openMoreOptions();
+    expect(screen.getByText('Compare roof outlines against the source.')).toBeVisible();
     expect(screen.getByAltText('AI render render')).toHaveAttribute('src', '/raw.png');
   });
   it('downloads a large street image as a connected Blob link instead of a data URL', async () => {
@@ -183,9 +203,10 @@ describe('student street render', () => {
     mocks.save.mockResolvedValue(null);
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', imageBase64: 'actual-scene-pixels', aspectRatio: '16:9' });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
+    openMoreOptions();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Image engine' })).toHaveValue('gpt-image-2.5-sunburst'));
     fireEvent.change(screen.getByRole('combobox',{name:'Image engine'}),{target:{value:model}});
-    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add People' }));
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
     await waitFor(() => expect(mocks.classic).toHaveBeenCalledTimes(1));
     expect(mocks.classic.mock.calls[0][3]).toMatchObject({ model, overrideGuideImage: 'actual-scene-pixels', guideKind: 'model3d', includePeople: true });
@@ -229,8 +250,9 @@ describe('student street render', () => {
   it('defaults a globe scene to one Direct render and exposes both saved results without a duplicate save', async () => {
     const saved = vi.fn();
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} onRenderSaved={saved} />);
-    expect(screen.getByRole('button', { name: '✓ Direct 3D · 1 image' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    openMoreOptions();
+    expect(screen.getByRole('button', { name: '✓ Direct 3D · 1 image' })).toBeVisible();
+    expect(screen.queryByRole('checkbox', { name: 'Use Google Street View context' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(2));
     expect(mocks.direct).toHaveBeenCalledTimes(1);
@@ -290,8 +312,8 @@ describe('student street render', () => {
 
   it('forwards explicitly selected street activity to the Direct request', async () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Vehicles' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add People' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add Vehicles' }));
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledTimes(1));
     expect(mocks.direct.mock.calls[0][1].customPrompt).toContain('Include a few pedestrians on existing walking surfaces. Include a few vehicles on existing carriageways only.');
@@ -351,6 +373,7 @@ describe('student street render', () => {
       render: { imageUrl: `/${engine}.png`, prompt: 'finish', providerLabel: engine, savedRender: { id: engine } },
     });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} onRenderSaved={saved} />);
+    openMoreOptions();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Image engine' })).toHaveValue('gpt-image-2.5-flare'));
     fireEvent.change(screen.getByRole('combobox', { name: 'Image engine' }), { target: { value: 'compare-all-three' } });
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
@@ -373,6 +396,7 @@ describe('student street render', () => {
     }).mockRejectedValueOnce(new Error('Flare unavailable'));
     const saved = vi.fn();
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} onRenderSaved={saved} />);
+    openMoreOptions();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Image engine' })).toHaveValue('gpt-image-2.5-flare'));
     fireEvent.change(screen.getByRole('combobox', { name: 'Image engine' }), { target: { value: 'compare-all-three' } });
     fireEvent.click(screen.getByRole('button', { name: 'Render' }));
@@ -384,7 +408,8 @@ describe('student street render', () => {
 
   it('retains the classic path for a map without a 3D capture', () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" />);
-    expect(screen.getByRole('checkbox')).toBeInTheDocument();
+    openMoreOptions();
+    expect(screen.getByRole('checkbox', { name: /Real site context/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: '✓ Direct 3D · 1 image' })).not.toBeInTheDocument();
   });
 
