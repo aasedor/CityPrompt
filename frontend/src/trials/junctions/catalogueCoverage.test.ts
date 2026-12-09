@@ -14,6 +14,14 @@ it('every at-grade catalogue card resolves a joined surface against the collecto
   }
   expect(failures).toEqual([]);
 });
+it('keeps drawable high-speed rail corridors out of at-grade road junctions', () => {
+  const corridor = catalogue.archetypes.find(row => row.id === 'high_speed_rail_corridor')!;
+  const pilot = profiles.find(profile => profile.id === 'student_high_speed_rail_line_v1')!;
+
+  expect(corridor.shape).toBe('linear');
+  expect(catalogueTreatment(corridor)).toBe('separate levels or specialist');
+  expect(classify(host, pilot, 90).layout).toBeNull();
+});
 it('covers acute, obtuse and fractional turns, preserving collinear cases',()=>{
   for(const angle of [...Array.from({length:179},(_,i)=>i+1),44.25,89.75,90.25,142.5])
     expect(classify(host,host,angle).layout,'angle '+angle).toBeTruthy();

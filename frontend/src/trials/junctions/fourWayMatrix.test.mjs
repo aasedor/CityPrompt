@@ -3,6 +3,9 @@ import { writeFileSync } from 'node:fs';
 import {isSpecialistStreet} from '@/components/viewer/globe/specialistStreetProgram';
 import { classify, profiles, fourWayModel } from './fourWay';
 
+const usesAtGradeJunction = profile => !isSpecialistStreet(profile.id)
+  && profile.sourceArchetypeId !== 'high_speed_rail_corridor';
+
 it('classifies every native street pairing and verifies the generated mesh coordinates', () => {
   const rows = [['Through street', 'Cross street', 'Through width (m)', 'Cross width (m)', 'Angle', 'Result', 'Mesh count']];
   for (const [index, first] of profiles.entries()) {
@@ -10,7 +13,7 @@ it('classifies every native street pairing and verifies the generated mesh coord
       for (const angle of [60, 90, 120]) {
         const result = classify(first, second, angle);
         expect(Boolean(result.layout),first.id+' × '+second.id+' at '+angle)
-          .toBe(!isSpecialistStreet(first.id) && !isSpecialistStreet(second.id));
+          .toBe(usesAtGradeJunction(first) && usesAtGradeJunction(second));
         const group = fourWayModel(result);
         expect(group.children.length > 0).toBe(Boolean(result.layout));
         for (const mesh of group.children) {

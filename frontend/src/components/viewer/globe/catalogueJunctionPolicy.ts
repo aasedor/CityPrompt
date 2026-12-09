@@ -2,8 +2,14 @@ import {isFixedNativeScene} from '@/features/pickPlace/fixedNativeScene';
 import catalogue from '@/data/streetPathArchetypes.json';
 import type {SiteZoneProperties} from '@/types';
 
+const gradeSeparatedOrSpecialistArchetypes = new Set([
+  'amsterdam_gracht',
+  'highway_freeway',
+  'high_speed_rail_corridor',
+]);
+
 export function catalogueTreatment(row: typeof catalogue.archetypes[number]) {
-  if(row.shape==='elevated' || row.id==='amsterdam_gracht' || row.id==='highway_freeway') return 'separate levels or specialist';
+  if (row.shape === 'elevated' || gradeSeparatedOrSpecialistArchetypes.has(row.id)) return 'separate levels or specialist';
   if(row.shape!=='linear' || row.id.endsWith('_diagram') || row.aestheticCategory==='intersections') return 'junction or treatment asset';
   if(row.id==='custom_streets_pathways') return 'custom section';
   return 'at grade';
