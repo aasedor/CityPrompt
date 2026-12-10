@@ -90,7 +90,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 
 | ID | Change | Source | Package item | Owner | Status |
 | --- | --- | --- | --- | --- | --- |
-| T1 | Direct `/projects/new` link resolves as a project ID | Final student walkthrough | Projects | Codex | **Open.** Requests for this URL return HTTP 422. The visible Projects â†’ New Project workflow created both Anderson and Beltline successfully. `phase3-project-new-direct-link.json` records the failing requests. |
+| T1 | Direct new-project link | Final student walkthrough | Projects | Codex | **Fixed** (this commit). A signed-in visit to `/projects/new/` opens the creation form. The original walkthrough recorded HTTP 422. Chrome verified opening the link, cancelling, reopening from Projects and navigating Back without a project-ID request for `new`. Eight project-list tests passed. |
 
 ## Feedback noted, no code change
 

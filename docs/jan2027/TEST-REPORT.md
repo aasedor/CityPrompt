@@ -1,5 +1,9 @@
 # January 2027 classroom release test report
 
+## Direct project creation link
+
+T1 originally returned HTTP 422 because the editor treated `new` as a project ID. On 9 December the signed-in classroom session opened the form at `/projects/new/`. Cancel returned to Projects. The New Project button reopened the form and browser Back closed it. A separate Chrome regression checked those steps and observed zero requests for a project with the ID `new`. Eight project-list tests passed. Evidence is in `artifacts/jan2027-test/t1-live-new-project.jpg` and `t1-browser-green.log`.
+
 ## Phase 1 baseline
 
 ### S7 built-form data

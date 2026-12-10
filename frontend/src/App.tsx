@@ -90,6 +90,7 @@ export default function App() {
       {/* App routes — require authentication */}
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/projects" element={<ProjectListPage />} />
+        <Route path="/projects/new" element={<ProjectListPage />} />
         <Route path="/projects/:id" element={<ProjectViewPage />} />
         <Route path="/settings/password" element={<ChangePasswordPage />} />
         {/* Admin routes — require admin role */}

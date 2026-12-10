@@ -93,6 +93,29 @@ test.describe('Project management', () => {
     await expect(page.getByRole('button', { name: /New Project/i })).toBeVisible();
   });
 
+  test('opens the new-project URL without loading a project named new', async ({ page }) => {
+    await authenticateUser(page);
+    await page.route(/\/api\/v1\/projects\/(?:\?.*)?$/, route => route.fulfill({ json: MOCK_PROJECTS }));
+    const invalidProjectRequests: string[] = [];
+    page.on('request', request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/api/v1/') && /\/projects\/new(?:\/|$)/.test(pathname)) {
+        invalidProjectRequests.push(pathname);
+      }
+    });
+
+    await page.goto('/projects/new/');
+    await expect(page.getByRole('textbox', { name: /^Project Name/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Close new project form' }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'New Project', exact: true }).click();
+    await expect(page).toHaveURL(/\/projects\/new$/);
+    await page.goBack();
+    await expect(page.getByRole('textbox', { name: /^Project Name/ })).toHaveCount(0);
+    expect(invalidProjectRequests).toEqual([]);
+  });
+
   test('create a new project via the form', async ({ page }) => {
     await authenticateUser(page);
 
