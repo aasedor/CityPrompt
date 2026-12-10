@@ -1,5 +1,44 @@
 # January 2027 classroom release test report
 
+## December 9 student corrections
+
+The signed-in local classroom editor uses the live project API, the Model Library and the Calgary globe. Tests used saved classroom test projects. The [item-by-item table](PROGRESS.md#item-by-item-status) tracks the 51 release items.
+
+| Student action | What the local browser showed |
+| --- | --- |
+| Click a community on the map | Five complete community areas loaded around 800 Macleod. Physical map clicks opened the 2021 Census profiles for Downtown East Village (3,140 residents in private households) and Downtown Commercial Core (8,225). The list opens the same records. |
+| Import a projected GIS layer | A zipped Shapefile with NAD83 UTM zone 11N coordinates imported from Site Context at HTTP 201 on a Beltline copy. After a full reload the layer returned at HTTP 200. Authenticated readback confirmed all four WGS84 corners within 1e-7 degrees of the independent source polygon. |
+| Reshape a proposed zoning boundary on a phone | A trusted touch drag on Beltline moved the first R-CG corner from screen position (79, 421) to (92, 428) on the globe. A second touch moved the outline in the 2D corner editor. Undo restored all three original outlines in both cases. The session issued zero study saves. See `dec09-s8-touch.json`. |
+| Inspect existing land use | The CR20-C20/R20 card opened with dropdowns for uses, setbacks, parcel and building limits, parking and access, and approval. The limits panel linked the district's 3.0 base floor area ratio, 20.0 incentive ceiling and height provisions to the bylaw. |
+| Tilt a policy overlay over downtown Calgary | In the 30° oblique view, the sampled MDP sheet tile had 4,225 vertices, tested against scene depth, and appeared behind the towers. Overhead it returned to the printed sheet with 25 vertices. A physical map click in the optional vector layer opened the Skeletal Light Rail Transit card. See `student-edits-review/07c-mdp-clicked-route.jpg`, `07d-mdp-printed-map-in-3d.jpg` and `07e-mdp-printed-map-overhead.jpg`. |
+| Find and reopen buildings | All 105 standard building choices resolved. The three private indoor waterparks, Living-Roof Aquatic Centre, Urban Splash-Play Plaza and post-war bungalow reopened on a separate student project with their actual model geometry. See the [catalogue evidence](PROGRESS.md#2026-12-09--classroom-building-catalogue-and-waterpark-review). |
+| Approach and cross a bridge | Both footways, the road and cycles connect to the banks on the steel truss and stone arch. On the truss, a continuous 121.924 m first-person walk recorded 232 surface samples through both ramps, the span and the upper landing. The deck sidewalk reached 5.15 m. |
+| Leave first-person Walk | A pointer click at 940 × 620 and a touch tap at 390 × 844 reached the 74 × 44 CSS-pixel Exit Walk button. Each returned to the previous design panel state. |
+| Save a change with a late response | Chrome held a genuine successful PUT response for 19.036 s. One read at 15.475 s confirmed the saved 1.30 m deck setting. The editor returned to Drawings saved, then saved a change back to 1.34 m without a reload. |
+| Select an export type | Each of DXF, GeoJSON, SVG, PDF and GLB downloaded directly from Anderson. The two-format and five-format ZIPs contained the selected files and instructions. The standalone GLB was 13,204,204 bytes. |
+| Import and place a building | Both a GLB and an embedded glTF uploaded and placed at HTTP 201 on an Anderson copy. A fresh browser reopened both at HTTP 200. Each two-part model retained its 6 × 9 × 9 m dimensions and vertical material order. These checks complete the six-format placement and reopen matrix. See `d4-anderson-import-browser.json` and `d4-anderson-import-cold-reopened.jpg`. |
+| Compare render styles | The comparison opened with the loaded Render panel while offline. Back online, the original view and saved Watercolour example both loaded. The walkthrough recorded zero page errors. |
+| Reopen a low drone route | Withheld cold model downloads for 13.77 s. The detached capture scene then mounted all three detailed buildings. All five positions on the lower 41.81 m route passed. This retest did not encode another video. |
+
+The visual material audit found 19 distinct local test PNGs and 12 MP4 files. The previous runs exceeded Andrew's three-video limit. Drive readback verified eight completed PNG originals, four video previews and three provider-input clips. One paid Omni submission returned HTTP 403 without a provider job, output or usage receipt. [Review folder](https://drive.google.com/drive/folders/1ShDXmefQd-1bUGqPN3pK9dGAHrxcLvXZ)
+
+### Claude model handoff
+
+The [reviewed GLB commit](https://github.com/aasedor/CityPrompt/commit/66ff985e64dd973b775f8b6afa9863e9ae2dac13) contains 19,610,304 bytes in Git LFS. Each full SHA-256 matched the independent review after rebuilding and again after fetching into an empty LFS cache. The table shows the first 14 hexadecimal characters for identification.
+
+| Pilot | Revision | SHA-256 prefix | Student-trial preflight |
+| --- | --- | --- | --- |
+| Laneway House | v007 | `945f61fec07daf` | Pass |
+| Vancouver Special | v006 | `4a573f8c3fcd15` | Pass |
+| Mile End Triplex | v006 | `c945ce005e05aa` | Pass |
+| Brick Main Street | v006 | `a83c1f931e1f70` | Independently inspected reference-file hashes required |
+| Junction Loft | v004 | `a776d77e181c3e` | Pass |
+| Concert Hall | v009 | `3324f4e6c6eb74` | Inspected reference hashes and explicit outstanding critical or major findings required |
+| Light Rail Stop | v002 | `5437edced13134` | Independently inspected reference-file hashes required |
+| Ski Slope Plant | v010 | `a1398ea088f112` | Inspected reference hashes and explicit outstanding critical or major findings required |
+
+The preflight checks the package for a student trial. Andrew records each eventual approval after that trial. Silo Cluster was excluded as requested.
+
 ## Direct project creation link
 
 T1 originally returned HTTP 422 because the editor treated `new` as a project ID. On 9 December the signed-in classroom session opened the form at `/projects/new/`. Cancel returned to Projects. The New Project button reopened the form and browser Back closed it. A separate Chrome regression checked those steps and observed zero requests for a project with the ID `new`. Eight project-list tests passed. Evidence is in `artifacts/jan2027-test/t1-live-new-project.jpg` and `t1-browser-green.log`.
@@ -116,7 +155,7 @@ The Chromium checks used the production build of `99595f48a` at `http://localhos
 | P2 | Needs Andrew | The free capture checks and proposed paired trials are recorded in the reference experiment. Approval #13 covers six Gemini calls. |
 | P3 | Pass on previous integrated preview | Compact Image controls and one fixture result fit at 1440 × 900 and 1366 × 768. Street View opened through Walk with More options collapsed. `phase2-p3-layout.json`. |
 | P4 | Pass on previous integrated preview | One Plan map label was renamed and hidden. Both choices survived reload, the legend categories could be toggled and Back to 3D worked. `phase2-p4-browser.json`. |
-| V1 | Preview passes, authored-only download fails | Anderson accepted three points and a select-and-click move. An eight-second Draft reached 13% in 160 s. The four-second Draft produced a 1280 × 720 H.264 MP4 with 96 frames in approximately 490 s. Playwright's embedded headless player did not become ready within the test timeout. Installed Chrome played the saved file and sought to 2.7 s through its media API. The downloaded frames included Google context around the plan. `phase3-anderson-short-video-proof.json`, `phase3-anderson-short-video-chrome.json`. The original clip is local QA evidence. Authored-only capture, the in-app scrub exercise, hardware timing and decisions #1–2 remain. |
+| V1 | Authored-only MP4 passes in Chrome | The earlier Google-context preview remains local QA. The later Anderson original follows a 52.7 m route through three camera points. It is H.264, 1280 × 720, 24 fps for four seconds. All 96 distinct frames decoded. Native Chrome played and sought to 2.7 s. See the [delivered original and review note](https://drive.google.com/drive/folders/1_0JhoJAyGfbHPcsdJkEJbRv6pl4qx82n). |
 | R1 | Part verified | In the earlier two-account run, the owner saw the banner in 29.268 s. Named restore and backup recovery succeeded. In final Beltline the signed-in editor accepted the invite and had editing controls. The guest presentation was read-only, a named version saved at HTTP 201, and Save as copy opened a distinct project at HTTP 201. `phase3-beltline-sharing.json`, `phase3-beltline-copy.json`. The final editor's corner selection timed out. Viewer invitation/revoke and multi-model restore on the final project remain. |
 | R2 | Pass for real report and printable PDF | Anderson returned 201 and reported a site area of 21,425.61 m². It showed 1,411.2 m² of known gross floor area, 13.54 units/ha and an unknown FAR while building measurements were incomplete. The report displayed the two unchecked bylaw findings with source links. The saved report returned HTML at HTTP 200, and the printed HTML produced six A4 pages. `phase3-anderson-planning-report.jpg`, `phase3-anderson-planning-report.pdf`. Value waits for approval #15. |
 | X1, X2 | Part verified | The browser displayed the software-rendering advice and Help retains its graphics steps. The performance panel measured 2 fps on this software-rendered view. A physical integrated-GPU comparison and a timed error-toast retest remain open. |
@@ -142,7 +181,7 @@ The source regression initially cut a Census polygon at the search rectangle and
 
 A December 9 query to the official 2021 Census feed returned seven communities along the downtown river, with 1,835 source positions in 48,341 bytes for geometry, community identity and household population. Examples were Eau Claire at 1,875 and Sunnyside at 4,000 residents in private households. The application also requests the four published age bands. The exact student project and integrated compiler check remain with release verification. [City community Census data](https://data.calgary.ca/d/f9wk-wej9)
 
-### Runtime findings
+### Findings during the initial Phase 3 run
 
 - The scratch compiler returned HTTP 422 with `family_not_found` for saved buildings before the Model Library was seeded. A finite batch of 11 already-published revisions was seeded into the scratch database and storage. Exact bytes and bindings passed verification. Two of the original three Anderson buildings then compiled at HTTP 200. One old validation model still needs its binding. See `phase3-library-seed.log` and `phase3-native-actions.json`.
 - A direct visit to `/projects/new` resolved as a project ID and sent requests that returned HTTP 422. Creating via Projects → New Project worked for both sites. `phase3-project-new-direct-link.json`.

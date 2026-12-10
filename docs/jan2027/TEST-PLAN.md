@@ -96,3 +96,24 @@ The production preview created and reopened both requested sites. Anderson saved
 | Tour the workflow | All nine steps passed on desktop and phone. | `phase3-beltline-help-1366x768-H1.jpg`, `phase3-beltline-help-390x844-H1.jpg` |
 
 See [the Phase 3 results and evidence](TEST-REPORT.md#phase-3-production-preview) for open subchecks, screenshot paths, console and HTTP findings.
+
+### Student retest on December 9
+
+The earlier table records the initial preview. The following checks used the combined January editor, a signed-in classroom account and saved project copies. Open the [student corrections and evidence](TEST-REPORT.md#december-9-student-corrections) for the latest result.
+
+| Action | Browser result | Evidence |
+| --- | --- | --- |
+| Start a project from the direct link | The form opened, Cancel returned to Projects and New Project reopened it. | `t1-live-new-project.jpg` |
+| Inspect two Census communities | Clicks opened different Census profiles for Downtown East Village and Downtown Commercial Core. Five whole communities loaded. | `site-edits-qa.json` |
+| Read downtown land-use rules | CR20-C20/R20 opened in five dropdowns with source links for height, floor area, uses and parking. | `student-edits-review/04-land-use-dropdowns.jpg` |
+| Assess Westbrook | The measured route was 70 m. Six properties intersected the site. Three zoning study areas reopened. Stop 7458 listed its three serving routes. | `artifacts/westbrook-student-2026-12-09/analysis/analysis-proof.json` and `zoning-and-site/zoning-site-proof.json` |
+| Walk over the road bridge | One continuous walk crossed both ramps, the truss and the higher landing. All 232 sampled heights followed the footway. | `student-edits-review/13-raised-bridge-both-landings.jpg` and `cold-walk-232-samples.json` |
+| Open six saved models | The three waterparks, the aquatic centre, the splash plaza and the bungalow reopened with detailed geometry. | `waterparks-cold-comparison.json` |
+| Import and reopen models | The GLB and single-file glTF uploaded, placed and reopened on Anderson. OBJ, FBX, Rhino and Collada had already passed the same workflow. | `d4-anderson-import-browser.json` and `d4-anderson-import-cold-reopened.jpg` |
+| Edit a zoning corner on a phone | A trusted touch dragged the R-CG corner on the globe and in the 2D editor. Undo restored the original outlines after both edits. | `dec09-s8-touch.json` and `dec09-s8-phone-globe-corner.jpg` |
+| Import projected survey data | A zipped NAD83 UTM 11N shapefile reopened on a Beltline copy with all four corners matching the independent source in WGS84. | `dec09-beltline-shapefile-coordinates.json` |
+| Leave first-person Walk | A click at 940 × 620 and a touch tap at 390 × 844 reached the Exit Walk control and restored the previous design panel. | D3c in the [release table](PROGRESS.md#item-by-item-status) |
+| Download authored files | Each of the five formats downloaded directly. The two-format and five-format ZIPs contained the requested files. | `student-edit-qa.json` |
+| Compare render styles | The dialog opened with the loaded Render panel while offline. The original and saved Watercolour example appeared when connectivity returned. | `student-edits-review/02-render-style-comparison.jpg` |
+| Restore drawings and revoke a viewer | A Westbrook copy restored two removed buildings, undid the restore and restored both again. A revoked viewer received HTTP 403 in a second browser session. | `westbrook-restore-roundtrip.json` and `westbrook-viewer-revocation.json` |
+| Review the flight | The four-second authored flight played and scrubbed in Chrome. All five positions on a lower route displayed the full models after the loading fix. | [Flight original and receipts](https://drive.google.com/drive/folders/1_0JhoJAyGfbHPcsdJkEJbRv6pl4qx82n) |

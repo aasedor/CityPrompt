@@ -23,7 +23,7 @@ export function ReshapePanel({ zone, disabled, onReshape, onClose, onDelete, onD
   onSaveDetails?: (properties: SiteZoneProperties) => Promise<unknown>;
   zones?: SiteZone[]; onUpdateParkLayout?: (data:{coordinates:number[][];properties:SiteZoneProperties})=>Promise<unknown>;
   zone: SiteZone; disabled: boolean;
-  onReshape: (coordinates: number[][]) => boolean | void; onClose: () => void; onDelete: () => void;
+  onReshape: (coordinates: number[][], mode?: 'exact') => boolean | void; onClose: () => void; onDelete: () => void;
   onDuplicate: (asset: PlaceAssetId, width: number, depth: number, degrees: number) => void;
   onMore: () => void;
   onConnections?: () => void;
@@ -83,7 +83,7 @@ export function ReshapePanel({ zone, disabled, onReshape, onClose, onDelete, onD
     </div>}
     <form onSubmit={event => { event.preventDefault(); if(valid) { const problem = onReshape(keepOutline
       ? reshapeParkOutline(zone.coordinates,shapeWidth,shapeDepth,Number(degrees),isPark && !fixedFootprint ? outline || undefined : undefined)
-      : rectangleAt(dimensions.center,shapeWidth,shapeDepth,Number(degrees)));
+      : rectangleAt(dimensions.center,shapeWidth,shapeDepth,Number(degrees)), 'exact');
       setReshapeRejected(problem === false); } }}>
       {isPark && !fixedFootprint && <div className="mb-3">
         <label className="text-xs font-semibold text-slate-800">Park outline<select aria-label="Park outline" value={outline} onChange={e=>setOutline(e.target.value as ParkOutlineShape | '')} className="mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-2 text-base text-slate-900">
@@ -111,7 +111,7 @@ export function ReshapePanel({ zone, disabled, onReshape, onClose, onDelete, onD
     <form aria-label="Move by distance" className="mt-3 rounded-lg border border-slate-300 bg-white p-2" onSubmit={event => {
       event.preventDefault();
       if (!moveValid) return;
-      const result = onReshape(translateCoordinates(zone.coordinates, Number(moveEast), Number(moveNorth)));
+      const result = onReshape(translateCoordinates(zone.coordinates, Number(moveEast), Number(moveNorth)), 'exact');
       setReshapeRejected(result === false);
     }}>
       <p className="text-xs font-semibold text-slate-800">Move by an exact distance</p>
