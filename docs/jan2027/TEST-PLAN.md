@@ -96,3 +96,18 @@ The production preview created and reopened both requested sites. Anderson saved
 | Tour the workflow | All nine steps passed on desktop and phone. | `phase3-beltline-help-1366x768-H1.jpg`, `phase3-beltline-help-390x844-H1.jpg` |
 
 See [the Phase 3 results and evidence](TEST-REPORT.md#phase-3-production-preview) for open subchecks, screenshot paths, console and HTTP findings.
+
+### Student retest on December 9
+
+| Action | Browser result | Evidence |
+| --- | --- | --- |
+| Start a project from the direct link | The form opened, Cancel returned to Projects and New Project reopened it. | `t1-live-new-project.jpg` |
+| Inspect two Census communities | Clicks opened different Census profiles for Downtown East Village and Downtown Commercial Core. Five whole communities loaded. | `site-edits-qa.json` |
+| Read downtown land-use rules | CR20-C20/R20 opened in five dropdowns with source links for height, floor area, uses and parking. | `student-edits-review/04-land-use-dropdowns.jpg` |
+| Assess Westbrook | The measured route was 70 m. Six properties intersected the site. Three zoning study areas reopened. Stop 7458 listed its three serving routes. | `artifacts/westbrook-student-2026-12-09/analysis/analysis-proof.json` and `zoning-and-site/zoning-site-proof.json` |
+| Walk over the road bridge | One continuous walk crossed both ramps, the truss and the higher landing. All 232 sampled heights followed the footway. | `student-edits-review/13-raised-bridge-both-landings.jpg` and `cold-walk-232-samples.json` |
+| Open six saved models | The three waterparks, the aquatic centre, the splash plaza and the bungalow reopened with detailed geometry. | `waterparks-cold-comparison.json` |
+| Download authored files | Each of the five formats downloaded directly. The two-format and five-format ZIPs contained the requested files. | `student-edit-qa.json` |
+| Compare render styles | The dialog opened with the loaded Render panel while offline. The original and saved Watercolour example appeared when connectivity returned. | `student-edits-review/02-render-style-comparison.jpg` |
+| Restore drawings and revoke a viewer | A Westbrook copy restored two removed buildings, undid the restore and restored both again. A revoked viewer received HTTP 403 in a second browser session. | `westbrook-restore-roundtrip.json` and `westbrook-viewer-revocation.json` |
+| Review the flight | The four-second authored flight played and scrubbed in Chrome. All five positions on a lower route displayed the full models after the loading fix. | [Flight original and receipts](https://drive.google.com/drive/folders/1_0JhoJAyGfbHPcsdJkEJbRv6pl4qx82n) |
