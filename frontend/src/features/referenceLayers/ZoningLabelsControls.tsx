@@ -52,7 +52,7 @@ export function ZoningLabelsControls({ state, onInspect }: { state: ZoningLabels
           {guide.map(([key, entry]) => <div key={key} className="py-2.5">
             <dt className="flex items-center gap-2 font-semibold"><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-sm border border-black/20" style={{ backgroundColor: entry.color }} /><span className="break-words">{entry.label}</span></dt>
             <dd className="mt-1 pl-5 text-[11px] leading-relaxed text-[#5c554d]">{entry.description}</dd>
-            {onInspect && <dd className="pl-5"><button type="button" disabled={!state.fill || state.fillOpacity <= 0} onClick={() => onInspect(entry.id)} className="min-h-11 text-left text-[11px] font-semibold text-[#37594b] underline disabled:opacity-40">Explore buildings and parks for {entry.label}</button></dd>}
+            {onInspect && <dd className="pl-5"><button type="button" disabled={!state.fill || state.fillOpacity <= 0} onClick={() => onInspect(entry.id)} className="min-h-11 text-left text-[11px] font-semibold text-[#37594b] underline disabled:opacity-40">Read district rules for {entry.label}</button></dd>}
           </div>)}
         </dl>
       </details>}

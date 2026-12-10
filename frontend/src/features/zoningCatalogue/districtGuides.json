@@ -1,0 +1,949 @@
+{
+  "reviewedAt": "2026-12-03",
+  "districts": {
+    "R-C1": {
+      "purpose": "Single detached homes and context-sensitive redevelopment in established neighbourhoods.",
+      "purposeSection": "384",
+      "part": 5,
+      "permitted": [
+        {
+          "section": "385(1)",
+          "uses": [
+            "Accessory Residential Building",
+            "Contextual Single Detached Dwelling",
+            "Home Based Child Care – Class 1",
+            "Home Occupation – Class 1",
+            "Park",
+            "Protective and Emergency Service",
+            "Secondary Suite",
+            "Sign – Class A",
+            "Utilities"
+          ]
+        },
+        {
+          "section": "385(2)",
+          "condition": "On a parcel with a building used or previously used as a Community Recreation Facility or School Authority – School.",
+          "uses": [
+            "Community Recreation Facility",
+            "School Authority – School",
+            "School Authority Purpose – Minor"
+          ]
+        }
+      ],
+      "discretionary": [
+        {
+          "section": "386(1)",
+          "uses": [
+            "Addiction Treatment",
+            "Assisted Living",
+            "Backyard Suite",
+            "Bed and Breakfast",
+            "Community Entrance Feature",
+            "Custodial Care",
+            "Home Occupation – Class 2",
+            "Place of Worship – Small",
+            "Power Generation Facility – Small",
+            "Residential Care",
+            "Sign – Class B",
+            "Sign – Class C",
+            "Sign – Class E",
+            "Single Detached Dwelling",
+            "Temporary Residential Sales Centre",
+            "Utility Building"
+          ]
+        },
+        {
+          "section": "386(2)",
+          "condition": "In a building used or previously used as a Community Recreation Facility or School Authority – School.",
+          "uses": [
+            "Child Care Service",
+            "Library",
+            "Museum",
+            "School – Private",
+            "School Authority Purpose – Major",
+            "Service Organization"
+          ]
+        },
+        {
+          "section": "386(3)",
+          "condition": "On a parcel with a building used or previously used as a School Authority – School.",
+          "uses": [
+            "Community Recreation Facility",
+            "Food Kiosk",
+            "Indoor Recreation Facility",
+            "Outdoor Recreation Area",
+            "Park Maintenance Facility – Large",
+            "Park Maintenance Facility – Small"
+          ]
+        },
+        {
+          "section": "386(4)",
+          "condition": "On a site with an existing medium or large place of worship, provided the proposal does not increase its assembly area.",
+          "uses": [
+            "Place of Worship – Large",
+            "Place of Worship – Medium"
+          ]
+        },
+        {
+          "section": "386(5)",
+          "condition": "Within an existing approved building.",
+          "uses": [
+            "Child Care Service"
+          ]
+        }
+      ],
+      "setbacks": [
+        {
+          "section": "396",
+          "label": "Front",
+          "summary": "For single detached homes, the higher of 3 m or the contextual front setback minus 1.5 m. Certain additions to older homes have a separate rule. Other uses have a 3 m minimum."
+        },
+        {
+          "section": "397",
+          "label": "Side",
+          "summary": "Generally 1.2 m. The section covers street-side clearance on corner lots, cases where lots lack lanes, and title-registered easements."
+        },
+        {
+          "section": "398",
+          "label": "Rear",
+          "summary": "Minimum 7.5 m."
+        }
+      ],
+      "limits": [
+        {
+          "section": "389",
+          "label": "Main buildings",
+          "summary": "One main residential building per parcel."
+        },
+        {
+          "section": "390",
+          "label": "Parcel width",
+          "summary": "Minimum 12 m."
+        },
+        {
+          "section": "391",
+          "label": "Parcel depth",
+          "summary": "Minimum 22 m."
+        },
+        {
+          "section": "392",
+          "label": "Parcel area",
+          "summary": "Minimum 330 m²."
+        },
+        {
+          "section": "393",
+          "label": "Parcel coverage",
+          "summary": "Maximum 45%, reduced by 21 m² for each required vehicle stall outside a private garage."
+        },
+        {
+          "section": "399",
+          "label": "Building height",
+          "summary": "For single detached homes, use the greater of 8.6 m or contextual height plus 1.5 m, capped at 10 m. Other uses have a 10 m limit."
+        }
+      ],
+      "site": [
+        {
+          "section": "393",
+          "label": "Surface parking and coverage",
+          "summary": "Check the coverage reduction if a required vehicle stall is outside a private garage."
+        }
+      ]
+    },
+    "R-CG": {
+      "purpose": "Grade-oriented infill housing such as detached and semi-detached homes, rowhouses, and cottage housing.",
+      "purposeSection": "525",
+      "part": 5,
+      "permitted": [
+        {
+          "section": "526(1)",
+          "uses": [
+            "Accessory Residential Building",
+            "Contextual Semi-detached Dwelling",
+            "Contextual Single Detached Dwelling",
+            "Home Based Child Care – Class 1",
+            "Home Occupation – Class 1",
+            "Park",
+            "Protective and Emergency Service",
+            "Secondary Suite",
+            "Sign – Class A",
+            "Utilities"
+          ]
+        },
+        {
+          "section": "526(2)",
+          "condition": "A rowhouse must meet the district’s rules for that use and the rowhouse rules in section 347.3.",
+          "uses": [
+            "Rowhouse Building"
+          ]
+        }
+      ],
+      "discretionary": [
+        {
+          "section": "527(2)",
+          "uses": [
+            "Addiction Treatment",
+            "Assisted Living",
+            "Backyard Suite",
+            "Bed and Breakfast",
+            "Community Entrance Feature",
+            "Cottage Housing Cluster",
+            "Custodial Care",
+            "Duplex Dwelling",
+            "Home Occupation – Class 2",
+            "Place of Worship – Small",
+            "Power Generation Facility – Small",
+            "Residential Care",
+            "Semi-detached Dwelling",
+            "Sign – Class B",
+            "Sign – Class C",
+            "Sign – Class E",
+            "Single Detached Dwelling",
+            "Temporary Residential Sales Centre",
+            "Townhouse",
+            "Utility Building"
+          ]
+        },
+        {
+          "section": "527(1)",
+          "condition": "A rowhouse that misses a district rule for that use or a requirement in section 347.3.",
+          "uses": [
+            "Rowhouse Building"
+          ]
+        },
+        {
+          "section": "527(3)",
+          "condition": "Within an existing approved building.",
+          "uses": [
+            "Child Care Service"
+          ]
+        }
+      ],
+      "setbacks": [
+        {
+          "section": "537",
+          "label": "Front",
+          "summary": "Minimum 3 m. Check the block-face requirements in section 538."
+        },
+        {
+          "section": "539",
+          "label": "Side",
+          "summary": "Generally 1.2 m. A street-facing side on a corner lot has a 0.6 m minimum. Party walls, garages and some lots without lanes have separate rules."
+        },
+        {
+          "section": "540",
+          "label": "Rear",
+          "summary": "Minimum 7.5 m, or 1.2 m for a laned or corner parcel."
+        }
+      ],
+      "limits": [
+        {
+          "section": "529",
+          "label": "Density",
+          "summary": "Maximum 75 units/ha."
+        },
+        {
+          "section": "531",
+          "label": "Duplex parcel width",
+          "summary": "Minimum 7.5 m for a parcel containing a Duplex Dwelling."
+        },
+        {
+          "section": "534",
+          "label": "Parcel coverage",
+          "summary": "For housing forms listed in this section, coverage is 45% below 40 units/ha, 50% from 40 to under 50 units/ha, and 55% at 50 units/ha or more. Required parking outside a private garage reduces the allowance. Other uses have a 45% maximum."
+        },
+        {
+          "section": "541",
+          "label": "Building height",
+          "summary": "Generally up to 10 m from grade. Adjoining housing districts, corner parcels and rear portions can be subject to tighter limits."
+        }
+      ],
+      "site": [
+        {
+          "section": "542",
+          "label": "Landscaping",
+          "summary": "Three or more units require an approved landscape plan. Smaller developments follow the general landscaping rules."
+        },
+        {
+          "section": "546",
+          "label": "Vehicle parking",
+          "summary": "Usually one stall per unit or suite. Specified areas and locations within 600 m of existing LRT platforms or BRT stations have a 0.5-stall rate."
+        },
+        {
+          "section": "546.2",
+          "label": "Bicycle parking",
+          "summary": "One Class 1 stall per unit or suite that lacks a vehicle stall in a private garage."
+        }
+      ]
+    },
+    "M-C1": {
+      "purpose": "Low-rise apartments and townhouses in established areas, with building placement and height responding to nearby development.",
+      "purposeSection": "586",
+      "part": 6,
+      "permitted": [
+        {
+          "section": "587(1)",
+          "uses": [
+            "Accessory Residential Building",
+            "Home Based Child Care – Class 1",
+            "Home Occupation – Class 1",
+            "Park",
+            "Protective and Emergency Service",
+            "Secondary Suite",
+            "Sign – Class A",
+            "Utilities"
+          ]
+        },
+        {
+          "section": "587(2)",
+          "condition": "On a parcel with a building used or previously used as a School Authority – School.",
+          "uses": [
+            "School Authority – School",
+            "School Authority Purpose – Minor"
+          ]
+        }
+      ],
+      "discretionary": [
+        {
+          "section": "588(1)",
+          "uses": [
+            "Addiction Treatment",
+            "Assisted Living",
+            "Backyard Suite",
+            "Bed and Breakfast",
+            "Child Care Service",
+            "Community Entrance Feature",
+            "Custodial Care",
+            "Duplex Dwelling",
+            "Home Occupation – Class 2",
+            "Live Work Unit",
+            "Multi-Residential Development",
+            "Place of Worship – Medium",
+            "Place of Worship – Small",
+            "Power Generation Facility – Small",
+            "Residential Care",
+            "Semi-detached Dwelling",
+            "Sign – Class B",
+            "Sign – Class C",
+            "Sign – Class D",
+            "Sign – Class E",
+            "Single Detached Dwelling",
+            "Temporary Residential Sales Centre",
+            "Urban Agriculture",
+            "Utility Building"
+          ]
+        },
+        {
+          "section": "588(2)",
+          "condition": "In a building used or previously used as a School Authority – School.",
+          "uses": [
+            "Library",
+            "Museum",
+            "School – Private",
+            "School Authority Purpose – Major",
+            "Service Organization"
+          ]
+        },
+        {
+          "section": "588(3)",
+          "condition": "On a parcel with a building used or previously used as a School Authority – School.",
+          "uses": [
+            "Community Recreation Facility",
+            "Food Kiosk",
+            "Indoor Recreation Facility",
+            "Outdoor Recreation Area",
+            "Park Maintenance Facility – Large",
+            "Park Maintenance Facility – Small"
+          ]
+        },
+        {
+          "section": "588(4)",
+          "condition": "On a site with an existing medium or large place of worship, provided the proposal does not increase its assembly area.",
+          "uses": [
+            "Place of Worship – Large",
+            "Place of Worship – Medium"
+          ]
+        }
+      ],
+      "setbacks": [
+        {
+          "section": "592(1)",
+          "label": "Street",
+          "summary": "Usually the greater of the contextual setback or 3 m."
+        },
+        {
+          "section": "592(2)",
+          "label": "Street-oriented buildings",
+          "summary": "For a street-oriented multi-residential building, use the contextual setback minus 1.5 m."
+        },
+        {
+          "section": "592(3)",
+          "label": "Lane",
+          "summary": "Minimum 1.2 m from a property line shared with a lane."
+        },
+        {
+          "section": "592(4)",
+          "label": "Adjoining parcel",
+          "summary": "Generally 1.2 m. Section 592(5) identifies specific adjoining districts and building conditions where the setback is zero."
+        }
+      ],
+      "limits": [
+        {
+          "section": "590",
+          "label": "Density",
+          "summary": "Maximum 148 units/ha for the base district. A mapped d-value sets the parcel’s maximum within that cap."
+        },
+        {
+          "section": "594",
+          "label": "Building height",
+          "summary": "Generally up to 14 m, with lower limits near some neighbouring districts and near the street. The section also limits the building’s upper cross section."
+        }
+      ],
+      "site": [
+        {
+          "section": "593",
+          "label": "Landscaping",
+          "summary": "Provide at least 90% of the required landscaped area at ground level."
+        }
+      ]
+    },
+    "C-COR1": {
+      "purpose": "Commercial corridors with street-facing shops and services. Residential space can sit above the commercial frontage.",
+      "purposeSection": "776",
+      "part": 7,
+      "permitted": [
+        {
+          "section": "777(1)",
+          "uses": [
+            "Park",
+            "Sign – Class A",
+            "Sign – Class B",
+            "Sign – Class D",
+            "Utilities"
+          ]
+        },
+        {
+          "section": "777(2)",
+          "condition": "Within existing approved buildings.",
+          "uses": [
+            "Catering Service – Minor",
+            "Convenience Food Store",
+            "Financial Institution",
+            "Fitness Centre",
+            "Health Care Service",
+            "Home Based Child Care – Class 1",
+            "Home Occupation – Class 1",
+            "Information and Service Provider",
+            "Library",
+            "Museum",
+            "Office",
+            "Pet Care Service",
+            "Power Generation Facility – Small",
+            "Print Centre",
+            "Protective and Emergency Service",
+            "Radio and Television Studio",
+            "Retail and Consumer Service",
+            "Service Organization",
+            "Specialty Food Store",
+            "Veterinary Clinic"
+          ]
+        },
+        {
+          "section": "777(3)",
+          "condition": "In existing approved buildings, where public area is 150 m² or less and the exception in section 778(2.1) does not apply.",
+          "uses": [
+            "Restaurant: Food Service Only",
+            "Restaurant: Licensed"
+          ]
+        }
+      ],
+      "discretionary": [
+        {
+          "section": "778(3)",
+          "uses": [
+            "Addiction Treatment",
+            "Artist's Studio",
+            "Assisted Living",
+            "Billiard Parlor",
+            "Brewery, Winery and Distillery",
+            "Cannabis Store",
+            "Child Care Service",
+            "Cinema",
+            "Computer Games Facility",
+            "Conference and Event Facility",
+            "Custodial Care",
+            "Drinking Establishment – Medium",
+            "Drinking Establishment – Small",
+            "Dwelling Unit",
+            "Food Production",
+            "Home Occupation – Class 2",
+            "Hotel",
+            "Indoor Recreation Facility",
+            "Instructional Facility",
+            "Kennel",
+            "Liquor Store",
+            "Live Work Unit",
+            "Outdoor Café",
+            "Parking Lot – Grade",
+            "Parking Lot – Structure",
+            "Pawn Shop",
+            "Payday Loan",
+            "Place of Worship – Small",
+            "Post-secondary Learning Institution",
+            "Residential Care",
+            "Seasonal Sales Area",
+            "Sign – Class C",
+            "Sign – Class E",
+            "Sign – Class F",
+            "Social Organization",
+            "Special Function – Class 2",
+            "Supermarket",
+            "Urban Agriculture",
+            "Utility Building"
+          ]
+        },
+        {
+          "section": "778(1.2)",
+          "condition": "In a proposed building or addition.",
+          "uses": [
+            "Restaurant: Food Service Only",
+            "Restaurant: Licensed"
+          ]
+        },
+        {
+          "section": "778(1.1)",
+          "condition": "In an existing approved building with more than 150 m² of public area.",
+          "uses": [
+            "Restaurant: Food Service Only",
+            "Restaurant: Licensed"
+          ]
+        },
+        {
+          "section": "778(2)",
+          "condition": "In an existing building without a commercial use approved after the parcel received a commercial designation.",
+          "uses": [
+            "Catering Service – Minor",
+            "Convenience Food Store",
+            "Financial Institution",
+            "Fitness Centre",
+            "Health Care Service",
+            "Home Based Child Care – Class 1",
+            "Home Occupation – Class 1",
+            "Information and Service Provider",
+            "Library",
+            "Museum",
+            "Office",
+            "Pet Care Service",
+            "Power Generation Facility – Small",
+            "Print Centre",
+            "Protective and Emergency Service",
+            "Radio and Television Studio",
+            "Retail and Consumer Service",
+            "Service Organization",
+            "Specialty Food Store",
+            "Veterinary Clinic"
+          ]
+        },
+        {
+          "section": "778(2.1)",
+          "condition": "In an existing building without a commercial use approved after the parcel received a commercial designation.",
+          "uses": [
+            "Restaurant: Food Service Only",
+            "Restaurant: Licensed"
+          ]
+        }
+      ],
+      "setbacks": [
+        {
+          "section": "787",
+          "label": "Front",
+          "summary": "No minimum front setback area. If one is provided, it is at most 3 m deep."
+        },
+        {
+          "section": "788",
+          "label": "Rear",
+          "summary": "Depends on what is behind the property. For example, allow at least 3 m next to a residential district, including across a lane, and at least 1.2 m next to an industrial district."
+        },
+        {
+          "section": "789",
+          "label": "Side",
+          "summary": "Depends on the adjoining district, street, lane or LRT corridor. The section gives the rule for each edge condition."
+        }
+      ],
+      "limits": [
+        {
+          "section": "780",
+          "label": "Floor area ratio",
+          "summary": "Use the f-value in the parcel’s mapped designation."
+        },
+        {
+          "section": "781",
+          "label": "Building height",
+          "summary": "Use the h-value in metres in the parcel’s mapped designation."
+        },
+        {
+          "section": "786",
+          "label": "Location of uses",
+          "summary": "Provide at least 20% of gross floor area in qualifying commercial uses. The section identifies the uses that cannot front a commercial street at ground level."
+        }
+      ],
+      "site": [
+        {
+          "section": "784",
+          "label": "Vehicle access",
+          "summary": "Use the lane where the site has a rear or side lane, with alternatives for corner parcels and where grade prevents lane access."
+        },
+        {
+          "section": "790",
+          "label": "Landscaping",
+          "summary": "Street setbacks are hard surfaced. Landscaped edges and planting requirements vary with the adjoining use."
+        },
+        {
+          "section": "794",
+          "label": "Bicycle parking",
+          "summary": "Check Class 1 and Class 2 requirements. The rates for dwellings and live-work units depend on the total number of units."
+        }
+      ]
+    },
+    "S-SPR": {
+      "purpose": "Public schools, parks and recreation facilities on land designated as reserve.",
+      "purposeSection": "1025",
+      "part": 9,
+      "permitted": [
+        {
+          "section": "1026",
+          "uses": [
+            "Natural Area",
+            "Outdoor Recreation Area",
+            "Park",
+            "Park Maintenance Facility – Small",
+            "Power Generation Facility – Small",
+            "School Authority – School",
+            "School Authority Purpose – Minor",
+            "Sign – Class A",
+            "Utilities"
+          ]
+        }
+      ],
+      "discretionary": [
+        {
+          "section": "1027(1)",
+          "uses": [
+            "Community Entrance Feature",
+            "Community Recreational Facility",
+            "Food Kiosk",
+            "Indoor Recreation Facility",
+            "School Authority Purpose – Major",
+            "Sign – Class B",
+            "Sign – Class C",
+            "Sign – Class D",
+            "Sign – Class E",
+            "Utility Building",
+            "Wind Energy Conversion System – Type 1",
+            "Wind Energy Conversion System – Type 2"
+          ]
+        },
+        {
+          "section": "1027(2)",
+          "condition": "In a building used or previously used as a Community Recreation Facility, Indoor Recreation Facility, or School Authority – School.",
+          "uses": [
+            "Child Care Service"
+          ]
+        }
+      ],
+      "setbacks": [
+        {
+          "section": "1029",
+          "label": "All property lines",
+          "summary": "Setback areas are at least 3 m deep along every property line."
+        }
+      ],
+      "limits": [
+        {
+          "section": "1028",
+          "label": "Building and parcel rules",
+          "summary": "See the general Special Purpose rules and the requirements for the chosen use."
+        }
+      ],
+      "site": [
+        {
+          "section": "1030",
+          "label": "Landscaping",
+          "summary": "Setback areas generally need soft landscaping. Tree and shrub requirements depend on whether the site contains a school or former school."
+        },
+        {
+          "section": "1031",
+          "label": "Pedestrian access",
+          "summary": "Connect public entrances to the public sidewalk or nearest street and to parking. Site sidewalks are at least 2 m wide."
+        }
+      ]
+    },
+    "CR20-C20/R20": {
+      "reviewedAt": "2026-12-09",
+      "purpose": "Downtown district for high-density commercial, residential and cultural activity. Ground-floor uses and Plus 15 connections are intended to support walking.",
+      "purposeSection": "1305",
+      "part": 13,
+      "permitted": [
+        {
+          "section": "1306(1)",
+          "uses": [
+            "Park",
+            "Protective and Emergency Service",
+            "Sign — Class A",
+            "Sign — Class B",
+            "Sign — Class D",
+            "Utilities"
+          ]
+        },
+        {
+          "section": "1306(2)",
+          "condition": "Inside an existing approved building.",
+          "uses": [
+            "Artist's Studio",
+            "Billiard Parlour",
+            "Computer Games Facility",
+            "Convenience Food Store",
+            "Dinner Theatre",
+            "Financial Institution",
+            "Food Kiosk",
+            "Home Occupation — Class 1",
+            "Information and Service Provider",
+            "Library",
+            "Museum",
+            "Office",
+            "Pet Care Service",
+            "Print Centre",
+            "Retail and Consumer Service",
+            "Specialty Food Store",
+            "Supermarket",
+            "Veterinary Clinic"
+          ]
+        },
+        {
+          "section": "1306(2.1)",
+          "condition": "Inside an existing approved building with less than 300 m² of public area.",
+          "uses": [
+            "Restaurant: Food Service Only"
+          ]
+        },
+        {
+          "section": "1306(2.2)",
+          "condition": "Inside an existing approved building with up to 150 m² of public area.",
+          "uses": [
+            "Restaurant: Licensed"
+          ]
+        },
+        {
+          "section": "1306(3)",
+          "condition": "Except on the second floor of an existing approved building with an existing or approved Plus 15 walkway.",
+          "uses": [
+            "Catering Service — Minor",
+            "Fitness Centre",
+            "Health Care Service",
+            "Power Generation Facility — Small",
+            "Radio and Television Studio",
+            "Service Organization"
+          ]
+        }
+      ],
+      "discretionary": [
+        {
+          "section": "1307(1)",
+          "condition": "In a new building or a proposed addition. These uses have other approval routes in existing buildings.",
+          "uses": [
+            "Artist's Studio",
+            "Billiard Parlour",
+            "Computer Games Facility",
+            "Convenience Food Store",
+            "Dinner Theatre",
+            "Financial Institution",
+            "Food Kiosk",
+            "Home Occupation — Class 1",
+            "Information and Service Provider",
+            "Library",
+            "Museum",
+            "Office",
+            "Pet Care Service",
+            "Print Centre",
+            "Retail and Consumer Service",
+            "Specialty Food Store",
+            "Supermarket",
+            "Veterinary Clinic",
+            "Catering Service — Minor",
+            "Fitness Centre",
+            "Health Care Service",
+            "Power Generation Facility — Small",
+            "Radio and Television Studio",
+            "Service Organization"
+          ]
+        },
+        {
+          "section": "1307(1.1)",
+          "condition": "Inside an existing approved building with 300 m² or more of public area.",
+          "uses": [
+            "Restaurant: Food Service Only"
+          ]
+        },
+        {
+          "section": "1307(1.2)",
+          "condition": "Inside an existing approved building with more than 150 m² of public area.",
+          "uses": [
+            "Restaurant: Licensed"
+          ]
+        },
+        {
+          "section": "1307(1.3)",
+          "condition": "In a new building or a proposed addition.",
+          "uses": [
+            "Restaurant: Food Service Only",
+            "Restaurant: Licensed"
+          ]
+        },
+        {
+          "section": "1307(2)",
+          "condition": "On the second floor of an existing approved building with an existing or approved Plus 15 walkway.",
+          "uses": [
+            "Catering Service — Minor",
+            "Fitness Centre",
+            "Health Care Service",
+            "Power Generation Facility — Small",
+            "Radio and Television Studio",
+            "Service Organization"
+          ]
+        },
+        {
+          "section": "1307(3)",
+          "uses": [
+            "Addiction Treatment",
+            "Assisted Living",
+            "Amusement Arcade",
+            "Auction Market — Other Goods",
+            "Brewery, Winery and Distillery",
+            "Cannabis Store",
+            "Child Care Service",
+            "Cinema",
+            "Community Recreational Facility",
+            "Conference and Event Facility",
+            "Custodial Care",
+            "Cultural Support",
+            "Drinking Establishment — Medium",
+            "Drinking Establishment — Small",
+            "Dwelling Unit",
+            "Food Production",
+            "Health Services Laboratory — Without Clients",
+            "Home Occupation — Class 2",
+            "Hotel",
+            "Indoor Recreation Facility",
+            "Instructional Facility",
+            "Kennel",
+            "Liquor Store",
+            "Live Work Unit",
+            "Night Club",
+            "Outdoor Café",
+            "Outdoor Recreation Area",
+            "Park Maintenance Facility — Small",
+            "Parking Lot — Structure",
+            "Pawn Shop",
+            "Payday Loan",
+            "Performing Arts Centre",
+            "Place of Worship — Medium",
+            "Place of Worship — Small",
+            "Post-Secondary Learning Institution",
+            "Restaurant: Licensed",
+            "Residential Care",
+            "School — Private",
+            "School Authority — School",
+            "School Authority Purpose — Major",
+            "Sign — Class C",
+            "Sign — Class E",
+            "Sign — Class F",
+            "Social Organization",
+            "Special Function — Class 2",
+            "Urban Agriculture",
+            "Utility Building",
+            "Vehicle Rental — Major",
+            "Vehicle Rental — Minor",
+            "Vehicle Sales — Minor"
+          ]
+        },
+        {
+          "section": "1307(4)",
+          "condition": "Only where the use legally existed before the parcel received this designation.",
+          "uses": [
+            "Parking Lot — Grade",
+            "Place of Worship — Large"
+          ]
+        },
+        {
+          "section": "1308",
+          "condition": "Outside the Transition Area shown on Map 11.",
+          "uses": [
+            "Drinking Establishment — Large",
+            "Sign — Class G"
+          ]
+        }
+      ],
+      "setbacks": [
+        {
+          "section": "1313",
+          "label": "Residential window separation",
+          "summary": "For assisted living, dwelling units and live-work units, windows must be 9 m from a shared parcel boundary and 6 m from a lane in the Transition Area. Elsewhere the distances are 7.5 m and 4.5 m respectively."
+        }
+      ],
+      "limits": [
+        {
+          "section": "1310",
+          "label": "Floor area ratio",
+          "summary": "The base floor area ratio is 3.0. Extra floor area requires qualifying incentives under Part 13, Division 3."
+        },
+        {
+          "section": "1332",
+          "label": "Incentive ceiling",
+          "summary": "The maximum total floor area ratio with qualifying incentives is 20.0.",
+          "source": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html?part=13&div=3"
+        },
+        {
+          "section": "1314",
+          "label": "Upper floors",
+          "summary": "Above 36 m, floors containing assisted living, dwelling units, hotel suites or live-work units are limited to a 44 m horizontal dimension in the Transition Area. Elsewhere their maximum floor plate is 930 m²."
+        },
+        {
+          "section": "1315",
+          "label": "Ground floor",
+          "summary": "The ground floor must have at least 4.5 m between its floor and ceiling."
+        }
+      ],
+      "site": [
+        {
+          "section": "1324",
+          "label": "Landscaping",
+          "summary": "The landscaping rule applies to specified exterior building surfaces. Check which surfaces and access areas qualify."
+        },
+        {
+          "section": "1325",
+          "label": "Vehicle parking",
+          "summary": "Parking requirements depend on the use and any applicable exception. Check the parcel against the restricted parking area in Map 13 and the short-stay areas in Map 14."
+        },
+        {
+          "section": "1326",
+          "label": "Restricted parking area",
+          "summary": "Map 13 determines whether the restricted-area parking provisions apply."
+        },
+        {
+          "section": "1327",
+          "label": "Short-stay parking",
+          "summary": "Map 14 identifies parcels eligible for additional short-stay parking."
+        },
+        {
+          "section": "1330",
+          "label": "Bicycle parking",
+          "summary": "Check the use and bicycle stall class. Offices have specific requirements."
+        },
+        {
+          "section": "1331",
+          "label": "Bicycle access",
+          "summary": "Class 1 bicycle parking belongs at grade or on the first parking level below grade."
+        }
+      ]
+    }
+  }
+}
