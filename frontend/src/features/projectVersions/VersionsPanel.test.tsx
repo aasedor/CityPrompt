@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { versionsApi } from '@/services/api';
+import { api, versionsApi } from '@/services/api';
+import { useProjectDetails } from '@/features/parks/ProjectDetailEditor';
 import { StudioControls } from '@/features/projects/StudioControls';
 import { VersionsPanel } from './VersionsPanel';
 import { compareWithServer, describeTeammateChanges, TEAMMATE_POLL_MS, useTeammateChanges } from './teammateChanges';
@@ -124,6 +125,51 @@ describe('versions panel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Restore this version/ }));
     await waitFor(() => expect(onRestored).toHaveBeenCalledOnce());
     expect(restore).toHaveBeenCalledWith('p1', 'v2');
+  });
+
+  it('saves a bench edit with the restored details revision', async () => {
+    const bench = { id: 'bench-1', lng: -114.07, lat: 51.04, angle: 0 };
+    let revision = 4;
+    const currentDetails = () => ({ revision, can_edit: true, benches: [bench], trees: [], props: [], surfaces: [] });
+    vi.spyOn(api, 'get').mockImplementation(async () => ({ data: currentDetails() }));
+    vi.spyOn(versionsApi, 'restore').mockImplementation(async () => {
+      revision = 5;
+      return { restored: version('v2', 'Before moving the school'), backup: version('v4', 'Before restoring', 'auto'), zone_count: 3 };
+    });
+    const put = vi.spyOn(api, 'put').mockImplementation(async (_url, body) => {
+      const edit = body as { expected_revision: number; benches: typeof bench[] };
+      if (edit.expected_revision !== revision) throw Object.assign(new Error('Stale revision'), { status: 409 });
+      revision++;
+      return { data: { ...currentDetails(), benches: edit.benches } };
+    });
+    const onRestored = vi.fn();
+    function DetailsEditor() {
+      const { data } = useProjectDetails('p1');
+      const [saved, setSaved] = useState('');
+      return <>
+        <button disabled={!data} onClick={() => {
+          if (!data) return;
+          void api.put('/api/v1/projects/p1/details', {
+            expected_revision: data.revision,
+            benches: data.benches.map(item => ({ ...item, angle: 90 })),
+          }).then(() => setSaved('Bench saved'), () => setSaved('Bench revision conflict'));
+        }}>Turn bench</button>
+        <p>{saved}</p>
+      </>;
+    }
+    render(wrapper(<>
+      <DetailsEditor />
+      <VersionsPanel projectId="p1" projectName="Group 3" hasUnsavedDrawings={false} onRestored={onRestored} onOpenCopy={vi.fn()} />
+    </>));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Turn bench' })).toBeEnabled());
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore Before moving the school' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore this version' }));
+    await waitFor(() => expect(onRestored).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole('button', { name: 'Turn bench' }));
+    expect(await screen.findByText('Bench saved')).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith('/api/v1/projects/p1/details', {
+      expected_revision: 5, benches: [{ ...bench, angle: 90 }],
+    });
   });
 
   it('saves as a copy and opens it', async () => {

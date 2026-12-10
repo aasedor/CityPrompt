@@ -53,6 +53,7 @@ export function VersionsPanel({ projectId, projectName, hasUnsavedDrawings, onRe
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
         queryClient.invalidateQueries({ queryKey: ['site-zones', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['project-details', projectId] }),
         queryClient.invalidateQueries({ queryKey: referenceLayerQueryKey(projectId) }),
         refreshList(),
       ]);
