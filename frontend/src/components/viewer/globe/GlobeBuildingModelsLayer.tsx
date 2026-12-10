@@ -357,7 +357,7 @@ function BuildingModelInstance({
         position={[frame.rectCenterLocal[0], frame.rectCenterLocal[1], 0]}
         rotation={[0, 0, placement.yawRad]}
         userData={proposalForDirect3D
-          ? direct3DBuildingInstanceUserData(building, zone)
+          ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: building.id }
           : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA}
         onClick={(event) => {
           event.stopPropagation();

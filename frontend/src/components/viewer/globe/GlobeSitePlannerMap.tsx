@@ -129,7 +129,7 @@ import { publicRealmTrialAsset, assertPublicRealmTrialsReady } from './publicRea
 import { applyManualParkAccessSnapshot, resolveManualParkAccess } from './parkAccessConnections';
 import { resolvePedestrianConnections } from '@/features/pickPlace/pedestrianConnections';
 import { BuildingEntranceApproaches } from './BuildingEntranceApproaches';
-import { buildingCaptureIssues, buildingCaptureProblem } from './buildingCaptureReadiness';
+import { authoredBuildingCaptureProblem, buildingCaptureIssues } from './buildingCaptureReadiness';
 import { GlobePedestrianConnections } from './GlobePedestrianConnections';
 import { GlobeTerraces } from './GlobeTerraces';
 import { buildTerraceScene } from './terraceScene';
@@ -205,6 +205,7 @@ import {
   polygonAreaM2,
   polylineLength,
   formatDistance,
+  resolveZoneLabel,
   METERS_PER_DEG_LAT,
   metersPerDegLon,
 } from '../mapEngine/geoUtils';
@@ -1789,7 +1790,7 @@ export function GlobeSitePlannerMap({
     [legoGroundingIssues, modelGroundingIssues, reviewGroundingIssues]);
   const buildingGroundingIssuesRef = useRef(buildingGroundingIssues);
   buildingGroundingIssuesRef.current = buildingGroundingIssues;
-  const pendingGroundBuildingsRef = useRef<string[]>([]);
+  const captureBuildingsRef = useRef<Array<{ id: string; name: string }>>([]);
   const handleGroundingIssuesChange = useCallback((issues: LegoGroundingIssue[]) => {
     setLegoGroundingIssues(issues);
   }, []);
@@ -1887,11 +1888,12 @@ export function GlobeSitePlannerMap({
     () => getCurrentCommunity3DBuildingIds(siteZones, buildings ?? []),
     [buildings, siteZones],
   );
-  pendingGroundBuildingsRef.current = buildingModelsVisible && (mediaScene || sharedGroundState.status !== 'inactive')
-    ? [...legoLayerBuildings, ...meshyBuildings.filter((building) => Boolean(building.lod_urls?.['0'] ?? building.model_url))]
-      .filter((building) => direct3DProposalBuildingIds.has(building.id)
-        && !legoBuildingIds.has(building.id) && !modeledBuildingIds.has(building.id))
-      .map((building) => building.name || 'Unnamed building') : [];
+  captureBuildingsRef.current = buildingModelsVisible ? [
+    ...[...legoLayerBuildings, ...meshyBuildings.filter(building => Boolean(building.lod_urls?.['0'] ?? building.model_url))]
+      .filter(building => direct3DProposalBuildingIds.has(building.id))
+      .map(building => ({ id: building.id, name: building.name || 'Unnamed building' })),
+    ...reviewBuildingZones.map(zone => ({ id: zone.building_id || zone.id, name: resolveZoneLabel(zone) })),
+  ] : [];
   const savedRenderableLegoBuildingIds = useMemo(
     () => renderableLegoBuildingIds(buildings ?? []),
     [buildings],
@@ -3023,11 +3025,14 @@ export function GlobeSitePlannerMap({
     setCaptureOverlaysHidden(true);
     setMediaStage({ scene, camera });
     try {
+      const captureProblem = () => authoredBuildingCaptureProblem(scene, captureBuildingsRef.current, buildingGroundingIssuesRef.current);
       const deadline = performance.now() + 45_000;
-      while (!scene.userData.authoredMediaMounted || pendingGroundBuildingsRef.current.length) {
+      while (true) {
         signal?.throwIfAborted();
+        const problem = scene.userData.authoredMediaMounted ? captureProblem() : null;
+        if (scene.userData.authoredMediaMounted && !problem) break;
         if (!canvas.isConnected || renderer.getContext().isContextLost() || performance.now() >= deadline) {
-          throw new Direct3DCaptureError('capture_failed', 'The authored models have not finished loading. Check the 3D scene and try again.');
+          throw new Direct3DCaptureError('capture_failed', problem ?? 'The authored models have not finished loading. Check the 3D scene and try again.');
         }
         await new Promise(resolve => setTimeout(resolve, 50));
       }
@@ -3037,7 +3042,7 @@ export function GlobeSitePlannerMap({
         if (!canvas.isConnected || renderer.getContext().isContextLost() || !scene.userData.authoredMediaMounted || revision !== mediaRevision()) {
           throw new Direct3DCaptureError('capture_failed', 'The design changed during capture. Capture the current view again.');
         }
-        const buildingProblem = buildingCaptureProblem(pendingGroundBuildingsRef.current, buildingGroundingIssuesRef.current);
+        const buildingProblem = captureProblem();
         if (buildingProblem) throw new Direct3DCaptureError('capture_failed', buildingProblem);
         assertSiteLandscapeReady(scene);
         assertPublicRealmTrialsReady(scene);

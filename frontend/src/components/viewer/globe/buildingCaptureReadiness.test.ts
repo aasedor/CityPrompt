@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest';
-import { buildingCaptureProblem, buildingCaptureIssues } from './buildingCaptureReadiness';
+import { BoxGeometry, Group, Mesh } from 'three';
+import { authoredBuildingCaptureProblem, buildingCaptureProblem, buildingCaptureIssues } from './buildingCaptureReadiness';
 
 describe('building capture integrity versus optional access review',()=>{
   it.each(['entrance_anchor_not_at_edge','entrance_connection_required','entrance_approach_obstructed',
@@ -18,5 +19,53 @@ describe('building capture integrity versus optional access review',()=>{
   });
   it('keeps missing or still-loading models blocking even when entrance review is only advisory',()=>{
     expect(buildingCaptureProblem(['Hill house'],[{buildingId:'house',reason:'entrance_anchor_not_at_edge'}])).toContain('Hill house');
+  });
+});
+
+describe('geometry in the authored capture scene', () => {
+  const buildings = [{id:'cottage', name:'Maple Porch'}, {id:'studios', name:'Switchback'}];
+  function ready(id: string) {
+    const group = new Group();
+    group.userData.captureReadyBuildingId = id;
+    return group;
+  }
+
+  it('waits for both detailed buildings when their temporary full-height footprints are visible', () => {
+    const scene = new Group();
+    scene.add(new Mesh(new BoxGeometry()), new Mesh(new BoxGeometry()));
+    expect(authoredBuildingCaptureProblem(scene, buildings, [])).toContain('Maple Porch, Switchback');
+    scene.add(ready('cottage'));
+    expect(authoredBuildingCaptureProblem(scene, buildings, [])).toContain('Switchback');
+    scene.add(ready('studios'));
+    expect(authoredBuildingCaptureProblem(scene, buildings, [])).toBeNull();
+  });
+
+  it('reads only visible geometry in the current scene', () => {
+    const editor = new Group(), capture = new Group();
+    editor.add(ready('studios'));
+    const hidden = ready('studios');
+    hidden.visible = false;
+    capture.add(ready('cottage'), hidden);
+    expect(authoredBuildingCaptureProblem(capture, buildings, [])).toContain('Switchback');
+  });
+
+  it('accepts a mounted review model while its previous loading notification clears', () => {
+    const scene = new Group();
+    scene.add(...buildings.map(b => ready(b.id)));
+    expect(authoredBuildingCaptureProblem(scene, buildings, [
+      {buildingId:'cottage', reason:'review_model_loading'},
+      {buildingId:'studios', reason:'ground_not_ready'},
+    ])).toBeNull();
+    expect(authoredBuildingCaptureProblem(scene, buildings, [
+      {buildingId:'cottage', reason:'foundation_exceeds_3m'},
+    ])).toMatch(/uneven/i);
+  });
+
+  it('keeps an unavailable saved revision actionable while temporary geometry exists', () => {
+    const scene = new Group();
+    scene.add(new Mesh(new BoxGeometry()));
+    expect(authoredBuildingCaptureProblem(scene, buildings, [
+      {buildingId:'cottage', reason:'review_model_revision_unavailable'},
+    ])).toMatch(/restore/i);
   });
 });

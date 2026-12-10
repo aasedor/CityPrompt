@@ -152,7 +152,8 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
     ...direct3DInstanceUserData(direct3DZoneInstanceDescriptor(zone.id, 'building',
       zone.building_id ? { building_id: zone.building_id } : {})) };
   return <EastNorthUpFrame lat={lat * Math.PI / 180} lon={lng * Math.PI / 180} height={height}>
-    <group ref={frameRef} name={`review-building-${zone.id}`}>
+    <group ref={frameRef} name={`review-building-${zone.id}`}
+      userData={{ captureReadyBuildingId: contact.status === 'ready' ? buildingId : undefined }}>
       {geometry && <BuildingFoundationSurface geometry={geometry} renderOrder={150} userData={userData} frame={footprintFrame} zone={zone}/>}
       <group rotation={[0, 0, yaw]}
         onPointerDown={event => {
