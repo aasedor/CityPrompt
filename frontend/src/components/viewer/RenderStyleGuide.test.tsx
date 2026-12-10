@@ -41,6 +41,17 @@ it('applies an exact style only after explicit selection and closes the guide', 
   expect(props.onClose).toHaveBeenCalledOnce();
 });
 
+it('opens the guide immediately with the editor and lets the student return if an example is unavailable', () => {
+  render(<main aria-label="Saved project"><RenderStyleGuideButton {...props} /></main>);
+  fireEvent.click(screen.getByRole('button', {name: 'Compare styles & examples'}));
+  expect(screen.getByRole('dialog', {name: 'Render style guide'})).toBeVisible();
+  fireEvent.error(screen.getByAltText('Photomontage saved image example'));
+  expect(screen.getByText(/This saved example could not load/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', {name: 'Close render style guide'}));
+  expect(screen.getByRole('main', {name: 'Saved project'})).toBeVisible();
+  expect(screen.getByRole('button', {name: 'Compare styles & examples'})).toHaveAttribute('aria-expanded', 'false');
+});
+
 it('retains caller availability gates and explains them while allowing preview', () => {
   render(<RenderStyleGuide {...props} isStyleDisabled={id=>id==='development'} styleHint={id=>id==='development'?'Place 3D buildings first.':undefined} />);
   fireEvent.change(screen.getByRole('combobox',{name:'Explore a style'}),{target:{value:'development'}});
