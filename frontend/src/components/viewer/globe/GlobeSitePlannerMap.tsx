@@ -4517,7 +4517,7 @@ export function GlobeSitePlannerMap({
 
   useEffect(() => {
     if (interactionPaused || hasDrawingTool || placementDraft || measureModeActive || streetViewPegman !== null || selectedBuildingId) setReferenceSelection(null);
-  }, [interactionPaused, hasDrawingTool, placementDraft, measureModeActive, streetViewPegman, selectedBuildingId]);
+  }, [interactionPaused, hasDrawingTool, placementDraft, measureModeActive, streetViewPegman, selectedBuildingId, setReferenceSelection]);
 
   // Keep ref updated so onCreated closure always calls latest version
   handleCanvasClickRef.current = handleCanvasClick;
