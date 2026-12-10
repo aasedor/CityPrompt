@@ -983,6 +983,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         0.7,
     )
     _overview_ratios(metric, {row["key"]: row for row in metrics})
+    _tallest_building(metric, zones, snapshot["buildings"])
     details = snapshot.get("scene_details")
     for key, label in [
         ("benches", "Placed benches"),
@@ -1286,6 +1287,35 @@ def _overview_ratios(metric, by_key: dict[str, dict]) -> None:
             else "Unknown: needs a site boundary and measured park geometry."
         ),
         0.9 if park is not None and usable_site else 0,
+    )
+
+
+def _tallest_building(metric, zones: list[dict], buildings: list[dict]) -> None:
+    """Tallest measured building linked to the proposal, for a district height screen.
+
+    Unknown when no linked building records a height in metres. The label says
+    "incomplete" when some linked buildings have no measured height, so a missing
+    height never reads as a low one.
+    """
+    linked_ids = {
+        str(bid) for z in zones for bid in ([z["building_id"]] if z["building_id"] else []) + z["building_ids"]
+    }
+    linked = [b for b in buildings if b["id"] in linked_ids]
+    heights = [float(b["height_m"]) for b in linked if isinstance(b.get("height_m"), (int, float)) and b["height_m"] > 0]
+    missing = len(linked) - len(heights)
+    if not heights:
+        metric("tallest_building_m", "Tallest measured building", None, "m",
+               "Unknown: no building in the proposal records a height in metres.", 0)
+        return
+    metric(
+        "tallest_building_m",
+        "Tallest measured building (incomplete)" if missing else "Tallest measured building",
+        max(heights),
+        "m",
+        f"Highest recorded height of {len(heights)} linked building{'s' if len(heights) != 1 else ''}"
+        + (f"; {missing} more have no measured height." if missing else ".")
+        + " Measured to the model top, not bylaw grade; roof features may be exempt.",
+        0.6 if missing else 0.8,
     )
 
 

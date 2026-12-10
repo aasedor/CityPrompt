@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Download, FileText, Printer, RefreshCw } from 'lucide-react';
 import type { ParkAccessSnapshot } from '@/components/viewer/globe/parkAccessConnections';
+import { PLAN_COMPLIANCE_ENABLED, PlanComplianceCheck } from './PlanComplianceCheck';
 import { useAuthStore } from '@/store';
 import {
   reportError, safeSourceUrl, studentReportsApi,
@@ -239,6 +240,7 @@ function ProjectPlanningReport({ projectId, zoneIds, planChangeToken, canEdit = 
             <tbody>{metrics.map((metric) => <tr key={metric.key} className="border-t border-slate-100"><th scope="row" className="py-2 pr-3 font-medium">{metric.label}</th><td className="whitespace-nowrap py-2 pr-4" aria-describedby={`${derivationId}-${metric.key}`}>{quantityValue(metric)}</td><td className="py-2 text-xs text-slate-500">{quantityStatus(metric)}</td></tr>)}</tbody>
           </table>
         </div>
+        {PLAN_COMPLIANCE_ENABLED && <PlanComplianceCheck metrics={report.analysis.metrics} />}
         <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
           <summary className="cursor-pointer font-medium">How totals are calculated</summary>
           <dl className="mt-3 space-y-3">{allMetrics.map(metric => <div key={metric.key}><dt className="font-semibold">{metric.label} · {quantityValue(metric)}</dt><dd id={`${derivationId}-${metric.key}`} className="mt-1 text-xs">{metric.derivation}</dd></div>)}</dl>

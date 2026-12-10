@@ -229,3 +229,19 @@ def test_report_contributions_keep_student_titles_and_name_unlabelled_catalogue_
     # The display improvement does not change the saved design or its historical fingerprint.
     archived = {key: value for key, value in plan.items() if key != "zone_display_names"}
     assert _plan_version(plan) == _plan_version(archived)
+
+
+def test_tallest_building_uses_linked_measured_heights_and_flags_missing_ones():
+    tall = building(residential_units=10)
+    tall.height_meters = 18.5
+    short = building(residential_units=4)
+    short.height_meters = None
+    a = zone("building", floor_count=5)
+    a.building_id = tall.id
+    b = zone("building", floor_count=2)
+    b.building_id = short.id
+    by_key = {m["key"]: m for m in analyze_snapshot(snapshot([zone("site_boundary"), a, b], [tall, short]))["metrics"]}
+    assert by_key["tallest_building_m"]["value"] == 18.5
+    assert by_key["tallest_building_m"]["label"].endswith("(incomplete)")
+    none = {m["key"]: m for m in analyze_snapshot(snapshot([zone("site_boundary")]))["metrics"]}
+    assert none["tallest_building_m"]["value"] is None
