@@ -1,11 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { prefetchPolicyMaps } from './useCityPolicyMaps';
 import { CITY_PLAN_ASSETS, CITY_PLAN_MAPS } from './citywidePlans';
-import { transportNetworkForMap } from './transportVectors';
 
-it('starts each overview alongside its map index, skips vectors and continues after a failed request (S9)', async () => {
+it('starts each overview alongside its map index, includes dual-source policy sheets and continues after a failed request (S9)', async () => {
   const warmImage = vi.fn(async () => {});
-  const raster = CITY_PLAN_MAPS.filter(map => !transportNetworkForMap(map.id));
+  const raster = CITY_PLAN_MAPS;
   const loaded: string[] = [];
   let resolveFirst!: () => void;
   const firstIndex = new Promise<void>(resolve => { resolveFirst = resolve; });

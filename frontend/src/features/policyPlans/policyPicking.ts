@@ -50,3 +50,16 @@ export function pickPolicyMesh(mesh: THREE.Mesh, raycaster: THREE.Raycaster): st
   const ranges = mesh.geometry.userData.zoningFaceRanges as ZoningFaceRange[] | undefined;
   return ranges?.find(range => face >= range.firstFace && face < range.endFace)?.id ?? null;
 }
+
+
+/** Resolve click occlusion along the screen ray only. These distances never
+ * supply geographic elevation and are never stored in map features. */
+export function nearestVisibleCityDistance(ray: THREE.Raycaster, root: THREE.Object3D | undefined): number {
+  if (!root) return Infinity;
+  for (const hit of ray.intersectObject(root, true)) {
+    for (let parent: THREE.Object3D | null = hit.object; parent?.visible; parent = parent.parent) {
+      if (parent === root) return hit.distance;
+    }
+  }
+  return Infinity;
+}

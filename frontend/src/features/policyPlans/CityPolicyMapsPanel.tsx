@@ -79,7 +79,7 @@ export function CityPolicyMapsPanel({ state, groups = ALL_GROUPS, title = 'City-
                           <select aria-label={`${group} Map ${layer.map.number} source`} value={layer.format}
                             onChange={event => state.setFormat(layer.map.id, event.target.value as 'vector' | 'pdf')}
                             className="my-1 min-h-11 w-full rounded-lg border bg-white px-2">
-                            <option value="vector">City vector network</option><option value="pdf">Published PDF · compare</option>
+                            <option value="pdf">Official map sheet</option><option value="vector">City vector network</option>
                           </select>
                         </label>}
                         {layer.format==='vector' && layer.hasLocalScope && <label className="flex min-h-11 items-center gap-2 text-[11px]">
@@ -99,6 +99,7 @@ export function CityPolicyMapsPanel({ state, groups = ALL_GROUPS, title = 'City-
                           </select>
                         </label>}
                         {layer.vectorData && <>
+                          <p className="text-[10px]">Ground elevations from Natural Resources Canada. <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noreferrer" className="underline">Open Government Licence – Canada</a></p>
                           <p className="text-[10px]">City data snapshot · {layer.vectorData.retrieved.slice(0, 10)} UTC. {layer.vectorData.featureCount ? `Click a ${group === 'TRANSIT' ? 'route or stop' : 'route or hub'} for details.` : layer.routeId ? 'Choose another route to see service in this view.' : 'No published features near this site.'}</p>
                           <ul aria-label={group === 'TRANSIT' ? `${layer.map.title} legend` : `${group} Map ${layer.map.number} vector legend`} className="my-2 space-y-1 text-[10px]">
                             {[...new Set(layer.vectorData.features.map(f => f.properties.category))].map((category: TransportCategory) => {

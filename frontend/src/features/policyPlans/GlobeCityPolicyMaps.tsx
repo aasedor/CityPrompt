@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -9,6 +10,8 @@ import {
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { WGS84_ELLIPSOID } from "3d-tiles-renderer";
+import { TilesRendererContext } from "3d-tiles-renderer/r3f";
+import { nearestVisibleCityDistance } from "./policyPicking";
 import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from "@/components/viewer/globe/direct3dCapture";
 import { retainResourceForDeferredDisposal } from "@/components/viewer/globe/strictModeResourceDisposal";
 import { CITY_PLAN_ASSETS, type PlanTile } from "./citywidePlans";
@@ -39,6 +42,7 @@ export const GlobeCityPolicyMaps = forwardRef<
   ref,
 ) {
   const group = useRef<THREE.Group>(null);
+  const city = useContext(TilesRendererContext);
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
   const pixel = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -71,15 +75,18 @@ export const GlobeCityPolicyMaps = forwardRef<
           if (object.userData.policyRaycast) object.userData.policyRaycast(raycaster, hits);
           else THREE.Mesh.prototype.raycast.call(object, raycaster, hits);
         });
-        // Match the displayed layer stack, not distance to Google buildings beneath.
+        // Pick the uppermost visible sheet or vector at the cursor.
         hits.sort(
           (a, b) =>
             b.object.renderOrder - a.object.renderOrder ||
             a.distance - b.distance,
         );
+        let cityDistance: number | undefined;
         for (const hit of hits) {
           const ids = hit.object.userData.transportIds as string[] | undefined;
           if (ids) {
+            cityDistance ??= nearestVisibleCityDistance(raycaster, city?.group);
+            if (hit.distance > cityDistance + 0.5) continue;
             const featureId = ids[hit.instanceId ?? hit.faceIndex ?? -1];
             if (featureId) return `${hit.object.userData.cityPolicyId}::${featureId}`;
             continue;
@@ -99,7 +106,7 @@ export const GlobeCityPolicyMaps = forwardRef<
         return null;
       },
     }),
-    [pixel, raycaster],
+    [pixel, raycaster, city],
   );
   return (
     <group
@@ -111,8 +118,8 @@ export const GlobeCityPolicyMaps = forwardRef<
         (layer, index) =>
           layer.enabled &&
           layer.opacity > 0 &&
-          (layer.vectorData ? <GlobeTransportVectors key={layer.map.id} data={layer.vectorData} mapId={layer.map.id}
-            opacity={layer.opacity} order={970 + index}
+          (layer.vectorData ? <GlobeTransportVectors key={layer.map.id + (retryVersion[layer.map.id] ?? 0)} data={layer.vectorData} mapId={layer.map.id}
+            opacity={layer.opacity} order={970 + index} onGroundError={imageFailed}
             initialHeight={layer.hasLocalScope && !layer.citywide ? terrainHeight : undefined} /> : layer.data && (
             <RasterMap
               key={`${layer.map.id}:${retryVersion[layer.map.id] ?? 0}`}
@@ -196,6 +203,8 @@ function RasterMap({
   onError: (id: string) => void;
 }) {
   const data = layer.data!;
+  // A published sheet is a georeferenced, translucent cartographic overlay.
+  // Its labels and legend geometry share one datum across the complete sheet.
   const height = (Number.isFinite(terrainHeight) ? terrainHeight : 0) + 2;
   const origin = useMemo(
     () =>
