@@ -6,7 +6,7 @@ import { runProjectWrite } from '@/utils/projectWriteQueue';
 import { mergeSavedSiteLandscape } from '@/features/siteLandscape/automaticSiteTrees';
 import {boundaryEditProblem} from '@/features/pickPlace/boundaryEdit';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
+import { hashKey, useQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage, siteZonesApi, versionsApi } from '@/services/api';
 import { streetCoordinateUpdate } from '@/features/pickPlace/streetPlacement';
@@ -26,6 +26,35 @@ import {
 
 function apiStatus(error: unknown): number | undefined {
   return (error as { response?: { status?: number } } | undefined)?.response?.status;
+}
+
+type ZoneChanges = Omit<Parameters<typeof siteZonesApi.update>[1], 'expected_updated_at'>;
+
+async function confirmDrawingWrite(
+  projectId: string,
+  write: () => Promise<SiteZone>,
+  matches: (zone: SiteZone) => boolean,
+) {
+  try {
+    return { zone: await write(), confirmedByRead: false };
+  } catch (error) {
+    const networkError = error as { code?: string; response?: unknown } | null;
+    if (networkError?.response || !['ECONNABORTED', 'ETIMEDOUT', 'ERR_NETWORK'].includes(networkError?.code ?? '')) throw error;
+    // A response can be lost after the transaction commits. Read once under the
+    // same project permissions before offering a retry. Never replay an edit.
+    const zones = await siteZonesApi.list(projectId).catch(() => []);
+    const saved = zones.find(zone => zone.project_id === projectId && matches(zone));
+    if (saved) return { zone: saved, confirmedByRead: true };
+    throw new Error('Could not confirm the save. Reload drawings to check the saved version before trying again.');
+  }
+}
+
+function saveDrawingEdit(projectId: string, zoneId: string, changes: ZoneChanges, revision?: string) {
+  return confirmDrawingWrite(projectId,
+    () => siteZonesApi.update(zoneId, { ...changes, ...(revision ? { expected_updated_at: revision } : {}) }),
+    zone => !!revision && zone.id === zoneId && zone.updated_at !== revision && Object.keys(changes).length > 0
+      && (Object.keys(changes) as (keyof ZoneChanges)[]).every(key => hashKey([zone[key]]) === hashKey([changes[key]])),
+  );
 }
 
 function isBoundaryRejection(error: unknown): boolean {
@@ -78,7 +107,7 @@ export function useSiteZones(projectId: string | undefined) {
   const { drafts, upsertDraft, removeDraft, discardRejectedDraft, draftsPersistOnDevice } = useZoneDrafts(projectId, userId);
   const failedMessages = [...Object.values(failedEdits), ...drafts.flatMap(draft => draft.error ? [draft.error] : [])];
   const saveError = failedMessages.length
-    ? `${failedMessages.length === 1 ? 'A drawing change was' : `${failedMessages.length} drawing changes were`} not saved. ${failedMessages[0]}`
+    ? `${failedMessages.length === 1 ? 'One drawing save needs' : `${failedMessages.length} drawing saves need`} attention. ${failedMessages[0]}`
     : null;
   const discardableDrafts = useMemo(() => drafts.filter(isDiscardableDraft), [drafts]);
   const discardDraft = useCallback((draft: ZoneDraft): boolean => {
@@ -116,14 +145,14 @@ export function useSiteZones(projectId: string | undefined) {
   const createZone = useMutation({
     mutationKey: ['save-zone', projectId],
     mutationFn: (vars: { coordinates: number[][]; zone_type: SiteZoneType; properties?: SiteZoneProperties; requestId?: string; createdAt?: string }) =>
-      runProjectWrite(queryClient, projectId!, () => siteZonesApi.create(projectId!, {
+      runProjectWrite(queryClient, projectId!, async () => (await confirmDrawingWrite(projectId!, () => siteZonesApi.create(projectId!, {
         client_request_id: vars.requestId,
         zone_type: vars.zone_type,
         coordinates: vars.coordinates,
         color: ZONE_TYPE_CONFIG[vars.zone_type].color,
         properties: vars.properties ?? ZONE_TYPE_CONFIG[vars.zone_type].defaultProperties,
         is_active_boundary: vars.zone_type === 'site_boundary',
-      })),
+      }), zone => !!vars.requestId && zone.properties?._client_request_id === vars.requestId)).zone),
     onMutate: (vars) => {
       // Assign once before the first network request. A lost response and its
       // retry carry the same ID, so the server cannot create two drawings.
@@ -266,10 +295,9 @@ export function useSiteZones(projectId: string | undefined) {
           if (vars.previousData?.properties) vars.previousData = {...vars.previousData,
             properties: mergeSavedSiteLandscape(vars.previousData.properties, latest.properties ?? {})};
         }
-        const result = await siteZonesApi.update(vars.zoneId, {
-          ...vars.data,
-          expected_updated_at: latest?.updated_at,
-        });
+        const { zone: result, confirmedByRead } = await saveDrawingEdit(projectId!, vars.zoneId, vars.data, latest?.updated_at);
+        // The matching revision might have been authored by another editor.
+        if (confirmedByRead) vars.previousData = undefined;
         queryClient.setQueryData<SiteZone[]>(['site-zones', projectId], old => old?.map(z => z.id === result.id ? result : z));
         return result;
     }),
@@ -377,10 +405,11 @@ export function useSiteZones(projectId: string | undefined) {
           const problem = nativeParkFitProblem({...current,coordinates:vars.coordinates,properties:nativeProperties});
           if (problem) throw new Error(problem);
         }
-        const result = await siteZonesApi.update(vars.zoneId, { ...(nativeProperties ? {properties:nativeProperties} : {}), ...streetCoordinateUpdate(
-          queryClient.getQueryData<SiteZone[]>(['site-zones', projectId])?.find(zone => zone.id === vars.zoneId), vars.coordinates),
-          ...((current?.updated_at ?? vars.revision) ? { expected_updated_at: current?.updated_at ?? vars.revision } : {}) });
-        queryClient.setQueryData<SiteZone[]>(['site-zones', projectId], old => old?.map(z => z.id === result.id ? result : z));
+        const result = await saveDrawingEdit(projectId!, vars.zoneId, {
+          ...(nativeProperties ? { properties: nativeProperties } : {}),
+          ...streetCoordinateUpdate(current, vars.coordinates),
+        }, current?.updated_at ?? vars.revision);
+        queryClient.setQueryData<SiteZone[]>(['site-zones', projectId], old => old?.map(z => z.id === result.zone.id ? result.zone : z));
         return result;
     }),
     onSuccess: (_result, vars, attempt) => clearFailedEdit(vars.zoneId, attempt),
@@ -411,10 +440,10 @@ export function useSiteZones(projectId: string | undefined) {
       if(problem){toast.error(problem);return false;}
     }
 
-    updateCoordinates({ zoneId, coordinates, revision: prevZone?.updated_at }).then((result) => {
+    updateCoordinates({ zoneId, coordinates, revision: prevZone?.updated_at }).then(({ zone: result, confirmedByRead }) => {
       queryClient.invalidateQueries({ queryKey: ['site-zones', projectId] });
       // Push undo action for coordinate change
-      if (projectId && currentProject.current === projectId && prevCoords) {
+      if (projectId && currentProject.current === projectId && prevCoords && !confirmedByRead) {
         useUndoRedoStore.getState().pushAction(
           createZoneCoordinatesAction(projectId, zoneId, prevCoords, result.coordinates, queryClient, result.updated_at, prevZone, result),
         );
