@@ -152,7 +152,8 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
   const noEngines = imageModelAvailability !== null && !imageModelAvailability.models.some(model => model.available !== false);
   const insufficient = minimumCost !== null && imageModelAvailability?.credit_exempt === false &&
     typeof imageModelAvailability.credit_balance === 'number' && imageModelAvailability.credit_balance < minimumCost;
-  const renderBlocked = noEngines ? 'Image rendering is unavailable for this session. You can still preview the 3D view.'
+  const renderBlocked = imageModelAvailability === null ? 'Checking available render models…'
+    : noEngines ? 'Image rendering is unavailable for this session. You can still preview the 3D view.'
     : directStreetMode && selectedEngineUnavailable ? 'Choose an available render model above.'
     : insufficient ? 'This render needs at least ' + minimumCost + ' credits. You have ' + imageModelAvailability?.credit_balance + '.'
     : null;

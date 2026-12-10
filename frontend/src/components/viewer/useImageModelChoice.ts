@@ -40,7 +40,7 @@ export function useImageModelChoice({ projectId, accountRevision }: { projectId?
     return () => { active = false; };
   }, [accountRevision]);
   const sunburstAvailable = availability?.models.some(model => model.id === SUNBURST_IMAGE_MODEL && model.available === true);
-  const fallback = sunburstAvailable ? SUNBURST_IMAGE_MODEL : availability?.default_model ?? DEFAULT_OPENAI_IMAGE_MODEL;
+  const fallback = availability === null || sunburstAvailable ? SUNBURST_IMAGE_MODEL : availability.default_model;
   const imageModel = selected ?? fallback;
   return {
     imageModel: imageModel === 'compare-all-three' ? imageModel : accountImageModel(imageModel, availability),
