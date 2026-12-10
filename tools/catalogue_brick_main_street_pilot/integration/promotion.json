@@ -54,7 +54,7 @@
     }
   },
   "model_file": "brick-main-street-victorian-clay-v006.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v006.json",
   "approval": {
     "authorized_by": "",
     "quote": "",

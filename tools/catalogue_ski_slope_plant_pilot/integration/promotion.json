@@ -64,7 +64,7 @@
     }
   },
   "model_file": "wte-ski-slope-clay-v010.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v010.json",
   "approval": {
     "authorized_by": "",
     "quote": "",

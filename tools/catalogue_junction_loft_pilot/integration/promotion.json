@@ -53,7 +53,7 @@
     }
   },
   "model_file": "junction-red-brick-loft-clay-v004.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v004.json",
   "approval": {
     "authorized_by": "",
     "quote": "",

@@ -54,7 +54,7 @@
     }
   },
   "model_file": "light-rail-stop-steel-glass-clay-v002.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v002.json",
   "approval": {
     "authorized_by": "",
     "quote": "",
