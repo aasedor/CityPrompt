@@ -235,6 +235,7 @@ export interface Community3DCompileResponse {
      * linked, source-locked RLASM keeper rather than an arbitrary stale model. */
     source_locked_rlasm?: boolean;
     source_locked_user_generated?: boolean;
+    source_locked_catalogue?: boolean;
   }>;
 }
 

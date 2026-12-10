@@ -6150,6 +6150,56 @@ async def test_place_community_does_not_recertify_old_lod_after_archetype_switch
     assert building.specifications["plannedMassing"]["archetype_id"] == "deco_theater_mainstreet"
 
 
+@pytest.mark.parametrize("edit", [
+    {"pick_place_model_revision": "different"}, {"development_selected_variant_id": "another-design"},
+    {"validation_native_url": "/unregistered.glb"}, {"floor_count": 9}, {"height_m": 77},
+    {"building_footprint_scale": .75}, {"_plan_scenario": "A"}, {"user_generated_source_id": "another-model"},
+])
+def test_fixed_catalogue_model_requires_its_authored_identity_and_dimensions(edit):
+    from app.services.model_contract import fixed_catalogue_model_url
+
+    properties = {"pick_place_asset": "london_crescent_terrace_bath_stone",
+                  "development_selected_variant_id": "london-crescent-terrace-bath-stone",
+                  "pick_place_model_revision": "crescent-terrace-bath-stone-clay-v006"}
+    assert fixed_catalogue_model_url({**properties, **edit}) is None
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("asset,variant,revision,floors,digest", [
+    ("london_crescent_terrace_bath_stone", "london-crescent-terrace-bath-stone",
+     "crescent-terrace-bath-stone-clay-v006", 3, "705fc02b21d5704bf6b97a565b1c48df079b47d8d4f38f5304f5fb0d623b0284"),
+    ("plus15_brutalist_concrete_office", "brutalist_concrete_slab",
+     "plus15-brutalist-concrete-office-clay-v006", 5, "2c94066899b883c1dc1afc351006077e25e3fe3b76e509850e977b372bd28cc0"),
+])
+async def test_place_community_uses_reviewed_fixed_building_without_an_assembly_recipe(
+    client, mock_db, test_user, auth_headers, asset, variant, revision, floors, digest,
+):
+    project = FakeProject(owner_id=test_user.id)
+    zone = _make_zone(project, properties={
+        "pick_place_asset": asset, "development_selected_variant_id": variant,
+        "pick_place_model_revision": revision, "floors": floors, "building_geometry_basis": "placement_plot",
+    })
+    added = []
+    mock_db.add.side_effect = added.append
+    mock_db.execute = AsyncMock(side_effect=[
+        _scalar_result(test_user), _scalar_result(zone), _scalar_result(project),
+        _scalar_result(project.id), _scalars_result([zone]), _scalars_result([]),
+    ])
+    response = await client.post("/api/v1/lego-assembly/place-community", headers=auth_headers,
+                                 json={"items": [_community_item(zone)]})
+    assert response.status_code == 200, response.text
+    assert len(added) == 1
+    building = added[0]
+    assert zone.building_id == building.id
+    assert building.model_url == f"/model-revisions/{digest}.glb"
+    assert building.lod_urls == {"0": building.model_url}
+    assert building.footprint == zone.geometry
+    assert building.floor_count == floors
+    assert "plannedMassing" not in building.specifications and "legoAssembly" not in building.specifications
+    assert response.json()["items"][0]["source_locked_catalogue"] is True
+    assert building.specifications["community3DRepresentation"]["representation_hash"] == zone.properties["community_3d"]["representation_hash"]
+
+
 @pytest.mark.anyio
 async def test_place_community_certifies_source_locked_rlasm_glb_as_current_model(
     client, mock_db, test_user, auth_headers
