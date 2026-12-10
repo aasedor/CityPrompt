@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   choice: 'gpt-image-2',
   availability: null as null | Record<string, unknown>,
   directRender: vi.fn(),
+  capabilities: vi.fn(),
 }));
 vi.mock('../useImageModelChoice', () => ({ useImageModelChoice: () => ({
   imageModel: state.choice, availability: state.availability, setImageModel: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('./useDirect3DRender', async importOriginal => ({
 vi.mock('./RecoverImageAttempts', () => ({ RecoverImageAttempts: () => null }));
 vi.mock('@/services/api', async importOriginal => ({
   ...await importOriginal<typeof import('@/services/api')>(),
+  direct3DAttempts: { capabilities: state.capabilities },
   rendersApi: { list: vi.fn().mockResolvedValue([]) },
 }));
 
@@ -49,6 +51,17 @@ beforeEach(() => {
 });
 
 describe('Globe image credit admission', () => {
+  it.each([true, false])('respects classroom mode %s when Classic Polygons is enabled on the host', async (classroom) => {
+    vi.stubEnv('VITE_ENABLE_CLASSIC_POLYGON_RENDER', 'true');
+    state.capabilities.mockResolvedValue({ classroom_release: classroom });
+    try {
+      await show();
+      await waitFor(() => expect(state.capabilities).toHaveBeenCalled());
+      fireEvent.click(screen.getByText('More options', { selector: 'summary' }));
+      if (classroom) expect(screen.queryByText('Classic Polygons')).toBeNull();
+      else expect(await screen.findByText('Classic Polygons')).toBeTruthy();
+    } finally { vi.unstubAllEnvs(); }
+  });
   it('starts with a compact prompt, paid action, and free export when advanced options are closed', async () => {
     state.availability = availability(1000);
     await show();

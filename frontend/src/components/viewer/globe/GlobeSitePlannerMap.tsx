@@ -12,7 +12,7 @@ import { GlobeParkParcelGuide } from '@/features/parks/GlobeParkParcelGuide';
 import type { PavingSurface } from '@/features/parks/pavingSurfaces';
 import type {ProjectBench, ProjectTree, ProjectProp} from '@/features/parks/projectBenches';
 import { detailAsset } from '@/features/parks/detailCatalogue';
-import { assertNativeStreetsReady, waitForNativeStreetsReady, expectsNativeStreet } from './nativeStreetReadiness';
+import { assertNativeStreetsReady, waitForNativeStreetsReady } from './nativeStreetReadiness';
 import { hasNativePark } from '@/features/parks/nativeParkRegistry';
 import { frameLandscapeContext } from '@/features/siteLandscape/landscapeContext';
 import { assertSiteLandscapeReady } from '@/features/siteLandscape/landscapeCapture';
@@ -108,7 +108,7 @@ import { GroundReviewPanel } from './GroundReviewPanel';
 import { preparedEntranceGround } from './preparedEntranceGround';
 import { PlacementControls } from '@/features/pickPlace/PlacementControls';
 import { SharedSiteGroundProvider, INACTIVE_SHARED_SITE_GROUND, type SharedSiteGroundState } from './SharedSiteGroundProvider';
-import { captureSharedGround, assertSharedGroundUnchanged, groundReadinessMessage } from './sharedGroundCapture';
+import { captureSharedGround, groundReadinessMessage } from './sharedGroundCapture';
 import { GlobeBuildingModelsLayer } from './GlobeBuildingModelsLayer';
 import { GlobeLegoAssemblyLayer, type LegoGroundingIssue } from './GlobeLegoAssemblyLayer';
 import { snapStreetEnds } from '@/features/pickPlace/streetSnapping';
@@ -140,6 +140,8 @@ import { getResidualLandscapeRecipe } from './residualLandscape';
 import { GlobeEditMode } from './GlobeEditMode';
 import { useCreateGlobeDragRef, GlobeDragProvider } from './useGlobeDragRef';
 import { GlobePegman } from './GlobePegman';
+import { AuthoredMediaBranch } from './AuthoredMediaBranch';
+import { authoredMediaZones, makeMediaScene, mediaCameraFromView, projectMediaPoint, withMediaVisibility } from './authoredMedia';
 import { authoredCameraGround } from './authoredCameraGround';
 import { detailWalkGround } from '@/features/parks/detailWalking';
 import { preparedWalkSurface } from './preparedWalkSurface';
@@ -153,10 +155,8 @@ import { STREET_RENDER_EYE_HEIGHT_METERS } from './streetRenderProfile';
 import { SceneSettledMonitor } from './useSceneSettled';
 import { isPlausibleTerrainAnchor } from './globeTerrainUtils';
 import {
-  holdTileQueueUpdates,
   type SceneTileRenderer,
   waitForCaptureTileReadiness,
-  waitForVisibleTileCoverage,
 } from './tileLoadReadiness';
 import {
   estimateProjectFrameHeight,
@@ -244,7 +244,6 @@ import {
 } from '../deterministicVideoCapture';
 import {
   applyVideoFrameProjection,
-  buildVideoWarmupFrames,
   restoreVideoFrameProjection,
   validateVideoRenderProfile,
   videoRenderQualityProfile,
@@ -273,16 +272,6 @@ const MIN_INITIAL_CAMERA_HEIGHT_ABOVE_GROUND = DEFAULT_INITIAL_CAMERA_HEIGHT_ABO
 const MAX_INITIAL_CAMERA_HEIGHT_ABOVE_GROUND = 1800;
 const MAX_VIEWPORT_CAMERA_HEIGHT_ABOVE_GROUND = 40000;
 const INITIAL_CAMERA_REVEAL_FALLBACK_MS = 2500;
-
-interface SceneTilesFadePlugin {
-  fadeDuration: number;
-}
-
-interface SceneUnloadTilesPlugin {
-  delay: number;
-  bytesTarget: number;
-  estimatedGpuBytes: number;
-}
 
 function applyCaptureTextureAnisotropy(
   scene: THREE.Scene,
@@ -1586,22 +1575,13 @@ interface GlobeSitePlannerMapProps {
      *  mask and semantic class-ID frame. This is isolated from Classic. */
     captureDirect3D?: (options?: {
       landscapeBoundary?: number[][];
+      videoSource?: boolean;
       skipTileWait?: boolean;
       includeGeometryPasses?: boolean;
       maxLongEdge?: number;
       lockViewport?: boolean;
     }) => Promise<Direct3DCaptureBundle>;
-    /** Run a street-level capture with scene hygiene: hides the pegman marker,
-     *  and — when authored 3D building models are present ('model3d') — hides
-     *  zone overlays, deselects buildings, and forces models visible so the
-     *  capture shows the design, not editor affordances. Without models
-     *  ('context3d') the zone overlays are forced visible instead, because
-     *  they are the intervention markers the prompt references. Restores all
-     *  prior visibility state afterwards. */
-    withStreetCaptureScene?: <T>(fn: (kind: 'model3d' | 'context3d') => Promise<T>) => Promise<T>;
-    /** Full Direct 3D pass stack (beauty/class-ID/instance-ID) from the
-     *  CURRENT camera with street-relaxed coverage bounds. Returns null on
-     *  failure so callers can fall back to a plain screenshot. */
+    /** Capture the authored scene from a street camera in site-relative coordinates. */
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: THREE.Camera) => Promise<Direct3DCaptureBundle | null>;
     /** Capture six deterministic route views and an exact 8-second browser
      *  preview of the same camera motion for Omni control inputs. */
@@ -1669,8 +1649,8 @@ export function GlobeSitePlannerMap({
   latitude,
   longitude,
   preferredView,
-  siteZones,
-  allSiteZones = siteZones,
+  siteZones: editorZones,
+  allSiteZones: allEditorZones = editorZones,
   buildings,
   onZoneCreated,
   onZoneUpdated,
@@ -1686,6 +1666,12 @@ export function GlobeSitePlannerMap({
   onGlobeReady,
   onModeledBuildingsChange,
 }: GlobeSitePlannerMapProps) {
+  const [mediaStage, setMediaStage] = useState<{ scene: THREE.Scene; camera: THREE.PerspectiveCamera | THREE.OrthographicCamera } | null>(null);
+  const mediaScene = mediaStage?.scene ?? null;
+  const mediaInProgress = useRef(false);
+  const videoSource = useRef<{ camera: THREE.Camera; aspect: number } | null>(null);
+  const siteZones = useMemo(() => mediaScene ? authoredMediaZones(editorZones) : editorZones, [editorZones, mediaScene]);
+  const allSiteZones = useMemo(() => mediaScene ? authoredMediaZones(allEditorZones) : allEditorZones, [allEditorZones, mediaScene]);
   const {quality: workingQuality, changeQuality: changeWorkingQuality, dpr: workingDpr} = useWorkingViewQuality();
   const [showPerformance, setShowPerformance] = useState(false);
   const [workingStats, setWorkingStats] = useState<WorkingViewStats | null>(null);
@@ -1810,39 +1796,6 @@ export function GlobeSitePlannerMap({
   const streetDetailZones = useStreetDetailZones(siteZones);
   terrainZonesRef.current = siteZones;
   const [parkAlignment, setParkAlignment] = useState<ParkAlignment>({ pending: false, needsAttention: false, retry: () => {} });
-  const parkAlignmentRef = useRef(parkAlignment);
-  parkAlignmentRef.current = parkAlignment;
-  const waitForSharedGround = useCallback(async (signal?:AbortSignal) => {
-    signal?.throwIfAborted();
-    if (sharedGroundRef.current.snapshot?.excludedCells?.length) captureSharedGround(sharedGroundRef.current);
-    const context = contextPresentationRef.current;
-    const contextProblem = contextPilotCaptureProblem(context.provider, context.requested);
-    if (contextProblem) throw new Direct3DCaptureError('capture_failed', contextProblem);
-    const parkDeadline = performance.now() + 45000;
-    while (parkAlignmentRef.current.pending && !parkAlignmentRef.current.needsAttention && performance.now() < parkDeadline) {
-      signal?.throwIfAborted();
-      await new Promise(resolve => setTimeout(resolve, 200));
-    }
-    if (parkAlignmentRef.current.pending) throw new Error('Park alignment is still updating. Your design is safe; keep working and try the render once alignment finishes.');
-    if (terrainZonesRef.current.some(zone => zone.properties?.park_terrain && !readParkTerrain(zone))) {
-      throw new Error('Park alignment is updating automatically. Your design is safe; try the render once it finishes.');
-    }
-    const deadline = performance.now() + 45_000;
-    while ((sharedGroundRef.current.status === 'sampling'
-      || streetGroundCaptureStatus(sceneRef.current) === 'sampling'
-      || (sharedGroundRef.current.status === 'ready' && pendingGroundBuildingsRef.current.length > 0
-        && !buildingCaptureIssues(buildingGroundingIssuesRef.current).some((issue) => issue.reason !== 'ground_not_ready')))
-      && performance.now() < deadline) {
-      signal?.throwIfAborted();
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-    signal?.throwIfAborted();
-    assertStreetGroundReady(sceneRef.current);
-    const snapshot = captureSharedGround(sharedGroundRef.current);
-    const buildingProblem = buildingCaptureProblem(pendingGroundBuildingsRef.current, buildingGroundingIssuesRef.current);
-    if (buildingProblem) throw new Error(buildingProblem);
-    return snapshot;
-  }, []);
   // Internal camera pitch from nadir (0=top-down, 90=horizon).
   // UI and render prompts convert this to camera elevation (0=ground, 90=overhead).
   const [pitchAngle, setPitchAngle] = useState(0);
@@ -1857,8 +1810,6 @@ export function GlobeSitePlannerMap({
   // normally see their drawn zones.
   const [zoneOverlaysVisible, setZoneOverlaysVisible] = useState(true);
   const [captureOverlaysHidden, setCaptureOverlaysHidden] = useState(false);
-  const zoneOverlaysVisibleRef = useRef(true);
-  zoneOverlaysVisibleRef.current = zoneOverlaysVisible;
   const parkAccessSnapshot = useMemo(() => resolveManualParkAccess(
     allSiteZones, {}, siteZones.filter((zone) => zone.zone_type === 'road').map((zone) => zone.id), transportContext,
   ), [allSiteZones, siteZones, transportContext]);
@@ -1885,38 +1836,15 @@ export function GlobeSitePlannerMap({
   // captures. modeledBuildingIds suppresses the matching zone prisms only
   // while a model is actually mounted.
   const [buildingModelsVisible, setBuildingModelsVisible] = useState(true);
-  const buildingModelsVisibleRef = useRef(true);
-  buildingModelsVisibleRef.current = buildingModelsVisible;
   const [modeledBuildingIds, setModeledBuildingIds] = useState<Set<string>>(() => new Set());
   const [legoBuildingIds, setLegoBuildingIds] = useState<Set<string>>(() => new Set());
-  // Street-level capture hygiene: the pegman marker + view cone sit exactly
-  // where the capture camera stands, so they photobomb every street capture
-  // unless hidden for the duration.
-  const [streetCapturePegmanHidden, setStreetCapturePegmanHidden] = useState(false);
-  // A deterministic authored-scene profile. The proposal uses the original
-  // GLBs, PBR materials, public realm and vegetation, while Google Tiles stay
-  // visible outside the existing project-boundary replacement mask.
-  const [streetRenderProfileActive, setStreetRenderProfileActive] = useState(false);
-  const [streetImageCaptures, setStreetImageCaptures] = useState(0);
-  const fogArgs = getGlobeFogArgs({
-    streetRenderProfileActive,
-    streetImageCaptureActive: streetImageCaptures > 0,
-  });
-  // Whether the scene holds authored 3D building models (compiled community,
-  // LEGO stacks, or placed GLBs) — decides whether a street capture shows the
-  // design itself ('model3d') or only existing context + overlays ('context3d').
-  const streetCaptureHas3DModelsRef = useRef(false);
-  streetCaptureHas3DModelsRef.current =
-    hasCompiledCommunity3D || modeledBuildingIds.size > 0 || legoBuildingIds.size > 0
-    || Boolean(projectBenches?.length || projectTrees?.length || projectProps?.length || projectSurfaces?.length);
+  const fogArgs = getGlobeFogArgs({ streetRenderProfileActive: false, streetImageCaptureActive: false });
   const [buildingLayerRecoveryGeneration, setBuildingLayerRecoveryGeneration] = useState(0);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null);
   const importedModelIds = useMemo(() => new Set((buildings ?? [])
     .filter(building => building.generation_engine === 'imported_glb' || building.specifications?.imported_glb)
     .map(building => building.id)), [buildings]);
   useEffect(() => { if (selectedZoneId === null) setSelectedBuildingId(null); }, [selectedZoneId]);
-  const selectedBuildingIdRef = useRef<string | null>(null);
-  selectedBuildingIdRef.current = selectedBuildingId;
   // Zone overlays can legitimately win the pointer race against the model
   // beneath them. Treat the selected zone's generated building as selected
   // for render-detail budgeting too, so inspecting a footprint always
@@ -1954,7 +1882,7 @@ export function GlobeSitePlannerMap({
     () => getCurrentCommunity3DBuildingIds(siteZones, buildings ?? []),
     [buildings, siteZones],
   );
-  pendingGroundBuildingsRef.current = buildingModelsVisible && sharedGroundState.status !== 'inactive'
+  pendingGroundBuildingsRef.current = buildingModelsVisible && (mediaScene || sharedGroundState.status !== 'inactive')
     ? [...legoLayerBuildings, ...meshyBuildings.filter((building) => Boolean(building.lod_urls?.['0'] ?? building.model_url))]
       .filter((building) => direct3DProposalBuildingIds.has(building.id)
         && !legoBuildingIds.has(building.id) && !modeledBuildingIds.has(building.id))
@@ -2027,8 +1955,9 @@ export function GlobeSitePlannerMap({
 
   // Dynamic terrain elevation â€” fetched from Google Elevation API on mount
   const [terrainElevation, setTerrainElevation] = useState(DEFAULT_TERRAIN_ELEVATION);
+  const modelDatum = mediaScene ? 0 : terrainElevation;
   const roadSurfaceZones = useMemo(() => roadDisplayZones(connectedSceneZones, roadNetwork.data), [connectedSceneZones, roadNetwork.data]);
-  const terraceScene = useMemo(() => buildTerraceScene(connectedSceneZones, terrainElevation), [connectedSceneZones, terrainElevation]);
+  const terraceScene = useMemo(() => buildTerraceScene(connectedSceneZones, modelDatum), [connectedSceneZones, modelDatum]);
   const preparedGroundCutouts = useMemo(() => [...terraceScene.terraces.map(z => z.coordinates), ...connectedSceneZones.filter(z => readParkTerrain(z)).map(z => z.coordinates), ...terraceScene.paths.filter(p => p.status === 'connected').map(p => p.rampFootprint)], [terraceScene, connectedSceneZones]);
   const terraceParkZones = useMemo(() => connectedSceneZones.map(zone => ({...zone, properties:{...zone.properties,
     terrace_access_clearances: terraceScene.paths.filter(p => p.status === 'connected' && (p.ownerId === zone.id || p.targetId === zone.id)).map(p => ({widthM:p.widthM, points:(p.ownerId === zone.id ? p.points.slice(0,2) : p.points.slice(2)).map(v => v.slice(0,2))}))
@@ -2036,9 +1965,9 @@ export function GlobeSitePlannerMap({
   const preparedSiteTerrainHeight = useMemo(() => {
     const boundary = getActiveSiteBoundary(siteZones);
     return boundary && preparedSiteBoundaryIds.has(boundary.id)
-      ? resolvePreparedSiteTerrainHeight(boundary, terrainElevation)
+      ? resolvePreparedSiteTerrainHeight(boundary, modelDatum)
       : null;
-  }, [preparedSiteBoundaryIds, siteZones, terrainElevation]);
+  }, [preparedSiteBoundaryIds, siteZones, modelDatum]);
   const preparedReviewGround = useMemo(() => preparedEntranceGround(
     getActiveSiteBoundary(siteZones), preparedSiteTerrainHeight), [siteZones, preparedSiteTerrainHeight]);
   const [isTerrainReady, setIsTerrainReady] = useState(false);
@@ -2046,16 +1975,6 @@ export function GlobeSitePlannerMap({
   terrainElevationRef.current = terrainElevation;
   const terrainEllipsoidRef = useRef(createTerrainEllipsoid(DEFAULT_TERRAIN_ELEVATION));
   const tilesRendererRef = useRef<SceneTileRenderer | null>(null);
-  const tilesFadePluginRef = useRef<SceneTilesFadePlugin | null>(null);
-  const unloadTilesPluginRef = useRef<SceneUnloadTilesPlugin | null>(null);
-  // TilesPlugin's public declaration types the forwarded ref as the plugin
-  // constructor, although runtime correctly supplies the registered instance.
-  const handleTilesFadePluginRef = useCallback((plugin: typeof TilesFadePlugin | null) => {
-    tilesFadePluginRef.current = plugin as unknown as SceneTilesFadePlugin | null;
-  }, []);
-  const handleUnloadTilesPluginRef = useCallback((plugin: typeof UnloadTilesPlugin | null) => {
-    unloadTilesPluginRef.current = plugin as unknown as SceneUnloadTilesPlugin | null;
-  }, []);
   const [sceneReady, setSceneReady] = useState(false);
   const [globeControlsReady, setGlobeControlsReady] = useState(false);
   const [isInitialCameraApplied, setIsInitialCameraApplied] = useState(false);
@@ -2908,7 +2827,6 @@ export function GlobeSitePlannerMap({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const direct3DContextLostRef = useRef(false);
-  const direct3DCapturePromiseRef = useRef<Promise<Direct3DCaptureBundle> | null>(null);
   const ignoreNextCanvasClickRef = useRef(false);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const draggedSincePointerDownRef = useRef(false);
@@ -3072,707 +2990,451 @@ export function GlobeSitePlannerMap({
     [],
   );
 
-  const captureDirect3D = useCallback((options: {
-    signal?:AbortSignal;
+  const originalMediaData = useRef({ visibleZones: editorZones, zones: allEditorZones, buildings, projectBenches, projectTrees, projectProps, projectSurfaces });
+  originalMediaData.current = { visibleZones: editorZones, zones: allEditorZones, buildings, projectBenches, projectTrees, projectProps, projectSurfaces };
+  const mediaRevision = () => JSON.stringify(originalMediaData.current);
+  const withAuthoredMedia = useCallback(async <T,>(
+    camera: THREE.Camera, work: (scene: THREE.Scene, renderer: THREE.WebGLRenderer) => Promise<T>, signal?: AbortSignal, streetLighting = false,
+  ): Promise<T> => {
+    signal?.throwIfAborted();
+    if (mediaInProgress.current) throw new Direct3DCaptureError('busy', 'A media capture is already in progress.');
+    if (hasLocalDraftsRef.current) throw new Direct3DCaptureError('capture_failed', 'Save or discard local drawings before capturing your plan.');
+    const display = sceneRef.current, renderer = rendererRef.current, canvas = canvasRef.current;
+    if (!display || !renderer || !canvas?.isConnected || renderer.getContext().isContextLost()) {
+      throw new Direct3DCaptureError('context_lost', 'Wait for the 3D globe to finish loading, then capture again.');
+    }
+    const context = contextPresentationRef.current;
+    const problem = contextPilotCaptureProblem(context.provider, context.requested);
+    if (problem) throw new Direct3DCaptureError('capture_failed', problem);
+    if (sharedGroundRef.current.snapshot?.excludedCells?.length || sharedGroundRef.current.snapshot?.source === 'classified_lidar') {
+      captureSharedGround(sharedGroundRef.current);
+    }
+    const revision = mediaRevision();
+    if (!(camera instanceof THREE.PerspectiveCamera || camera instanceof THREE.OrthographicCamera)) {
+      throw new Direct3DCaptureError('capture_failed', 'This camera cannot capture an authored view.');
+    }
+    const scene = makeMediaScene(display, streetLighting);
+    mediaInProgress.current = true;
+    setCaptureOverlaysHidden(true);
+    setMediaStage({ scene, camera });
+    try {
+      const deadline = performance.now() + 45_000;
+      while (!scene.userData.authoredMediaMounted || pendingGroundBuildingsRef.current.length) {
+        signal?.throwIfAborted();
+        if (!canvas.isConnected || renderer.getContext().isContextLost() || performance.now() >= deadline) {
+          throw new Direct3DCaptureError('capture_failed', 'The authored models have not finished loading. Check the 3D scene and try again.');
+        }
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const check = () => {
+        signal?.throwIfAborted();
+        if (!canvas.isConnected || renderer.getContext().isContextLost() || !scene.userData.authoredMediaMounted || revision !== mediaRevision()) {
+          throw new Direct3DCaptureError('capture_failed', 'The design changed during capture. Capture the current view again.');
+        }
+        const buildingProblem = buildingCaptureProblem(pendingGroundBuildingsRef.current, buildingGroundingIssuesRef.current);
+        if (buildingProblem) throw new Direct3DCaptureError('capture_failed', buildingProblem);
+        assertSiteLandscapeReady(scene);
+        assertPublicRealmTrialsReady(scene);
+        assertStreetGroundReady(scene);
+        assertNativeParksReady(scene, terrainZonesRef.current);
+        assertNativeStreetsReady(scene, terrainZonesRef.current);
+      };
+      await waitForNativeParksReady(scene, terrainZonesRef.current);
+      await waitForNativeStreetsReady(scene, terrainZonesRef.current);
+      check();
+      const result = await work(scene, renderer);
+      check();
+      return result;
+    } finally {
+      setMediaStage(null);
+      setCaptureOverlaysHidden(false);
+      mediaInProgress.current = false;
+    }
+  }, []);
+
+  // Register the student's chosen framing against the authored zero datum.
+  // Saved display elevations never enter the model, route, or source payload.
+  const getMediaCamera = useCallback((camera: THREE.Camera) => {
+    const boundary = getActiveSiteBoundary(originalMediaData.current.zones);
+    const anchor: [number, number] = boundary?.coordinates.length ? computeCentroid(boundary.coordinates) : [focusLongitude, focusLatitude];
+    const displayHeight = boundary && boundary.properties?.community_3d_mask_existing_tiles !== false
+      ? resolvePreparedSiteTerrainHeight(boundary, terrainElevationRef.current) : terrainElevationRef.current;
+    return mediaCameraFromView(camera, anchor, displayHeight);
+  }, [focusLatitude, focusLongitude]);
+
+  const captureDirect3D = useCallback(async (options: {
+    signal?: AbortSignal;
     landscapeBoundary?: number[][];
     skipTileWait?: boolean;
     includeGeometryPasses?: boolean;
     maxLongEdge?: number;
     lockViewport?: boolean;
+    videoSource?: boolean;
   } = {}): Promise<Direct3DCaptureBundle> => {
-    if (direct3DCapturePromiseRef.current) {
-      return Promise.reject(new Direct3DCaptureError(
-        'busy',
-        'A Direct 3D capture is already in progress.',
-      ));
-    }
-
-    const trackedPromise: Promise<Direct3DCaptureBundle> = (async () => {
-      if (hasLocalDraftsRef.current) {
-        throw new Direct3DCaptureError('capture_failed', 'Save or discard local drawings before capturing your plan.');
-      }
-      const accessSnapshot = parkAccessSnapshotRef.current;
-      const renderer = rendererRef.current;
-      const scene = sceneRef.current;
-      const camera = cameraRef.current;
-      const canvas = canvasRef.current;
-      if (!renderer || !scene || !camera || !canvas || !canvas.isConnected) {
-        throw new Direct3DCaptureError(
-          'capture_failed',
-          'The 3D globe is not ready for Direct capture.',
-        );
-      }
-      if (direct3DContextLostRef.current || renderer.getContext().isContextLost()) {
-        throw new Direct3DCaptureError(
-          'context_lost',
-          'The WebGL context is recovering. Wait for the 3D models to return, then capture again.',
-        );
-      }
-
-      const restoreContextCamera = options.landscapeBoundary
-        ? frameLandscapeContext(camera, options.landscapeBoundary, terrainElevationRef.current, globeControlsRef.current) : null;
-      const viewport = options.lockViewport ? { camera: camera.clone(), width: canvas.width, height: canvas.height } : null;
-      const controls = viewport ? globeControlsRef.current : null;
-      const controlsEnabled = controls?.enabled;
-      if (controls) controls.enabled = false;
-      const previousModelsVisible = buildingModelsVisibleRef.current;
-      try {
-        if (restoreContextCamera) setBuildingModelsVisible(true);
-        if (restoreContextCamera) await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-        const tilesSettled = options.skipTileWait || await waitForCurrentTiles(options.signal);
-        if (!tilesSettled) {
-          throw new Direct3DCaptureError(
-            'capture_failed',
-            'The surrounding 3D tiles did not settle in time. Hold the camera still and try again.',
-          );
-        }
-        const sharedGroundSnapshot = await waitForSharedGround(options.signal);
-        if (
-          rendererRef.current !== renderer
-          || sceneRef.current !== scene
-          || cameraRef.current !== camera
-          || !canvas.isConnected
-        ) {
-          throw new Direct3DCaptureError(
-            'capture_failed',
-            'The 3D globe changed while preparing the capture. Try again after it stabilizes.',
-          );
-        }
-
-        const previousReferenceVisibility = referenceOverlayGroup.current?.visible;
-        const previousOverlaysVisible = zoneOverlaysVisibleRef.current;
-        const previousSelectedBuildingId = selectedBuildingIdRef.current;
-        try {
-          // Direct capture consumes the compiled 3D scene, never editable color
-          // polygons or selection affordances. Two frames let React commit the
-          // clean state before the deterministic off-screen passes begin.
-          setZoneOverlaysVisible(false);
-          setCaptureOverlaysHidden(true);
-          setSelectedBuildingId(null);
-          await new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          });
-          if (direct3DContextLostRef.current || renderer.getContext().isContextLost()) {
-            throw new Direct3DCaptureError(
-              'context_lost',
-              'The WebGL context was lost while preparing the Direct 3D capture.',
-            );
-          }
-          assertSiteLandscapeReady(scene);
-          assertPublicRealmTrialsReady(scene);
-          await waitForNativeParksReady(scene, terrainZonesRef.current);
-          await waitForNativeStreetsReady(scene, terrainZonesRef.current);
-          if (viewport && (canvas.width !== viewport.width || canvas.height !== viewport.height)) {
-            throw new Direct3DCaptureError('capture_failed', 'The image frame changed size. Capture the current view again.');
-          }
-          const captured = await captureDirect3DScene(renderer, scene, viewport?.camera ?? camera, {
-            includeGeometryPasses: options.includeGeometryPasses,
-            maxLongEdge: options.maxLongEdge,
-            // Close-up scene framing may contain only the proposal. The server
-            // applies presentation-specific geometry checks and source fallback.
-            maxMaskCoverage: 1,
-            minVisibleContextCoverage: 0,
-          });
-          if (accessSnapshot.sourceSignature !== parkAccessSnapshotRef.current.sourceSignature) {
-            throw new Direct3DCaptureError('capture_failed', 'The plan changed during capture. Let the scene settle and try again.');
-          }
-          assertNativeParksReady(scene, terrainZonesRef.current);
-          assertNativeStreetsReady(scene, terrainZonesRef.current);
-          assertSharedGroundUnchanged(sharedGroundSnapshot, sharedGroundRef.current);
-          assertStreetGroundReady(scene);
-          return { ...captured, sharedGroundSnapshot, ...(accessSnapshot.parks.length && accessSnapshot.sources.length <= 256
-            ? { parkAccessSnapshot: structuredClone(accessSnapshot) } : {}) };
-        } finally {
-          if (referenceOverlayGroup.current && previousReferenceVisibility !== undefined) referenceOverlayGroup.current.visible = previousReferenceVisibility;
-          setZoneOverlaysVisible(previousOverlaysVisible);
-          setCaptureOverlaysHidden(false);
-          setSelectedBuildingId(previousSelectedBuildingId);
-        }
-      } finally {
-        if (controls && controlsEnabled !== undefined && globeControlsRef.current === controls) controls.enabled = controlsEnabled;
-        restoreContextCamera?.();
-        if (restoreContextCamera) setBuildingModelsVisible(previousModelsVisible);
-      }
-    })().finally(() => {
-      if (direct3DCapturePromiseRef.current === trackedPromise) {
-        direct3DCapturePromiseRef.current = null;
-      }
-    });
-    direct3DCapturePromiseRef.current = trackedPromise;
-    return trackedPromise;
-  }, [waitForCurrentTiles, waitForSharedGround]);
-
-  // Street-level Direct 3D capture: the full off-screen pass stack (beauty +
-  // class-ID + instance-ID) from the CURRENT camera — the caller parks the
-  // camera at street level first. Aerial mask-coverage bounds are relaxed:
-  // at eye level the sky legitimately dominates the frame.
-  const captureStreetDirect3D = useCallback(async (
-    options: Direct3DCaptureOptions = {},
-    captureCamera?: THREE.Camera,
-  ): Promise<Direct3DCaptureBundle | null> => {
-    const renderer = rendererRef.current;
-    const scene = sceneRef.current;
-    const camera = captureCamera ?? cameraRef.current;
-    if (!renderer || !scene || !camera || renderer.getContext().isContextLost()) {
-      if (terrainZonesRef.current.some(hasNativePark)) throw new Direct3DCaptureError('capture_failed', 'The 3D view is recovering. Wait for your park models to return, then retry.');
-      return null;
-    }
-    if (hasLocalDraftsRef.current) {
-      throw new Direct3DCaptureError('capture_failed', 'Save or discard local drawings before capturing your plan.');
-    }
-    const sharedGroundSnapshot = await waitForSharedGround();
+    const canvas = canvasRef.current, displayCamera = cameraRef.current;
+    if (!canvas || !displayCamera) throw new Direct3DCaptureError('capture_failed', 'The 3D globe is still starting.');
+    if (options.videoSource) videoSource.current = null;
+    const camera = getMediaCamera(displayCamera);
+    if (options.landscapeBoundary) frameLandscapeContext(camera, options.landscapeBoundary, 0);
+    const width = canvas.width, height = canvas.height;
+    const controls = options.lockViewport ? globeControlsRef.current : null;
+    const enabled = controls?.enabled;
+    if (controls) controls.enabled = false;
     try {
-      const accessSnapshot = parkAccessSnapshotRef.current;
-      assertPublicRealmTrialsReady(scene);
-      await waitForNativeParksReady(scene, terrainZonesRef.current);
-      await waitForNativeStreetsReady(scene, terrainZonesRef.current);
-      const captured = await captureDirect3DScene(renderer, scene, camera, {
-        ...options,
-        // Direct 3D v2 requires the same registered geometry controls at
-        // street level as it does for aerial/current-camera renders.  Keep
-        // callers free to request a cheaper diagnostic capture explicitly,
-        // but make the production street path complete by default.
-        includeGeometryPasses: options.includeGeometryPasses ?? true,
-        minMaskCoverage: 0,
-        maxMaskCoverage: 1,
-      });
-      if (accessSnapshot.sourceSignature !== parkAccessSnapshotRef.current.sourceSignature) {
-        throw new Direct3DCaptureError('capture_failed', 'The plan changed during capture. Let the scene settle and try again.');
-      }
-      assertNativeParksReady(scene, terrainZonesRef.current);
-      assertNativeStreetsReady(scene, terrainZonesRef.current);
-      assertSharedGroundUnchanged(sharedGroundSnapshot, sharedGroundRef.current);
-      assertStreetGroundReady(scene);
-      return { ...captured, sharedGroundSnapshot, ...(accessSnapshot.parks.length && accessSnapshot.sources.length <= 256
-        ? { parkAccessSnapshot: structuredClone(accessSnapshot) } : {}) };
-    } catch (err) {
-      // A screenshot must never bypass an expected native model or capture revision.
-      if (terrainZonesRef.current.some(zone=>hasNativePark(zone)||expectsNativeStreet(zone))) throw err;
-      // A screenshot fallback must not bypass an unfinished road alignment.
-      assertStreetGroundReady(scene);
-      console.warn('[GlobeSitePlannerMap] Street Direct 3D capture failed — falling back to screenshot:', err);
-      return null;
+      const capture = await withAuthoredMedia(camera, async (scene, renderer) => {
+        if (options.lockViewport && (width !== canvas.width || height !== canvas.height)) {
+          throw new Direct3DCaptureError('capture_failed', 'The image frame changed size. Capture the current view again.');
+        }
+        const captured = await withMediaVisibility(scene, () => captureDirect3DScene(renderer, scene, camera, {
+          includeGeometryPasses: options.includeGeometryPasses, maxLongEdge: options.maxLongEdge,
+          maxMaskCoverage: 1, minVisibleContextCoverage: 0,
+        }));
+        const access = parkAccessSnapshotRef.current;
+        return access.parks.length && access.sources.length <= 256 ? { ...captured, parkAccessSnapshot: structuredClone(access) } : captured;
+      }, options.signal);
+      if (options.videoSource) videoSource.current = { camera, aspect: width / Math.max(1, height) };
+      return capture;
+    } finally {
+      if (controls && enabled !== undefined && controls === globeControlsRef.current) controls.enabled = enabled;
     }
-  }, [waitForSharedGround]);
+  }, [getMediaCamera, withAuthoredMedia]);
+
+  const captureStreetDirect3D = useCallback(async (
+    options: Direct3DCaptureOptions = {}, captureCamera?: THREE.Camera,
+  ): Promise<Direct3DCaptureBundle | null> => {
+    const camera = captureCamera ?? (cameraRef.current && getMediaCamera(cameraRef.current));
+    if (!camera) return null;
+    return withAuthoredMedia(camera, (scene, renderer) => withMediaVisibility(scene, () => captureDirect3DScene(renderer, scene, camera, {
+      ...options, minVisibleContextCoverage: 0, minMaskCoverage: 0, maxMaskCoverage: 1,
+      includeGeometryPasses: options.includeGeometryPasses ?? true,
+    })), undefined, true);
+  }, [getMediaCamera, withAuthoredMedia]);
 
   const captureVideoRouteControls = useCallback(async (
     request: VideoRouteCaptureRequest,
   ): Promise<VideoRouteCaptureResult> => {
     request.signal?.throwIfAborted();
     const canvas = canvasRef.current;
-    const renderer = rendererRef.current;
-    const camera = cameraRef.current;
-    const scene = sceneRef.current;
-    if (!canvas || !renderer || !camera || !scene || !canvas.isConnected) {
-      throw new Error('The 3D globe is not ready to prepare video route controls.');
-    }
+    const source = videoSource.current;
+    if (!canvas?.isConnected || !source) throw new Error('Capture the authored site view before drawing a video route.');
+    const camera = source.camera.clone();
+    return withAuthoredMedia(camera, async (scene, renderer) => {
+      const renderProfile = videoRenderQualityProfile(request.renderQuality);
+      validateVideoRenderProfile(renderProfile, renderer.capabilities.maxTextureSize);
+      const originalRendererSize = renderer.getSize(new THREE.Vector2());
+      const originalPixelRatio = renderer.getPixelRatio();
+      const originalTarget = renderer.getRenderTarget();
+      const originalViewport = renderer.getViewport(new THREE.Vector4());
+      const originalScissor = renderer.getScissor(new THREE.Vector4());
+      const originalScissorTest = renderer.getScissorTest();
 
-    const renderProfile = videoRenderQualityProfile(request.renderQuality);
-    validateVideoRenderProfile(renderProfile, renderer.capabilities.maxTextureSize);
-    const originalRendererSize = renderer.getSize(new THREE.Vector2());
-    const originalPixelRatio = renderer.getPixelRatio();
-    const originalDrawingBufferSize = renderer.getDrawingBufferSize(new THREE.Vector2());
-
-    const sampledRoute = resampleVideoRoute(request.routePoints, request.keyframeCount ?? 6);
-    const sourceAspect = (canvas.clientWidth || canvas.width) / Math.max(1, canvas.clientHeight || canvas.height);
-    const streetWalkby = request.cameraMotion === 'street_walkby';
-    const detailFlythrough = request.cameraMotion === 'detail_flythrough';
-    const bicycleRide = request.cameraMotion === 'bicycle_ride';
-    const peopleFollow = request.cameraMotion === 'people_follow';
-    const followedPerson = peopleFollow ? projectProps?.find(prop => Boolean(detailAsset(prop.variant).people)) : undefined;
-    const followedFocus = peopleFollow && followedPerson ? beginPeopleCapture(scene, true).focus(followedPerson.id) : null;
-    if (peopleFollow && !followedFocus) throw new Error('Place an animated person from Add details → People before following them.');
-    const followedHeading = followedPerson ? new THREE.Vector3(0, 0, 1).transformDirection(
-      WGS84_ELLIPSOID.getEastNorthUpFrame(followedPerson.lat * DEG_TO_RAD, followedPerson.lng * DEG_TO_RAD, 0, new THREE.Matrix4())
-        .multiply(new THREE.Matrix4().makeRotationZ(followedPerson.angle * DEG_TO_RAD))
-        .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))) : null;
-    const nearFieldRoute = streetWalkby || detailFlythrough || bicycleRide || peopleFollow;
-    let previousStreetProjection: ReturnType<typeof applyStreetCameraProjection> = null;
-    let routeSurfacePoints: THREE.Vector3[];
-    let nearFieldTerrainHeight: number | null = null;
-    try {
-      if (peopleFollow && followedFocus && followedHeading) {
-        // Subject framing is independent of the globe view and drawn route.
-        routeSurfacePoints = [followedFocus.clone(), followedFocus.clone().add(followedHeading)];
-      } else {
-        // The user draws against the captured aerial frame, so resolve every
-        // point against that exact scene projection before switching to the
-        // pedestrian lens. This anchors a street route to real road/sidewalk
-        // elevations instead of an artificial plane beneath the aerial camera.
-        const projectRoute = (points: typeof sampledRoute) => points.map((point) => {
-          const ndc = normalizedVideoPointToNdc(point, sourceAspect);
-          const hit = raycastSurfacePoint(ndc.x, ndc.y);
-          if (!hit) throw new Error('Part of the drawn route does not intersect the visible 3D city. Draw the route over the ground or buildings.');
-          return { ...hit, height: authoredCameraGround(terrainZonesRef.current, hit.lngLat[0], hit.lngLat[1], hit.height) };
-        });
-        const insideZone = (zone:SiteZone,lngLat:[number,number]) => {
-          if(zone.coordinates.length<3)return false;
-          const ring=[...zone.coordinates,zone.coordinates[0]];
-          return booleanPointInPolygon(turfPoint(lngLat),turfPolygon([ring]));
-        };
-        let routeHits: ReturnType<typeof projectRoute> | undefined;
-        if(streetWalkby&&request.automaticRoute){
-          const zones=terrainZonesRef.current, boundaries=zones.filter(zone=>zone.zone_type==='site_boundary');
-          for(const candidate of automaticStreetRouteCandidates(resampleVideoRoute(request.routePoints,24))){
-            try{
-              const hits=projectRoute(candidate);
-              if(hits.every(hit=>(!boundaries.length||boundaries.some(zone=>insideZone(zone,hit.lngLat)))
-                &&!zones.some(zone=>resolveCommunity3DKind(zone)==='building'&&insideZone(zone,hit.lngLat)))){routeHits=hits;break;}
-            }catch{/* Try the next nearby corridor without moving the camera. */}
-          }
-          if(!routeHits)throw new Error('No clear automatic walking route was found. Open Advanced and draw a short route on an open street or path. No credits were used.');
-        }else routeHits=projectRoute(sampledRoute);
-        nearFieldTerrainHeight = nearFieldRoute
-          ? stableNearFieldTerrainHeight(routeHits.map((hit) => hit.height))
-          : null;
-        routeSurfacePoints = routeHits.map((hit) => {
-          const world = new THREE.Vector3();
-          WGS84_ELLIPSOID.getCartographicToPosition(
-            hit.lngLat[1] * DEG_TO_RAD,
-            hit.lngLat[0] * DEG_TO_RAD,
-            videoRouteSurfaceHeight(
-              hit.height,
-              nearFieldTerrainHeight ?? hit.height,
-              request.cameraMotion,
-            ),
-            world,
-          );
-          return world;
-        });
-      }
-    } catch (error) {
-      restoreStreetCameraProjection(camera, previousStreetProjection);
-      throw error;
-    }
-    let pathCurve = new THREE.CatmullRomCurve3(routeSurfacePoints, false, 'centripetal');
-    if (streetWalkby && request.automaticRoute) {
-      const [start, end] = automaticStreetRouteRange(pathCurve.getLength(), request.durationSeconds);
-      const sourceCurve = pathCurve;
-      pathCurve = new THREE.CatmullRomCurve3(
-        Array.from({length:6},(_,index)=>sourceCurve.getPointAt(start+(end-start)*index/5)), false, 'centripetal');
-    }
-    const routeDistanceMeters = pathCurve.getLength();
-    // Validate before changing lens/renderer state so a too-long ride leaves
-    // the student's camera intact and starts no expensive frame capture.
-    if (bicycleRide) assertBicycleRouteLength(routeDistanceMeters, request.durationSeconds);
-    const centerHit = peopleFollow && followedPerson
-      ? { lngLat: [followedPerson.lng, followedPerson.lat] as [number, number], height: 0 }
-      : raycastSurfacePoint(0, 0);
-    if (!centerHit) {
-      restoreStreetCameraProjection(camera, previousStreetProjection);
-      throw new Error('The center of the captured view does not intersect the city. Reframe the site and try again.');
-    }
-    const streetUp = geographicStreetUp(centerHit.lngLat[1], centerHit.lngLat[0]);
-    const centerWorld = new THREE.Vector3();
-    WGS84_ELLIPSOID.getCartographicToPosition(
-      centerHit.lngLat[1] * DEG_TO_RAD,
-      centerHit.lngLat[0] * DEG_TO_RAD,
-      videoRouteSurfaceHeight(
-        authoredCameraGround(terrainZonesRef.current, centerHit.lngLat[0], centerHit.lngLat[1], centerHit.height),
-        nearFieldTerrainHeight ?? centerHit.height,
-        request.cameraMotion,
-      ),
-      centerWorld,
-    );
-    if (peopleFollow && followedFocus) centerWorld.copy(followedFocus);
-    if (nearFieldRoute) previousStreetProjection = applyStreetCameraProjection(camera);
-    const previousFrameProjection = applyVideoFrameProjection(camera, sourceAspect);
-
-    const originalCamera = {
-      position: camera.position.clone(),
-      quaternion: camera.quaternion.clone(),
-      up: camera.up.clone(),
-    };
-    const cameraOffset = nearFieldRoute
-      ? new THREE.Vector3()
-      : camera.position.clone().sub(centerWorld);
-    const previousReferenceVisibility = referenceOverlayGroup.current?.visible;
-    const previousOverlaysVisible = zoneOverlaysVisibleRef.current;
-    const previousSelectedBuildingId = selectedBuildingIdRef.current;
-    const previousModelsVisible = buildingModelsVisibleRef.current;
-    const controls = globeControlsRef.current;
-    const controlsTarget = controls?.controls ?? controls;
-    const originalPivot = controls?.pivotPoint?.clone?.() as THREE.Vector3 | undefined;
-    const previousControlsEnabled = controlsTarget && 'enabled' in controlsTarget
-      ? Boolean(controlsTarget.enabled)
-      : null;
-    const fadePlugin = tilesFadePluginRef.current;
-    const previousFadeDuration = fadePlugin?.fadeDuration ?? null;
-    const unloadPlugin = unloadTilesPluginRef.current;
-    const previousUnloadDelay = unloadPlugin?.delay ?? null;
-    const tileRenderer = tilesRendererRef.current;
-    const previousTileErrorTarget = tileRenderer?.errorTarget ?? null;
-    const previousLoadSiblings = tileRenderer?.loadSiblings ?? null;
-    const tileCache = tileRenderer?.lruCache;
-    const previousTileCache = tileCache ? {
-      minSize: tileCache.minSize,
-      maxSize: tileCache.maxSize,
-      minBytesSize: tileCache.minBytesSize,
-      maxBytesSize: tileCache.maxBytesSize,
-    } : null;
-    let restoreTextureAnisotropy: (() => void) | null = null;
-    let releaseTileQueueHold: (() => void) | null = null;
-    let streetRenderReadiness: VideoRouteCaptureResult['streetRenderReadiness'];
-    let peopleCapture: ReturnType<typeof beginPeopleCapture> | undefined;
-    const waitForRouteContext = () => request.renderQuality === 'high'
-      ? waitForVisibleTileCoverage(tileRenderer, {
-          stableMs: 750,
-          timeoutMs: 45_000,
-          signal:request.signal,
-        })
-      : waitForCurrentTiles(request.signal);
-
-    const applyRoutePose = (progress: number) => {
-      if (peopleFollow) {
-        const focus = peopleCapture?.focus(followedPerson?.id);
-        if (!focus || !followedHeading) throw new Error('The followed person changed. Prepare the preview again.');
-        applyPeopleFollowPose(camera, focus, streetUp, followedHeading, followedPerson?.people_action);
-        return;
-      }
-      if (bicycleRide) {
-        applyStreetRoutePose(camera, pathCurve, progress, streetUp, BICYCLE_CAMERA_HEIGHT_METERS);
-        return;
-      }
-      if (streetWalkby) {
-        applyStreetRoutePose(camera, pathCurve, progress, streetUp);
-        return;
-      }
-      if (detailFlythrough) {
-        applyStreetRoutePose(camera, pathCurve, progress, streetUp, 6);
-        return;
-      }
-      const target = pathCurve.getPointAt(Math.max(0, Math.min(1, progress)));
-      camera.position.copy(target).add(cameraOffset);
-      camera.up.copy(originalCamera.up);
-      camera.lookAt(target);
-      camera.updateMatrixWorld(true);
-      if (controls?.pivotPoint) controls.pivotPoint.copy(target);
-    };
-    const twoFrames = async () => {
-      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-      request.signal?.throwIfAborted();
-    };
-
-    try {
-      if (previousControlsEnabled !== null) controlsTarget.enabled = false;
-      if (referenceOverlayGroup.current) referenceOverlayGroup.current.visible = false;
-      setStreetCapturePegmanHidden(true);
-      setCaptureOverlaysHidden(true);
-      setZoneOverlaysVisible(false);
-      setSelectedBuildingId(null);
-      setBuildingModelsVisible(true);
-      // Capture one frozen tile selection without cross-fades. This applies to
-      // both drone and street routes so context buildings cannot dissolve
-      // between the indexed source frames.
-      if (fadePlugin) fadePlugin.fadeDuration = 0;
-      if (unloadPlugin) unloadPlugin.delay = renderProfile.tileHoldMilliseconds;
-      if (tileRenderer && renderProfile.tileErrorTarget !== null) {
-        tileRenderer.errorTarget = Math.min(
-          tileRenderer.errorTarget ?? renderProfile.tileErrorTarget,
-          renderProfile.tileErrorTarget,
-        );
-        tileRenderer.loadSiblings = true;
-      }
-      if (tileCache && request.renderQuality === 'high') {
-        // Keep the bounded 80 m route resident through both passes. These
-        // limits are restored immediately after capture; the Unload plugin's
-        // delay prevents GPU disposal while the camera revisits warm views.
-        tileCache.minSize = Math.max(tileCache.minSize, 8_000);
-        tileCache.maxSize = Math.max(tileCache.maxSize, 12_000);
-        tileCache.minBytesSize = Math.max(tileCache.minBytesSize, 0.45 * 1024 ** 3);
-        tileCache.maxBytesSize = Math.max(tileCache.maxBytesSize, 0.65 * 1024 ** 3);
-      }
-      renderer.setPixelRatio(1);
-      renderer.setSize(renderProfile.renderWidth, renderProfile.renderHeight, false);
-      tileRenderer?.setResolution?.(
-        camera,
-        renderProfile.renderWidth,
-        renderProfile.renderHeight,
-      );
-      if (renderProfile.maximumTextureAnisotropy) {
-        restoreTextureAnisotropy = applyCaptureTextureAnisotropy(
-          scene,
-          renderer.capabilities.getMaxAnisotropy(),
-        );
-      }
-      if (nearFieldRoute) {
-        setStreetRenderProfileActive(true);
-      }
-      await twoFrames();
-
-      // High Quality is a true two-pass render. The dry traversal visits every
-      // final camera pose and waits for a stable tile window at 25 distributed
-      // views before any encoded frame is produced.
-      peopleCapture = beginPeopleCapture(scene, Boolean(request.animatePeople));
-      const warmupFrames = buildVideoWarmupFrames(renderProfile, request.durationSeconds);
-      if (request.renderQuality === 'high') {
-        for (const warmup of warmupFrames) {
-          request.signal?.throwIfAborted();
-          if (warmup.index % 8 === 0) request.onProgress?.('loading', warmup.index, warmupFrames.length);
-          peopleCapture.pose(warmup.index / 24);
-          applyRoutePose(videoMotionProgress(warmup.progress, request.cameraMotion));
-          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-          if (warmup.settleTiles) {
-            const settled = await waitForRouteContext();
-            if (!settled) {
-              throw new Error(
-                `The surrounding Google context did not settle during full-route preload at frame ${warmup.index + 1}. Try a shorter path or Draft quality.`,
-              );
-            }
-          }
-        }
-        // The entire path is now resident in the enlarged cache. Stop new
-        // downloads and parses before source capture so no Google building can
-        // switch LOD halfway through the video. The original queue state is
-        // restored in the finally block.
-        releaseTileQueueHold = holdTileQueueUpdates(tileRenderer);
-        await twoFrames();
-        const frozenContextReady = await waitForVisibleTileCoverage(tileRenderer,{signal:request.signal});
-        if (!frozenContextReady) {
-          throw new Error('The preloaded Google context could not be frozen for capture. Try a shorter path.');
-        }
-      }
-
-      const routeGroundSnapshot = await waitForSharedGround(request.signal);
-      const keyframesBase64: string[] = [];
-      const geometryCheckpoints: NonNullable<VideoRouteCaptureResult['geometryCheckpoints']> = [];
-      for (let index = 0; index < sampledRoute.length; index += 1) {
-        request.signal?.throwIfAborted();
-        request.onProgress?.('checking', index, sampledRoute.length);
-        peopleCapture.pose(index / (sampledRoute.length - 1) * (request.durationSeconds - 1 / 24));
-        applyRoutePose(videoMotionProgress(index / (sampledRoute.length - 1), request.cameraMotion));
-        await twoFrames();
-        const settled = await waitForRouteContext();
-        if (!settled) {
-          throw new Error(`The surrounding Google context did not settle at route view ${index + 1}. Try a shorter path.`);
-        }
-        await waitForSharedGround(request.signal);
-        assertSharedGroundUnchanged(routeGroundSnapshot, sharedGroundRef.current);
-        assertStreetGroundReady(scene);
-        peopleCapture.pose(index / (sampledRoute.length - 1) * (request.durationSeconds - 1 / 24));
-        applyRoutePose(videoMotionProgress(index / (sampledRoute.length - 1), request.cameraMotion));
-        // Near-field source creation needs a trustworthy beauty checkpoint,
-        // not a full semantic/instance pass at every pose. The latter is a
-        // metadata product and can fail when a close facade fills the frame;
-        // it must never prevent the deterministic route video from rendering.
-        const capture = nearFieldRoute
-          ? null
-          : await captureDirect3D({
-              signal:request.signal,
-              skipTileWait: true,
-              includeGeometryPasses: request.renderQuality === 'high',
-            });
-        if (capture) {
-          keyframesBase64.push(capture.beautyImageBase64);
-          if (
-            capture.depthImageBase64
-            && capture.normalImageBase64
-            && capture.materialIdImageBase64
-            && capture.materialIdManifest
-          ) {
-            geometryCheckpoints.push({
-              progress: index / (sampledRoute.length - 1),
-              beautyImageBase64: capture.beautyImageBase64,
-              classIdImageBase64: capture.classIdImageBase64,
-              classIdManifest: capture.classIdManifest,
-              instanceIdImageBase64: capture.instanceIdImageBase64,
-              instanceIdManifest: capture.instanceIdManifest,
-              depthImageBase64: capture.depthImageBase64,
-              normalImageBase64: capture.normalImageBase64,
-              materialIdImageBase64: capture.materialIdImageBase64,
-              materialIdManifest: capture.materialIdManifest,
-              camera: capture.camera,
-            });
-          }
+      const sampledRoute = resampleVideoRoute(request.routePoints, request.keyframeCount ?? 6);
+      const sourceAspect = source.aspect;
+      const streetWalkby = request.cameraMotion === 'street_walkby';
+      const detailFlythrough = request.cameraMotion === 'detail_flythrough';
+      const bicycleRide = request.cameraMotion === 'bicycle_ride';
+      const peopleFollow = request.cameraMotion === 'people_follow';
+      const followedPerson = peopleFollow ? projectProps?.find(prop => Boolean(detailAsset(prop.variant).people)) : undefined;
+      const followedFocus = peopleFollow && followedPerson ? beginPeopleCapture(scene, true).focus(followedPerson.id) : null;
+      if (peopleFollow && !followedFocus) throw new Error('Place an animated person from Add details → People before following them.');
+      const followedHeading = followedPerson ? new THREE.Vector3(0, 0, 1).transformDirection(
+        WGS84_ELLIPSOID.getEastNorthUpFrame(followedPerson.lat * DEG_TO_RAD, followedPerson.lng * DEG_TO_RAD, 0, new THREE.Matrix4())
+          .multiply(new THREE.Matrix4().makeRotationZ(followedPerson.angle * DEG_TO_RAD))
+          .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))) : null;
+      const nearFieldRoute = streetWalkby || detailFlythrough || bicycleRide || peopleFollow;
+      let previousStreetProjection: ReturnType<typeof applyStreetCameraProjection> = null;
+      let routeSurfacePoints: THREE.Vector3[];
+      let nearFieldTerrainHeight: number | null = null;
+      try {
+        if (peopleFollow && followedFocus && followedHeading) {
+          // Subject framing is independent of the globe view and drawn route.
+          routeSurfacePoints = [followedFocus.clone(), followedFocus.clone().add(followedHeading)];
         } else {
-          renderer.setRenderTarget(null);
-          renderer.render(scene, camera);
-          const beautyImageBase64 = canvas.toDataURL('image/png');
-          if (beautyImageBase64.length < 1_024) {
-            throw new Error(`The authored route frame ${index + 1} could not be captured.`);
-          }
-          keyframesBase64.push(beautyImageBase64);
+          // Project the points on the saved selection image before switching to a pedestrian lens.
+          const projectRoute = (points: typeof sampledRoute) => points.map((point) => {
+            const ndc = normalizedVideoPointToNdc(point, sourceAspect);
+            const hit = projectMediaPoint(camera, ndc.x, ndc.y);
+            if (!hit) throw new Error('Part of the drawn route misses the ground. Draw over the site, a street or a path.');
+            return { ...hit, height: authoredCameraGround(terrainZonesRef.current, hit.lngLat[0], hit.lngLat[1], hit.height) };
+          });
+          const insideZone = (zone:SiteZone,lngLat:[number,number]) => {
+            if(zone.coordinates.length<3)return false;
+            const ring=[...zone.coordinates,zone.coordinates[0]];
+            return booleanPointInPolygon(turfPoint(lngLat),turfPolygon([ring]));
+          };
+          let routeHits: ReturnType<typeof projectRoute> | undefined;
+          if(streetWalkby&&request.automaticRoute){
+            const zones=terrainZonesRef.current, boundaries=zones.filter(zone=>zone.zone_type==='site_boundary');
+            for(const candidate of automaticStreetRouteCandidates(resampleVideoRoute(request.routePoints,24))){
+              try{
+                const hits=projectRoute(candidate);
+                if(hits.every(hit=>(!boundaries.length||boundaries.some(zone=>insideZone(zone,hit.lngLat)))
+                  &&!zones.some(zone=>resolveCommunity3DKind(zone)==='building'&&insideZone(zone,hit.lngLat)))){routeHits=hits;break;}
+              }catch{/* Try the next nearby corridor without moving the camera. */}
+            }
+            if(!routeHits)throw new Error('No clear automatic walking route was found. Open Advanced and draw a short route on an open street or path. No credits were used.');
+          }else routeHits=projectRoute(sampledRoute);
+          nearFieldTerrainHeight = nearFieldRoute
+            ? stableNearFieldTerrainHeight(routeHits.map((hit) => hit.height))
+            : null;
+          routeSurfacePoints = routeHits.map((hit) => {
+            const world = new THREE.Vector3();
+            WGS84_ELLIPSOID.getCartographicToPosition(
+              hit.lngLat[1] * DEG_TO_RAD,
+              hit.lngLat[0] * DEG_TO_RAD,
+              videoRouteSurfaceHeight(
+                hit.height,
+                nearFieldTerrainHeight ?? hit.height,
+                request.cameraMotion,
+              ),
+              world,
+            );
+            return world;
+          });
         }
+      } catch (error) {
+        restoreStreetCameraProjection(camera, previousStreetProjection);
+        throw error;
       }
-      if (nearFieldRoute) streetRenderReadiness = inspectStreetRenderReadiness(scene);
-
-      // Render a dedicated 16:9, fixed-timestep frame sequence so local output
-      // and provider previews share the same crop, camera poses, and timing.
-      const previewCanvas = document.createElement('canvas');
-      previewCanvas.width = renderProfile.outputWidth;
-      previewCanvas.height = renderProfile.outputHeight;
-      const previewContext = previewCanvas.getContext('2d');
-      if (!previewContext) throw new Error('The browser could not prepare the route preview canvas.');
-      const drawPreviewFrame = () => {
-        const sourceWidth = canvas.width;
-        const sourceHeight = canvas.height;
-        const { sx, sy, sw, sh } = getCenterCropRect(
-          sourceWidth,
-          sourceHeight,
-          previewCanvas.width,
-          previewCanvas.height,
-        );
-        previewContext.drawImage(canvas, sx, sy, sw, sh, 0, 0, previewCanvas.width, previewCanvas.height);
-      };
-
-      const cpuSubmissionMs: number[] = [];
-      const previewCapture = await captureDeterministicVideo({
-        signal:request.signal,
-        canvas: previewCanvas,
-        durationSeconds: request.durationSeconds,
-        bitrate: renderProfile.bitrate,
-        renderFrame: async (frame) => {
-          if (frame.index % 8 === 0) request.onProgress?.('rendering', frame.index, request.durationSeconds * 24);
-          await renderPeopleCaptureFrame(peopleCapture!, frame.timestampMicroseconds / 1_000_000,
-            () => applyRoutePose(videoMotionProgress(frame.progress, request.cameraMotion)),
-            () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())),
-            () => {
-              assertSharedGroundUnchanged(routeGroundSnapshot, sharedGroundRef.current);
-              assertStreetGroundReady(scene);
-              renderer.setRenderTarget(null);
-              const renderStarted = performance.now();
-              renderer.render(scene, camera);
-              cpuSubmissionMs.push(performance.now() - renderStarted);
-              drawPreviewFrame();
-            });
-        },
-      });
-      const previewBlob = previewCapture.blob;
-      const orderedSubmissionMs = cpuSubmissionMs.sort((a, b) => a - b);
-      const previewVideoBase64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error('The route preview could not be encoded.'));
-        reader.readAsDataURL(previewBlob);
-      });
-      return {
-        peopleCaptureCount: peopleCapture.count,
-        renderStats: { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
-          geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
-          cpuSubmissionMedianMs: orderedSubmissionMs[Math.floor(orderedSubmissionMs.length * .5)] ?? 0,
-          cpuSubmissionP95Ms: orderedSubmissionMs[Math.min(orderedSubmissionMs.length - 1, Math.floor(orderedSubmissionMs.length * .95))] ?? 0 },
-        keyframesBase64,
-        previewVideoBase64,
-        previewVideoMimeType: previewBlob.type,
-        routeProfile: { distanceMeters: routeDistanceMeters, averageSpeedMps: routeDistanceMeters / request.durationSeconds,
-          ...(bicycleRide || peopleFollow ? {eyeHeightMeters: BICYCLE_CAMERA_HEIGHT_METERS} : streetWalkby ? {eyeHeightMeters: 1.7} : detailFlythrough ? {eyeHeightMeters: 6} : {}) },
-        geometryCheckpoints,
-        previewCaptureProfile: {
-          encoder: previewCapture.encoder,
-          frameCount: previewCapture.frameCount,
-          fps: previewCapture.fps,
-          width: previewCapture.width,
-          height: previewCapture.height,
-          renderWidth: renderProfile.renderWidth,
-          renderHeight: renderProfile.renderHeight,
-          tileWarmupFrameCount: warmupFrames.length,
-          tileSetHeld: Boolean(unloadPlugin),
-          fixedTimestep: true,
-        },
-        geometryPassProfile: videoGeometryPassProfile(geometryCheckpoints, previewCapture.frameCount),
-        streetRenderReadiness,
-      };
-    } finally {
-      releaseTileQueueHold?.();
-      restoreTextureAnisotropy?.();
-      camera.position.copy(originalCamera.position);
-      camera.quaternion.copy(originalCamera.quaternion);
-      camera.up.copy(originalCamera.up);
-      restoreVideoFrameProjection(camera, previousFrameProjection);
-      restoreStreetCameraProjection(camera, previousStreetProjection);
-      camera.updateMatrixWorld(true);
-      renderer.setRenderTarget(null);
-      renderer.setPixelRatio(originalPixelRatio);
-      renderer.setSize(originalRendererSize.x, originalRendererSize.y, false);
-      tileRenderer?.setResolution?.(
-        camera,
-        originalDrawingBufferSize.x,
-        originalDrawingBufferSize.y,
+      let pathCurve = new THREE.CatmullRomCurve3(routeSurfacePoints, false, 'centripetal');
+      if (streetWalkby && request.automaticRoute) {
+        const [start, end] = automaticStreetRouteRange(pathCurve.getLength(), request.durationSeconds);
+        const sourceCurve = pathCurve;
+        pathCurve = new THREE.CatmullRomCurve3(
+          Array.from({length:6},(_,index)=>sourceCurve.getPointAt(start+(end-start)*index/5)), false, 'centripetal');
+      }
+      const routeDistanceMeters = pathCurve.getLength();
+      // Validate before changing lens/renderer state so a too-long ride leaves
+      // the student's camera intact and starts no expensive frame capture.
+      if (bicycleRide) assertBicycleRouteLength(routeDistanceMeters, request.durationSeconds);
+      const centerHit = peopleFollow && followedPerson
+        ? { lngLat: [followedPerson.lng, followedPerson.lat] as [number, number], height: 0 }
+        : projectMediaPoint(camera, 0, 0);
+      if (!centerHit) {
+        restoreStreetCameraProjection(camera, previousStreetProjection);
+        throw new Error('The centre of this view misses the ground. Frame the site and capture your route again.');
+      }
+      const streetUp = geographicStreetUp(centerHit.lngLat[1], centerHit.lngLat[0]);
+      const centerWorld = new THREE.Vector3();
+      WGS84_ELLIPSOID.getCartographicToPosition(
+        centerHit.lngLat[1] * DEG_TO_RAD,
+        centerHit.lngLat[0] * DEG_TO_RAD,
+        videoRouteSurfaceHeight(
+          authoredCameraGround(terrainZonesRef.current, centerHit.lngLat[0], centerHit.lngLat[1], centerHit.height),
+          nearFieldTerrainHeight ?? centerHit.height,
+          request.cameraMotion,
+        ),
+        centerWorld,
       );
-      if (tileRenderer && previousTileErrorTarget !== null) {
-        tileRenderer.errorTarget = previousTileErrorTarget;
-      }
-      if (tileRenderer && previousLoadSiblings !== null) {
-        tileRenderer.loadSiblings = previousLoadSiblings;
-      }
-      if (tileCache && previousTileCache) {
-        tileCache.minSize = previousTileCache.minSize;
-        tileCache.maxSize = previousTileCache.maxSize;
-        tileCache.minBytesSize = previousTileCache.minBytesSize;
-        tileCache.maxBytesSize = previousTileCache.maxBytesSize;
-      }
-      if (unloadPlugin && previousUnloadDelay !== null) {
-        unloadPlugin.delay = previousUnloadDelay;
-      }
-      if (controls?.pivotPoint && originalPivot) controls.pivotPoint.copy(originalPivot);
-      if (previousControlsEnabled !== null) controlsTarget.enabled = previousControlsEnabled;
-      controls?.update?.();
-      setStreetCapturePegmanHidden(false);
-      setCaptureOverlaysHidden(false);
-      setStreetRenderProfileActive(false);
-      if (referenceOverlayGroup.current && previousReferenceVisibility !== undefined) referenceOverlayGroup.current.visible = previousReferenceVisibility;
-      setZoneOverlaysVisible(previousOverlaysVisible);
-      setSelectedBuildingId(previousSelectedBuildingId);
-      setBuildingModelsVisible(previousModelsVisible);
-      if (fadePlugin && previousFadeDuration !== null) fadePlugin.fadeDuration = previousFadeDuration;
-      peopleCapture?.restore();
-    }
-  }, [captureDirect3D, raycastSurfacePoint, waitForCurrentTiles, waitForSharedGround, projectProps]);
+      if (peopleFollow && followedFocus) centerWorld.copy(followedFocus);
+      if (nearFieldRoute) previousStreetProjection = applyStreetCameraProjection(camera);
+      const previousFrameProjection = applyVideoFrameProjection(camera, sourceAspect);
 
-  // Scene hygiene for street-level captures (same pattern as captureDirect3D:
-  // flip clean state, two frames for React to commit, restore in finally).
-  const withStreetCaptureScene = useCallback(async <T,>(
-    fn: (kind: 'model3d' | 'context3d') => Promise<T>,
-  ): Promise<T> => {
-    const kind: 'model3d' | 'context3d' = streetCaptureHas3DModelsRef.current
-      ? 'model3d'
-      : 'context3d';
-    const previousReferenceVisibility = referenceOverlayGroup.current?.visible;
-    const previousOverlaysVisible = zoneOverlaysVisibleRef.current;
-    const previousSelectedBuildingId = selectedBuildingIdRef.current;
-    const previousModelsVisible = buildingModelsVisibleRef.current;
-    const camera = cameraRef.current;
-    const fadePlugin = tilesFadePluginRef.current;
-    const previousFadeDuration = fadePlugin?.fadeDuration ?? null;
-    let previousProjection: ReturnType<typeof applyStreetCameraProjection> = null;
-    try {
-      setStreetImageCaptures(count => count + 1);
-      if (referenceOverlayGroup.current) referenceOverlayGroup.current.visible = false;
-      setStreetCapturePegmanHidden(true);
-      setCaptureOverlaysHidden(true);
-      setSelectedBuildingId(null);
-      if (kind === 'model3d') {
-        // The authored models carry the design — colored zone overlays would
-        // only contaminate the capture. Google Tiles remain as context outside
-        // the existing project-boundary mask, where authored City Prompt
-        // geometry replaces the underlying photogrammetry.
-        setZoneOverlaysVisible(false);
-        setBuildingModelsVisible(true);
-        setStreetRenderProfileActive(true);
-        if (fadePlugin) fadePlugin.fadeDuration = 0;
-        if (camera) previousProjection = applyStreetCameraProjection(camera);
-      } else {
-        // No models: the overlays ARE the intervention markers the prompt
-        // references, so they must be in frame even if the user hid them.
-        setZoneOverlaysVisible(true);
+      const originalCamera = {
+        position: camera.position.clone(),
+        quaternion: camera.quaternion.clone(),
+        up: camera.up.clone(),
+      };
+      const cameraOffset = nearFieldRoute
+        ? new THREE.Vector3()
+        : camera.position.clone().sub(centerWorld);
+      let restoreTextureAnisotropy: (() => void) | null = null;
+      let streetRenderReadiness: VideoRouteCaptureResult['streetRenderReadiness'];
+      let peopleCapture: ReturnType<typeof beginPeopleCapture> | undefined;
+      const applyRoutePose = (progress: number) => {
+        if (peopleFollow) {
+          const focus = peopleCapture?.focus(followedPerson?.id);
+          if (!focus || !followedHeading) throw new Error('The followed person changed. Prepare the preview again.');
+          applyPeopleFollowPose(camera, focus, streetUp, followedHeading, followedPerson?.people_action);
+          return;
+        }
+        if (bicycleRide) {
+          applyStreetRoutePose(camera, pathCurve, progress, streetUp, BICYCLE_CAMERA_HEIGHT_METERS);
+          return;
+        }
+        if (streetWalkby) {
+          applyStreetRoutePose(camera, pathCurve, progress, streetUp);
+          return;
+        }
+        if (detailFlythrough) {
+          applyStreetRoutePose(camera, pathCurve, progress, streetUp, 6);
+          return;
+        }
+        const target = pathCurve.getPointAt(Math.max(0, Math.min(1, progress)));
+        camera.position.copy(target).add(cameraOffset);
+        camera.up.copy(originalCamera.up);
+        camera.lookAt(target);
+        camera.updateMatrixWorld(true);
+      };
+      const twoFrames = async () => {
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+        request.signal?.throwIfAborted();
+      };
+
+      const drawAuthoredFrame = () => {
+        renderer.setRenderTarget(null);
+        renderer.setViewport(0, 0, renderProfile.renderWidth, renderProfile.renderHeight);
+        renderer.setScissorTest(false);
+        renderer.clear(true, true, true);
+        withMediaVisibility(scene, () => renderer.render(scene, camera));
+      };
+      try {
+        renderer.setPixelRatio(1);
+        renderer.setSize(renderProfile.renderWidth, renderProfile.renderHeight, false);
+        if (renderProfile.maximumTextureAnisotropy) {
+          restoreTextureAnisotropy = applyCaptureTextureAnisotropy(
+            scene,
+            renderer.capabilities.getMaxAnisotropy(),
+          );
+        }
+        await twoFrames();
+        peopleCapture = beginPeopleCapture(scene, Boolean(request.animatePeople));
+        const keyframesBase64: string[] = [];
+        const geometryCheckpoints: NonNullable<VideoRouteCaptureResult['geometryCheckpoints']> = [];
+        for (let index = 0; index < sampledRoute.length; index += 1) {
+          request.signal?.throwIfAborted();
+          request.onProgress?.('checking', index, sampledRoute.length);
+          peopleCapture.pose(index / (sampledRoute.length - 1) * (request.durationSeconds - 1 / 24));
+          applyRoutePose(videoMotionProgress(index / (sampledRoute.length - 1), request.cameraMotion));
+          await twoFrames();
+          assertStreetGroundReady(scene);
+          peopleCapture.pose(index / (sampledRoute.length - 1) * (request.durationSeconds - 1 / 24));
+          applyRoutePose(videoMotionProgress(index / (sampledRoute.length - 1), request.cameraMotion));
+          // Near-field source creation needs a trustworthy beauty checkpoint,
+          // not a full semantic/instance pass at every pose. The latter is a
+          // metadata product and can fail when a close facade fills the frame;
+          // it must never prevent the deterministic route video from rendering.
+          const capture = nearFieldRoute
+            ? null
+            : await withMediaVisibility(scene, () => captureDirect3DScene(renderer, scene, camera, {
+                includeGeometryPasses: request.renderQuality === 'high', maxMaskCoverage: 1, minVisibleContextCoverage: 0,
+              }));
+          if (capture) {
+            keyframesBase64.push(capture.beautyImageBase64);
+            if (
+              capture.depthImageBase64
+              && capture.normalImageBase64
+              && capture.materialIdImageBase64
+              && capture.materialIdManifest
+            ) {
+              geometryCheckpoints.push({
+                progress: index / (sampledRoute.length - 1),
+                beautyImageBase64: capture.beautyImageBase64,
+                classIdImageBase64: capture.classIdImageBase64,
+                classIdManifest: capture.classIdManifest,
+                instanceIdImageBase64: capture.instanceIdImageBase64,
+                instanceIdManifest: capture.instanceIdManifest,
+                depthImageBase64: capture.depthImageBase64,
+                normalImageBase64: capture.normalImageBase64,
+                materialIdImageBase64: capture.materialIdImageBase64,
+                materialIdManifest: capture.materialIdManifest,
+                camera: capture.camera,
+              });
+            }
+          } else {
+            drawAuthoredFrame();
+            const beautyImageBase64 = canvas.toDataURL('image/png');
+            if (beautyImageBase64.length < 1_024) {
+              throw new Error(`The authored route frame ${index + 1} could not be captured.`);
+            }
+            keyframesBase64.push(beautyImageBase64);
+          }
+        }
+        if (nearFieldRoute) streetRenderReadiness = inspectStreetRenderReadiness(scene);
+
+        // Render a dedicated 16:9, fixed-timestep frame sequence so local output
+        // and provider previews share the same crop, camera poses, and timing.
+        const previewCanvas = document.createElement('canvas');
+        previewCanvas.width = renderProfile.outputWidth;
+        previewCanvas.height = renderProfile.outputHeight;
+        const previewContext = previewCanvas.getContext('2d');
+        if (!previewContext) throw new Error('The browser could not prepare the route preview canvas.');
+        const drawPreviewFrame = () => {
+          const sourceWidth = canvas.width;
+          const sourceHeight = canvas.height;
+          const { sx, sy, sw, sh } = getCenterCropRect(
+            sourceWidth,
+            sourceHeight,
+            previewCanvas.width,
+            previewCanvas.height,
+          );
+          previewContext.drawImage(canvas, sx, sy, sw, sh, 0, 0, previewCanvas.width, previewCanvas.height);
+        };
+
+        const cpuSubmissionMs: number[] = [];
+        const previewCapture = await captureDeterministicVideo({
+          signal:request.signal,
+          canvas: previewCanvas,
+          durationSeconds: request.durationSeconds,
+          bitrate: renderProfile.bitrate,
+          renderFrame: async (frame) => {
+            if (frame.index % 8 === 0) request.onProgress?.('rendering', frame.index, request.durationSeconds * 24);
+            await renderPeopleCaptureFrame(peopleCapture!, frame.timestampMicroseconds / 1_000_000,
+              () => applyRoutePose(videoMotionProgress(frame.progress, request.cameraMotion)),
+              () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())),
+              () => {
+                assertStreetGroundReady(scene);
+                const renderStarted = performance.now();
+                drawAuthoredFrame();
+                cpuSubmissionMs.push(performance.now() - renderStarted);
+                drawPreviewFrame();
+              });
+          },
+        });
+        const previewBlob = previewCapture.blob;
+        const orderedSubmissionMs = cpuSubmissionMs.sort((a, b) => a - b);
+        const previewVideoBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error('The route preview could not be encoded.'));
+          reader.readAsDataURL(previewBlob);
+        });
+        return {
+          peopleCaptureCount: peopleCapture.count,
+          renderStats: { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+            geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
+            cpuSubmissionMedianMs: orderedSubmissionMs[Math.floor(orderedSubmissionMs.length * .5)] ?? 0,
+            cpuSubmissionP95Ms: orderedSubmissionMs[Math.min(orderedSubmissionMs.length - 1, Math.floor(orderedSubmissionMs.length * .95))] ?? 0 },
+          keyframesBase64,
+          previewVideoBase64,
+          previewVideoMimeType: previewBlob.type,
+          routeProfile: { distanceMeters: routeDistanceMeters, averageSpeedMps: routeDistanceMeters / request.durationSeconds,
+            ...(bicycleRide || peopleFollow ? {eyeHeightMeters: BICYCLE_CAMERA_HEIGHT_METERS} : streetWalkby ? {eyeHeightMeters: 1.7} : detailFlythrough ? {eyeHeightMeters: 6} : {}) },
+          geometryCheckpoints,
+          previewCaptureProfile: {
+            encoder: previewCapture.encoder,
+            frameCount: previewCapture.frameCount,
+            fps: previewCapture.fps,
+            width: previewCapture.width,
+            height: previewCapture.height,
+            renderWidth: renderProfile.renderWidth,
+            renderHeight: renderProfile.renderHeight,
+            tileWarmupFrameCount: 0,
+            tileSetHeld: false,
+            fixedTimestep: true,
+          },
+          geometryPassProfile: videoGeometryPassProfile(geometryCheckpoints, previewCapture.frameCount),
+          streetRenderReadiness,
+        };
+      } finally {
+        restoreTextureAnisotropy?.();
+        camera.position.copy(originalCamera.position);
+        camera.quaternion.copy(originalCamera.quaternion);
+        camera.up.copy(originalCamera.up);
+        restoreVideoFrameProjection(camera, previousFrameProjection);
+        restoreStreetCameraProjection(camera, previousStreetProjection);
+        camera.updateMatrixWorld(true);
+        renderer.setPixelRatio(originalPixelRatio);
+        renderer.setSize(originalRendererSize.x, originalRendererSize.y, false);
+        renderer.setViewport(originalViewport);
+        renderer.setScissor(originalScissor);
+        renderer.setScissorTest(originalScissorTest);
+        renderer.setRenderTarget(originalTarget);
+        peopleCapture?.restore();
       }
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
-      return await fn(kind);
-    } finally {
-      setStreetImageCaptures(count => count - 1);
-      setStreetCapturePegmanHidden(false);
-      setCaptureOverlaysHidden(false);
-      setStreetRenderProfileActive(false);
-      setSelectedBuildingId(previousSelectedBuildingId);
-      if (referenceOverlayGroup.current && previousReferenceVisibility !== undefined) referenceOverlayGroup.current.visible = previousReferenceVisibility;
-      setZoneOverlaysVisible(previousOverlaysVisible);
-      setBuildingModelsVisible(previousModelsVisible);
-      if (fadePlugin && previousFadeDuration !== null) fadePlugin.fadeDuration = previousFadeDuration;
-      if (camera) restoreStreetCameraProjection(camera, previousProjection);
-    }
-  }, []);
+    }, request.signal, request.cameraMotion !== 'path_follow');
+  }, [withAuthoredMedia, projectProps]);
 
   // Emit stable's {canvas, camera, terrainHeight} contract when all three refs
   // are populated. Gated on globeAIRenderViewport so we only fire once the
@@ -3793,7 +3455,6 @@ export function GlobeSitePlannerMap({
       waitForTilesSettled: waitForCurrentTiles,
       setBuildingModelsVisible,
       captureDirect3D,
-      withStreetCaptureScene,
       captureStreetDirect3D,
       captureVideoRouteControls,
     });
@@ -3818,7 +3479,7 @@ export function GlobeSitePlannerMap({
         },
       });
     }
-  }, [buildingGroundingIssues, captureDirect3D, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles, withStreetCaptureScene]);
+  }, [buildingGroundingIssues, captureDirect3D, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
 
   // Prevent page scroll
   useEffect(() => {
@@ -4768,25 +4429,15 @@ export function GlobeSitePlannerMap({
         {!gpuCheck && !gpuAdviceDismissed && <GpuAdviceSampler onResult={setGpuCheck} />}
         <PitchMonitor onPitchChange={setPitchAngle} />
         <FallbackPlaneSync controlsRef={globeControlsRef} />
-        <color attach="background" args={[streetRenderProfileActive ? '#cfdae4' : '#dbeafe']} />
+        <color attach="background" args={['#dbeafe']} />
         {contextPresentation.visible === 'google' && <GlobeGroundBackdrop />}
-        {streetRenderProfileActive ? (
-          <GlobeStreetRenderProfile
-            latitude={focusLatitude}
-            longitude={focusLongitude}
-            terrainHeight={terrainElevation}
-          />
-        ) : (
-          <>
-            <ambientLight intensity={architecturalLighting.ambientIntensity} />
-            <hemisphereLight args={['#f8fbff', '#5b6775', architecturalLighting.hemisphereIntensity]} />
-            <directionalLight
-              position={[8_000_000, 10_000_000, 7_000_000]}
-              intensity={architecturalLighting.directionalIntensity}
-              color="#fff7d6"
-            />
-          </>
-        )}
+        <ambientLight intensity={architecturalLighting.ambientIntensity} />
+        <hemisphereLight args={['#f8fbff', '#5b6775', architecturalLighting.hemisphereIntensity]} />
+        <directionalLight
+          position={[8_000_000, 10_000_000, 7_000_000]}
+          intensity={architecturalLighting.directionalIntensity}
+          color="#fff7d6"
+        />
         {fogArgs && <fog attach="fog" args={fogArgs} />}
         {/* IBL for placed GLB models (PBR materials only) — tiles and zone
             overlays are unlit basic materials, so they're unaffected. */}
@@ -4806,8 +4457,8 @@ export function GlobeSitePlannerMap({
           <TilesPlugin plugin={TileCompressionPlugin} />
           <GlobeTileDecoder />
           <TilesPlugin plugin={UpdateOnChangePlugin} />
-          <TilesPlugin ref={handleUnloadTilesPluginRef} plugin={UnloadTilesPlugin} />
-          <TilesPlugin ref={handleTilesFadePluginRef} plugin={TilesFadePlugin} />
+          <TilesPlugin plugin={UnloadTilesPlugin} />
+          <TilesPlugin plugin={TilesFadePlugin} />
           <TilesExposer tilesRef={tilesRendererRef} />
           <GlobeControls
             ref={handleGlobeControlsRef}
@@ -4827,30 +4478,32 @@ export function GlobeSitePlannerMap({
             onSettledChange={setIsSceneSettled}
             onDisplayReadyChange={setAreTilesDisplayReady}
           />
-          <SharedSiteGroundProvider zones={allSiteZones} onChange={handleSharedGroundChange} inspectPrepared={showGroundReview}>
+          <AuthoredMediaBranch stage={mediaStage}>
+          {mediaScene?.userData.streetLighting && <GlobeStreetRenderProfile latitude={focusLatitude} longitude={focusLongitude} terrainHeight={0} />}
+          <SharedSiteGroundProvider zones={mediaScene ? [] : allSiteZones} onChange={mediaScene ? undefined : handleSharedGroundChange} inspectPrepared={!mediaScene && showGroundReview}>
           <StreetPreviewGroundProvider>
           <BuildingEntranceApproaches zones={connectedSceneZones} results={pedestrianConnections}>
-          <SurveyGroundSurface visible={contextPresentation.visible === 'terrain'} />
-          {projectBenches && <GlobeProjectBenches benches={projectBenches} trees={projectTrees} props={projectProps} editing={!captureOverlaysHidden && detailInteraction?.editing && !detailInteraction.moving ? {id:detailInteraction.editing.id,angle:detailInteraction.angle} : undefined} zones={allSiteZones} fallbackHeight={terrainElevation}/>}
-          {detailInteraction && !captureOverlaysHidden && <DetailMapPreview interaction={detailInteraction} zones={allSiteZones} surfaceAt={raycastSurfacePoint} fallbackHeight={terrainElevation} />}
-          {projectSurfaces && <GlobePavingSurfaces surfaces={projectSurfaces} zones={allSiteZones} fallbackHeight={terrainElevation}
-            publicRoadContext={publicRoadContext.data} benches={projectBenches} trees={projectTrees} props={projectProps}/>}
+          <SurveyGroundSurface visible={!mediaScene && contextPresentation.visible === 'terrain'} />
+          {projectBenches && <GlobeProjectBenches benches={projectBenches} trees={projectTrees} props={projectProps} editing={!captureOverlaysHidden && detailInteraction?.editing && !detailInteraction.moving ? {id:detailInteraction.editing.id,angle:detailInteraction.angle} : undefined} zones={allSiteZones} fallbackHeight={modelDatum}/>}
+          {detailInteraction && !captureOverlaysHidden && <DetailMapPreview interaction={detailInteraction} zones={allSiteZones} surfaceAt={raycastSurfacePoint} fallbackHeight={modelDatum} />}
+          {projectSurfaces && <GlobePavingSurfaces surfaces={projectSurfaces} zones={allSiteZones} fallbackHeight={modelDatum}
+            publicRoadContext={mediaScene ? undefined : publicRoadContext.data} benches={projectBenches} trees={projectTrees} props={projectProps}/>}
           {!captureOverlaysHidden && !interactionPaused && walkMode !== 'active' && selectedZoneId && (()=>{
             const zone=siteZones.find(z=>z.id===selectedZoneId);
-            return zone && hasNativePark(zone) ? <GlobeParkParcelGuide zone={zone} zones={allSiteZones} fallbackHeight={terrainElevation}/> : null;
+            return zone && hasNativePark(zone) ? <GlobeParkParcelGuide zone={zone} zones={allSiteZones} fallbackHeight={modelDatum}/> : null;
           })()}
           <ParkAssemblyGroundProvider>
-          <AutomaticParkGround zones={allSiteZones} paused={parkGroundPaused} onSave={onAutoParkTerrain} onChange={setParkAlignment} fallback={terrainElevation}>
-          <group ref={referenceOverlayGroup}><GlobeReferenceLayer layers={referenceLayers} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />
-            {siteAssessment && <GlobeZoningLabels data={siteAssessment} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
+          <AutomaticParkGround zones={allSiteZones} paused={Boolean(mediaScene) || parkGroundPaused} onSave={mediaScene ? undefined : onAutoParkTerrain} onChange={setParkAlignment} fallback={modelDatum}>
+          {!mediaScene && <group ref={referenceOverlayGroup}><GlobeReferenceLayer layers={referenceLayers} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />
+            {siteAssessment && <GlobeZoningLabels data={siteAssessment} terrainHeight={preparedSiteTerrainHeight ?? modelDatum}
               enabled labels lines={false} fill={false} fillOpacity={0} />}
-            {streetNames?.enabled && streetNames.data && <GlobeMapLabels name="street-names" entries={streetNames.data} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {zoningLabels && <GlobeZoningLabels {...zoningLabels} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {policyMap && <GlobePolicyMap ref={policyMapRef} {...policyMap} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-          </group>
-          <TileStencilPatcher zones={tileMaskZones} assemblyZones={allSiteZones} terrainHeight={terrainElevation} cleanupBoxes={cleanupBoxes} />
-          <GlobeTileMaskLayer zones={tileMaskZones} terrainHeight={terrainElevation} />
+            {streetNames?.enabled && streetNames.data && <GlobeMapLabels name="street-names" entries={streetNames.data} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
+            {zoningLabels && <GlobeZoningLabels {...zoningLabels} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
+            {policyMap && <GlobePolicyMap ref={policyMapRef} {...policyMap} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
+            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
+          </group>}
+          {!mediaScene && <TileStencilPatcher zones={tileMaskZones} assemblyZones={allSiteZones} terrainHeight={modelDatum} cleanupBoxes={cleanupBoxes} />}
+          {!mediaScene && <GlobeTileMaskLayer zones={tileMaskZones} terrainHeight={modelDatum} />}
           {!captureOverlaysHidden && showMapCleanup && <MapCleanupPreview box={cleanupDraft} />}
           {/* Camera starts at project location via Canvas camera prop */}
 
@@ -4862,11 +4515,11 @@ export function GlobeSitePlannerMap({
               preparedGroundCutouts={preparedGroundCutouts}
               zones={roadSurfaceZones}
               selectedZoneId={interactionPaused ? null : selectedZoneId}
-              terrainHeight={terrainElevation}
+              terrainHeight={modelDatum}
               onZoneClick={handleZoneMeshClick}
               selectionEnabled={!interactionPaused && !hasDrawingTool && !measureModeActive}
               suppressedBuildingIds={suppressedBuildingIds}
-              planningOverlaysVisible={zoneOverlaysVisible && walkMode !== 'active'}
+              planningOverlaysVisible={!mediaScene && zoneOverlaysVisible && walkMode !== 'active'}
               placementBoundaryVisible={!captureOverlaysHidden && (Boolean(placementDraft) || activeSitePlannerTool === 'road')}
             />
           </group>
@@ -4876,7 +4529,7 @@ export function GlobeSitePlannerMap({
               the prepared boundary surface; this layer adds the deterministic
               canopy placements that are safe outside every authored zone. */}
           <group name="siteforge-direct3d-landscape" userData={direct3DProposalUserData('landscape')}>
-            {buildingModelsVisible && <GlobeBuildingPlotLandscape zones={connectedSceneZones} buildings={legoLayerBuildings} terrainHeight={terrainElevation}/>}
+            {buildingModelsVisible && <GlobeBuildingPlotLandscape zones={connectedSceneZones} buildings={legoLayerBuildings} terrainHeight={modelDatum}/>}
             {siteZones.flatMap((zone) => {
               const recipe = getResidualLandscapeRecipe(zone);
               if (!recipe?.placements.length) return [];
@@ -4891,7 +4544,7 @@ export function GlobeSitePlannerMap({
                   <GlobeResidualLandscapeLayer
                     zones={[zone]}
                     accessZones={connectedSceneZones}
-                    terrainHeight={terrainElevation}
+                    terrainHeight={modelDatum}
                   />
                 </group>
               )];
@@ -4902,8 +4555,8 @@ export function GlobeSitePlannerMap({
               overlays. Keep them in clean captures alongside building models
               and park props so mixed plans retain their exact lane geometry. */}
           <group name="siteforge-direct3d-street" userData={direct3DProposalUserData('street')}>
-            <GlobeStreetDetailLayer zones={streetDetailZones} terrainHeight={terrainElevation} />
-            <GlobePedestrianConnections results={pedestrianConnections} zones={connectedSceneZones} terrainHeight={terrainElevation} />
+            <GlobeStreetDetailLayer zones={streetDetailZones} terrainHeight={modelDatum} />
+            <GlobePedestrianConnections results={pedestrianConnections} zones={connectedSceneZones} terrainHeight={modelDatum} />
             <GlobeTerraces scene={terraceScene} zones={connectedSceneZones} />
           </group>
 
@@ -4911,10 +4564,10 @@ export function GlobeSitePlannerMap({
               of the zone-overlay group like the building models. Trees and
               benches stay render-only so they cannot collide with paths. */}
           <group name="siteforge-direct3d-park" userData={direct3DProposalUserData('park')}>
-            <GlobeParkKitLayer zones={terraceParkZones.filter(zone => !publicRealmTrialAsset(zone) && !hasNativePark(zone))} terrainHeight={terrainElevation} />
+            <GlobeParkKitLayer zones={terraceParkZones.filter(zone => !publicRealmTrialAsset(zone) && !hasNativePark(zone))} terrainHeight={modelDatum} />
           </group>
-          <GlobePublicRealmTrialLayer zones={siteZones} terrainHeight={terrainElevation} />
-          <NativeParkLayer zones={connectedSceneZones} terrainHeight={terrainElevation} />
+          <GlobePublicRealmTrialLayer zones={siteZones} terrainHeight={modelDatum} />
+          <NativeParkLayer zones={connectedSceneZones} terrainHeight={modelDatum} />
 
           {/* Generated 3D building models — sibling of the zone-overlay group
               on purpose: they're real massing and stay visible in AI-render
@@ -4923,7 +4576,7 @@ export function GlobeSitePlannerMap({
           <group name="siteforge-direct3d-building" userData={direct3DProposalUserData('building')}>
             <BuildingLandscapeSurfaceProvider zones={connectedSceneZones}>
             {buildingModelsVisible && reviewBuildingZones.map((zone) =>
-              <GlobeReviewBuilding key={zone.id} zone={zone} zones={siteZones} terrainHeight={terrainElevation}
+              <GlobeReviewBuilding key={zone.id} zone={zone} zones={siteZones} terrainHeight={modelDatum}
                 onGroundingIssue={handleReviewGroundingIssue} onBuildingClick={handleBuildingModelClick}/>)}
             {buildingModelsVisible && meshyBuildings.length > 0 && (
               <GlobeBuildingModelsLayer
@@ -4931,11 +4584,11 @@ export function GlobeSitePlannerMap({
                 buildings={meshyBuildings}
                 zones={siteZones}
                 direct3DProposalBuildingIds={direct3DProposalBuildingIds}
-                terrainHeight={terrainElevation}
+                terrainHeight={modelDatum}
                 preparedSiteTerrainHeight={preparedSiteTerrainHeight}
                 onLoadedIdsChange={handleModeledIdsChange}
                 onGroundingIssuesChange={setModelGroundingIssues}
-                selectedBuildingId={selectedRenderedBuildingId}
+                selectedBuildingId={mediaScene ? null : selectedRenderedBuildingId}
                 selectionOutlineVisible={walkMode !== 'active'}
                 onBuildingClick={handleBuildingModelClick}
               />
@@ -4950,11 +4603,11 @@ export function GlobeSitePlannerMap({
                 buildings={legoLayerBuildings}
                 zones={siteZones}
                 direct3DProposalBuildingIds={direct3DProposalBuildingIds}
-                terrainHeight={terrainElevation}
+                terrainHeight={modelDatum}
                 onLoadedIdsChange={handleLegoIdsChange}
                 onGroundingIssuesChange={handleGroundingIssuesChange}
                 onEntranceReviewsChange={setEntranceReviews}
-                selectedBuildingId={selectedRenderedBuildingId}
+                selectedBuildingId={mediaScene ? null : selectedRenderedBuildingId}
                 selectionOutlineVisible={walkMode !== 'active'}
                 onBuildingClick={handleBuildingModelClick}
               />
@@ -4962,12 +4615,12 @@ export function GlobeSitePlannerMap({
             </BuildingLandscapeSurfaceProvider>
           </group>
 
-          <group name="siteforge-direct3d-editor-ui" userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}>
+          {!mediaScene && <group name="siteforge-direct3d-editor-ui" userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}>
             {placementDraft && !placementDraft.inputError && !interactionPaused && !captureOverlaysHidden && <GlobePlacementPreview draft={placementDraft} zones={allSiteZones} onStatusChange={setPlacementProblemMessage} onRotationChange={rememberPlacementRotation} />}
             {/* Drawing preview dots */}
             {activeSitePlannerTool === 'road' && !interactionPaused && !captureOverlaysHidden && (
               <GlobeStreetDrawingPreview points={drawingPoints} pointHeights={drawingPointHeights}
-                properties={activeToolProperties} zones={siteZones} terrainHeight={terrainElevation}
+                properties={activeToolProperties} zones={siteZones} terrainHeight={modelDatum}
                 publicRoads={publicRoadSnapEnabled ? publicRoadContext.data : undefined} skipSnapping={skipStreetSnapping}
                 raycastSurface={raycastSurfacePoint} onStatusChange={setStreetDrawingProblem}
                 onApproachLabelChange={setStreetApproachLabel} />
@@ -4975,7 +4628,7 @@ export function GlobeSitePlannerMap({
             <DrawingDots
               points={drawingPoints}
               pointHeights={drawingPointHeights}
-              terrainHeight={terrainElevation}
+              terrainHeight={modelDatum}
               linear={linear}
               filterObjectHeights={shouldFilterObjectTerrainHeight(activeSitePlannerTool)}
             />
@@ -4983,7 +4636,7 @@ export function GlobeSitePlannerMap({
             <MeasurementOverlay
               points={measurePoints}
               pointHeights={measurePointHeights}
-              terrainHeight={terrainElevation}
+              terrainHeight={modelDatum}
             />
 
           {/* Edit mode â€” vertex handles when zone selected in Select mode */}
@@ -4994,7 +4647,7 @@ export function GlobeSitePlannerMap({
                   zone={zone}
                   allowFootprintResize={!importedModelIds.has(zone.building_id ?? '')}
                   zones={siteZones}
-                  terrainHeight={terrainElevation}
+                  terrainHeight={modelDatum}
                   onZoneUpdated={onZoneUpdated}
                   globeControlsRef={globeControlsRef}
                   onInteractionStart={markUserInteracted}
@@ -5007,7 +4660,7 @@ export function GlobeSitePlannerMap({
                 zone={{ id: `study:${studyOutline.id}`, project_id: '', zone_type: 'development_area',
                   coordinates: studyOutline.points, color: '#c9ff3d', sort_order: 0, created_at: '', updated_at: '' }}
                 verticesOnly
-                terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
+                terrainHeight={preparedSiteTerrainHeight ?? modelDatum}
                 onZoneUpdated={(_, coordinates) => {
                   studyOutline.move(coordinates.map(([x, y]) => [x, y]));
                   return false;
@@ -5019,19 +4672,20 @@ export function GlobeSitePlannerMap({
 
           {/* Street view pegman — hidden while a street capture is in flight
               (the marker + cone sit exactly where the capture camera stands) */}
-            {streetViewPegman?.position && !streetCapturePegmanHidden && (
+            {streetViewPegman?.position && (
               <GlobePegman
                 position={streetViewPegman?.position as [number, number]}
                 angle={streetViewPegman.angle}
-                terrainHeight={authoredCameraGround(siteZones, streetViewPegman.position[0], streetViewPegman.position[1], streetViewPegman.terrainHeight ?? terrainElevation)}
+                terrainHeight={authoredCameraGround(siteZones, streetViewPegman.position[0], streetViewPegman.position[1], streetViewPegman.terrainHeight ?? modelDatum)}
               />
             )}
-          </group>
+          </group>}
           </AutomaticParkGround>
           </ParkAssemblyGroundProvider>
           </BuildingEntranceApproaches>
           </StreetPreviewGroundProvider>
           </SharedSiteGroundProvider>
+          </AuthoredMediaBranch>
         </TilesRenderer>
 
         {contextPresentation.loadCapture && contextPresentation.provider?.kind === '3d-tiles' && <AlternateContextLayer

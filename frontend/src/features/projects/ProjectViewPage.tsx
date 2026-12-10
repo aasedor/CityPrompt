@@ -70,7 +70,7 @@ import { VideoGeneratePanel, type VideoAttempt } from '@/components/viewer/Video
 import { buildPeopleDirection } from '@/features/people/peopleActions';
 import { captureCompleteVideoFrame, type VideoCaptureScene } from '@/components/viewer/videoCaptureInventory';
 import type { VideoRouteCaptureRequest, VideoRouteCaptureResult } from '@/components/viewer/videoRouteControls';
-import { nearestAspectRatio, useGlobeAIRender } from '@/components/viewer/globe/useGlobeAIRender';
+import { nearestAspectRatio } from '@/components/viewer/globe/useGlobeAIRender';
 import type { StreetCaptureResult } from '@/components/viewer/useStreetViewRender';
 import { useGlobeCamera } from '@/components/viewer/globe/useGlobeCamera';
 import { ZonePropertiesPanel, useZonePropertiesReload } from '@/components/viewer/ZonePropertiesPanel';
@@ -125,7 +125,7 @@ import { SavedRenderCard } from './SavedRenderCard';
 import { AnimateRenderButton } from '@/components/viewer/AnimateRenderButton';
 import { isTextEntryTarget } from '@/utils/domEvents';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
-import { authoredCameraGround } from '@/components/viewer/globe/authoredCameraGround';
+import { applyStreetCameraProjection } from '@/components/viewer/globe/streetRenderProfile';
 import { isPersistedZoneId } from '@/utils/zoneIdentity';
 import {
   deriveCityPromptWorkflow,
@@ -224,11 +224,11 @@ export function ProjectViewPage() {
     captureDirect3D?: (options?: {
       landscapeBoundary?: number[][];
       skipTileWait?: boolean;
+      videoSource?: boolean;
       includeGeometryPasses?: boolean;
       maxLongEdge?: number;
       lockViewport?: boolean;
     }) => Promise<Direct3DCaptureBundle>;
-    withStreetCaptureScene?: <T>(fn: (kind: 'model3d' | 'context3d') => Promise<T>) => Promise<T>;
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: import('three').Camera) => Promise<Direct3DCaptureBundle | null>;
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
   } | null>(null);
@@ -240,67 +240,30 @@ export function ProjectViewPage() {
   const prevStatusMap = useRef<Record<string, string>>({});
 
   // Globe street view capture
-  const { captureStreetView } = useGlobeAIRender();
-  const { flyToStreetLevel, restoreAerialView, saveCameraState } = useGlobeCamera();
-
+  const { flyToStreetLevel } = useGlobeCamera();
   const handleGlobeStreetCapture = useCallback(async (
     options: Pick<Direct3DCaptureOptions, 'allowEmptyProposal'> = {},
   ): Promise<StreetCaptureResult | null> => {
-    if (!globeRefs?.canvas || !globeRefs?.camera) return null;
     const pegman = useViewerStore.getState().streetViewPegman;
-    if (!pegman?.position) return null;
+    if (!pegman?.position || !globeRefs?.captureStreetDirect3D || !globeRefs.camera) {
+      throw new Error('Place the street camera and wait for the authored 3D scene to load.');
+    }
+    const camera = globeRefs.camera.clone();
+    applyStreetCameraProjection(camera);
     const [lng, lat] = pegman.position;
-    const terrainHeight = authoredCameraGround(videoCaptureSceneRef.current.zones, lng, lat, pegman.terrainHeight ?? globeRefs.terrainHeight);
-    const runCapture = async (kind: 'model3d' | 'context3d'): Promise<StreetCaptureResult | null> => {
-      // Strip a data: URL prefix — the render API expects raw base64.
-      const rawB64 = (value: string) => (value.includes(',') ? value.split(',')[1] : value);
-      // With authored models in scene, grab the full Direct 3D pass stack
-      // while the camera is parked at street level: clean off-screen beauty
-      // (no editor affordances by construction) + the class-ID semantic frame
-      // that anchors depth ordering. Falls back to a plain screenshot.
-      const captureState: { bundle: Direct3DCaptureBundle | null } = { bundle: null };
-      const captureFrame = kind === 'model3d' && globeRefs.captureStreetDirect3D
-        ? async () => {
-          // Map controls can restore the live camera while street tiles load.
-          // Capture from an independent camera at the pegman's exact pose.
-          const captureCamera = globeRefs.camera!.clone();
-          flyToStreetLevel(lat, lng, pegman.angle, terrainHeight, captureCamera);
-          captureState.bundle = await globeRefs.captureStreetDirect3D!(options, captureCamera);
-          return captureState.bundle ? rawB64(captureState.bundle.beautyImageBase64) : null;
-        }
-        : undefined;
-      const imageBase64 = await captureStreetView(
-        globeRefs.canvas, globeRefs.camera,
-        lat, lng, pegman.angle,
-        terrainHeight,
-        flyToStreetLevel, restoreAerialView, saveCameraState,
-        globeRefs.waitForTilesSettled,
-        captureFrame,
-      );
-      if (!imageBase64) return null;
-      const captured = captureState.bundle;
-      return {
-        imageBase64,
-        kind,
-        aspectRatio: captured
-          ? nearestAspectRatio(captured.width, captured.height)
-          : nearestAspectRatio(globeRefs.canvas.width, globeRefs.canvas.height),
-        semanticBase64: captured ? rawB64(captured.classIdImageBase64) : undefined,
-        direct3d: captured ?? undefined,
-      };
-    };
-    // Scene hygiene (hide pegman marker; models vs overlays per kind) lives in
-    // the globe component. Without it, fall back to a plain existing-context
-    // capture — same behavior street view had before 3D models existed.
-    return globeRefs.withStreetCaptureScene
-      ? globeRefs.withStreetCaptureScene(runCapture)
-      : runCapture('context3d');
-  }, [globeRefs, captureStreetView, flyToStreetLevel, restoreAerialView, saveCameraState]);
+    flyToStreetLevel(lat, lng, pegman.angle, 0, camera);
+    const captured = await globeRefs.captureStreetDirect3D(options, camera);
+    if (!captured) throw new Error('The authored street view could not be captured. Try again after your design loads.');
+    const raw = (url: string) => url.slice(url.indexOf(',') + 1);
+    return { imageBase64: raw(captured.beautyImageBase64), kind: 'model3d',
+      aspectRatio: nearestAspectRatio(captured.width, captured.height),
+      semanticBase64: raw(captured.classIdImageBase64), direct3d: captured };
+  }, [globeRefs, flyToStreetLevel]);
 
   const captureVideoAerialFrame = useCallback(async (): Promise<string | null> => {
     const capture = globeRefs?.captureDirect3D;
     if (!capture) throw new Error('Wait for your 3D scene to finish loading, then capture your video again.');
-    return captureCompleteVideoFrame(() => capture({ skipTileWait: true }), () => videoCaptureSceneRef.current);
+    return captureCompleteVideoFrame(() => capture({ lockViewport: true, videoSource: true }), () => videoCaptureSceneRef.current);
   }, [globeRefs]);
 
   const captureVideoRouteControls = useCallback(async (
@@ -1575,10 +1538,8 @@ export function ProjectViewPage() {
         {showVideoRender && id && (
           <VideoGeneratePanel
             projectId={id}
-            canvas={globeRefs?.canvas ?? null}
             siteZones={visibleZones}
             buildings={visibleBuildings}
-            waitForTilesSettled={globeRefs?.waitForTilesSettled}
             onBeforeCapture={prepareForVideoCapture}
             captureAerialFrame={captureVideoAerialFrame}
             captureRouteControls={captureVideoRouteControls}

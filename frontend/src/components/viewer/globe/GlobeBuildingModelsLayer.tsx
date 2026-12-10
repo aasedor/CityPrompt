@@ -441,7 +441,7 @@ function GeneratedBuildingMassing({
   const storedTerrain = Number.isFinite(storedRaw) ? storedRaw : null;
   const anchorKey = `${building.id}:${frame.centroidLat.toFixed(6)}:${frame.centroidLng.toFixed(6)}`;
   const [sampledTerrain, setSampledTerrain] = useState<number | null>(
-    () => generatedTerrainSampleCache.get(anchorKey) ?? null,
+    () => tiles ? generatedTerrainSampleCache.get(anchorKey) ?? null : null,
   );
   const raycasterRef = useRef(new THREE.Raycaster());
   const frameCountRef = useRef(stableFrameOffset(
@@ -452,11 +452,11 @@ function GeneratedBuildingMassing({
   const frozenRef = useRef(sampledTerrain !== null);
   // The zone moved: drop the stale frozen anchor and re-sample at the new spot.
   useEffect(() => {
-    const cached = generatedTerrainSampleCache.get(anchorKey) ?? null;
+    const cached = tiles ? generatedTerrainSampleCache.get(anchorKey) ?? null : null;
     setSampledTerrain(cached);
     frozenRef.current = cached !== null;
     attemptsRef.current = 0;
-  }, [anchorKey]);
+  }, [anchorKey, tiles]);
 
   useFrame(() => {
     if (foundation.contact.status !== 'outside' || preparedSiteTerrainHeight != null || frozenRef.current || !geometry) return;
