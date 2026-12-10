@@ -511,6 +511,48 @@ describe('useSiteZones', () => {
     expect(result.current.pendingDrafts).toHaveLength(0);
   });
 
+  it('confirms a slow bridge write from the server without sending a second update', async () => {
+    const zone = { ...makeZone(REAL_ZONE_ID), zone_type: 'road' as const, updated_at: 'before' };
+    const properties = { bridge_ground_approaches: true, bridge_deck_height_m: 1.34 };
+    const bridge = { ...zone, updated_at: 'after', properties: { bridge_deck_height_m: 1.34, bridge_ground_approaches: true } };
+    queryClient.setQueryData(['site-zones', PROJECT_ID], [zone]);
+    vi.mocked(siteZonesApi.list).mockResolvedValueOnce([zone]).mockResolvedValue([bridge]);
+    vi.mocked(siteZonesApi.update).mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'ECONNABORTED' }));
+    const { result } = renderHook(() => useSiteZones(PROJECT_ID), { wrapper });
+    act(() => result.current.updateZone.mutate({ zoneId: zone.id, data: { properties }, previousData: { properties: {} } }));
+    await waitFor(() => expect(result.current.updateZone.isSuccess).toBe(true));
+    expect(result.current.saveError).toBeNull();
+    expect(result.current.siteZones[0]).toEqual(bridge);
+    expect(useUndoRedoStore.getState().undoStack).toHaveLength(0);
+    expect(siteZonesApi.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves a different saved edit after losing the response', async () => {
+    const zone = { ...makeZone(REAL_ZONE_ID), updated_at: 'before' };
+    queryClient.setQueryData(['site-zones', PROJECT_ID], [zone]);
+    vi.mocked(siteZonesApi.list).mockResolvedValue([{ ...zone, name: 'Teammate choice', updated_at: 'after' }]);
+    vi.mocked(siteZonesApi.update).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    const { result } = renderHook(() => useSiteZones(PROJECT_ID), { wrapper });
+    act(() => result.current.updateZone.mutate({ zoneId: zone.id, data: { name: 'My name' } }));
+    await waitFor(() => expect(result.current.updateZone.isError).toBe(true));
+    expect(result.current.saveError).toMatch(/confirm/i);
+    expect(siteZonesApi.update).toHaveBeenCalledTimes(1);
+    expect(useUndoRedoStore.getState().undoStack).toHaveLength(0);
+  });
+
+  it('recovers a timed-out placement only from its own persisted request ID', async () => {
+    const requestId = crypto.randomUUID();
+    const zone = { ...makeZone(REAL_ZONE_ID), zone_type: 'green_space' as const, properties: { _client_request_id: requestId } };
+    vi.mocked(siteZonesApi.list).mockResolvedValue([zone]);
+    vi.mocked(siteZonesApi.create).mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }));
+    const { result } = renderHook(() => useSiteZones(PROJECT_ID), { wrapper });
+    act(() => result.current.createZone.mutate({ requestId, zone_type: zone.zone_type, coordinates: zone.coordinates }));
+    await waitFor(() => expect(result.current.createZone.isSuccess).toBe(true));
+    expect(result.current.pendingDrafts).toHaveLength(0);
+    expect(result.current.siteZones).toHaveLength(1);
+    expect(siteZonesApi.create).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps persisted-zone revision conflicts on the server reconciliation path', async () => {
     const zone = makeZone(REAL_ZONE_ID);
     queryClient.setQueryData(['site-zones', PROJECT_ID], [zone]);
