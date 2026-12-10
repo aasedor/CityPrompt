@@ -86,22 +86,47 @@ describe('zoning catalogue panel', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Buildings \(\d+\)$/ }));
     expect(screen.queryByRole('heading', { name: 'Basketball park' })).not.toBeInTheDocument();
   });
+  it('keeps full downtown use lists, conditional rules and permitting in five closed dropdowns', () => {
+    render(<ZoningCatalogueCard zone={zone('CR20-C20/R20')} onClose={vi.fn()} />);
+    for (const title of ['Uses', 'Setbacks', 'Parcel and building limits', 'Parking, access and landscaping', 'How approval works']) {
+      expect(screen.getByText(title, { exact: true }).closest('details')).not.toHaveAttribute('open');
+    }
+    fireEvent.click(screen.getByText('Uses', { exact: true }));
+    const uses = screen.getByRole('region', { name: 'Permitted uses' });
+    expect(within(uses).getByText('Protective and Emergency Service')).toBeVisible();
+    expect(within(uses).getByText('Veterinary Clinic')).toBeVisible();
+    expect(within(uses).getByText('Inside an existing approved building.')).toBeVisible();
+    fireEvent.click(screen.getByText('Parcel and building limits'));
+    expect(screen.getByText(/base floor area ratio is 3\.0/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: /1332/ })).toHaveAttribute('href', expect.stringMatching(/div=3.*#section1332/));
+  });
+  it('resets the open section when the same drawing is assigned a different district', () => {
+    const { rerender } = render(<ZoningCatalogueCard zone={zone('M-C1 d75')} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText('Parcel and building limits'));
+    expect(screen.getByText(/mapped density limit is 75 units\/ha/i)).toBeVisible();
+    rerender(<ZoningCatalogueCard zone={zone('CR20-C20/R20')} onClose={vi.fn()} />);
+    expect(screen.getByText('Parcel and building limits').closest('details')).not.toHaveAttribute('open');
+    expect(screen.queryByText(/mapped density limit is 75/i)).not.toBeInTheDocument();
+  });
   it('opens on the district rules, with height and uses linked to the bylaw, then the catalogue one click away (S7)', () => {
     render(<ZoningCatalogueCard zone={zone('R-CG')} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText('Parcel and building limits'));
     expect(screen.getByRole('link', { name: '10 m maximum · s.541' })).toHaveAttribute('href', expect.stringContaining('#section541'));
+    fireEvent.click(screen.getByText('Uses', { exact: true }));
     const permitted = screen.getByRole('region', { name: 'Permitted uses' });
     expect(within(permitted).getAllByRole('link').length).toBeGreaterThan(0);
-    expect(screen.getByRole('region', { name: 'Built form rules' })).toHaveTextContent('Minimum 3.0 m from the front property line.');
+    fireEvent.click(screen.getByText('Setbacks', { exact: true }));
     expect(screen.getByRole('link', { name: 's.537' })).toHaveAttribute('href', expect.stringContaining('#section537'));
-    expect(screen.getByRole('link', { name: /Open R-CG in Land Use Bylaw 1P2007/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Read R-CG district bylaw/ })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Permitted use candidates' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Which catalogue buildings and parks fit?' }));
     expect(screen.getByRole('region', { name: 'Permitted use candidates' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '← District rules' }));
-    expect(screen.getByRole('region', { name: 'Permitted uses' })).toBeInTheDocument();
+    expect(screen.getByText('Uses', { exact: true }).closest('details')).not.toHaveAttribute('open');
   });
   it('links a multi-section built-form rule to its first section', () => {
     render(<ZoningCatalogueCard zone={zone('C-N2')} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText('Setbacks', { exact: true }));
     expect(screen.getByRole('link', { name: 's.731, 732' })).toHaveAttribute('href', expect.stringMatching(/#section731$/));
   });
 });

@@ -4,8 +4,8 @@ import { Building2, ExternalLink, Trees, X } from 'lucide-react';
 import { CANONICAL_CHOICES } from '@/features/pickPlace/canonicalCatalogue';
 import type { PlaceAsset } from '@/features/pickPlace/assetRegistry';
 import { matchCatalogue, rulesForZone, RULES_REVIEWED_AT } from './matching';
-import type { CatalogueMatch, DistrictRule, ZoneInspection } from './types';
-import builtForm from './districtBuiltForm.json';
+import type { CatalogueMatch, ZoneInspection } from './types';
+import { DistrictBylawGuide } from './DistrictBylawGuide';
 
 export const ZONING_CATALOGUE_BUILDINGS = [...new Map(CANONICAL_CHOICES.filter(c => c.domain === 'building')
   .flatMap(c => c.placements).filter((a): a is PlaceAsset => a.kind === 'object' && a.zoneType === 'building')
@@ -68,75 +68,18 @@ export function CatalogueMatches({ zone }: { zone: ZoneInspection }) {
   </div>;
 }
 
-interface BuiltFormRule { topic: string; rule: string; section: string; value?: number; unit?: string }
-export const BUILT_FORM_REVIEWED_AT = builtForm.reviewedAt;
-/** S7: cited setback, coverage and density rules for the most-used districts. Others return none. */
-export function builtFormRules(code: string): BuiltFormRule[] {
-  return (builtForm.districts as Record<string, BuiltFormRule[]>)[code] ?? [];
-}
-
-/** S7: what the district allows, shown before any catalogue matching. */
-export function heightSummary(rule: DistrictRule, mappedHeight?: number): string {
-  const h = rule.height;
-  switch (h.mode) {
-    case 'fixed': return h.metres !== undefined ? `${h.metres} m maximum` : 'Maximum set in the bylaw';
-    case 'mapped': return mappedHeight !== undefined ? `${mappedHeight} m (from this area's map designation)` : h.metres !== undefined ? `${h.metres} m` : 'Set by the height (h) number on the land use map';
-    case 'contextual': return h.metres !== undefined ? `${h.metres} m${h.upperMetres !== undefined ? `, or contextual up to ${h.upperMetres} m` : ''}` : 'Depends on neighbouring buildings';
-    case 'parcel': return 'Depends on the parcel';
-    case 'unlimited': return 'No district-wide maximum';
-    default: return 'Needs a site-specific check';
-  }
-}
-
-export function DistrictRules({ zone, onShowCatalogue }: { zone: ZoneInspection; onShowCatalogue: () => void }) {
-  const district = rulesForZone(zone);
-  if (!district?.rule) return null;
-  const { rule } = district;
-  // First section number only: "583(1)–(3)" and "1170, 1171" both link to their first section.
-  const section = (value: string) => `${rule.source}#section${value.match(/^[\d.]+/)?.[0] ?? value}`;
-  const uses = (category: 'permitted' | 'discretionary') => [...new Map(rule.rules.filter(item => item.category === category)
-    .map(item => [item.use, item])).values()];
-  return <div className="space-y-4 text-sm leading-relaxed">
-    <section aria-label="District height">
-      <h3 className="font-bold">Height</h3>
-      <p><a className="underline underline-offset-2" href={section(rule.height.section)} target="_blank" rel="noreferrer">{heightSummary(rule, district.height)} · s.{rule.height.section}</a></p>
-      {rule.height.note && <p className="text-xs text-stone-600">{rule.height.note}</p>}
-    </section>
-    {(['permitted', 'discretionary'] as const).map(category => {
-      const rows = uses(category);
-      return <section key={category} aria-label={`${category === 'permitted' ? 'Permitted' : 'Discretionary'} uses`}>
-        <h3 className="font-bold">{category === 'permitted' ? 'Permitted uses' : 'Discretionary uses'} <span className="font-normal text-stone-500">({rows.length})</span></h3>
-        <p className="text-xs text-stone-600">{category === 'permitted' ? 'Allowed if the development meets all rules.' : 'Possible, but the City decides on each application.'}</p>
-        {rows.length ? <ul className="mt-1 space-y-1">{rows.map(row => <li key={row.use}>
-          <a className="underline underline-offset-2" href={section(row.section)} target="_blank" rel="noreferrer">{row.use} · s.{row.section}</a>
-          {row.review && <p className="text-[11px] text-amber-900">{row.review}</p>}
-        </li>)}</ul> : <p className="mt-1 text-xs text-stone-600">None in the reviewed list.</p>}
-      </section>;
-    })}
-    <p className="text-xs text-stone-600">These are the uses reviewed for CityPrompt's catalogue (snapshot {RULES_REVIEWED_AT}). The bylaw lists more uses for this district.</p>
-    <section aria-label="Built form rules">
-      <h3 className="font-bold">Setbacks, coverage and floor area</h3>
-      {builtFormRules(district.code).length ? <>
-        <dl className="mt-1 space-y-1.5">{builtFormRules(district.code).map(rule => <div key={`${rule.topic}-${rule.section}`}>
-          <dt className="font-semibold">{rule.topic}</dt>
-          <dd>{rule.rule} <a className="underline underline-offset-2" href={section(rule.section)} target="_blank" rel="noreferrer">s.{rule.section}</a></dd>
-        </div>)}</dl>
-        <p className="mt-1 text-xs text-stone-600">Read from the online bylaw on {BUILT_FORM_REVIEWED_AT}. The district-wide rule only: map modifiers, exceptions and relaxations can change it.</p>
-      </> : <p className="text-xs text-stone-600">Not checked here yet. See the bylaw for built form rules.</p>}
-    </section>
-    <a href={rule.source} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-[#37594b] underline">Open {district.code} in Land Use Bylaw 1P2007 <ExternalLink size={13} aria-hidden /></a>
-    <button type="button" onClick={onShowCatalogue} className="min-h-11 w-full rounded-xl border border-[#151515] bg-[#c9ff3d] px-3 text-sm font-semibold">Which catalogue buildings and parks fit?</button>
-  </div>;
-}
-
 function CardBody({ zone }: { zone: ZoneInspection }) {
   const [catalogue, setCatalogue] = useState(false);
-  const hasRules = Boolean(rulesForZone(zone)?.rule) && zone.district?.bylaw !== 'draft-2025';
-  if (!hasRules || catalogue) return <>
-    {hasRules && <button type="button" onClick={() => setCatalogue(false)} className="mb-3 min-h-11 text-xs font-semibold underline">← District rules</button>}
+  const hasCatalogue = Boolean(rulesForZone(zone));
+  if (catalogue && hasCatalogue) return <>
+    <button type="button" onClick={() => setCatalogue(false)} className="mb-3 min-h-11 text-xs font-semibold underline">← District rules</button>
     <CatalogueMatches zone={zone} />
   </>;
-  return <DistrictRules zone={zone} onShowCatalogue={() => setCatalogue(true)} />;
+  return <>
+    <DistrictBylawGuide zone={zone} />
+    {hasCatalogue && <button type="button" onClick={() => setCatalogue(true)}
+      className="mt-3 min-h-11 w-full rounded-xl border border-[#151515] bg-[#c9ff3d] px-3 text-sm font-semibold">Which catalogue buildings and parks fit?</button>}
+  </>;
 }
 
 function MatchRow({ row, source }: { row: CatalogueMatch; source: string }) {
@@ -167,7 +110,7 @@ function MatchRow({ row, source }: { row: CatalogueMatch; source: string }) {
 export function ZoningCatalogueCard({ zone, onClose }: { zone: ZoneInspection | null; onClose: () => void }) {
   const heading = useId();
   const card = useRef<HTMLElement>(null);
-  const key = zone ? `${zone.layerId ?? 'city'}:${zone.id}` : null;
+  const key = zone ? `${zone.layerId ?? 'city'}:${zone.id}:${zone.district?.designation ?? ''}:${zone.district?.bylaw ?? ''}` : null;
   useEffect(() => { if (key) card.current?.focus({ preventScroll: true }); }, [key]);
   if (!zone) return null;
   return <section ref={card} role="region" aria-labelledby={heading} tabIndex={-1}
