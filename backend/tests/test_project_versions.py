@@ -7,15 +7,20 @@ PostgreSQL. Geometry round-trips through the real zone snapshot helpers.
 
 import operator
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from unittest.mock import AsyncMock
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
 from geoalchemy2.elements import WKTElement
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.sql.elements import BinaryExpression, BindParameter, BooleanClauseList
 
 from app.api.v1 import project_versions as api
 from app.api.v1 import site_zones
+from app.core import database
+from app.core.security import create_access_token
 from app.models.models import Building, Project, SiteZone
 from app.models.project_versions import ProjectVersion
 from app.models.reference_layers import ReferenceLayer
@@ -82,6 +87,9 @@ class MemoryDB:
         self.rows[type(row)].remove(row)
 
     async def flush(self):
+        pass
+
+    async def commit(self):
         pass
 
     async def refresh(self, row):
@@ -281,3 +289,67 @@ async def test_restoring_the_oldest_automatic_backup_at_the_cap_keeps_it(world, 
     result = await api.restore_version(project.id, uuid.UUID(oldest["id"]), owner, db)
     remaining = {str(row.id) for row in db.rows[ProjectVersion]}
     assert oldest["id"] in remaining and result["backup"]["id"] in remaining
+
+
+@pytest.mark.parametrize("operation", ["backup", "restore"])
+@pytest.mark.parametrize("commit_fails", [False, True])
+async def test_version_receipt_waits_for_the_database(world, monkeypatch, operation, commit_fails):
+    db, project, owner = world["db"], world["project"], world["owner"]
+    saved = await api.create_version(project.id, api.VersionCreate(name="Before deletion"), owner, db)
+    await db.delete(world["building"])
+    owner.is_active = True
+    db.rows[api.User] = [owner]
+    events = []
+    committed = {}
+    visible_at_start = {}
+
+    @asynccontextmanager
+    async def session_factory():
+        events.append("open")
+        yield db
+
+    async def commit():
+        events.append("commit")
+        if commit_fails:
+            raise RuntimeError("Simulated commit failure")
+        committed.update({str(row.id): row.zone_count for row in db.rows[ProjectVersion]})
+
+    monkeypatch.setattr(database, "async_session_factory", session_factory)
+    monkeypatch.setattr(db, "commit", commit, raising=False)
+    monkeypatch.setattr(db, "rollback", AsyncMock(side_effect=lambda: events.append("rollback")), raising=False)
+    monkeypatch.setattr(db, "close", AsyncMock(), raising=False)
+
+    app = FastAPI()
+    app.include_router(api.router)
+
+    async def observe_response(scope, receive, send):
+        async def record(message):
+            if message["type"] == "http.response.start":
+                events.append(message["status"])
+                visible_at_start.update(committed)
+            await send(message)
+
+        await app(scope, receive, record)
+
+    transport = ASGITransport(app=observe_response, raise_app_exceptions=False)
+    headers = {"Authorization": f"Bearer {create_access_token(str(owner.id))}"}
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        url = f"/{project.id}/versions"
+        if operation == "restore":
+            response = await client.post(f"{url}/{saved['id']}/restore", headers=headers)
+        else:
+            response = await client.post(url, headers=headers, json={"kind": "auto", "name": "Before cleanup"})
+
+    assert events.count("open") == 1  # Authentication and the write used the same session.
+    if commit_fails:
+        assert response.status_code == 500
+        assert events.index("rollback") < events.index(500)
+        assert visible_at_start == {}
+    else:
+        assert response.status_code == (200 if operation == "restore" else 201)
+        assert events.index("commit") < events.index(response.status_code)
+        result = response.json()
+        if operation == "restore":
+            assert result["zone_count"] == 2
+            result = result["backup"]
+        assert visible_at_start[result["id"]] == result["zone_count"] == 1

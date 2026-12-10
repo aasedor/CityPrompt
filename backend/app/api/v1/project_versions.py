@@ -138,7 +138,10 @@ async def create_version(project_id: uuid.UUID, body: VersionCreate, user: User 
     project = await _load_project(db, project_id)
     fallback = "Automatic backup" if body.kind == "auto" else "Saved version"
     version = await _save_version(db, project, user, name=clean_name(body.name, fallback), note=clean_note(body.note), kind=body.kind)
-    return version_summary(version)
+    receipt = version_summary(version)
+    # A cleanup may start as soon as this backup is acknowledged.
+    await db.commit()
+    return receipt
 
 
 @router.post("/{project_id}/versions/{version_id}/restore")
@@ -181,8 +184,10 @@ async def restore_version(project_id: uuid.UUID, version_id: uuid.UUID, user: Us
     await db.flush()
     for record in snapshot.get("reference_layers", []):
         db.add(ReferenceLayer(id=uuid.uuid4(), project_id=project_id, created_by=getattr(user, "id", None), **record))
-    await db.flush()
-    return {"restored": version_summary(version), "backup": version_summary(backup), "zone_count": len(snapshot["zones"])}
+    receipt = {"restored": version_summary(version), "backup": version_summary(backup), "zone_count": len(snapshot["zones"])}
+    # Publish the restored project and its automatic backup together before the client's refetch.
+    await db.commit()
+    return receipt
 
 
 @router.delete("/{project_id}/versions/{version_id}", status_code=status.HTTP_204_NO_CONTENT)
