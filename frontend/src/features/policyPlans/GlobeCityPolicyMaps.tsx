@@ -18,7 +18,7 @@ import { CITY_PLAN_ASSETS, type PlanTile } from "./citywidePlans";
 import type { CityPolicyMapsState } from "./useCityPolicyMaps";
 import { cityPlanTileGeometry, opaqueMapPixel } from "./cityPlanGeometry";
 import { GlobeTransportVectors } from './GlobeTransportVectors';
-import { policyMapTextures } from './policyMapTextures';
+import { canDisplayPolicySheet, policyMapTextures } from './policyMapTextures';
 import { loadPolicyGround, type PolicyGroundHeight } from './policyTerrain';
 
 export type CityPolicyMapHandle = {
@@ -297,7 +297,7 @@ function RasterMap({
   });
   return (
     <group name={`city-policy:${data.id}`} position={origin}>
-      {overview &&
+      {canDisplayPolicySheet(visible, overview, details) &&
         visible.map(({ index }) => (
           <RasterTile
             key={data.tiles[index].id}
@@ -340,7 +340,7 @@ function RasterTile({
   height: number;
   gridSize: number;
   origin: THREE.Vector3;
-  overview: THREE.Texture;
+  overview?: THREE.Texture;
   texture?: THREE.Texture;
   mapId: string;
   opacity: number;

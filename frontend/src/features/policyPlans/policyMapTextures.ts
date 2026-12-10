@@ -21,6 +21,16 @@ async function loadMapTexture(url: string): Promise<Texture> {
   return texture;
 }
 
+/** A visible sheet needs either the overview or a detail texture for every tile in view. */
+export function canDisplayPolicySheet(
+  visible: readonly { index: number }[],
+  overview: Texture | undefined,
+  details: ReadonlyMap<number, Texture> | undefined,
+): boolean {
+  return visible.length > 0 && (overview !== undefined ||
+    (details !== undefined && visible.every(tile => details.has(tile.index))));
+}
+
 interface TextureEntry {
   pending: Promise<Texture>;
   texture?: Texture;
