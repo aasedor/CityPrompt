@@ -27,6 +27,8 @@ A blank decision means "not approved yet". The default noted in brackets applies
 
 ## Catalogue approvals (D1)
 
+The eight reviewed GLBs are available in Git LFS. The original dry-run entries below predate that recovery. The [model handoff](TEST-REPORT.md#claude-model-handoff) lists each rebuilt revision, its verified hash and its current student-trial preflight result.
+
 Each item: trial result, screenshots, model hash. Approval wording goes into the item's promotion package as Andrew's quote.
 
 | Item | Type | Review | Trial | Approval (Andrew) |
