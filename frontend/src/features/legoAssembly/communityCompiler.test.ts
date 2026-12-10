@@ -714,6 +714,26 @@ describe('mixed community compiler', () => {
     expect(result.resolvedBuildings?.[0]?.error).toBeUndefined();
   });
 
+  it('accepts the certified catalogue GLB for an older named placement with no saved URL or assembly recipe', async () => {
+    const saved = zone('terrace', 'building', {
+      pick_place_asset: 'london_crescent_terrace_bath_stone',
+      pick_place_model_revision: 'crescent-terrace-bath-stone-clay-v006',
+      development_selected_variant_id: 'london-crescent-terrace-bath-stone',
+      development_archetype_id: 'london_crescent_terrace',
+      floors: 3,
+    });
+    const plan = vi.spyOn(legoAssemblyApi, 'plan');
+    const compile = vi.spyOn(legoAssemblyApi, 'compileCommunity').mockResolvedValue({
+      status: 'compiled', compiled_at: saved.updated_at, counts: {building: 1, park: 0, street: 0},
+      items: [{zone_id: saved.id, kind: 'building', building_id: 'fixed-building', building_created: true,
+        generator: 'meshy', source_locked_catalogue: true}],
+    });
+    const result = await compileMixedCommunity3D([saved]);
+    expect(plan).not.toHaveBeenCalled();
+    expect(compile.mock.calls[0][0][0]).not.toHaveProperty('recipe');
+    expect(result).toMatchObject({detailedBuildings: 1, plannedMasses: 0});
+  });
+
   it('probes each explicitly missing family once instead of repeating hundreds of 422s', async () => {
     const archetypeIds = [
       'vernacular_courtyard_housing',
