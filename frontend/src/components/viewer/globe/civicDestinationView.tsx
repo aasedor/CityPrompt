@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { startTransition, Suspense, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
@@ -55,7 +55,8 @@ export function useCivicDistance(lng: number, lat: number, height: number) {
     const tier = desiredGeneratedBuildingLodLevel(next);
     if (tier === lastTier.current) return;
     lastTier.current = tier;
-    setDistance(next);
+    // Keep the current model visible while the closer or farther GLB loads.
+    startTransition(() => setDistance(next));
   });
   return distance;
 }

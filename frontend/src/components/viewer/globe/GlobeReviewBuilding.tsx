@@ -212,20 +212,24 @@ function ReviewBuildingFrame(props: ReviewBuildingProps & { url: string; modules
   if (!url) return isLocalTeachingBuilding(zone) || hasCivicDestinationIdentity(zone)
     ? <PendingGroundIssue zone={zone} reason="review_model_revision_unavailable" report={onGroundingIssue}/>
     : null;
-  return <BuildingModelBoundary key={url + buildingAssetRevision(zone)} request={url} zone={zone} fallback={<>
-    <PendingGroundIssue zone={zone} reason="review_model_unavailable" report={onGroundingIssue}/>
-    <EastNorthUpFrame lat={lat * Math.PI / 180} lon={lng * Math.PI / 180} height={height}>
-      <mesh name="review-building-error" userData={{ reviewBuildingStatus: 'error' }} position={[0, 0, 4]}>
-        <boxGeometry args={[22, 14, 8]}/><meshBasicMaterial color="#e86a40" wireframe/>
-      </mesh>
-    </EastNorthUpFrame>
-  </>}><Suspense fallback={<>
+  return <Suspense key={buildingAssetRevision(zone)} fallback={<>
       <PendingGroundIssue zone={zone} reason="review_model_loading" report={onGroundingIssue}/>
       <EastNorthUpFrame lat={lat * Math.PI / 180} lon={lng * Math.PI / 180} height={height}>
         <mesh name="review-building-loading" userData={{ reviewBuildingStatus: 'loading' }} position={[0, 0, 4]}>
           <boxGeometry args={[22, 14, 8]}/><meshBasicMaterial color="#64748b" wireframe/>
         </mesh>
       </EastNorthUpFrame>
-    </>}><BuildingGLB url={url} zone={zone} zones={zones} terrainHeight={terrainHeight}
-      destination={destination} modules={modules} onGroundingIssue={onGroundingIssue} onBuildingClick={onBuildingClick}/></Suspense></BuildingModelBoundary>;
+    </>}>
+    <BuildingModelBoundary key={url} request={url} zone={zone} fallback={<>
+      <PendingGroundIssue zone={zone} reason="review_model_unavailable" report={onGroundingIssue}/>
+      <EastNorthUpFrame lat={lat * Math.PI / 180} lon={lng * Math.PI / 180} height={height}>
+        <mesh name="review-building-error" userData={{ reviewBuildingStatus: 'error' }} position={[0, 0, 4]}>
+          <boxGeometry args={[22, 14, 8]}/><meshBasicMaterial color="#e86a40" wireframe/>
+        </mesh>
+      </EastNorthUpFrame>
+    </>}>
+      <BuildingGLB url={url} zone={zone} zones={zones} terrainHeight={terrainHeight}
+        destination={destination} modules={modules} onGroundingIssue={onGroundingIssue} onBuildingClick={onBuildingClick}/>
+    </BuildingModelBoundary>
+  </Suspense>;
 }
