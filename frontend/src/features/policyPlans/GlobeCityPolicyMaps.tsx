@@ -19,6 +19,7 @@ import type { CityPolicyMapsState } from "./useCityPolicyMaps";
 import { cityPlanTileGeometry, opaqueMapPixel } from "./cityPlanGeometry";
 import { GlobeTransportVectors } from './GlobeTransportVectors';
 import { policyMapTextures } from './policyMapTextures';
+import { loadPolicyGround, type PolicyGroundHeight } from './policyTerrain';
 
 export type CityPolicyMapHandle = {
   pick: (x: number, y: number, camera: THREE.Camera) => string | null;
@@ -36,9 +37,9 @@ const NO_HIT = () => {};
 
 export const GlobeCityPolicyMaps = forwardRef<
   CityPolicyMapHandle,
-  GlobeCityPolicyProps & { terrainHeight: number }
+  GlobeCityPolicyProps & { terrainHeight: number; overhead: boolean }
 >(function GlobeCityPolicyMaps(
-  { layers, terrainHeight, imageFailed, retryVersion },
+  { layers, terrainHeight, overhead, imageFailed, retryVersion },
   ref,
 ) {
   const group = useRef<THREE.Group>(null);
@@ -84,15 +85,16 @@ export const GlobeCityPolicyMaps = forwardRef<
         let cityDistance: number | undefined;
         for (const hit of hits) {
           const ids = hit.object.userData.transportIds as string[] | undefined;
-          if (ids) {
+          const material = (hit.object as THREE.Mesh).material as THREE.MeshBasicMaterial;
+          if (material.depthTest) {
             cityDistance ??= nearestVisibleCityDistance(raycaster, city?.group);
             if (hit.distance > cityDistance + 0.5) continue;
+          }
+          if (ids) {
             const featureId = ids[hit.instanceId ?? hit.faceIndex ?? -1];
             if (featureId) return `${hit.object.userData.cityPolicyId}::${featureId}`;
             continue;
           }
-          const material = (hit.object as THREE.Mesh)
-            .material as THREE.MeshBasicMaterial;
           const image = material.map?.image as HTMLImageElement | ImageBitmap | undefined;
           if (
             hit.uv &&
@@ -125,6 +127,7 @@ export const GlobeCityPolicyMaps = forwardRef<
               key={`${layer.map.id}:${retryVersion[layer.map.id] ?? 0}`}
               layer={layer}
               terrainHeight={terrainHeight}
+              overhead={overhead}
               order={970 + index}
               onError={imageFailed}
             />
@@ -194,17 +197,28 @@ function useVisibleMapDetails(data: NonNullable<LoadedLayer['data']>, visible: V
 function RasterMap({
   layer,
   terrainHeight,
+  overhead,
   order,
   onError,
 }: {
   layer: LoadedLayer;
   terrainHeight: number;
+  overhead: boolean;
   order: number;
   onError: (id: string) => void;
 }) {
   const data = layer.data!;
-  // A published sheet is a georeferenced, translucent cartographic overlay.
-  // Its labels and legend geometry share one datum across the complete sheet.
+  // From above the complete printed sheet stays legible. From an angle, use
+  // independent bare-earth elevations and let buildings hide the sheet.
+  const [ground, setGround] = useState<PolicyGroundHeight>();
+  useEffect(() => {
+    if (overhead || ground) return;
+    let active = true;
+    void loadPolicyGround().then(sampler => {
+      if (active) setGround(() => sampler);
+    }, () => { /* The site datum still gives a depth-tested fallback. */ });
+    return () => { active = false; };
+  }, [overhead, ground]);
   const height = (Number.isFinite(terrainHeight) ? terrainHeight : 0) + 2;
   const origin = useMemo(
     () =>
@@ -289,6 +303,11 @@ function RasterMap({
             key={data.tiles[index].id}
             tile={data.tiles[index]}
             geometry={geometry[index]}
+            ground={overhead ? undefined : ground}
+            depthTest={!overhead}
+            height={height}
+            gridSize={data.gridSize}
+            origin={origin}
             overview={overview}
             texture={details?.get(index)}
             mapId={data.id}
@@ -303,6 +322,11 @@ function RasterMap({
 function RasterTile({
   tile,
   geometry,
+  ground,
+  depthTest,
+  height,
+  gridSize,
+  origin,
   overview,
   texture,
   mapId,
@@ -311,14 +335,26 @@ function RasterTile({
 }: {
   tile: PlanTile;
   geometry: THREE.BufferGeometry;
+  ground?: PolicyGroundHeight;
+  depthTest: boolean;
+  height: number;
+  gridSize: number;
+  origin: THREE.Vector3;
   overview: THREE.Texture;
   texture?: THREE.Texture;
   mapId: string;
   opacity: number;
   order: number;
 }) {
+  // Only visible tiles receive this roughly 65 m terrain mesh. Keep the
+  // lightweight print grid for frustum checks and the overhead map.
+  const groundGeometry = useMemo(() => ground ? cityPlanTileGeometry(tile, gridSize,
+    (lng, lat) => (ground(lng, lat) ?? height - 2) + 2, origin, true, 16) : undefined,
+    [ground, gridSize, height, origin, tile]);
+  useEffect(() => groundGeometry && retainResourceForDeferredDisposal(groundGeometry, value => value.dispose()), [groundGeometry]);
+  const surface = groundGeometry ?? geometry;
   const detailGeometry = useMemo(() => {
-    const result = geometry.clone(),
+    const result = surface.clone(),
       uv = result.attributes.uv;
     for (let i = 0; i < uv.count; i++)
       uv.setXY(
@@ -327,7 +363,7 @@ function RasterTile({
         1 - (1 - uv.getY(i) - tile.rect[1]) / (tile.rect[3] - tile.rect[1]),
       );
     return result;
-  }, [geometry, tile.rect]);
+  }, [surface, tile.rect]);
   useEffect(
     () =>
       retainResourceForDeferredDisposal(detailGeometry, (value) =>
@@ -338,7 +374,7 @@ function RasterTile({
   return (
     <mesh
       name={`city-policy-tile:${mapId}:${tile.id}`}
-      geometry={texture ? detailGeometry : geometry}
+      geometry={texture ? detailGeometry : surface}
       raycast={NO_HIT}
       renderOrder={order}
       userData={{ cityPolicyId: mapId }}
@@ -348,7 +384,7 @@ function RasterTile({
         map={texture ?? overview}
         transparent
         opacity={opacity}
-        depthTest={false}
+        depthTest={depthTest}
         depthWrite={false}
         side={THREE.DoubleSide}
         toneMapped={false}

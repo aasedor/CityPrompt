@@ -4511,7 +4511,7 @@ export function GlobeSitePlannerMap({
             {streetNames?.enabled && streetNames.data && <GlobeMapLabels name="street-names" entries={streetNames.data} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
             {zoningLabels && <GlobeZoningLabels {...zoningLabels} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
             {policyMap && <GlobePolicyMap ref={policyMapRef} {...policyMap} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
-            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
+            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} overhead={cameraElevationBadge.label === 'overhead'} terrainHeight={preparedSiteTerrainHeight ?? modelDatum} />}
           </group>}
           {!mediaScene && <TileStencilPatcher zones={tileMaskZones} assemblyZones={allSiteZones} terrainHeight={modelDatum} cleanupBoxes={cleanupBoxes} />}
           {!mediaScene && <GlobeTileMaskLayer zones={tileMaskZones} terrainHeight={modelDatum} />}
