@@ -16,14 +16,22 @@ describe('Export plan', () => {
   it('downloads a ZIP of the drawing and reports what it exported', async () => {
     const createObjectURL = vi.fn(() => 'blob:x');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    render(<ProjectExportButton projectName="Group 3" zones={[site]} />);
+    let attached = false;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { attached = this.isConnected; });
+    const view = render(<ProjectExportButton projectName="Group 3" zones={[site]} />);
     fireEvent.click(screen.getByRole('button', { name: /Export project/ }));
     expect(screen.getByLabelText('SVG and PDF scale')).toHaveValue('1000');
     expect(screen.getByText(/flat site datum/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Download ZIP' }));
     await waitFor(()=>expect(click).toHaveBeenCalledOnce());
-    expect(await screen.findByRole('status')).toHaveTextContent('Exported 1 shape to Group-3-export.zip.');
+    expect(attached).toBe(true);
+    expect(await screen.findByRole('status')).toHaveTextContent('1 shape');
+    const retry = screen.getByRole('link', { name: 'Save Group-3-export.zip again' });
+    expect(retry).toHaveAttribute('download', 'Group-3-export.zip');
+    expect(retry).toHaveAttribute('href', 'blob:x');
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    view.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
     click.mockRestore();
     vi.unstubAllGlobals();
   });
