@@ -42,8 +42,28 @@ export const RENDER_STYLE_EXAMPLES = [
   {id:'charcoal',label:'Charcoal',view:'Closer building view',image:'/render-style-examples/charcoal-output.png',source:'/render-style-examples/charcoal-source.png'},
 ] as const;
 
+const GUIDE_DIRECTORY = '/render-style-examples/guide';
+
+export function guideExample(style: string) {
+  const id = style === 'human-scale' ? 'photorealistic' : style === 'clay-model' ? 'clay-maquette' : style;
+  if (!Object.prototype.hasOwnProperty.call(RENDER_STYLE_DIRECTIONS, id)) return null;
+  const plan = ['site-plan', 'site-plan-photo', 'blueprint', 'site-plan-watercolor'].includes(id);
+  const movie = id === 'movie-still';
+  const source = movie ? 'movie-source' : plan ? 'quay-plan' : 'quay-street';
+  return {
+    image: GUIDE_DIRECTORY + '/' + id + '.webp',
+    source: GUIDE_DIRECTORY + '/' + source + '.webp',
+    aerial: ['isometric', 'clay-maquette'].includes(id) ? GUIDE_DIRECTORY + '/quay-aerial.webp' : null,
+    view: movie ? 'Tsukiji Exchange Courts · Garden Court, eye level'
+      : plan ? 'Albert Quay Works · North-up plan' : 'Albert Quay Works · Quay Garden Walk, eye level',
+  };
+}
+
+export interface StyleGroup { label: string; ids: readonly string[] }
+
 export interface RenderStyleGuideProps {
   styles: readonly RenderStyleOption[]; selectedStyle: string;
+  groups?: readonly StyleGroup[];
   onStyle: (id: string) => void;
   isStyleDisabled?: (id: string) => boolean;
   styleHint?: (id: string) => string | undefined;

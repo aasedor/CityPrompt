@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { rendersApi } from '@/services/api';
-import { DEFAULT_OPENAI_IMAGE_MODEL, accountImageModel, imageModelsForChoice, isImageEngine, type ImageModelAvailability, type ImageModelChoice } from '@/config/imageModels';
+import { DEFAULT_OPENAI_IMAGE_MODEL, SUNBURST_IMAGE_MODEL, accountImageModel, isImageEngine, type ImageModelAvailability, type ImageModelChoice } from '@/config/imageModels';
 import { readStoredRenderDraft } from './renderDraftStorage';
 
-export function useImageModelChoice({ compareByDefault = true, projectId, accountRevision }: { compareByDefault?: boolean; projectId?: string; accountRevision?: string } = {}) {
+export function useImageModelChoice({ projectId, accountRevision }: { projectId?: string; accountRevision?: string } = {}) {
   const [discovery, setDiscovery] = useState<{ accountRevision?: string; value: ImageModelAvailability } | null>(null);
   // Never expose a previous account/balance quote while the replacement loads.
   const availability = discovery?.accountRevision === accountRevision ? discovery?.value ?? null : null;
@@ -39,10 +39,8 @@ export function useImageModelChoice({ compareByDefault = true, projectId, accoun
     });
     return () => { active = false; };
   }, [accountRevision]);
-  const allAvailable = imageModelsForChoice('compare-all-three', availability).every(
-    (id) => availability?.models.some((model) => model.id === id && model.available === true),
-  );
-  const fallback = compareByDefault && allAvailable ? 'compare-all-three' : availability?.default_model ?? DEFAULT_OPENAI_IMAGE_MODEL;
+  const sunburstAvailable = availability?.models.some(model => model.id === SUNBURST_IMAGE_MODEL && model.available === true);
+  const fallback = sunburstAvailable ? SUNBURST_IMAGE_MODEL : availability?.default_model ?? DEFAULT_OPENAI_IMAGE_MODEL;
   const imageModel = selected ?? fallback;
   return {
     imageModel: imageModel === 'compare-all-three' ? imageModel : accountImageModel(imageModel, availability),

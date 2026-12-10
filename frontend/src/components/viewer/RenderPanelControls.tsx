@@ -1,7 +1,7 @@
 import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { RenderStyleGuideButton } from './RenderStyleGuideButton';
-import type { RenderStyleGuideProps } from './renderStyleGuideData';
+import type { RenderStyleGuideProps, StyleGroup } from './renderStyleGuideData';
 
 export function RenderPanelHeading({ title, icon, description, onClose, closeLabel, children }: {
   title: string;
@@ -30,8 +30,6 @@ export function RenderPanelHeading({ title, icon, description, onClose, closeLab
   </header>;
 }
 
-type StyleGroup = Readonly<{ label: string; ids: readonly string[] }>;
-
 export function RenderStyleChoices({ groups, disabled, ...guide }: RenderStyleGuideProps & {
   groups: readonly StyleGroup[];
   disabled?: boolean;
@@ -40,10 +38,12 @@ export function RenderStyleChoices({ groups, disabled, ...guide }: RenderStyleGu
   return <>
     <div className="flex flex-wrap items-center justify-between gap-x-2">
       <h4 className="text-xs font-black">Style</h4>
-      <RenderStyleGuideButton {...guide} disabled={disabled} />
+      <RenderStyleGuideButton {...guide} groups={groups} disabled={disabled} />
     </div>
-    <div className="flex flex-wrap gap-x-1.5 gap-y-1">
-      {groups.map(group => <div key={group.label} role="group" aria-label={group.label} className="contents">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-start gap-x-4 gap-y-2">
+      {groups.map(group => <fieldset key={group.label} className="min-w-0 border-t border-current/20">
+        <legend className="pr-2 text-xs font-bold">{group.label}</legend>
+        <div className="flex flex-wrap gap-1 pt-1">
         {group.ids.map(id => {
           const option = styles.find(choice => choice.id === id);
           return option && <button key={id} type="button" aria-pressed={selectedStyle === id}
@@ -52,7 +52,8 @@ export function RenderStyleChoices({ groups, disabled, ...guide }: RenderStyleGu
             {option.label}
           </button>;
         })}
-      </div>)}
+        </div>
+      </fieldset>)}
     </div>
   </>;
 }

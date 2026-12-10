@@ -268,7 +268,7 @@ export function GlobeAIRenderPanel({
   const [directDiagnostics, setDirectDiagnostics] = useState<Direct3DRenderDiagnostics | null>(null);
   const [directFidelityPolicy, setDirectFidelityPolicy] = useState<Direct3DFidelityPolicy>(() => resolveDirect3DFidelityPolicy(selectedStyle));
   const { imageModel: directImageModel, setImageModel: setDirectImageModel, availability: imageModelAvailability } = useImageModelChoice({
-    compareByDefault: false, projectId,
+    projectId,
     accountRevision: authUser ? `${authUser.id}:${authUser.render_credits}:${authUser.role}` : 'signed-out',
   });
   const comparisonModels = useMemo(() => imageModelsForChoice('compare-all-three', imageModelAvailability)
@@ -1207,6 +1207,9 @@ export function GlobeAIRenderPanel({
         </div>
       ) : <>
         {!result && <>
+      {renderPipeline === 'direct3d' && <div className="border-b border-current/20 px-3 py-2">
+        <ImageModelSelect value={directImageModel} onChange={setDirectImageModel} disabled={isRendering} availability={imageModelAvailability} />
+      </div>}
       <ImagePresentationControls style={selectedStyle}
         onStyle={style => { setSelectedStyle(style); setDirectFidelityPolicy(resolveDirect3DFidelityPolicy(style)); }}
         isStyleDisabled={style => isRenderStyleDisabled(renderPipeline, style, hasPlacedMassing)}
@@ -1218,7 +1221,7 @@ export function GlobeAIRenderPanel({
 
           <div className="px-3 pb-2"><RenderPrompt value={customPrompt} onChange={setCustomPrompt} /></div>
       {!direct3DAvailable && renderPipeline === 'direct3d' && <p role="status" className="bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-950">{direct3DUnavailableReason}</p>}
-      {imageGenerationUnavailable && renderPipeline === 'direct3d' && <p role="status" className="bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-950">Your selected image engine is unavailable. Choose an available engine in More options or export your current 3D view.</p>}
+      {imageGenerationUnavailable && renderPipeline === 'direct3d' && <p role="status" className="bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-950">Your selected image engine is unavailable. Choose an available render model above or export your current 3D view.</p>}
         </>}
       {error && (
         <div className="px-4 py-2">
@@ -1310,15 +1313,9 @@ export function GlobeAIRenderPanel({
           <p className="mt-1.5 text-[10px] font-semibold text-white/45">Direct 3D: {direct3DUnavailableReason}</p>
         ) : null}
       </div>
-      <div className="grid gap-3 border-b-2 border-white/10 px-4 py-2 md:grid-cols-[1.35fr_0.9fr]">
-        {renderPipeline === 'direct3d' && (
-          <div className="text-white md:col-span-2">
-            <ImageModelSelect value={directImageModel} onChange={setDirectImageModel} disabled={isRendering} availability={imageModelAvailability} />
-          </div>
-        )}
-        {/* High-fidelity two-pass toggle — camera-preserving artistic styles only */}
-        {renderPipeline === 'classic' && HIGH_FIDELITY_STYLES.has(selectedStyle) && (
-          <label className="flex cursor-pointer items-center gap-2 text-[11px] font-bold text-white/70">
+      {/* High-fidelity two-pass toggle — camera-preserving artistic styles only */}
+      {renderPipeline === 'classic' && HIGH_FIDELITY_STYLES.has(selectedStyle) && (
+          <label className="flex cursor-pointer items-center gap-2 border-b-2 border-white/10 px-4 py-2 text-[11px] font-bold text-white/70">
             <input
               type="checkbox"
               checked={highFidelity}
@@ -1328,9 +1325,7 @@ export function GlobeAIRenderPanel({
             High fidelity (+1 shared restyle call) — restyles the whole frame first, then paints the
             zones onto it so there is no style seam
           </label>
-        )}
-
-      </div>
+      )}
 
           </>}
       {!result && renderPipeline === 'direct3d' && (

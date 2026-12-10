@@ -59,7 +59,7 @@ async def test_new_model_account_prefers_flare(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_26_access_prefers_new_flare_and_keeps_both_legacy_models(monkeypatch):
+async def test_26_access_prefers_sunburst_and_keeps_both_legacy_models(monkeypatch):
     ids = [
         "gpt-image-2",
         "gpt-image-2.6-flare",
@@ -69,7 +69,7 @@ async def test_26_access_prefers_new_flare_and_keeps_both_legacy_models(monkeypa
     ]
     mock_models(monkeypatch, ids)
     result = await availability.get_image_model_availability("test")
-    assert result["default_model"] == "gpt-image-2.6-flare"
+    assert result["default_model"] == "gpt-image-2.6-sunburst"
     assert {entry["id"] for entry in result["models"] if entry["available"]} == set(ids)
 
 

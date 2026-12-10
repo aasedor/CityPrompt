@@ -138,7 +138,7 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
   const [selectedStyle, setSelectedStyle] = useState('photorealistic');
   const [customPrompt, setCustomPrompt] = useState('');
   // A street view starts with one image call; comparisons are an explicit choice.
-  const { imageModel, setImageModel, availability: imageModelAvailability } = useImageModelChoice({ compareByDefault: false, projectId });
+  const { imageModel, setImageModel, availability: imageModelAvailability } = useImageModelChoice({ projectId });
   const selectedEngineUnavailable = imageModelsForChoice(imageModel, imageModelAvailability).some(model => imageModelUnavailable(imageModelAvailability, model));
   const imageCostId = useId();
   const requestedModels = imageModelsForChoice(directStreetMode ? imageModel : 'compare-all-three', imageModelAvailability);
@@ -149,8 +149,15 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
     ? costs.reduce<number>((total, cost) => total + (cost ?? 0), 0) : null;
   const creditNote = imageModelAvailability?.credit_exempt ? 'credit-exempt account'
     : minimumCost === null ? 'uses image credits' : `at least ${minimumCost} image credits`;
-  const costNotice = imageCount === 0 ? 'No image engines are available.'
-    : `${imageCount} AI image${imageCount === 1 ? '' : 's'} · ${creditNote}`;
+  const noEngines = imageModelAvailability !== null && !imageModelAvailability.models.some(model => model.available !== false);
+  const insufficient = minimumCost !== null && imageModelAvailability?.credit_exempt === false &&
+    typeof imageModelAvailability.credit_balance === 'number' && imageModelAvailability.credit_balance < minimumCost;
+  const renderBlocked = noEngines ? 'Image rendering is unavailable for this session. You can still preview the 3D view.'
+    : directStreetMode && selectedEngineUnavailable ? 'Choose an available render model above.'
+    : insufficient ? 'This render needs at least ' + minimumCost + ' credits. You have ' + imageModelAvailability?.credit_balance + '.'
+    : null;
+  const costNotice = renderBlocked ?? (imageCount === 0 ? 'No image engines are available.'
+    : imageCount + (imageCount === 1 ? ' AI image' : ' AI images') + ' · ' + creditNote);
   const [imageProgress, setImageProgress] = useState('');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   // Real Street View / Places / satellite grounding, anchored at the pegman.
@@ -235,8 +242,8 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
 
   const handleGenerate = useCallback(async () => {
     if (!streetViewPegman?.position) return;
-    if (directStreetMode && selectedEngineUnavailable) {
-      toast.error('Your selected image engine is unavailable. Choose an available engine.');
+    if (renderBlocked) {
+      toast.error(renderBlocked);
       return;
     }
     if (directStreetMode && (!globeCapture || needsCommunity3D)) {
@@ -498,7 +505,7 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
     } finally {
       setIsGenerating(false);
     }
-  }, [streetViewPegman, siteZones, generateStreetView, renderDirect3D, directStreetMode, currentSceneClaims, needsCommunity3D, detailsRevision, selectedStyle, imageModel, imageModelAvailability, useRealContext, attachStreetViewContext, includePeople, includeVehicles, customPrompt, result, globeCapture, projectId, saveStreetViewRender, onRenderSaved, selectedEngineUnavailable]);
+  }, [streetViewPegman, siteZones, generateStreetView, renderDirect3D, directStreetMode, currentSceneClaims, needsCommunity3D, detailsRevision, selectedStyle, imageModel, imageModelAvailability, useRealContext, attachStreetViewContext, includePeople, includeVehicles, customPrompt, result, globeCapture, projectId, saveStreetViewRender, onRenderSaved, renderBlocked]);
 
   const handleDownload = useCallback(async () => {
     if (!result?.imageUrl || result.error) return;
@@ -677,6 +684,7 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
             </RenderMoreOptions>}
           </div>
           <div className="shrink-0 space-y-2 border-t border-current/20 px-3 py-2">
+            {directStreetMode && <ImageModelSelect value={imageModel} onChange={setImageModel} disabled={isGenerating} availability={imageModelAvailability} />}
             <RenderPrompt value={customPrompt} onChange={setCustomPrompt} disabled={isGenerating} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -690,7 +698,7 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
               </div>
               <p id={imageCostId} className="text-xs font-semibold">{costNotice}</p>
               <RenderPrimaryButton onClick={handleGenerate} aria-describedby={imageCostId}
-                disabled={isGenerating || isPreviewing || needsCommunity3D || (directStreetMode && selectedEngineUnavailable)}>
+                disabled={isGenerating || isPreviewing || needsCommunity3D || Boolean(renderBlocked)}>
                 {isGenerating ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Eye size={14} aria-hidden />}
                 {isGenerating ? 'Rendering…' : 'Re-render Previews'}
               </RenderPrimaryButton>
@@ -791,6 +799,7 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
         </RenderPanelHeading>
         <div className="min-h-0 overflow-y-auto">
           <div className="space-y-2 px-3 pb-2">
+            {directStreetMode && <ImageModelSelect value={imageModel} onChange={setImageModel} disabled={isGenerating} availability={imageModelAvailability} />}
             <RenderStyleChoices groups={STREET_VIEW_STYLE_GROUPS} styles={STREET_VIEW_STYLES} selectedStyle={selectedStyle}
               onStyle={setSelectedStyle} disabled={isGenerating} />
             <RenderEntourageControls people={includePeople} vehicles={includeVehicles}
@@ -799,7 +808,6 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
           </div>
           <RenderMoreOptions>
             <div className="space-y-2 px-3 py-2">
-              {directStreetMode && <ImageModelSelect value={imageModel} onChange={setImageModel} disabled={isGenerating} availability={imageModelAvailability} />}
               {canUseStreetViewContext && <label className="flex min-h-9 cursor-pointer items-center gap-2 text-xs font-semibold"
                 title="Use a nearby panorama to guide details of the existing street">
                 <input type="checkbox" checked={useStreetViewContext} disabled={isGenerating}
@@ -828,7 +836,7 @@ export function StreetViewPanel({ siteZones, projectId, detailsRevision, globeCa
               {isPreviewing ? 'Preparing 3D view…' : 'Preview 3D view'}
             </button>}
             <RenderPrimaryButton onClick={handleGenerate} aria-describedby={imageCostId}
-              disabled={isGenerating || isPreviewing || needsCommunity3D || (directStreetMode && selectedEngineUnavailable)}>
+              disabled={isGenerating || isPreviewing || needsCommunity3D || Boolean(renderBlocked)}>
               {isGenerating ? <><Loader2 size={16} className="animate-spin" aria-hidden />
                 Rendering {directStreetMode ? imageProgress || 'Direct 3D Street' : STREET_VIEW_RENDER_LABEL}</>
                 : <><Eye size={16} aria-hidden />Render</>}
