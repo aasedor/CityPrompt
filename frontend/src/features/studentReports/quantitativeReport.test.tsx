@@ -20,7 +20,7 @@ it('shows quantities and sources without student response prompts, preserving ol
   writeReportDraft(key, { choice: 'adapt', rationale: 'Keep this earlier draft.', followThrough: '' });
   const view = render(<StudentPlanningReport projectId="project" />);
   expect(await screen.findByRole('table')).toHaveTextContent('Buildings');
-  expect(screen.getByRole('table')).toHaveTextContent('Unknown');
+  expect(screen.getByRole('table')).toHaveTextContent('Not recorded');
   expect(screen.getByRole('link', { name: 'City plan' })).toHaveAttribute('href', 'https://city.example/plan');
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   expect(screen.queryByText('Explain park access')).not.toBeInTheDocument();
