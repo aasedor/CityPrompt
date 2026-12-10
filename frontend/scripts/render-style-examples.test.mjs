@@ -26,3 +26,22 @@ test('saved render examples retain the recorded PNGs and their original 3D sourc
     }
   }
 });
+
+test('every style-guide thumbnail and source matches its reviewed render receipt', () => {
+  const guideDirectory = new URL('guide/', directory);
+  const guide = JSON.parse(readFileSync(new URL('manifest.json', guideDirectory), 'utf8'));
+  assert.equal(guide.version, 1);
+  assert.equal(new Set(guide.styles.map(style => style.id)).size, 25);
+  for (const entry of guide.styles) {
+    assert.equal(entry.file, entry.id + '.webp');
+    assert.equal(entry.model, 'gpt-image-2.6-sunburst');
+    assert.ok(guide.sources[entry.cameraSource]);
+    assert.match(entry.receiptSha256, /^[a-f0-9]{64}$/);
+  }
+  for (const entry of [...guide.styles, ...Object.values(guide.sources)]) {
+    const bytes = readFileSync(new URL(entry.file, guideDirectory));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.previewSha256);
+    assert.match(entry.originalSha256, /^[a-f0-9]{64}$/);
+  }
+});

@@ -6,7 +6,7 @@ import {ImageModelSelect} from './ImageModelSelect';
 it('offers only supported cloud engines, keeping retired local engines out of new renders',()=>{
   render(<ImageModelSelect value="gpt-image-2" onChange={vi.fn()} availability={null}/>);
   expect(screen.queryAllByRole('option',{name:/FLUX|Qwen|Wan|Local/})).toHaveLength(0);
-  expect(screen.getByRole('option',{name:/^Sunburst/})).toBeInTheDocument();
+  expect(screen.getByRole('option',{name:/GPT Image 2.6 Sunburst/})).toBeInTheDocument();
 });
 
 it('keeps the previous version when model access is unknown', () => {
