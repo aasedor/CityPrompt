@@ -40,7 +40,7 @@ export function roadBridgeBankProblem(props: SiteZoneProperties | undefined, zon
   return missing ? `The ${missing.direction < 0 ? 'start' : 'end'} landing needs a proposed green-space terrace at ${missing.bankM} m. Move its edge to the ramp foot, or use the site height (0 m).` : null;
 }
 
-export function bridgeLandingTerraces(bridge: SiteZone, zones: SiteZone[]) {
+export function bridgeLandingTerraces(bridge: Pick<SiteZone, 'properties'>, zones: SiteZone[]) {
   if (!roadBridgeSection(bridge.properties?.road_selected_variant_id)) return [];
   const layout = bridgeGroundApproachesForZone(bridge);
   return layout?.ends.flatMap(end => landingTerrace(layout, end, zones) ?? []) ?? [];

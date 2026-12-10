@@ -1,5 +1,5 @@
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
-import { bridgeStreetBankOffset, connectedBankTerrace, roadBridgeBankProblem } from '@/components/viewer/globe/bridgeBankTerraces';
+import { bridgeLandingTerraces, bridgeStreetBankOffset, connectedBankTerrace, roadBridgeBankProblem } from '@/components/viewer/globe/bridgeBankTerraces';
 import { parsePersistedCenterline } from '@/utils/roadGeometry';
 import { hasFixedBuildingFootprint } from './buildingFootprintProgram';
 import { envelopeFits, envelopesOverlap } from '@/components/viewer/globe/neighborhoodParkLayout';
@@ -59,6 +59,9 @@ export function placementProblem(
     const ownProperties=properties ?? zones.find(z=>z.id===ignoreId)?.properties;
     const bankProblem = roadBridgeBankProblem(ownProperties, zones);
     if (bankProblem) return bankProblem;
+    // A proposed bank can support the terminal landing. The match requires the
+    // full landing width and rejects a terrace that would bury the uphill run.
+    const landingBanks = bridgeLandingTerraces({ properties: ownProperties }, zones);
     const bankId = ownProperties?.bridge_bank_terrace_id;
     const supportedBank = typeof bankId === 'string' && bridgeStreetBankOffset({coordinates: coords, properties: ownProperties}, zones) !== null;
     const streetLine = typeof ownProperties?.road_archetype_id === 'string' && parsePersistedCenterline(ownProperties.plan_centerline);
@@ -83,7 +86,7 @@ export function placementProblem(
       : 'Keep the whole plot and its surrounding space inside your site boundary. Move it inward or resize the plot.';
     for (const zone of zones) {
       if (zone.id===ignoreId || !['building','residential','green_space','parking','road'].includes(zone.zone_type)) continue;
-      if (supportedBank && zone.id === bankId) continue;
+      if ((supportedBank && zone.id === bankId) || landingBanks.includes(zone)) continue;
       // Simple paths are a ground finish, not an exclusive building/park plot.
       // Keep this symmetric so placing the path first does not reserve land.
       if (groundPath && ['building','residential','green_space'].includes(zone.zone_type)) continue;

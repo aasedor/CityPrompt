@@ -76,6 +76,13 @@ it.each([
   const boundary: SiteZone = { ...saved, id: 'site', zone_type: 'site_boundary', is_active_boundary: true,
     coordinates: [atBank(-350, -600), atBank(350, -600), atBank(350, 120), atBank(-350, 120)],
     properties: { community_3d_mask_existing_tiles: true, terrain_elevation_m: 782 } };
+  const landingBank = { ...bank, coordinates: [atBank(-14, -.5), atBank(14, -.5), atBank(14, 70), atBank(-14, 70)] };
+  expect(placementProblem(saved.coordinates, [boundary, landingBank], boundary, saved.id,
+    { allowStreetIntersections: true, properties: saved.properties })).toBeNull();
+  const intruding = { ...landingBank, id: 'intruding', name: 'Other park', coordinates:
+    [atBank(-14, -10), atBank(14, -10), atBank(14, -4), atBank(-14, -4)] };
+  expect(placementProblem(saved.coordinates, [boundary, landingBank, intruding], boundary, saved.id,
+    { allowStreetIntersections: true, properties: saved.properties })).toContain('Other park');
   expect(start.lengthM).toBeGreaterThan((deck - .1) / .08);
   expect(end.lengthM).toBeLessThan(6);
   expect(saved.coordinates).toHaveLength(8);
