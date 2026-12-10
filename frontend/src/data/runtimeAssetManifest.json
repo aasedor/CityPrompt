@@ -683,6 +683,7 @@
     "src/features/referenceLayers/existingTransport.ts",
     "src/features/referenceLayers/referenceGeometry.ts",
     "src/features/referenceLayers/referenceInspection.ts",
+    "src/features/referenceLayers/siteFeatureSelection.ts",
     "src/features/referenceLayers/streetNames.ts",
     "src/features/referenceLayers/streetTypes.ts",
     "src/features/referenceLayers/useMapExploration.ts",
