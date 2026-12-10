@@ -79,7 +79,8 @@ import {
 } from '3d-tiles-renderer/plugins';
 import { GlobeTileDecoder } from './GlobeTileDecoder';
 import { Ellipsoid, WGS84_ELLIPSOID, type TilesRenderer as CoreTilesRenderer } from '3d-tiles-renderer';
-import { Environment, Html } from '@react-three/drei';
+import { Html } from '@react-three/drei';
+import { GlobeModelEnvironment } from './GlobeModelEnvironment';
 import type { Building, SiteZone, SiteZoneType, SiteZoneProperties } from '@/types';
 import { ZONE_TYPE_CONFIG } from '@/types';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
@@ -4442,11 +4443,7 @@ export function GlobeSitePlannerMap({
         {/* IBL for placed GLB models (PBR materials only) — tiles and zone
             overlays are unlit basic materials, so they're unaffected. */}
         {hasPlaceableModels && (
-          <Environment
-            preset="city"
-            background={false}
-            environmentIntensity={architecturalLighting.environmentIntensity}
-          />
+          <GlobeModelEnvironment intensity={architecturalLighting.environmentIntensity} />
         )}
         <TilesRenderer>
           <GoogleContextVisibility visible={contextPresentation.visible === 'google'} />
