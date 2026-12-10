@@ -44,9 +44,9 @@ export function StudentWorkflowNav({ step, onChange }: {
   </nav>;
 }
 
-export function StudentStepPanel({ step, hasSite, drawingSite = false, location, siteOptions, walkControls, canRender, renderReason, landscapeNeedsRefresh = false, automatic3DStatus = 'idle', automatic3DMessage = '', unassignedSurfaceCount = 0, onUseGrassForAll, onSite, onDesign, onImage, onVideo, onRefreshLandscape, onRetry3D }: {
+export function StudentStepPanel({ step, hasSite, drawingSite = false, location, siteOptions, walkControls, presentTools, canRender, renderReason, landscapeNeedsRefresh = false, automatic3DStatus = 'idle', automatic3DMessage = '', unassignedSurfaceCount = 0, onUseGrassForAll, onSite, onDesign, onImage, onVideo, onRefreshLandscape, onRetry3D }: {
   step: 'site' | 'present'; hasSite: boolean; location?: string | null;
-  drawingSite?: boolean; siteOptions?: ReactNode; walkControls?: ReactNode;
+  drawingSite?: boolean; siteOptions?: ReactNode; walkControls?: ReactNode; presentTools?: ReactNode;
   canRender: boolean; renderReason: string; streetAccessNotice?: string | null; landscapeNeedsRefresh?: boolean;
   automatic3DStatus?: 'idle' | 'updating' | 'ready' | 'error'; automatic3DMessage?: string;
   unassignedSurfaceCount?: number; onUseGrassForAll?: () => void;
@@ -91,6 +91,7 @@ export function StudentStepPanel({ step, hasSite, drawingSite = false, location,
       <button type="button" className={`${action} bg-[#c9ff3d] disabled:opacity-50`} disabled={!canRender} onClick={onImage}><Camera size={18} aria-hidden />Image</button>
       <button type="button" className={`${action} bg-white disabled:opacity-50`} disabled={!canRender} onClick={onVideo}><Video size={18} aria-hidden />{videoEnabled ? 'Video' : 'Video preview · free'}</button>
       {walkControls}
+      {presentTools}
       {!canRender && (automatic3DStatus === 'idle' || automatic3DStatus === 'ready') && <p role="status" className="text-sm text-slate-700">{renderReason}</p>}
       <button type="button" className={`${action} border-transparent underline`} onClick={onDesign}>Back to design</button>
     </>}

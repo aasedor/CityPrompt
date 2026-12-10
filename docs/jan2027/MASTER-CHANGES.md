@@ -88,6 +88,13 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | X2 | App unusable on integrated GPU; detect and advise (high-performance GPU, lower 3D detail) | F1 | PRESENT X2 | Claude + Codex | **part done** (`71ad37ff`, this commit): the globe offers Economy 3D detail on software rendering or a sustained low frame rate. Help now includes the GPU steps and the Economy instruction, and the live tip avoids the drawing controls. Five quick-guide tests passed, including keyboard focus and Help. Software-rendered Chromium showed the original tip. An integrated-GPU laptop check remains. |
 | X3 | Lux Modus release process (GitHub updates, LFS, migrations, seeding) | L-E2 | PRESENT X3 | Codex + Andrew + Lux | **part done** (this commit): documented the tag handoff, LFS and asset checks, migrations, seed commands, server checks and ownership. Checked commands against the repository and smoke evidence. The updated release-note draft records the report save result, both migrations, LFS and HTTP checks (this commit). Andrew and Lux still need to review the process and run it on Lux's preview. |
 
+## Experimental classroom switches
+
+| Switch | Feature | Classroom default |
+| --- | --- | --- |
+| `VITE_PLAN_COMPLIANCE=1` | Compare a saved planning report with a land use district | Hidden until Andrew accepts it |
+| `VITE_SHADOW_STUDY=1` | Present: Calgary-time shadows and PNG studies | Hidden until Andrew accepts it |
+
 ## Phase 3 findings
 
 | ID | Change | Source | Package item | Owner | Status |

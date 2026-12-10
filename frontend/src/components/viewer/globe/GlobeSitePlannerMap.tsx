@@ -137,6 +137,8 @@ import { ParkAssemblyGroundProvider } from './ParkAssemblyGround';
 import { AutomaticParkGround, type SaveParkGround, type ParkAlignment } from './AutomaticParkGround';
 import { GlobeResidualLandscapeLayer } from './GlobeResidualLandscapeLayer';
 import { GlobeStreetRenderProfile } from './GlobeStreetRenderProfile';
+import { globeShadowStudy } from './globeShadowStudy';
+import type { StudyTime } from '@/features/presentationStudy/solarPosition';
 import { getResidualLandscapeRecipe } from './residualLandscape';
 import { GlobeEditMode } from './GlobeEditMode';
 import { useCreateGlobeDragRef, GlobeDragProvider } from './useGlobeDragRef';
@@ -217,6 +219,7 @@ import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
 import { polygon as turfPolygon, point as turfPoint } from '@turf/helpers';
 import {
   captureDirect3DScene,
+  captureEditorFrame,
   Direct3DCaptureError,
   DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA,
   direct3DInstanceUserData,
@@ -224,6 +227,7 @@ import {
   direct3DZoneInstanceDescriptor,
   type Direct3DCaptureBundle,
   type Direct3DCaptureOptions,
+  type EditorFrame,
 } from './direct3dCapture';
 import {
   videoMotionProgress,
@@ -1521,6 +1525,7 @@ interface SceneUnloadTilesPlugin {
 }
 
 interface GlobeSitePlannerMapProps {
+  shadowStudy?: StudyTime | null;
   projectBenches?:ProjectBench[];
   detailEditing?: boolean;
   detailInteraction?: DetailInteraction;
@@ -1607,6 +1612,7 @@ interface GlobeSitePlannerMapProps {
     /** Capture six deterministic route views and an exact 8-second browser
      *  preview of the same camera motion for Omni control inputs. */
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
+    captureShadowStudy?: (times: StudyTime[], signal: AbortSignal) => Promise<EditorFrame[]>;
   }) => void;
   /** Fired with the ids of buildings whose GLB is currently mounted on the
    *  globe — the render panel keys preserve-the-massing prompts off it. */
@@ -1688,6 +1694,7 @@ export function GlobeSitePlannerMap({
   onMeasureModeChange,
   onGlobeReady,
   onModeledBuildingsChange,
+  shadowStudy,
 }: GlobeSitePlannerMapProps) {
   const mediaInProgress = useRef(false);
   const videoSource = useRef<{ camera: THREE.Camera; aspect: number; revision: string } | null>(null);
@@ -3028,6 +3035,28 @@ export function GlobeSitePlannerMap({
   captureInputs.current = { zones: allSiteZones, buildings, projectBenches, projectTrees, projectProps, projectSurfaces };
   const captureRevision = useCallback(() => JSON.stringify(captureInputs.current), []);
 
+  const studyTime = useRef(shadowStudy);
+  studyTime.current = shadowStudy;
+  const shadowRig = useRef<ReturnType<typeof globeShadowStudy> | null>(null);
+  const studyActive = Boolean(shadowStudy);
+  const studyBoundary = studyActive ? getActiveSiteBoundary(allSiteZones) : null;
+  const [studyLongitude, studyLatitude] = studyBoundary?.coordinates.length
+    ? computeCentroid(studyBoundary.coordinates) : [focusLongitude, focusLatitude];
+  const studyRadius = Math.max(175, ...((studyBoundary?.coordinates ?? []).map(([lng, lat]) =>
+    haversineDistance([studyLongitude, studyLatitude], [lng, lat]) * 1.5 + 80)));
+  const studyHeight = preparedSiteTerrainHeight ?? modelDatum;
+  useEffect(() => {
+    const renderer = rendererRef.current, scene = sceneRef.current;
+    if (!studyActive || !sceneReady || !scene || !renderer || !studyTime.current) return;
+    const rig = globeShadowStudy(scene, renderer, { longitude: studyLongitude, latitude: studyLatitude, height: studyHeight, radius: studyRadius });
+    shadowRig.current = rig;
+    rig.setTime(studyTime.current);
+    return () => { shadowRig.current = null; rig.dispose(); };
+  }, [sceneReady, studyActive, studyHeight, studyLatitude, studyLongitude, studyRadius]);
+  useEffect(() => {
+    if (shadowStudy) shadowRig.current?.setTime(shadowStudy);
+  }, [buildingGroundingIssues, shadowStudy]);
+
   const withLiveMedia = useCallback(async <T,>(
     capture: (view: LiveMediaView) => Promise<T>, signal?: AbortSignal,
   ): Promise<T> => {
@@ -3179,6 +3208,34 @@ export function GlobeSitePlannerMap({
       setStreetRenderProfileActive(false);
     }
   }), [captureRevision, waitForCurrentTiles, waitForMediaGround, withLiveMedia]);
+
+  const captureShadowStudy = useCallback((times: StudyTime[], signal: AbortSignal) => {
+    const sourceCamera = cameraRef.current?.clone();
+    const viewport = canvasRef.current;
+    const width = viewport?.width, height = viewport?.height;
+    return withLiveMedia(async ({ scene, renderer, camera, canvas, checkEditor }) => {
+      const rig = shadowRig.current;
+      if (!rig) throw new Error('Open Shadows and wait for the 3D view to load.');
+      if (!await waitForCaptureTileReadiness(tilesRendererRef.current, { signal, timeoutMs: 25_000 })) {
+        throw new Error('Wait for the surrounding 3D map to load, then try again.');
+      }
+      const ground = await waitForMediaGround(scene, signal);
+      const revision = captureRevision();
+      try {
+        return times.map(time => {
+          checkEditor();
+          if (canvas.width !== width || canvas.height !== height || revision !== captureRevision() || rig !== shadowRig.current) {
+            throw new Error('The view changed. Capture the shadow study again.');
+          }
+          assertSharedGroundUnchanged(ground, sharedGroundRef.current);
+          rig.setTime(time);
+          return captureEditorFrame(renderer, scene, sourceCamera ?? camera, pitchAngleRef.current <= 50);
+        });
+      } finally {
+        if (rig === shadowRig.current && studyTime.current) rig.setTime(studyTime.current);
+      }
+    }, signal);
+  }, [captureRevision, waitForMediaGround, withLiveMedia]);
 
   const captureVideoRouteControls = useCallback((request: VideoRouteCaptureRequest): Promise<VideoRouteCaptureResult> => (
     withLiveMedia(async ({ scene, renderer, camera, canvas, checkEditor }) => {
@@ -3653,6 +3710,7 @@ export function GlobeSitePlannerMap({
       captureDirect3D,
       captureStreetDirect3D,
       captureVideoRouteControls,
+      captureShadowStudy,
     });
     // Dev-only handle for e2e/console camera control (hidden browser pane
     // can't reach React state; see memory: e2e browser pane tricks).
@@ -3675,7 +3733,7 @@ export function GlobeSitePlannerMap({
         },
       });
     }
-  }, [buildingGroundingIssues, captureDirect3D, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
+  }, [buildingGroundingIssues, captureDirect3D, captureShadowStudy, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
 
   // Prevent page scroll
   useEffect(() => {

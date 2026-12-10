@@ -82,6 +82,8 @@ import { StudioControls, StudioDialog, StudioSaveStatus, StudioToolSheet } from 
 import { polygonOutlineProblem } from '@/utils/polygonOutline';
 import { ReadOnlyProject } from './ReadOnlyProject';
 import { StudentWorkflowNav, StudentStepPanel, studentLandscapeNeedsRefresh, studentStreetAccessNotice, type StudentStep } from './StudentWorkflow';
+import type { StudyTime } from '@/features/presentationStudy/solarPosition';
+import type { EditorFrame } from '@/components/viewer/globe/direct3dCapture';
 import { defaultStudentStep } from './studentNavigation';
 import { StudentPlanningReport } from '@/features/studentReports/StudentPlanningReport';
 import { collectPolicyMapEvidence } from '@/features/studentReports/policyMapEvidence';
@@ -142,6 +144,7 @@ import type {
 const PLAN_LAYER_PREFIX = 'Plan — ';
 const SitePlannerMap = lazy(() => import('@/components/viewer/SitePlannerMap').then((module) => ({ default: module.SitePlannerMap })));
 const GlobeSitePlannerMap = lazy(() => import('@/components/viewer/globe/GlobeSitePlannerMap').then((module) => ({ default: module.GlobeSitePlannerMap })));
+const ShadowStudyPanel = lazy(() => import('@/features/presentationStudy/ShadowStudyPanel'));
 
 function MapLoadingFallback({ mode }: { mode: '2D' | '3D' }) {
   return (
@@ -176,6 +179,7 @@ export function ProjectViewPage() {
   const [showAddBuilding, setShowAddBuilding] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
+  const [shadowTime, setShadowTime] = useState<StudyTime | null>(null);
   const [showReferenceLayers, setShowReferenceLayers] = useState(false);
   const [showPlanningReport, setShowPlanningReport] = useState(false);
   const [editingBenchDetails, setEditingBenchDetails] = useState(false);
@@ -233,6 +237,7 @@ export function ProjectViewPage() {
     }) => Promise<Direct3DCaptureBundle>;
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: import('three').Camera) => Promise<Direct3DCaptureBundle | null>;
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
+    captureShadowStudy?: (times: StudyTime[], signal: AbortSignal) => Promise<EditorFrame[]>;
   } | null>(null);
   // Buildings whose generated GLB is currently placed on the globe — the
   // render panel keys "render with 3D models" behavior off this set.
@@ -1136,6 +1141,7 @@ export function ProjectViewPage() {
         <div className="relative min-h-0 min-w-0 flex-1">
         <Suspense fallback={<MapLoadingFallback mode="3D" />}>
           <GlobeSitePlannerMap
+            shadowStudy={activeStudentStep === 'present' && !showGlobeRender && !showVideoRender ? shadowTime : null}
             walkControlTarget={walkControlTarget}
             mapToolsTarget={mapToolsTarget}
             entrancePick={entrancePick}
@@ -1277,6 +1283,11 @@ export function ProjectViewPage() {
             {activeStudentStep !== 'design' && !showGlobeRender && !showVideoRender && <StudentStepPanel
               siteOptions={null}
               walkControls={<div ref={setWalkControlTarget} />}
+              presentTools={import.meta.env.VITE_SHADOW_STUDY === '1' && project.location && <Suspense fallback={null}>
+                <ShadowStudyPanel time={shadowTime} onChange={setShadowTime}
+                  latitude={project.location.latitude} longitude={project.location.longitude}
+                  capture={globeRefs?.captureShadowStudy} />
+              </Suspense>}
               step={activeStudentStep} hasSite={Boolean(cityPromptWorkflow.activeBoundary && isPersistedZoneId(cityPromptWorkflow.activeBoundary.id))}
               drawingSite={activeSitePlannerTool === 'site_boundary'} location={project.location?.address}
               canRender={cityPromptWorkflow.canRender} renderReason={cityPromptWorkflow.renderReason}

@@ -16,6 +16,7 @@ const PUBLIC_ENV_NAMES = [
   'VITE_ENABLE_RENDER_PANEL_COMMUNITY_3D_TOOLS',
   'VITE_PARK_KIT_ASSETS_READY',
   'VITE_PLAN_COMPLIANCE',
+  'VITE_SHADOW_STUDY',
 ];
 
 export function publicEnvironment(mode, envDir) {

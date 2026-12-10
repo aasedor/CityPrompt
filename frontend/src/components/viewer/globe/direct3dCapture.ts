@@ -968,6 +968,44 @@ function captureCameraManifest(camera: THREE.Camera): Direct3DCameraManifest {
   };
 }
 
+export interface EditorFrame {
+  imageUrl: string;
+  width: number;
+  height: number;
+  camera: Direct3DCameraManifest;
+}
+
+/** Capture one native frame without computing provider geometry passes. */
+export function captureEditorFrame(
+  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, requireGroundCoverage: boolean,
+): EditorFrame {
+  assertContextAvailable(renderer);
+  camera.updateMatrixWorld(true);
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const { width, height } = computeDirect3DCaptureSize(size.x, size.y, 1600);
+  const renderables = collectRenderableSnapshots(scene);
+  const state = snapshotRenderer(renderer, scene);
+  const target = createCaptureTarget(renderer, width, height, 'beauty');
+  try {
+    for (const { object, excluded } of renderables) if (excluded) object.visible = false;
+    renderer.autoClear = true;
+    renderer.setRenderTarget(target);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, width, height);
+    renderer.render(scene, camera);
+    const pixels = readTargetPixels(renderer, target, width, height);
+    assertBeautyPlausible(pixels, width, height);
+    if (requireGroundCoverage && scene.background instanceof THREE.Color) {
+      validateDirect3DBackgroundCoverage(pixels, scene.background);
+    }
+    return { imageUrl: rgbaToPngDataUrl(flipRgbaRows(pixels, width, height), width, height),
+      width, height, camera: captureCameraManifest(camera) };
+  } finally {
+    restoreCaptureState(renderer, scene, state, renderables);
+    target.dispose();
+  }
+}
+
 function closestProposalRole(red: number, green: number, blue: number): Direct3DProposalRole {
   let bestRole: Direct3DProposalRole = DIRECT_3D_PROPOSAL_ROLES[0];
   let bestDistance = Number.POSITIVE_INFINITY;
