@@ -238,6 +238,7 @@ function LegoMassingStack({
   building,
   heightMeters,
   colorSeed,
+  temporary = false,
   ring,
   frame,
   zone,
@@ -254,6 +255,7 @@ function LegoMassingStack({
   building: Building;
   heightMeters: number | null | undefined;
   colorSeed: string;
+  temporary?: boolean;
   ring: number[][];
   frame: FootprintFrame;
   zone: SiteZone | undefined;
@@ -383,7 +385,7 @@ function LegoMassingStack({
         position={[0, 0, 0]}
         renderOrder={LEGO_RENDER_ORDER}
         userData={proposalForDirect3D
-          ? direct3DBuildingInstanceUserData(building, zone)
+          ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: temporary ? undefined : building.id }
           : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA}
         onClick={(event) => {
           event.stopPropagation();
@@ -639,7 +641,7 @@ function LegoStackInstance({
         position={[frame.rectCenterLocal[0], frame.rectCenterLocal[1], 0]}
         rotation={[0, 0, yawRad]}
         userData={proposalForDirect3D
-          ? direct3DBuildingInstanceUserData(building, zone)
+          ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: building.id }
           : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA}
         onPointerDown={(event) => {
           event.stopPropagation();
@@ -951,6 +953,7 @@ export function GlobeLegoAssemblyLayer({
             fallbackTerrainHeight={terrainHeight}
             preparedSiteTerrainHeight={preparedSiteTerrainHeight}
             preparedBoundary={preparedBoundary}
+            temporary
             onLoaded={handleFallbackLoaded}
             onUnloaded={handleFallbackUnloaded}
             onGroundingStatus={handleGroundingStatus}
