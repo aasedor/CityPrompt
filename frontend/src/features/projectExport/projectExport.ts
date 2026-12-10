@@ -3,7 +3,7 @@ import { parsePersistedCenterline } from '@/utils/roadGeometry';
 import type { StudyZone } from '@/features/referenceLayers/zoningStudy';
 import { CALGARY_3TM, NAD83_CSRS_UTM_11N, UTM_11N, localProjector, projectTM, type TransverseMercator } from './projection';
 import { createZip } from './zip';
-import { DEFAULT_PLAN_SCALE, EXPORT_GRIDS, type ExportGrid } from './exportOptions';
+import { DEFAULT_PLAN_SCALE, EXPORT_FILES, EXPORT_FORMATS, EXPORT_GRIDS, type ExportFormat, type ExportGrid } from './exportOptions';
 import { PLAN_DRAWING_STYLE as STYLE, resolveProjectPlanLayout, type ProjectPlanLayout } from './projectPlanLayout';
 import { writeProjectPlanPdf } from './projectPlanPdf';
 
@@ -190,7 +190,7 @@ ${groups.join('\n')}
 `;
 }
 
-export function exportReadme(input: ExportInput, origin: [number, number], counts: Record<string, number>, scene?: SceneExport): string {
+function exportReadme(input: ExportInput, origin: [number, number], counts: Record<string, number>, formats: ExportFormat[], scene?: SceneExport): string {
   const grid = EXPORT_GRIDS.find(g => g.id === input.grid)!;
   const when = (input.exportedAt ?? new Date()).toISOString();
   return [
@@ -198,13 +198,13 @@ export function exportReadme(input: ExportInput, origin: [number, number], count
     `Exported: ${when}`,
     '',
     'Files',
-    `- plan.dxf: 2D plan in metres. Coordinates: ${grid.label}.`,
-    '- design.geojson: every shape with its properties, WGS84 longitude/latitude (EPSG:4326).',
-    `- plan.svg and plan.pdf: vector plan layers at 1:${input.scale ?? DEFAULT_PLAN_SCALE}, north up. Print at actual size.`,
-    ...(scene ? ['- design.glb: authored geometry in metres, Y up, at the site centre and on a flat datum.'] : []),
+    ...formats.map(format => `- ${EXPORT_FILES[format].name}: ${EXPORT_FILES[format].description}.`),
+    ...(formats.includes('dxf') ? [`DXF coordinates: ${grid.label}. Plans use z = 0.`] : []),
+    ...(formats.includes('geojson') ? ['GIS features use WGS84 longitude/latitude (EPSG:4326) and include saved building heights and floors.'] : []),
+    ...(formats.some(format => format === 'svg' || format === 'pdf') ? [`Vector plans are north up at 1:${input.scale ?? DEFAULT_PLAN_SCALE}. Print at actual size.`] : []),
+    ...(formats.includes('glb') ? ['3D geometry uses metres, Y up, at the site centre on a flat datum.'] : []),
     '',
     `Site centre (origin for local coordinates): ${origin[1].toFixed(6)}, ${origin[0].toFixed(6)} (lat, lng)`,
-    'Building heights and floors are attributes in design.geojson. CAD plans use z = 0.',
     '',
     'Layers: ' + Object.entries(counts).filter(([, n]) => n > 0).map(([layer, n]) => `${layer} (${n})`).join(', '),
     '',
@@ -214,25 +214,42 @@ export function exportReadme(input: ExportInput, origin: [number, number], count
     ...(input.studyZones?.length ? ['- Proposed studies may reuse outlines from land-use data published under the Open Government Licence - City of Calgary (https://data.calgary.ca/d/u45n-7awa).'] : []),
     ...(scene?.notes?.length ? ['', '3D geometry notes', ...scene.notes.map(note => `- ${note}`)] : []),
     '',
-    ...(input.grid === 'nad83-csrs-utm-11n' ? ['DXF datum conversion uses EPSG:1946 in reverse before EPSG:2955. EPSG rates the datum operation at 1 m accuracy.'] : []),
+    ...(formats.includes('dxf') && input.grid === 'nad83-csrs-utm-11n' ? ['DXF datum conversion uses EPSG:1946 in reverse before EPSG:2955. EPSG rates the datum operation at 1 m accuracy.'] : []),
   ].join('\n') + '\n';
 }
 
-export function buildProjectExport(input: ExportInput, scene?: SceneExport): { zip: Uint8Array; fileName: string; counts: Record<string, number> } {
+export function buildProjectDownload(input: ExportInput, selected: readonly ExportFormat[], scene?: SceneExport) {
+  const formats = EXPORT_FORMATS.filter(format => selected.includes(format));
+  if (!formats.length) throw new Error('Choose at least one file format.');
+  if (formats.includes('glb') && !scene) throw new Error('The 3D model could not be prepared.');
   const shapes = collectShapes(input.zones, input.studyZones);
   const origin = input.origin ?? exportOrigin(input.zones);
   const counts = Object.fromEntries((Object.keys(EXPORT_LAYERS) as ExportLayer[]).map(layer => [layer, shapes.filter(s => s.layer === layer).length]));
   counts.LABELS = shapes.filter(s => s.label && s.kind === 'ring').length;
-  const layout = resolveProjectPlanLayout(shapes,origin,input.scale ?? DEFAULT_PLAN_SCALE);
+  const layout = formats.includes('svg') || formats.includes('pdf')
+    ? resolveProjectPlanLayout(shapes, origin, input.scale ?? DEFAULT_PLAN_SCALE) : undefined;
   const title = input.studyTitle ? `${input.projectName} · ${input.studyTitle}` : input.projectName;
-  const zip = createZip([
-    { name: 'plan.dxf', content: toDxf(shapes, gridProjector(input.grid, origin)) },
-    { name: 'design.geojson', content: toGeoJson(shapes) },
-    { name: 'plan.svg', content: svgFromLayout(layout,title) },
-    { name: 'plan.pdf', content: writeProjectPlanPdf(layout,title,EXPORT_LAYERS) },
-    ...(scene ? [{ name: 'design.glb', content: scene.bytes }] : []),
-    { name: 'README.txt', content: exportReadme(input, origin, counts, scene) },
-  ], input.exportedAt);
+  const writers = {
+    dxf: () => toDxf(shapes, gridProjector(input.grid, origin)),
+    geojson: () => toGeoJson(shapes),
+    svg: () => svgFromLayout(layout!, title),
+    pdf: () => writeProjectPlanPdf(layout!, title, EXPORT_LAYERS),
+    glb: () => scene!.bytes,
+  };
+  const entries = formats.map(format => ({ name: EXPORT_FILES[format].name, content: writers[format]() }));
   const safe = input.projectName.normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'project';
-  return { zip, fileName: `${safe}-export.zip`, counts };
+  if (formats.length === 1) {
+    const content = entries[0].content;
+    const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+    return { bytes, fileName: `${safe}.${formats[0]}`, contentType: EXPORT_FILES[formats[0]].type, counts };
+  }
+  const readme = { name: 'README.txt', content: exportReadme(input, origin, counts, formats, scene) };
+  const bytes = createZip([...entries, readme], input.exportedAt);
+  return { bytes, fileName: `${safe}-export.zip`, contentType: 'application/zip', counts };
+}
+
+export function buildProjectExport(input: ExportInput, scene?: SceneExport) {
+  const formats = EXPORT_FORMATS.filter(format => format !== 'glb' || scene);
+  const { bytes: zip, fileName, counts } = buildProjectDownload(input, formats, scene);
+  return { zip, fileName, counts };
 }

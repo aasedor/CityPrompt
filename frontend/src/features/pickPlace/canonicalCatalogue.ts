@@ -16,6 +16,7 @@ import { CLAUDE_FIVE_TRIAL_ASSETS, PARKADE_BUILDING_ASSETS, PARKADE_TRIAL_ASSETS
 import { localNativeParkLayouts } from '@/features/parks/nativeParkRegistry';
 import { LOCAL_CLAUDE_ASSETS } from './claudeAssetLocalTrial';
 import { LOCAL_DELIVERY_BUILDINGS, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
+import { CIVIC_DESTINATION_ASSETS } from './civicDestinations';
 import { CLAUDE_BUILDING_RELEASE_ASSETS } from './claudeBuildingRelease';
 import { PUBLIC_REALM_RELEASE_ASSETS } from './publicRealmRelease';
 import { groupCourtCatalogueChoices } from './courtCatalogueGroups';
@@ -124,7 +125,7 @@ const resolvedRoster = resolveCatalogueRoster([...validation.entries, ...expansi
     archetype_id: String(asset.properties.development_archetype_id ?? asset.properties.road_archetype_id ?? asset.properties.green_space_archetype_id),
     variant_id: asset.model.variantId, placement_id: asset.id,
   })),
-  ...[...LOCAL_TEACHING_BUILDINGS, ...LOCAL_DELIVERY_BUILDINGS, ...LOCAL_RESTORED_BUILDING_ASSETS, ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS]
+  ...[...LOCAL_TEACHING_BUILDINGS, ...LOCAL_DELIVERY_BUILDINGS, ...LOCAL_RESTORED_BUILDING_ASSETS, ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS, ...CIVIC_DESTINATION_ASSETS]
     .filter(asset => !validation.entries.some(entry => entry.model_revision && entry.placement_id === asset.id))
     .map(asset => ({ domain: 'building',
     archetype_id: String(asset.properties.development_archetype_id),
@@ -195,7 +196,8 @@ CANONICAL_CHOICES.push(...MANUAL_STREET_ASSETS.map(registeredSupplement).map(ass
   },
 })));
 export const CLASSROOM_CHOICES = CANONICAL_CHOICES;
-const normalizeSearch = (v: string) => v.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ');
+const normalizeSearch = (v: string) => v.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ')
+  .replace(/\b(water|spray) ?parks?\b/g, '$1park');
 const BRIDGE_ARCHETYPES = new Set(['landmark_signature_bridge', 'urban_vehicular_bridge',
   'urban_pedestrian_footbridge', 'shared_cycle_pedestrian_bridge', 'landscape_park_pedestrian_bridge',
   'dedicated_cycle_bridge', 'rail_transit_viaduct']);

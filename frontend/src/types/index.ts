@@ -149,6 +149,7 @@ export interface CustomStyleAttachment {
 }
 
 export interface SiteZoneProperties {
+  civic_destination_layers?: Record<string, boolean>;
   /** Custom presentation label. Null uses the automatic map label. */
   map_label?: string | null;
   map_label_hidden?: boolean;

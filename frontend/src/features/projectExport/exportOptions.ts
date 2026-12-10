@@ -10,3 +10,13 @@ export const EXPORT_GRIDS: ReadonlyArray<{ id: ExportGrid; label: string }> = [
 
 export const PLAN_SCALES = [250, 500, 1000, 2000, 5000, 10000] as const;
 export const DEFAULT_PLAN_SCALE = 1000;
+
+export const EXPORT_FILES = {
+  dxf: { label: 'DXF', description: 'CAD drawing', name: 'plan.dxf', type: 'application/dxf' },
+  geojson: { label: 'GeoJSON', description: 'GIS features', name: 'design.geojson', type: 'application/geo+json' },
+  svg: { label: 'SVG', description: 'Editable vector plan', name: 'plan.svg', type: 'image/svg+xml' },
+  pdf: { label: 'PDF', description: 'Print-ready plan', name: 'plan.pdf', type: 'application/pdf' },
+  glb: { label: 'GLB', description: '3D model', name: 'design.glb', type: 'model/gltf-binary' },
+} as const;
+export type ExportFormat = keyof typeof EXPORT_FILES;
+export const EXPORT_FORMATS = Object.keys(EXPORT_FILES) as ExportFormat[];

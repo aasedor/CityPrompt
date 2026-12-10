@@ -4,6 +4,8 @@ import { useGLTF } from '@react-three/drei';
 import { EastNorthUpFrame } from '3d-tiles-renderer/r3f';
 import type { SiteZone } from '@/types';
 import { nativeBuildingUrl } from '@/features/pickPlace/nativeBuildingContract';
+import { civicDestinationForZone, hasCivicDestinationIdentity, type CivicDestination } from '@/features/pickPlace/civicDestinations';
+import { civicViewForDistance, useCivicDistance, CivicDestinationModules, type CivicModule } from './civicDestinationView';
 import { isLocalTeachingBuilding } from '@/features/pickPlace/nativeBuildingRouting';
 import { computeCentroid } from '../mapEngine/geoUtils';
 import { centreNativeClayClone } from '@/features/legoAssembly/nativeClayPlacement';
@@ -58,8 +60,10 @@ function PendingGroundIssue({ zone, reason, report }: { zone: SiteZone; reason: 
 
 /** Isolated local-review GLB. A bad candidate leaves a visible fallback and
  * never takes down the project view or another building. */
-function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuildingClick }: {
+function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuildingClick, modules, destination }: {
   url: string; zone: SiteZone; zones: SiteZone[]; terrainHeight: number; onGroundingIssue?: GroundReporter; onBuildingClick?: BuildingClick;
+  modules?: CivicModule[];
+  destination?: CivicDestination;
 }) {
   const frameRef = useRef<THREE.Group>(null);
   const gl = useThree(state => state.gl);
@@ -76,17 +80,21 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
   }), [landscape]);
   const preparedModel = useMemo(() => prepareReviewBuildingGlass(landscape.clone), [landscape]);
   const model = useMemo(() => {
-    const clone = centreNativeClayClone(preparedModel.clone);
+    const clone = centreNativeClayClone(preparedModel.clone, destination?.origin);
     // Draw authored geometry after the prepared surface, whose depth remains
     // flat even when its colour is transparent over the Google context.
     clone.traverse(object => { if ((object as THREE.Mesh).isMesh) object.renderOrder = 150; });
     return clone;
-  }, [preparedModel]);
+  }, [preparedModel, destination]);
   useEffect(() => retainResourceForDeferredDisposal(preparedModel,
     value => value.ownedMaterials.forEach(material => material.dispose())), [preparedModel]);
   const [lng, lat] = computeCentroid(zone.coordinates);
   const yaw = rectangleDimensions(zone.coordinates).degrees * Math.PI / 180;
-  const footprints = useMemo(() => reviewBuildingFootprints(buildingOnly.clone, yaw), [buildingOnly, yaw]);
+  const footprints = useMemo(() => {
+    if (!destination) return reviewBuildingFootprints(buildingOnly.clone, yaw);
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    return destination.footprint.map(ring => ring.map(([x, y]): [number, number] => [x * cos - y * sin, x * sin + y * cos]));
+  }, [buildingOnly, yaw, destination]);
   const sharedGround = useSharedSiteGround();
   const verifiedGround = useSharedSiteGroundVerification();
   const boundary = getActiveSiteBoundary(zones);
@@ -158,23 +166,50 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
           if (event.delta <= 6) onBuildingClick?.(buildingId);
         }}>
         <group name="review-building-loaded" userData={userData}
-          rotation={[Math.PI / 2, 0, 0]} dispose={null}><primitive object={model}/></group>
+          rotation={[Math.PI / 2, 0, 0]} dispose={null}><primitive object={model}/>
+          {modules && destination && <group position={[-destination.origin[0], -destination.origin[1], -destination.origin[2]]}>
+            <CivicDestinationModules modules={modules}/>
+          </group>}
+        </group>
       </group>
       <BuildingEntranceApproachMesh approach={approach}/>
     </group>
   </EastNorthUpFrame>;
 }
 
-export function GlobeReviewBuilding({ zone, zones, terrainHeight, onGroundingIssue, onBuildingClick }: {
-  zone: SiteZone; zones: SiteZone[]; terrainHeight: number; onGroundingIssue?: GroundReporter; onBuildingClick?: BuildingClick;
-}) {
-  const url = nativeBuildingUrl(zone) ?? '';
-  const [lng, lat] = computeCentroid(zone.coordinates);
+interface ReviewBuildingProps {
+  zone: SiteZone;
+  zones: SiteZone[];
+  terrainHeight: number;
+  onGroundingIssue?: GroundReporter;
+  onBuildingClick?: BuildingClick;
+}
+
+function reviewBuildingTerrain({ zone, zones, terrainHeight }: ReviewBuildingProps) {
   const storedTerrain = Number(zone.properties?.terrain_elevation_m);
-  const height = resolvePreparedSiteTerrainForZone(zone, zones, terrainHeight)
+  return resolvePreparedSiteTerrainForZone(zone, zones, terrainHeight)
     ?? resolveZoneTerrainHeight(null, Number.isFinite(storedTerrain) ? storedTerrain : null, terrainHeight);
-  if (zone.coordinates.length < 4) return null;
-  if (!url) return isLocalTeachingBuilding(zone)
+}
+
+export function GlobeReviewBuilding(props: ReviewBuildingProps) {
+  if (props.zone.coordinates.length < 4) return null;
+  const destination = civicDestinationForZone(props.zone);
+  return destination ? <CivicReviewBuilding {...props} destination={destination}/>
+    : <ReviewBuildingFrame {...props} url={nativeBuildingUrl(props.zone) ?? ''}/>;
+}
+
+function CivicReviewBuilding(props: ReviewBuildingProps & { destination: CivicDestination }) {
+  const [lng, lat] = computeCentroid(props.zone.coordinates);
+  const distance = useCivicDistance(lng, lat, reviewBuildingTerrain(props));
+  const view = civicViewForDistance(props.destination, props.zone, distance);
+  return <ReviewBuildingFrame {...props} url={view.url} modules={view.modules}/>;
+}
+
+function ReviewBuildingFrame(props: ReviewBuildingProps & { url: string; modules?: CivicModule[]; destination?: CivicDestination }) {
+  const { zone, zones, terrainHeight, onGroundingIssue, onBuildingClick, url, modules, destination } = props;
+  const [lng, lat] = computeCentroid(zone.coordinates);
+  const height = reviewBuildingTerrain(props);
+  if (!url) return isLocalTeachingBuilding(zone) || hasCivicDestinationIdentity(zone)
     ? <PendingGroundIssue zone={zone} reason="review_model_revision_unavailable" report={onGroundingIssue}/>
     : null;
   return <BuildingModelBoundary key={url + buildingAssetRevision(zone)} request={url} zone={zone} fallback={<>
@@ -192,5 +227,5 @@ export function GlobeReviewBuilding({ zone, zones, terrainHeight, onGroundingIss
         </mesh>
       </EastNorthUpFrame>
     </>}><BuildingGLB url={url} zone={zone} zones={zones} terrainHeight={terrainHeight}
-      onGroundingIssue={onGroundingIssue} onBuildingClick={onBuildingClick}/></Suspense></BuildingModelBoundary>;
+      destination={destination} modules={modules} onGroundingIssue={onGroundingIssue} onBuildingClick={onBuildingClick}/></Suspense></BuildingModelBoundary>;
 }

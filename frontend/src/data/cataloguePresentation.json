@@ -736,6 +736,9 @@
       "centre",
       "natatorium",
       "aquatic_centre",
+      "aquatic centres",
+      "aquatic centers",
+      "swimming pools",
       "pool_hall",
       "public_recreation"
     ]
@@ -810,7 +813,11 @@
       "urban",
       "splash",
       "play",
-      "plaza"
+      "plaza",
+      "water park",
+      "water play",
+      "splash pads",
+      "spray park"
     ]
   },
   "native-park:student_stone_labyrinth_garden_v1--native-v1": {

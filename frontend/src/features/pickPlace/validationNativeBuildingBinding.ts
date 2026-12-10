@@ -1,5 +1,6 @@
 import validation from '@/data/validationCatalogue.json';
 import type { SiteZone } from '@/types';
+import { civicDestinationForZone } from './civicDestinations';
 
 type NativeBuildingBinding = (typeof validation.entries)[number] & {
   standalone_native?: boolean;
@@ -31,5 +32,5 @@ export function standaloneNativeBuildingBinding(zone: Pick<SiteZone, 'properties
 }
 
 export function isStandaloneNativeBuilding(zone: Pick<SiteZone, 'properties'>): boolean {
-  return Boolean(standaloneNativeBuildingBinding(zone));
+  return Boolean(standaloneNativeBuildingBinding(zone) || civicDestinationForZone(zone));
 }
