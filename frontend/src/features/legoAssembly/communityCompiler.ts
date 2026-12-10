@@ -417,7 +417,8 @@ export function assertCommunityCompileResponse(
       ? typeof result.building_id === 'string' && result.building_id.trim().length > 0
       : result?.building_id === null;
     const hasExpectedSourceLock = result?.generator !== 'meshy'
-      || result.source_locked_rlasm === true || result.source_locked_user_generated === true;
+      || result.source_locked_rlasm === true || result.source_locked_user_generated === true
+      || result.source_locked_catalogue === true;
     if (
       matches.length === 1
       && result.kind === item.kind

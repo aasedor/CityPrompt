@@ -19,8 +19,9 @@ const boundary=(state:'compiled'|'stale'):SiteZone=>({id:'boundary',project_id:'
 const wrapper=({children}:{children:ReactNode})=><QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>{children}</QueryClientProvider>;
 const advance=()=>act(async()=>{await vi.advanceTimersByTimeAsync(750)});
 describe('automatic placement compilation',()=>{
-  it('upgrades an older saved massing recipe once when its exact catalogue model is installed',async()=>{
-    const asset=placeAsset('clay_vancouver_balcony_podium_tower');
+  it.each(['clay_vancouver_balcony_podium_tower', 'london_crescent_terrace_bath_stone'])(
+    'upgrades an older saved massing recipe once when the exact %s model is installed',async id=>{
+    const asset=placeAsset(id);
     const saved=zone(0,true);
     const massing={...saved,properties:{...placementProperties(asset),community_3d:{
       schema_version:1,state:'compiled',kind:'building',generator:'planned_massing',compiled_at:'now',source_hash:'a'.repeat(64),representation_hash:'b'.repeat(64),
@@ -352,6 +353,15 @@ describe('automatic placement compilation',()=>{
     await advance(); expect(result.current.status).toBe('error');
     rerender({zones:[{...plaza,properties:{[field]:'new'}}]}); await advance();
     expect(compileMixedCommunity3D).toHaveBeenCalledTimes(2);
+    unmount();
+  });
+  it('gives students a recovery action when an assembly-only design fails verification',async()=>{
+    vi.mocked(compileMixedCommunity3D).mockRejectedValue(new Error('Its LEGO recipe is missing'));
+    const {result,unmount}=renderHook(()=>useAutomatic3D('p',[zone()],false),{wrapper});
+    await advance();
+    expect(result.current.status).toBe('error');
+    expect(result.current.message).toContain('Reload the project');
+    expect(result.current.message).not.toMatch(/LEGO|recipe/i);
     unmount();
   });
   it('stops after an error and retries only on request',async()=>{

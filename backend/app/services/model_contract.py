@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -86,6 +87,34 @@ def uses_placement_plot(properties: dict[str, Any]) -> bool:
         or (properties.get("native_plot_axes") is True and properties.get("pick_place_asset"))
         or native_model_facts(properties)
     )
+
+
+def fixed_catalogue_model_url(properties: dict[str, Any]) -> str | None:
+    """Resolve a complete, immutable picker model from the server's release contract."""
+    if properties.get("_plan_scenario") or properties.get("user_generated_source_id"):
+        return None
+    if not properties.get("development_selected_variant_id") or not properties.get("pick_place_model_revision"):
+        return None
+    facts = native_model_facts(properties)
+    if facts is None or facts.get("fixed") is not True:
+        return None
+    digest = facts.get("static_model_sha256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return None
+    url = f"/model-revisions/{digest}.glb"
+    if properties.get("validation_native_url") not in (None, url):
+        return None
+    if any(properties.get(key, facts["storeys"]) != facts["storeys"] for key in ("floors", "floor_count")):
+        return None
+    if properties.get("building_footprint_scale", 1) != 1:
+        return None
+    for key in ("height", "height_m"):
+        value = properties.get(key, facts["dimensions_m"][2])
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isclose(
+            value, facts["dimensions_m"][2], abs_tol=0.05,
+        ):
+            return None
+    return url
 
 
 @lru_cache(maxsize=1)
