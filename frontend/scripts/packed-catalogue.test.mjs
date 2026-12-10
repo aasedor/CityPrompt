@@ -86,6 +86,8 @@ for (const relative of [
   'data/streetViewStylePresets.json',
   'features/zoningCatalogue/districtGuides.json',
   'features/zoningCatalogue/districtBuiltForm.json',
+    'features/pickPlace/detailGroundBounds.json',
+    'features/pickPlace/sectionStreetKitDetails.json',
   'features/policyPlans/data/beltlinePlanIndex.json',
   'features/policyPlans/data/localPlanIndex.json',
   'features/referenceLayers/calgaryBylawCatalogue.json',
