@@ -48,8 +48,8 @@
       "group_id": "infrastructure",
       "reshape_mode": "fixed_native",
       "reshape_description": "Move and rotate the complete stop. It keeps its authored size.",
-      "width": 31.0,
-      "depth": 5.0,
+      "width": 33.0,
+      "depth": 7.5,
       "max_size": 60.0
     }
   },
