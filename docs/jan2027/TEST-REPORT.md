@@ -1,5 +1,9 @@
 # January 2027 classroom release test report
 
+## Rosscarrock overnight checkpoint
+
+The nine-to-seven building revision, five actual Sunburst images, five-format download and remaining acceptance issues are recorded in [current verification](PROGRESS.md#current-verification). The [delivered originals and source views](https://drive.google.com/drive/folders/1NB6TApTn54EWBdL7v8HKZZXclN8whXEO) include the student workflow and individual receipts.
+
 ## December 9 student corrections
 
 The signed-in local classroom editor uses the live project API, the Model Library and the Calgary globe. Tests used saved classroom test projects. The [item-by-item table](PROGRESS.md#item-by-item-status) tracks the 51 release items.
@@ -21,10 +25,60 @@ The signed-in local classroom editor uses the live project API, the Model Librar
 | Save a change with a late response | Chrome held a genuine successful PUT response for 19.036 s. One read at 15.475 s confirmed the saved 1.30 m deck setting. The editor returned to Drawings saved, then saved a change back to 1.34 m without a reload. |
 | Select an export type | Each of DXF, GeoJSON, SVG, PDF and GLB downloaded directly from Anderson. The two-format and five-format ZIPs contained the selected files and instructions. The standalone GLB was 13,204,204 bytes. |
 | Import and place a building | Both a GLB and an embedded glTF uploaded and placed at HTTP 201 on an Anderson copy. A fresh browser reopened both at HTTP 200. Each two-part model retained its 6 × 9 × 9 m dimensions and vertical material order. These checks complete the six-format placement and reopen matrix. See `d4-anderson-import-browser.json` and `d4-anderson-import-cold-reopened.jpg`. |
-| Compare render styles | The comparison opened with the loaded Render panel while offline. Back online, the original view and saved Watercolour example both loaded. The walkthrough recorded zero page errors. |
+| Compare render styles | Both student render panels group the styles by type and put Render model first. Fresh projects show GPT Image 2.6 Sunburst while account availability loads. In native Chrome the Photo and Watercolour samples both loaded at 960 × 560 before the west-facing Street View render. The gallery returned a 1216 × 736 AI illustration for review and a geometry-preserving fallback. The exact source matched the saved request byte for byte. One successful job used 106 CityPrompt image credits. [Westbrook Street View originals and screenshots](https://drive.google.com/drive/folders/1OhVQD6Sx2MhWW39MCIGw2KHb0lDYY0DE). |
 | Reopen a low drone route | Withheld cold model downloads for 13.77 s. The detached capture scene then mounted all three detailed buildings. All five positions on the lower 41.81 m route passed. This retest did not encode another video. |
 
 The visual material audit found 19 distinct local test PNGs and 12 MP4 files. The previous runs exceeded Andrew's three-video limit. Drive readback verified eight completed PNG originals, four video previews and three provider-input clips. One paid Omni submission returned HTTP 403 without a provider job, output or usage receipt. [Review folder](https://drive.google.com/drive/folders/1ShDXmefQd-1bUGqPN3pK9dGAHrxcLvXZ)
+
+### Site feature selection and transit
+
+On the downtown test copy, nine signed Chrome checks passed without a page error. Students could select a community from the map or list, a transit stop, Macleod Trail SE, a grouped permit, a Primary Transit Network route, a land-use district, a North Hill local-plan area and an imported courtyard polygon. The grouped marker opened BP2026-19576 and its second permit. The land-use list selected CR20-C20/R20 and the map selected CC-ET. The courtyard kept both rings and a click in its empty centre cleared selection. Switching the policy layer to its other format also cleared the previous highlight. Thirty focused tests across nine files passed. See `site-selection-proof/browser.json`.
+
+The two downtown Census communities shared 485 boundary segments. Comparing the overhead screenshot with the same camera and the layer off found visible fill changes at 556 of 557 sampled positions in Downtown Commercial Core and 854 of 856 in Downtown East Village. The 30° view used globe depth. Downtown East Village opened from the map and the accessible list switched from Commercial Core to Bridgeland/Riverside. See `site-selection-proof/pixel-observations.json`, `site-community-boundary-overhead.png` and `site-community-oblique.png`.
+
+With the all-routes citywide checkbox off, the app drew all 10 published 304 MAX Yellow paths (1,269 source coordinates and 4,237 ground-following segments), including the turnaround about 12.6 km south of downtown. All five Red Line paths drew 7,475 segments. The plotted ends of every path on both routes were within 1 mm of their corresponding source positions. Choosing All routes again restored 32 nearby routes at 800 Macleod. Along approximately one kilometre of 6 Avenue SW, an 89° image showed route ink at all 165 sampled road positions. The older build missed four consecutive positions with the same camera and tiles. At 38°, downtown buildings hid the line behind them. Both runs had zero page errors. The visibility sample covers this street stretch. See `s4-transit-before.json`, `s4-transit-after.json` and `student-edits-review/s4-transit-after-woodpark-terminal.jpg`.
+
+### Archie Town planning quantities
+
+The signed-in editor generated a new report at HTTP 201 on a four-building copy made from the saved Archie Town inputs. The trial checked the same 19 rows in the editor and the printed five-page PDF. The printable HTML returned HTTP 200, the native print action opened and the browser reported zero page errors. The original report retained the same analysis, plan version, timestamp, revision and decisions.
+
+| Quantity | Editor and printed result |
+| --- | --- |
+| Buildings and site area | 4 buildings on 26,881.52 m² |
+| Estimated gross floor area | 35,704.32 m², or 384,318.1 ft² |
+| Estimated floor area ratio | 1.33 |
+| Estimated homes | 159–231 self-contained dwellings |
+| Estimated homes per hectare | 59.15–85.93 units/ha |
+| Retail units | Not recorded |
+
+The housing range includes 66 recorded or programme dwellings and the available catalogue estimates. The report keeps recorded quantities and the calculations in its details. Indicative value still awaits Andrew’s decision #15. The new report, archived readback and PDF checks are in `archie-report-proof/native-report-check.json`, `archive-after.json`, `pdf-readback.json` and `printable-report.pdf`.
+
+### Detailed catalogue building in Present
+
+A normal student session previously received HTTP 409 on a saved four-building plan because one building had a published GLB and lacked a separate LEGO recipe. The placement request now returned HTTP 200 for all four buildings. Chrome retrieved Bath Stone Grand’s 8,594,664-byte GLB at SHA-256 `705fc02b21d5704bf6b97a565b1c48df079b47d8d4f38f5304f5fb0d623b0284`. Both Image and free Video opened across a full reload. The session made zero media-generation calls and reported no page errors. See `student-edits-review/fixed-glb-present.json`.
+
+### Windows downloads
+
+In installed Google Chrome on Windows, the single-format export saved `Archie-Town---classroom-quantity-report-trial.dxf` (2,637 bytes) to the default Downloads folder. The trial deliberately canceled the first automatic ZIP download. Clicking the visible **Save … again** link saved `Archie-Town---classroom-quantity-report-trial-export.zip` (8,596 bytes) to the same folder. Chrome recorded both completed downloads and zero page errors.
+
+ezdxf 1.3.4 opened the R12 DXF and found one closed site boundary and four closed building outlines. The ZIP passed every CRC check and held the same DXF byte-for-byte, a GeoJSON with five polygons and a README. AutoCAD, Rhino, Illustrator and QGIS desktop import checks remain open. Receipts and screenshot are in `windows-downloads-proof/native-2026-12-10T03-39-48-143Z.json`, `readback-2026-12-10T03-39-48-143Z.json` and `export-download-link.png`.
+
+### Four Anderson street pairings
+
+The signed production-build editor saved eight student-drawn roads as four versions on an Anderson copy. The source project's 16 drawings retained their geometry and properties. The geometry diagram is derived from the saved streets. The separate collector settings image is a browser screenshot.
+
+| Pairing | Result |
+| --- | --- |
+| Curved local and collector | 16 m and 23 m streets formed a three-arm T at 45.1°. The curved collector expanded three control points into 15 route stations. |
+| Two local streets | Two 16 m streets formed a four-arm crossing at 45.1°. |
+| Arterial and collector | A 30 m arterial met a 23 m collector in a three-arm T at 90°. |
+| Protected-cycle arterials | Two 36 m streets met at 90° with four arms, two walking bands and two cycle bands on each street. |
+
+The 23 m collector settings opened. The curved T generated two logical curb returns, but the attempted sidewalk clicks did not open their editor. Saving a corner, reopening legacy T settings and assessing seams, conflicting depths, marking alignment and furniture clearance remain open. Evidence is in `student-edits-review/anderson-junction-matrix.json`, `anderson-junction-geometry.png` and `anderson-collector-settings.png`.
+
+### District catalogue use matches
+
+The D2 matcher tests verified Crystal Brewhouse against the discretionary *Brewery, Winery and Distillery* use in CC-X §1164(3), CC-COR §1181(3) and C-C1 §740(3), definition 156.1. The mass-timber campus matched *Post-secondary Learning Institution* in CR20-C20/R20 §1307(3), definition 263. All 34 focused zoning tests passed. These are catalogue-use matches. Site-specific development permit decisions remain with the City.
 
 ### Policy map loading on Anderson
 
@@ -93,7 +147,7 @@ Screenshots and logs are local under `artifacts/jan2027-test/`. The test databas
 | S8 | Partial pass | `phase1-land-use-studio-name.png` shows the new studio name. Drawing improvements remain. |
 | S12 | Partial pass | GIS import entry was visible. Importing each real format remains. |
 | D4 | Partial pass | Production preview returned HTTP 200 and `application/wasm` for the Rhino loader. Real-file import trials remain. |
-| D3b | Partial pass | 86 focused tests passed. Production browser junction matrix remains. |
+| D3b | Partial pass | 86 focused tests passed. See the [later four-pairing browser trial](#four-anderson-street-pairings). |
 | R1 invitation | Pass | A signed-in editor accepted the local invitation and opened the same project in a separate profile. |
 | R1 versions | Partial pass | `phase1-version-backups.png` shows named save, restore and the automatic backup. Restore after a multi-object edit and save-as-copy remain. |
 | R1 activity | Fail | The editor saved a five-corner boundary via HTTP 201. The banner missed the 31.5-second window and eventually appeared. `phase1-r1-delayed-teammate-change.png`. |
@@ -124,7 +178,7 @@ Council defeated 24P2026 (60 units/ha) on 23 July 2026. The current R-CG maximum
 
 ## Phase 3 production preview
 
-The Chromium checks used the production build of `99595f48a` at `http://localhost:5178` and the isolated January database and storage. The UI created the Anderson LRT and Beltline projects on the named sites. The previous downtown fixture is named Jan2027 scratch — Downtown collaboration. Screenshots, response receipts and downloads are under the ignored `artifacts/jan2027-test/` directory.
+The following tables describe the initial Phase 3 run. The [December student corrections](#december-9-student-corrections) and [current item status](PROGRESS.md#item-by-item-status) record the subsequent checks. The Chromium trial used the production build of `99595f48a` at `http://localhost:5178` and the isolated January database and storage. The UI created the Anderson LRT and Beltline projects on the named sites. The previous downtown fixture is named Jan2027 scratch — Downtown collaboration. Screenshots, response receipts and downloads are under the ignored `artifacts/jan2027-test/` directory.
 
 | Project | Saved location | Evidence |
 | --- | --- | --- |
@@ -135,7 +189,7 @@ The Chromium checks used the production build of `99595f48a` at `http://localhos
 
 | Item | Result | Evidence |
 | --- | --- | --- |
-| S1, S2, S3, S4 | Pass for menu, toggles and route filter | `phase3-beltline-site-order.jpg` shows Site Context, Land Use and Policy. Street names, Street types, transit routes and stops switched on. The Red Line was selected. `phase3-beltline-live-layers.jpg`. The earlier Site run opened the arterial classification card and the drawer. A stop-card check and a final saved-filter retest remain open. |
+| S1, S2, S3, S4 | Pass for menu, toggles and route filter | `phase3-beltline-site-order.jpg` shows Site Context, Land Use and Policy. Street names, Street types, transit routes and stops switched on. The Red Line was selected. `phase3-beltline-live-layers.jpg`. The earlier Site run opened the arterial classification card and the drawer. Later checks exercised the stop card and complete route shapes. See [Site feature selection and transit](#site-feature-selection-and-transit). |
 | S5, S5b | Pass on the earlier local Beltline fixture | The City profile matched the population of 25,880 and density of 8,806/km². The clipped community polygons retained filled land and holes. The final projects retain their Site controls. |
 | S6, S6b, S6c | Pass in earlier local checks | Verified current City permit statuses, level property outlines and removal of the dataset returning 403. `phase2-permits-after.json`, `phase2-assessments-after.json`, `phase2-growth-after.json`. |
 | S7 | Beltline district selection passes, coverage remains | A native map click opened Direct Control DC50Z2001. CC-COR opened from the legend with source-linked height, permitted and discretionary uses. Its built-form section explicitly says it has not been checked. `phase3-beltline-district-map-click.jpg`, `phase3-beltline-district-card.jpg`, `phase3-beltline-district-proof.json`. Earlier work checked 20 rules and verified all six enacted Local Area Plan amendments. |
@@ -150,7 +204,7 @@ The Chromium checks used the production build of `99595f48a` at `http://localhos
 | --- | --- | --- |
 | D1, D2 | Part verified | The real building picker showed the classroom categories. The underlying production picker includes Industrial, Utilities & Transit. Three building types were placed through the UI in the initial Anderson build. Exact model and trial availability for the clay candidates is listed in APPROVALS.md. |
 | D3, D3a | Pass for the authored road and edited section | Saved an arterial and a custom 20 m collector. Changed a travel lane to 3.05 m, compensated in the planted boulevard, selected Oak and a timber bench, and saved the section to the project. `phase3-anderson-collector-section-saved.jpg`, `phase3-anderson-custom-collector.jpg`. The earlier Chromium test also opened the section PDF. |
-| D3b | Pass for the two authored intersections | Both the perpendicular crossing and the approximately 60° local junction saved in Anderson. `phase3-anderson-four-way.jpg`, `phase3-anderson-sixty-degree-t.jpg`. A separate curved collector and the complete angle matrix remain open. |
+| D3b | Pass for the two authored intersections | Both the perpendicular crossing and the approximately 60° local junction saved in Anderson. `phase3-anderson-four-way.jpg`, `phase3-anderson-sixty-degree-t.jpg`. A later [four-pairing trial](#four-anderson-street-pairings) covered the curved collector and branch angles. |
 | D3c | Part verified | The tied arch saved with two structural controls and its extended footprint. Both walked connections saved to the offset landings. The steel truss road span also saved. `phase3-anderson-tied-arch.jpg`, `phase3-anderson-bridge-west-landing.jpg`, `phase3-anderson-bridge-east-landing.jpg`, `phase3-anderson-steel-truss-road-bridge.jpg`. The full Walk test, S-flyover test and unequal-bank cases remain open. |
 | D3d, D3e | Asset checks pass, choices await Andrew | The final production origin served all 110 card images and 107 nominated reference images with HTTP 200 and bytes matching the hydrated checkout. `phase3-picker-http.json`. Three exact registered images still need a routing decision. |
 | D4 | Part verified | The earlier production browser imported the six accepted formats and served the Rhino loader with `application/wasm`. Laboratory GLB and embedded glTF placement and the final project import sequence remain open. PLY/LAS awaits #14. |
@@ -181,11 +235,11 @@ The Chromium checks used the production build of `99595f48a` at `http://localhos
 
 The 9 December 2026 run of `python tools/policy_maps/fetch_transit_service.py --output artifacts/transit-service-2026-12-09` retrieved 261 routes, 7,856 source stop rows and 11,452 route associations. The published layers contain 261 routes and 6,234 active stops. The geometry sources were updated 3 December and the associations 9 December. Every route UUID had changed since the October snapshot. Comparing both snapshots verified that all 251 continuing route numbers retain their saved picker IDs and that the new City UUIDs are unique. Each active stop has at least one route association. Winter changes were announced on 30 November for 21 December. [Calgary Transit news](https://www.calgarytransit.com/news.html), [winter changes](https://www.calgarytransit.com/news/winter-service-changes-2026.html), [routes](https://data.calgary.ca/d/hpnd-riq4), [stops](https://data.calgary.ca/d/muzh-c9qc), [stop-route cross-reference](https://data.calgary.ca/d/pm3p-838w).
 
-Clipping the refreshed snapshots to the saved Beltline boundary plus 1 km yielded 33 routes (676 line vertices) and 180 stops. Its previous 2 km window yielded 42 routes (1,895 vertices) and 373 stops. Station 6827 at 8 Street SW lists routes 201 and 202. These counts come from the application geometry functions. Three generator tests passed. The five transit tests covered route persistence, stop details, the one-kilometre view, citywide restoration and the versioned request. The stop-card browser click and first-render timing on the refreshed snapshot still need a native check.
+Clipping the refreshed snapshots to the saved Beltline boundary plus 1 km yielded 33 routes (676 line vertices) and 180 stops. Its previous 2 km window yielded 42 routes (1,895 vertices) and 373 stops. Station 6827 at 8 Street SW lists routes 201 and 202. These counts come from the application geometry functions. Three generator tests passed. The five transit tests covered route persistence, stop details, the one-kilometre view, citywide restoration and the versioned request. The later student run opened Westbrook stop 7458 and verified the full individual route and nearby overview. The refreshed service layer’s first-render timing remains unmeasured.
 
 ### Policy map request ordering
 
-For a cold raster toggle and background prefetch, CityPrompt now requests the fixed overview URL alongside the index. A test holding the first index unresolved observed zero image requests in the old implementation and one in the new implementation. Other maps continue to prefetch one at a time. The visible tile set starts fetching when the frustum identifies it, while the full overview remains on screen until all requested details are ready. The transit, geometry, policy map, prefetch and texture suites passed all 18 tests. The earlier native 21.88 s overview and 1.07 s warm figures predate this request-ordering change. New visible-map timings are still required.
+For a cold raster toggle and background prefetch, CityPrompt now requests the fixed overview URL alongside the index. A test holding the first index unresolved observed zero image requests in the old implementation and one in the new implementation. Other maps continue to prefetch one at a time. The visible tile set starts fetching when the frustum identifies it, while the full overview remains on screen until all requested details are ready. The transit, geometry, policy map, prefetch and texture suites passed all 18 tests. The earlier native 21.88 s overview and 1.07 s warm figures predate this request-ordering change. The [December 9 controlled runs](#policy-map-loading-on-anderson) measured the complete map with the city loaded and while city tiles were streaming.
 
 ### Land Use Map Studio follow-up
 
@@ -195,7 +249,7 @@ All 53 tests in `ZoningStudyEditor.test.tsx`, `ZoningCatalogueCard.test.tsx` and
 
 The source regression initially cut a Census polygon at the search rectangle and discarded its detached island. The query now uses the same bounded search and preserves every source ring. Separate Three.js raycasts selected two communities, including an island and an interior point outside the search window. A hole and an outside point returned no community. The profile test opened two names in succession, checked the displayed counts, shares, source link, focus and Escape, and verified that unpublished ages stayed empty. All 33 tests across eight public-data, reference and policy suites passed.
 
-A December 9 query to the official 2021 Census feed returned seven communities along the downtown river, with 1,835 source positions in 48,341 bytes for geometry, community identity and household population. Examples were Eau Claire at 1,875 and Sunnyside at 4,000 residents in private households. The application also requests the four published age bands. The exact student project and integrated compiler check remain with release verification. [City community Census data](https://data.calgary.ca/d/f9wk-wej9)
+A December 9 query to the official 2021 Census feed returned seven communities along the downtown river, with 1,835 source positions in 48,341 bytes for geometry, community identity and household population. Examples were Eau Claire at 1,875 and Sunnyside at 4,000 residents in private households. The application also requests the four published age bands. The [downtown browser trial](#site-feature-selection-and-transit) subsequently checked the two shared-boundary profiles on a saved copy. [City community Census data](https://data.calgary.ca/d/f9wk-wej9)
 
 ### Findings during the initial Phase 3 run
 

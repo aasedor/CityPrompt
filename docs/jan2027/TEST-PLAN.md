@@ -14,8 +14,7 @@ Run it twice: **Phase 1** (merged work only) and **Phase 3** (after the packages
   - **"Jan2027 Test — Beltline"**: a downtown/Beltline block, used for overlay, transit and policy-map checks (the testers' downtown site).
 - Evidence: one screenshot per check, saved under `artifacts/jan2027-test/` (ignored by Git). Commit only `TEST-REPORT.md`
   with the file names, plus small selected images if `scripts/check_repository_blob_policy.py` allows.
-- **Free only.** Use the free capture preview and free video preview. List every check that needs a paid render in the report's
-  "Needs Andrew" section. Don't run paid renders.
+- The original Phase 1 and Phase 3 scripts use free image capture and video preview. Later, Andrew authorized one Westbrook Street View image and five Rosscarrock community images with GPT Image 2.6 Sunburst. The comparison gallery opens saved images. Each paid view needs its own saved camera, job receipt, original and matching 3D source.
 
 ## The community to build (Anderson)
 
@@ -44,8 +43,8 @@ Run it twice: **Phase 1** (merged work only) and **Phase 3** (after the packages
 ### Site (Beltline + Anderson)
 - Menu order and sections exactly as S1, in both the Site step and the Map layers drawer.
 - Street names, then Street types: colours, legend and click card (S3).
-- Transit in Site Context; old saved preferences restore; route filter; stop card (S4).
-- Demographics card with density, and community areas drawn as areas, not broken lines (S5).
+- From Site Context, leave the all-routes overview near the site and select 304 MAX Yellow. Follow the line to its Woodpark turnaround. Switch to 201 Red Line, then choose All routes and check that nearby service returns. Click an active stop to read its serving routes (S4).
+- In Demographic Data, click either side of the downtown community boundary. Check the profile, whole-community shading and highlight. Switch the selected community from the list. Tilt the view, then clear the selection and check that its outline disappears (S5, S5b).
 - City Data order; permit status colours; property assessment outlines on the ground, not up buildings; the suburban growth layer fixed or removed (S6, S6b).
 - Land Use Map click → District card with uses, height and built-form rules with bylaw sections (S7).
 - Policy maps: record cold/warm load times against the S9 targets; no tile-by-tile patchwork.
@@ -53,7 +52,7 @@ Run it twice: **Phase 1** (merged work only) and **Phase 3** (after the packages
 
 ### Design (Anderson)
 - Category labels in bylaw language; TAC street tabs; Freeways contains skeletal/freeway streets (D2, D3).
-- Cross-section builder trial steps from D3a; intersection matrix from D3b (screenshots).
+- Draw and save the four Anderson pairings from [the junction matrix](TEST-REPORT.md#four-anderson-street-pairings). Reopen the collector settings. Inspect ramp seams, markings and furniture from curb height, save a corner edit, then reopen it and compare its settings with an older T junction (D3a, D3b).
 - Bridges connect at ground level at both ends (D3c).
 - Picker images: the audit contact sheet exists and every building card follows the chosen style (D3d).
 - Render-reference audit CSV shows no gaps for pickable buildings (D3e).
@@ -88,7 +87,7 @@ The production preview created and reopened both requested sites. Anderson saved
 | --- | --- | --- |
 | Create both sites and edit the boundary | Pass through Projects. T1 records HTTP 422 for a direct `/projects/new` visit. | `phase3-created-projects.json`, `phase3-anderson-seven-corners.jpg` |
 | Use City context and import GIS | City controls and live overview pass. Imported and reopened a GeoJSON outline. Beltlineâ€™s Direct Control card opened on the map and CC-COR rules opened through the legend. The proposed study reopened with two rezoned parcels and a custom area. Transit-stop cards and broader district coverage remain. | `phase3-beltline-district-proof.json`, `phase3-beltline-gis-proof.json`, `phase3-beltline-study-proof.json` |
-| Build a site and inspect its roads and bridges | Main street and bridge drawing pass. Additional model, park, detail, curved junction and bridge-variant trials remain. | `phase3-native-actions.json`, `phase3-anderson-bridge-east-landing.jpg` |
+| Build a site and inspect its roads and bridges | Main street and bridge drawing pass. The [December retest](#student-retest-on-december-9) covers the curved junction and four new pairings. Additional model, park, detail and bridge-variant trials remain. | `phase3-native-actions.json`, `phase3-anderson-bridge-east-landing.jpg` |
 | Export in five formats | Pass in independent readers. Vendor desktop checks remain. | `phase3-d8-student-export.zip`, `phase3-d8-format-proof.json` |
 | Share and save project versions | Editor accepted, guest stayed read-only, named version saved, independent copy opened. Final viewer/revoke and multi-model restore remain. | `phase3-beltline-sharing.json`, `phase3-beltline-copy.json` |
 | Save a Planning report and print PDF | Anderson returned 201, exported HTML at 200 and printed six A4 pages. Value awaits Andrew. | `phase3-anderson-planning-report.jpg`, `phase3-anderson-planning-report.pdf` |
@@ -108,6 +107,10 @@ The earlier table records the initial preview. The following checks used the com
 | Read downtown land-use rules | CR20-C20/R20 opened in five dropdowns with source links for height, floor area, uses and parking. | `student-edits-review/04-land-use-dropdowns.jpg` |
 | Assess Westbrook | The measured route was 70 m. Six properties intersected the site. Three zoning study areas reopened. Stop 7458 listed its three serving routes. | `artifacts/westbrook-student-2026-12-09/analysis/analysis-proof.json` and `zoning-and-site/zoning-site-proof.json` |
 | Walk over the road bridge | One continuous walk crossed both ramps, the truss and the higher landing. All 232 sampled heights followed the footway. | `student-edits-review/13-raised-bridge-both-landings.jpg` and `cold-walk-232-samples.json` |
+| Inspect a selected site feature | Click a transit stop, classified road, development permit, local-plan area, district and imported courtyard polygon. Check the highlighted geometry, its details and the empty courtyard. | `site-selection-proof/browser.json` |
+| Switch transit routes and check both ends | 304 and the Red Line kept their complete published shapes. All 165 sampled road positions showed the 304 overhead along downtown 6 Avenue SW. Returning to All routes restored 32 nearby routes. | `s4-transit-before.json` and `s4-transit-after.json` |
+| Draw four street pairings | Eight streets saved across four Anderson versions. The geometry diagram shows both 45.1° cases and the two 90° cases. Collector settings opened. Curb editing and close street-furniture inspection remain. | `student-edits-review/anderson-junction-matrix.json` and `anderson-junction-geometry.png` |
+| Check district catalogue matches | Crystal Brewhouse matched the discretionary brewery use in three tested districts. The mass-timber campus matched the defined post-secondary use in CR20-C20/R20. | `matching.test.ts` in `8e31e1c3c` |
 | Open six saved models | The three waterparks, the aquatic centre, the splash plaza and the bungalow reopened with detailed geometry. | `waterparks-cold-comparison.json` |
 | Check foreground occlusion | Two named street viewpoints hid both parts of the test building, while a high view showed both. A separate source-scene check confirmed that the authored-only design excludes city tiles. | `d12-beltline-depth-browser.json` and `d12-beltline-visible-control.jpg` |
 | Rotate, move and drag a house | Numeric rotation held the centre, translation matched both entered distances and dragging toward the fourplex preserved the heading. All three edits survived reopening. | `student-edits-review/exact-move-saved.jpg` and `student-edits-review/precision-cleanup-native.json` |
@@ -118,7 +121,9 @@ The earlier table records the initial preview. The following checks used the com
 | Edit a zoning corner on a phone | A trusted touch dragged the R-CG corner on the globe and in the 2D editor. Undo restored the original outlines after both edits. | `dec09-s8-touch.json` and `dec09-s8-phone-globe-corner.jpg` |
 | Import projected survey data | A zipped NAD83 UTM 11N shapefile reopened on a Beltline copy with all four corners matching the independent source in WGS84. | `dec09-beltline-shapefile-coordinates.json` |
 | Leave first-person Walk | A click at 940 × 620 and a touch tap at 390 × 844 reached the Exit Walk control and restored the previous design panel. | D3c in the [release table](PROGRESS.md#item-by-item-status) |
-| Download authored files | Each of the five formats downloaded directly. The two-format and five-format ZIPs contained the requested files. | `student-edit-qa.json` |
+| Generate and print planning quantities | On the four-building Archie Town copy, all 19 rows matched in the editor and five-page PDF. The report distinguished measured quantities, catalogue estimates, housing ranges and the unrecorded retail count. The historical report retained its original analysis. | [Archie Town results](TEST-REPORT.md#archie-town-planning-quantities) |
+| Open Present with a detailed catalogue building | The ordinary four-building placement succeeded, the Bath Stone Grand file matched its published SHA-256, and Image and free Video opened across a reload. | `student-edits-review/fixed-glb-present.json` |
+| Download authored files | All five formats downloaded directly on Anderson, and the two-format and full ZIPs matched the selection. On an Archie Town copy, installed Chrome saved the DXF automatically and the DXF/GeoJSON ZIP through the visible download link after a blocked first attempt. ezdxf and GeoJSON readers each found five features. | `student-edit-qa.json` and [Windows download evidence](TEST-REPORT.md#windows-downloads) |
 | Compare render styles | The dialog opened with the loaded Render panel while offline. The original and saved Watercolour example appeared when connectivity returned. | `student-edits-review/02-render-style-comparison.jpg` |
 | Restore drawings and revoke a viewer | A Westbrook copy restored two removed buildings, undid the restore and restored both again. A revoked viewer received HTTP 403 in a second browser session. | `westbrook-restore-roundtrip.json` and `westbrook-viewer-revocation.json` |
 | Review the flight | The four-second authored flight played and scrubbed in Chrome. All five positions on a lower route displayed the full models after the loading fix. | [Flight original and receipts](https://drive.google.com/drive/folders/1_0JhoJAyGfbHPcsdJkEJbRv6pl4qx82n) |
