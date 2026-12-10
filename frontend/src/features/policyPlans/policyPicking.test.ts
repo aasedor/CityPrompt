@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { zoningSurfaceGeometry } from '@/features/referenceLayers/zoningSurfaceGeometry';
 import type { Position, ZoningOverlay } from '@/features/referenceLayers/zoningLabels';
-import { pickPolicyMesh, policyInspectionAllowed, pickEditableZoneBeforePolicy } from './policyPicking';
+import { nearestVisibleCityDistance, pickPolicyMesh, policyInspectionAllowed, pickEditableZoneBeforePolicy } from './policyPicking';
 import { direct3DInstanceUserData, direct3DZoneInstanceDescriptor } from '@/components/viewer/globe/direct3dCapture';
 
 function rectangle(w: number, s: number, e: number, n: number): Position[] {
@@ -84,4 +84,17 @@ describe('policy surface picking', () => {
     expect(policyInspectionAllowed({ ...state, enabled: false })).toBe(false);
     expect(policyInspectionAllowed({ ...state, opacity: 0 })).toBe(false);
   });
+});
+
+
+it('allows clicking visible policy ink and occludes the vector behind a roof in the selected screen ray', () => {
+  const city = new THREE.Group(), roof = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 12), new THREE.MeshBasicMaterial());
+  roof.position.set(0, 0, 10); city.add(roof); city.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(0, 0, 30), new THREE.Vector3(0, 0, -1));
+  expect(nearestVisibleCityDistance(ray, city)).toBeCloseTo(14);
+  ray.ray.origin.x = 12;
+  expect(nearestVisibleCityDistance(ray, city)).toBe(Infinity);
+  roof.visible = false; ray.ray.origin.x = 0;
+  expect(nearestVisibleCityDistance(ray, city)).toBe(Infinity);
+  roof.geometry.dispose(); roof.material.dispose();
 });

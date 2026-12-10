@@ -71,16 +71,15 @@ function ReferenceOutline({ layer, terrainHeight }: { layer: ReferenceLayer; ter
   }, [layer.id, layer.feature_collection, layer.color]);
   const isPublicAreaOrLine = PUBLIC_DATASETS.some(dataset => layer.id === `public-data:${dataset.id}` && dataset.geometry !== 'point');
   const referenceHeight = isPublicAreaOrLine ? terrainHeight : undefined;
-  const isStreetTypes = layer.id === STREET_TYPES_LAYER_ID;
   if (colourGroups) return <>{colourGroups.map(([colour, featureIndices]) =>
     <PlainReferenceOutline key={colour} layer={layer} color={colour} featureIndices={featureIndices} referenceHeight={referenceHeight}
-      initialHeight={isStreetTypes ? terrainHeight : undefined} lineDepthTest={isStreetTypes} />
+      fallbackHeight={terrainHeight} />
   )}</>;
-  return <PlainReferenceOutline layer={layer} referenceHeight={referenceHeight} />;
+  return <PlainReferenceOutline layer={layer} referenceHeight={referenceHeight} fallbackHeight={terrainHeight} />;
 }
 
-function PlainReferenceOutline({ layer, referenceHeight, featureIndices, color = layer.color, initialHeight, lineDepthTest }: {
-  layer: ReferenceLayer; referenceHeight?: number; featureIndices?: number[]; color?: string; initialHeight?: number; lineDepthTest?: boolean;
+function PlainReferenceOutline({ layer, referenceHeight, featureIndices, color = layer.color, fallbackHeight }: {
+  layer: ReferenceLayer; referenceHeight?: number; featureIndices?: number[]; color?: string; fallbackHeight: number;
 }) {
   const data = useMemo<TransportSnapshot>(() => {
     const features: TransportSnapshot['features'] = [];
@@ -99,5 +98,5 @@ function PlainReferenceOutline({ layer, referenceHeight, featureIndices, color =
   }, [layer.feature_collection, layer.created_at, layer.source_filename, featureIndices]);
   return <GlobeTransportVectors data={data} mapId={`reference:${layer.id}`} opacity={layer.opacity} color={color}
     order={990} pointRadius={layer.id.startsWith('public-data:') ? 2.5 : undefined} referenceHeight={referenceHeight}
-    initialHeight={initialHeight} lineDepthTest={lineDepthTest} />;
+    initialHeight={fallbackHeight} />;
 }

@@ -1,104 +1,95 @@
-import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
-import { buildGroundedTransport, sampleGeographicSurface } from './groundedTransport';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { buildGroundedTransport } from './groundedTransport';
+import { makePolicyGround } from './policyTerrain';
 import type { TransportSnapshot } from './transportVectors';
+import terrain from './calgaryPolicyTerrain.json';
 
 const data: TransportSnapshot = { type: 'FeatureCollection', network: '5a', retrieved: 'today', sources: {}, featureCount: 2, features: [
   { type: 'Feature', id: 'route', properties: { category: 'existing-pathway', source: 'test' }, geometry: { type: 'LineString', coordinates: [[-114.07, 51.05], [-114.069, 51.05]] } },
   { type: 'Feature', id: 'stop', properties: { category: 'service-stop', source: 'test' }, geometry: { type: 'Point', coordinates: [-114.07, 51.05] } },
 ] };
+
+const groundFor = (geometry: THREE.BufferGeometry, attribute: string, origin: THREE.Vector3) => {
+  const vertices = geometry.getAttribute(attribute);
+  return Array.from({ length: vertices.count }, (_, i) => {
+    const point = new THREE.Vector3().fromBufferAttribute(vertices, i).add(origin);
+    return WGS84_ELLIPSOID.getPositionToCartographic(point, { lat: 0, lon: 0, height: 0 });
+  });
+};
+
 describe('grounded transportation', () => {
-  it('places every assessment outline segment at the site terrain height without tile samples', () => {
-    const outlines = { ...data, features: [data.features[0]], featureCount: 1 };
-    const result = buildGroundedTransport(outlines, 'reference:public-data:assessments', 990, { referenceHeight: 1042 });
-    expect(result.nodes.length).toBeGreaterThan(5);
-    for (const node of result.nodes) {
-      expect(node.height).toBe(1042);
-      expect(WGS84_ELLIPSOID.getPositionElevation(node.position.clone().add(result.origin))).toBeCloseTo(1042.2, 3);
-    }
-    expect(result.objects[0].geometry.getAttribute('instanceGrounded').array.every(value => value === 1)).toBe(true);
-    result.dispose();
+  it('interpolates a sloping bare-earth grid and admits points along its outer edges', () => {
+    const at = makePolicyGround(new Int16Array([10000, 10100, 10300, 10400]), {
+      bounds: [-114.1, 51, -114, 51.1], columns: 2, rows: 2,
+    });
+    expect(at(-114.05, 51.05)).toBeCloseTo(1020, 6);
+    expect(at(-114, 51.1)).toBeCloseTo(1040, 6);
+    expect(at(-114.1, 51)).toBe(1000);
+    expect(at(-114.2, 51.05)).toBeNull();
+    expect(() => makePolicyGround(new Int16Array(2))).toThrow();
   });
 
-  it('uses one ground sample and a small flat marker for optional public points', () => {
-    const points = { ...data, features: [data.features[1]], featureCount: 1 };
-    const result = buildGroundedTransport(points, 'reference:public-data:trees', 990, { pointRadius: 2.5 });
-    expect(result.nodes).toHaveLength(1);
-    expect(result.objects[0].geometry.getAttribute('position').array.every(n => n === 0)).toBe(true);
-    result.setHeight(result.nodes[0], 1030);
-    const positions = result.objects[0].geometry.getAttribute('position');
-    for (let i = 0; i < positions.count; i++) {
-      const local = new THREE.Vector3().fromBufferAttribute(positions, i);
-      expect(local.distanceTo(result.nodes[0].position)).toBeLessThan(2.55);
-      expect(WGS84_ELLIPSOID.getPositionElevation(local.add(result.origin))).toBeCloseTo(1030.2, 1);
+  it('keeps Macleod transit at street elevation beside downtown roofs and follows rising ground to the north', () => {
+    const bytes = readFileSync(path.join(process.cwd(), 'public', terrain.asset));
+    const at = makePolicyGround(new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2));
+    expect(at(-114.0585, 51.045)).toBeCloseTo(1028.95, 1);
+    expect(at(-114.092, 51.075)! - at(-114.085, 51.06)!).toBeGreaterThan(19);
+    const downtown: TransportSnapshot = { ...data, features: [{ ...data.features[0],
+      geometry: { type: 'LineString', coordinates: [[-114.0585, 51.044], [-114.0585, 51.045]] } }] };
+    const ink = buildGroundedTransport(downtown, 'mdp-2', 970, { groundAt: at, initialHeight: 1195 });
+    const route = ink.objects[0];
+    const points = groundFor(route.geometry, 'instanceEnd', ink.origin);
+    expect(points.length).toBeGreaterThan(8);
+    for (const p of points) {
+      expect(p.height).toBeCloseTo(at(p.lon * 180 / Math.PI, p.lat * 180 / Math.PI)! + 0.2, 1);
+      expect(p.height).toBeLessThan(1030);
     }
-    result.dispose();
+    ink.dispose();
   });
-  it('rejects transient Calgary tile heights kilometres above or below the city without inventing ground', () => {
-    const root = new THREE.Group(), shown = new THREE.Mesh(); root.add(shown);
-    const ray = new THREE.Raycaster();
-    for (const height of [-27836, 3400]) {
-      const point = WGS84_ELLIPSOID.getCartographicToPosition(51.05 * Math.PI / 180, -114.07 * Math.PI / 180, height, new THREE.Vector3());
-      vi.spyOn(ray, 'intersectObjects').mockReturnValue([{ object: shown, point, distance: 50000-height }]);
-      expect(sampleGeographicSurface(-114.07, 51.05, [root], ray)).toBeNull();
+
+  it('depth-tests lines and point disks with preserved feature identifiers and explicit map picking', () => {
+    const ink = buildGroundedTransport(data, 'ctp-2', 970, { groundAt: (lng) => 1000 + (lng + 114.07) * 10000 });
+    expect(ink.objects).toHaveLength(2);
+    expect(ink.objects[0]).toBeInstanceOf(LineSegments2);
+    for (const object of ink.objects) {
+      const material = object.material as THREE.Material;
+      expect(material.depthTest).toBe(true);
+      expect(material.depthWrite).toBe(false);
+      expect(object.userData.cityPolicyId).toBe('ctp-2');
+      expect(typeof object.userData.policyRaycast).toBe('function');
     }
+    expect(ink.objects[0].userData.transportIds.every((id: string) => id === 'route')).toBe(true);
+    expect(ink.objects[1].userData.transportIds).toEqual(Array(16).fill('stop'));
+    const points = groundFor(ink.objects[1].geometry, 'position', ink.origin);
+    expect(Math.max(...points.map(p => p.height)) - Math.min(...points.map(p => p.height))).toBeGreaterThan(1);
+    ink.dispose();
   });
-  it('ignores cached tile hits detached from the visible tile root', () => {
-    const root = new THREE.Group(), shown = new THREE.Mesh(), detached = new THREE.Mesh();
-    root.add(shown);
-    const point = (height: number) => WGS84_ELLIPSOID.getCartographicToPosition(51.05 * Math.PI / 180, -114.07 * Math.PI / 180, height, new THREE.Vector3());
-    const ray = new THREE.Raycaster();
-    vi.spyOn(ray, 'intersectObjects').mockReturnValue([
-      { object: detached, point: point(3400), distance: 46600 },
-      { object: shown, point: point(1030), distance: 48970 },
-    ]);
-    expect(sampleGeographicSurface(-114.07, 51.05, [root], ray)).toBeCloseTo(1030, 4);
-  });
-  it('densifies routes and follows location-specific elevations without a camera or site datum', () => {
-    const result = buildGroundedTransport(data, 'test', 970);
-    expect(result.nodes.length).toBeGreaterThan(5);
-    expect(new Set(result.chunks.flatMap(chunk => chunk.nodes))).toEqual(new Set(result.nodes));
-    for (const node of result.nodes) result.setHeight(node, 1000 + (node.lng + 114.07) * 10000);
-    for (const node of result.nodes) {
-      const world = node.position.clone().add(result.origin);
-      expect(WGS84_ELLIPSOID.getPositionElevation(world)).toBeCloseTo(1000 + (node.lng + 114.07) * 10000 + .2, 4);
+
+  it('preserves an explicit level site reference and keeps each public point symbol compact', () => {
+    const ink = buildGroundedTransport(data, 'reference:public-data', 990, { referenceHeight: 1042, pointRadius: 2.5, groundAt: () => 999 });
+    const route = groundFor(ink.objects[0].geometry, 'instanceStart', ink.origin);
+    expect(route.length).toBeGreaterThan(5);
+    for (const point of [...route, ...groundFor(ink.objects[1].geometry, 'position', ink.origin)]) {
+      expect(point.height).toBeCloseTo(1042.2, 2);
     }
-    // Geographic coordinates remain grounded, but map ink must stay readable
-    // when the Google mesh lies above a sampled line or stop triangle.
-    expect(result.objects.every(o => !(o.material as THREE.Material).depthTest)).toBe(true);
-    expect(result.objects.every(o => !(o.material as THREE.Material).depthWrite)).toBe(true);
-    expect(result.objects[0].userData.transportIds.every((id: string) => id === 'route')).toBe(true);
-    expect(result.objects[1].userData.transportIds.every((id: string) => id === 'stop')).toBe(true);
-    result.dispose();
+    const vertices = ink.objects[1].geometry.getAttribute('position');
+    const center = new THREE.Vector3().fromBufferAttribute(vertices, 0);
+    for (let i = 0; i < vertices.count; i++) expect(new THREE.Vector3().fromBufferAttribute(vertices, i).distanceTo(center)).toBeLessThan(2.55);
+    ink.dispose();
   });
-  it('hides unknown ground, retains measured locations on missing tiles, and drapes stop edges too', () => {
-    const result = buildGroundedTransport(data, 'test', 970);
-    expect(result.nodes.every(n => n.height === null)).toBe(true);
-    expect(result.objects[0].geometry.getAttribute('instanceGrounded').array.every(n => n === 0)).toBe(true);
-    const stop = result.objects[1];
-    expect(stop.geometry.getAttribute('position').array.every(n => n === 0)).toBe(true);
-    result.nodes.forEach(n => result.setHeight(n, 1030));
-    expect(result.objects[0].geometry.getAttribute('instanceGrounded').array.every(n => n === 1)).toBe(true);
-    const before = result.nodes[0].position.clone();
-    result.setHeight(result.nodes[0], null);
-    expect(result.nodes[0].position.equals(before)).toBe(true);
-    expect(stop.geometry.getAttribute('position').count).toBeGreaterThan(20);
-    result.dispose();
-  });
-  it('does not create zero-length line instances from duplicate source coordinates', () => {
-    const source = { ...data, features: [{ ...data.features[0], geometry: { type: 'LineString' as const, coordinates: [[-114.07, 51.05], [-114.07, 51.05]] } }] };
-    const result = buildGroundedTransport(source, 'test', 970);
-    expect(result.objects).toHaveLength(0);
-    result.dispose();
-  });
-  it('casts along geographic vertical against visible ground, independent of camera direction', () => {
-    const world = WGS84_ELLIPSOID.getCartographicToPosition(51.05 * Math.PI / 180, -114.07 * Math.PI / 180, 1100, new THREE.Vector3());
-    const normal = WGS84_ELLIPSOID.getCartographicToNormal(51.05 * Math.PI / 180, -114.07 * Math.PI / 180, new THREE.Vector3());
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshBasicMaterial());
-    plane.position.copy(world); plane.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal); plane.updateMatrixWorld(true);
-    expect(sampleGeographicSurface(-114.07, 51.05, [plane])).toBeCloseTo(1100, 5);
-    plane.visible = false;
-    expect(sampleGeographicSurface(-114.07, 51.05, [plane])).toBeNull();
+
+  it('omits uncovered segments and zero-length lines and can use the local reference outside Calgary', () => {
+    expect(buildGroundedTransport(data, 'test', 0, { groundAt: () => null }).objects).toHaveLength(0);
+    const fallback = buildGroundedTransport(data, 'test', 0, { groundAt: () => null, initialHeight: 44 });
+    expect(groundFor(fallback.objects[0].geometry, 'instanceStart', fallback.origin)[0].height).toBeCloseTo(44.2, 2);
+    fallback.dispose();
+    const repeated: TransportSnapshot = { ...data, features: [{ ...data.features[0],
+      geometry: { type: 'LineString', coordinates: [[-114.07, 51.05], [-114.07, 51.05]] } }] };
+    expect(buildGroundedTransport(repeated, 'test', 0, { referenceHeight: 1042 }).objects).toHaveLength(0);
   });
 });

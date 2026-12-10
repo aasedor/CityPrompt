@@ -266,7 +266,7 @@ export function readCityPlanPreferences(
         {
           enabled: saved?.enabled === true,
           ...(saved?.citywide === true ? { citywide: true } : {}),
-          ...(map.group !== 'TRANSIT' && saved?.format === 'pdf' ? { format: 'pdf' as const } : {}),
+          ...(map.group !== 'TRANSIT' && (saved?.format === 'pdf' || saved?.format === 'vector') ? { format: saved.format } : {}),
           ...(map.id === 'service-routes' && typeof saved?.routeId === 'string' ? { routeId: saved.routeId } : {}),
           opacity:
             typeof saved?.opacity === "number" && Number.isFinite(saved.opacity)
