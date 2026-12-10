@@ -26,6 +26,18 @@ The signed-in local classroom editor uses the live project API, the Model Librar
 
 The visual material audit found 19 distinct local test PNGs and 12 MP4 files. The previous runs exceeded Andrew's three-video limit. Drive readback verified eight completed PNG originals, four video previews and three provider-input clips. One paid Omni submission returned HTTP 403 without a provider job, output or usage receipt. [Review folder](https://drive.google.com/drive/folders/1ShDXmefQd-1bUGqPN3pK9dGAHrxcLvXZ)
 
+### Policy map loading on Anderson
+
+These signed-in Chrome trials used the same Anderson site, 4.096 Mbps download, 60 ms latency and disabled browser HTTP cache. Warm toggles reused decoded textures. Each time is measured from the map switch to a complete sheet in the active 3D scene.
+
+| State when the student opened MDP Urban Structure | First complete visible sheet | Full detail | Second toggle |
+| --- | ---: | ---: | ---: |
+| City still loading, before the complete-detail fix | 22.987 s | 22.987 s | 0.040 s |
+| City still loading, after the fix | 14.311 s | 14.311 s | 0.032 s |
+| City loaded, after the fix | 0.899 s | 0.899 s | 0.040 s |
+
+City-network activity varied between the two loading runs. A separate controlled trial held the actual overview response after all four site tiles arrived. The earlier version still showed zero tiles. The corrected version displayed all four textures together before the overview was released. Each warm run made zero additional overview requests. The city-loaded case met the 1.5 s first-display, 4 s detail and 300 ms warm targets. A slow cold start during concurrent city downloads and the Lux-host timings remain open. Local receipts are `dec09-s9-hold-before.json`, `dec09-s9-hold-after.json`, `dec09-s9-settled.json`, `dec09-s9-fixed-loading.json` and `dec09-s9-fixed-cityReady.json`.
+
 ### Claude model handoff
 
 The [reviewed GLB commit](https://github.com/aasedor/CityPrompt/commit/66ff985e64dd973b775f8b6afa9863e9ae2dac13) contains 19,610,304 bytes in Git LFS. Each full SHA-256 matched the independent review after rebuilding and again after fetching into an empty LFS cache. The table shows the first 14 hexadecimal characters for identification.
