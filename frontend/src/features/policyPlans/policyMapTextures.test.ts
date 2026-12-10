@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { Texture } from 'three';
-import { PolicyMapTextureCache } from './policyMapTextures';
+import { canDisplayPolicySheet, PolicyMapTextureCache } from './policyMapTextures';
 
 const smallTexture = () => new Texture(Object.assign(document.createElement('canvas'), { width: 8, height: 8 }));
 
@@ -34,4 +34,14 @@ it('allows a failed texture request to be retried', async () => {
   const next = cache.acquire('map');
   await expect(next.texture).resolves.toBeInstanceOf(Texture);
   next.release();
+});
+
+it('draws a complete visible detail set while the citywide overview is still loading', () => {
+  const visible = [{ index: 4 }, { index: 7 }];
+  const detail = new Map([[4, smallTexture()]]);
+  expect(canDisplayPolicySheet(visible, undefined, detail)).toBe(false);
+  detail.set(7, smallTexture());
+  expect(canDisplayPolicySheet(visible, undefined, detail)).toBe(true);
+  expect(canDisplayPolicySheet([...visible, { index: 9 }], undefined, detail)).toBe(false);
+  expect(canDisplayPolicySheet([...visible, { index: 9 }], smallTexture(), detail)).toBe(true);
 });
