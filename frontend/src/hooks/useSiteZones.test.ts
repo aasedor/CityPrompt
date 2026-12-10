@@ -3,7 +3,7 @@ import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useSiteZones } from './useSiteZones';
-import { siteZonesApi, zoneHistoryApi } from '@/services/api';
+import { siteZonesApi, versionsApi, zoneHistoryApi } from '@/services/api';
 import type { SiteZone } from '@/types';
 import { useViewerStore } from '@/store';
 import { useUndoRedoStore } from '@/store/undoRedo';
@@ -19,6 +19,7 @@ vi.mock('@/services/api', () => ({
     fetchContext: vi.fn(),
   },
   zoneHistoryApi: { restoreSnapshot: vi.fn() },
+  versionsApi: { create: vi.fn() },
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -70,6 +71,43 @@ describe('useSiteZones', () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
+  });
+
+  it('keeps cleanup unapplied when its backup fails, then saves on retry and restores without another backup', async () => {
+    const box = { id: 'fragment', lng: -114, lat: 51, altitude: 1051, width: 4, depth: 4, height: 3, yaw: 0, enabled: true };
+    let saved: SiteZone = { ...makeZone(REAL_ZONE_ID), properties: { terrain_elevation_m: 1050 } };
+    const writes: string[] = [];
+    vi.mocked(siteZonesApi.list).mockImplementation(async () => [saved]);
+    vi.mocked(siteZonesApi.update).mockImplementation(async (_id, data) => {
+      writes.push('zone');
+      saved = { ...saved, properties: data.properties };
+      return saved;
+    });
+    vi.mocked(versionsApi.create).mockRejectedValueOnce(new Error('Backup unavailable')).mockImplementationOnce(async () => {
+      writes.push('version');
+      return { id: 'v1', project_id: PROJECT_ID, name: 'Before map cleanup', note: null, kind: 'auto',
+        created_by_name: null, zone_count: 1, created_at: null };
+    });
+    const { result } = renderHook(() => useSiteZones(PROJECT_ID), { wrapper });
+    await waitFor(() => expect(result.current.siteZones).toHaveLength(1));
+    const hide = { zoneId: REAL_ZONE_ID, data: {}, mapCleanupBoxes: [box] };
+    await act(async () => {
+      await expect(result.current.updateZone.mutateAsync(hide)).rejects.toThrow(/version/i);
+    });
+    expect(siteZonesApi.update).not.toHaveBeenCalled();
+    expect(saved.properties).toEqual({ terrain_elevation_m: 1050 });
+    expect(useUndoRedoStore.getState().undoStack).toHaveLength(0);
+    await act(async () => { await result.current.updateZone.mutateAsync(hide); });
+    expect(writes).toEqual(['version', 'zone']);
+    expect(versionsApi.create).toHaveBeenCalledWith(PROJECT_ID, 'Before map cleanup', undefined, 'auto');
+    expect(saved.properties).toEqual({ terrain_elevation_m: 1050, map_cleanup: { version: 1, boxes: [box] } });
+    expect(useUndoRedoStore.getState().undoStack).toHaveLength(1);
+    await act(async () => {
+      await result.current.updateZone.mutateAsync({ ...hide, mapCleanupBoxes: [] });
+    });
+    expect(writes).toEqual(['version', 'zone', 'zone']);
+    expect(versionsApi.create).toHaveBeenCalledTimes(2);
+    expect(saved.properties).toEqual({ terrain_elevation_m: 1050, map_cleanup: { version: 1, boxes: [] } });
   });
 
   it('persists the plan label on the latest queued zone revision without changing its design properties', async () => {

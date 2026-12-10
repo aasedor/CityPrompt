@@ -111,6 +111,19 @@ it('uses the park reference photograph while placing the same exact native model
   expect(onPlacement).toHaveBeenCalledWith(choice.placements[0]);
 });
 
+it.each([
+  ['calgary_skeletal', 'TAC: Freeway · Calgary: Skeletal Road'],
+  ['calgary_local_industrial', 'TAC: Local road · Calgary: Industrial Street'],
+  ['calgary_alley', 'TAC: Local road · Calgary: Lanes (Alleys)'],
+  ['calgary_collector', 'TAC: Collector · Calgary: Collector'],
+  ['brt_bus_rapid_transit_corridor', 'TAC: Special road · Calgary: No assigned CTP class'],
+])('shows the reviewed road class for %s on the collapsed card', (archetype, expected) => {
+  const choice = CANONICAL_CHOICES.find(item => item.domain === 'street_pathway' && item.option.id === archetype)!;
+  render(<CanonicalCatalogueCard choice={choice} selected={null} onPlacement={vi.fn()} onDraw={vi.fn()} />);
+  expect(screen.getByText(expected)).toBeVisible();
+  expect(screen.getByRole('button', { name: /Expand details/ })).toHaveAttribute('aria-expanded', 'false');
+});
+
 it('shows the curated copy and variant name while placing the unchanged registry asset', () => {
   const choice = CANONICAL_CHOICES.find(c => c.placements[0]?.id === 'clay_neoclassical_brick_headquarters')!;
   const asset = choice.placements[0];

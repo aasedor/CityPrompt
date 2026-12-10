@@ -24,14 +24,14 @@ export function MapCleanupControls({ boxes, draft, picking, onDraft, onPick, onS
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
   useEffect(() => { setConfirming(false); }, [draft]);
   const button = 'min-h-11 rounded-lg border-2 border-slate-900 bg-white px-3 text-sm font-semibold disabled:opacity-40';
-  const save = async (next: MapCleanupBox[], undoable = false) => {
+  const save = async (next: MapCleanupBox[]) => {
     if (validMapCleanupBoxes(next).length !== next.length) { setMessage('Use a box between 0.2 and 20 metres on each side.'); return; }
     const previous = boxes;
     setSaving(true); setMessage('');
     try {
       await onSave(next);
       setMessage('Cleanup saved.');
-      if (undoable) offerUndo(previous);
+      offerUndo(previous);
     }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Cleanup could not save. Your draft is still here.'); }
     finally { setSaving(false); setConfirming(false); }
@@ -40,14 +40,17 @@ export function MapCleanupControls({ boxes, draft, picking, onDraft, onPick, onS
     window.clearTimeout(undoTimer.current); setUndoTo(null); toast.dismiss('map-cleanup-undo');
     setSaving(true);
     try { await onSave(previous); setMessage('Undone. The map is back as it was.'); }
-    catch (error) { setMessage(error instanceof Error ? error.message : 'Undo could not save. Use Restore on the fragment instead.'); }
+    catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Undo could not save. Try again.');
+      offerUndo(previous, 'Undo could not save.');
+    }
     finally { setSaving(false); }
   };
-  function offerUndo(previous: MapCleanupBox[]) {
+  function offerUndo(previous: MapCleanupBox[], notice = 'Map cleanup applied.') {
     setUndoTo(previous);
     window.clearTimeout(undoTimer.current);
     undoTimer.current = window.setTimeout(() => setUndoTo(null), MAP_CLEANUP_UNDO_MS);
-    toast(t => <span className="flex items-center gap-3">Map cleanup applied.
+    toast(t => <span className="flex items-center gap-3">{notice}
       <button type="button" className="min-h-11 rounded-lg border-2 border-slate-900 px-3 font-semibold" onClick={() => { toast.dismiss(t.id); void undo(previous); }}>Undo</button>
     </span>, { id: 'map-cleanup-undo', duration: MAP_CLEANUP_UNDO_MS });
   }
@@ -81,7 +84,7 @@ export function MapCleanupControls({ boxes, draft, picking, onDraft, onPick, onS
       {confirming ? <div role="alertdialog" aria-label="Confirm map cleanup" className="space-y-2 rounded-lg border-2 border-amber-600 bg-amber-50 p-2 text-xs">
         <p>Hide the 3D map inside the orange box, {draft.width} × {draft.depth} × {draft.height} m? A version of the project is saved first, and you can Undo for 15 seconds or Restore the fragment at any time.</p>
         <button className={`${button} w-full bg-lime-300`} disabled={saving}
-          onClick={() => void save([...boxes.filter(box => box.id !== draft.id), draft], true)}>Yes, hide this fragment</button>
+          onClick={() => void save([...boxes.filter(box => box.id !== draft.id), draft])}>Yes, hide this fragment</button>
         <button className={`${button} w-full`} disabled={saving} onClick={() => setConfirming(false)}>Keep editing the box</button>
       </div> : <button className={`${button} w-full bg-lime-300`} disabled={saving || validMapCleanupBoxes([draft]).length !== 1}
         onClick={() => setConfirming(true)}>Apply cleanup</button>}
@@ -91,7 +94,7 @@ export function MapCleanupControls({ boxes, draft, picking, onDraft, onPick, onS
       <p>Fragment {index + 1} · {box.enabled ? 'hidden' : 'restored'} · {box.width} × {box.depth} × {box.height} m</p>
       <div className="mt-1 flex flex-wrap gap-1"><button className={button} disabled={saving} onClick={() => onDraft(box)} aria-label={`Edit fragment ${index + 1}`}>Edit</button>
         <button className={button} disabled={saving} aria-label={`${box.enabled ? 'Restore' : 'Hide'} fragment ${index + 1}`} onClick={() => void save(boxes.map(item => item.id === box.id ? { ...item, enabled: !item.enabled } : item))}>{box.enabled ? 'Restore' : 'Hide'}</button>
-        <button className={button} disabled={saving} aria-label={`Remove cleanup ${index + 1}`} onClick={() => { onDraft(null); void save(boxes.filter(item => item.id !== box.id), true); }}>Remove</button></div>
+        <button className={button} disabled={saving} aria-label={`Remove cleanup ${index + 1}`} onClick={() => { onDraft(null); void save(boxes.filter(item => item.id !== box.id)); }}>Remove</button></div>
     </div>)}</div>}
     {message && <p role="status" className="mt-3 text-xs">{message}</p>}
   </section>;

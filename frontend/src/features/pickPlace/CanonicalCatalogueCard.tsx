@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { CalgaryGuideDetails } from '@/features/calgaryCatalogue/CatalogueBrowser';
-import { classifyCalgaryVariant } from '@/features/calgaryCatalogue/guide';
+import { classifyCalgaryVariant, streetCardClassification } from '@/features/calgaryCatalogue/guide';
 import { StreetCrossSection } from './StreetCrossSection';
 import type { CatalogueAsset } from './assetRegistry';
 import type { CanonicalChoice, CanonicalSelection } from './canonicalCatalogue';
@@ -58,6 +58,8 @@ export function CanonicalCatalogueCard({ choice, selected, activeStreetVariant, 
   const dwellingRange = quantities?.estimated_dwellings_range;
   const referenceLotArea = building && (building.referenceLotAreaM2 ?? building.width * building.depth);
   const variantGuide = classifyCalgaryVariant(option.id, variantId);
+  const guide = placement?.calgaryGuide ?? variantGuide ?? option.calgaryGuide;
+  const streetClass = choice.domain === 'street_pathway' && streetCardClassification(option.id, guide?.groupId);
   const thumbnail = pickerHeroImage(placement?.id,
     (choice.groupedVariants ? variant?.thumbnailUrl || placement?.thumbnail : undefined)
       || option.photoUrl || option.catalogCardImageUrl || variant?.thumbnailUrl || placement?.thumbnail || '');
@@ -71,12 +73,15 @@ export function CanonicalCatalogueCard({ choice, selected, activeStreetVariant, 
   const imageSources = [...new Set([thumbnail, option.photoUrl, variant?.thumbnailUrl].filter((url): url is string => Boolean(url)))];
   return <article className="overflow-hidden rounded-xl border border-slate-300 bg-white">
     <button type="button" aria-label={`${label} · ${placementAction}`} title={placementAction}
+      aria-describedby={streetClass ? `${detailsId}-street-class` : undefined}
       aria-pressed={placement ? (placement.kind === 'street' ? activeStreetVariant === variantId : selected === placement.id) : false}
       onClick={() => placement ? onPlacement(placement) : onDraw({ choice, variant })}
       className="group w-full text-left hover:bg-lime-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px]">
       <CatalogueThumbnail key={JSON.stringify(imageSources)} sources={imageSources} label={label} />
       <span className="block p-3">
         <span className="block text-sm font-bold">{label}</span>
+        {streetClass && <span id={`${detailsId}-street-class`} className="mt-1 block text-[11px] font-medium text-slate-600"
+          title="Functional group and comparable Calgary Transportation Plan street type">{streetClass}</span>}
         {choice.domain==='building' && <span className="mt-1 block text-[11px] font-medium text-slate-600">{lesson && lesson.status!=='classified' ? 'Style to be confirmed' : styles.map(id=>catalogueStyleLabel(id)).join(' · ') || 'Style not catalogued'}</span>}
       </span>
     </button>
@@ -121,7 +126,7 @@ export function CanonicalCatalogueCard({ choice, selected, activeStreetVariant, 
         </select>
       </label>}
       {placement?.kind === 'street' && <StreetCrossSection asset={placement} />}
-      {(placement?.calgaryGuide ?? variantGuide ?? option.calgaryGuide) && <CalgaryGuideDetails classification={(placement?.calgaryGuide ?? variantGuide ?? option.calgaryGuide)!} />}
+      {guide && <CalgaryGuideDetails classification={guide} />}
       <button type="button" onClick={() => placement ? onPlacement(placement) : onDraw({choice, variant})}
         className="min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 text-sm font-bold text-slate-950 hover:bg-lime-200">
         {placementAction}

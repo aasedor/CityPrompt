@@ -61,3 +61,28 @@ it('asks for an automatic version only when more of the map would be hidden', ()
   expect(cleanupHidesMore([box], [])).toBe(false);
   expect(cleanupHidesMore([box], [box])).toBe(false);
 });
+
+it('keeps the draft and offers Undo only for a saved change, including after a failed Undo', async () => {
+  const box: MapCleanupBox = { id: 'one', lng: -114, lat: 51, altitude: 1051, width: 4, depth: 4, height: 3, yaw: 0, enabled: true };
+  const save = vi.fn().mockRejectedValueOnce(new Error('Version unavailable')).mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('Restore interrupted')).mockResolvedValueOnce(undefined);
+  const props = { boxes: [], draft: box, picking: false, onDraft: vi.fn(), onPick: vi.fn(), onSave: save, onClose: vi.fn() };
+  const view = render(<MapCleanupControls {...props} />);
+  const confirm = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Apply cleanup' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, hide this fragment' }));
+  };
+  confirm();
+  await screen.findByText('Version unavailable');
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  expect(screen.getByLabelText('Box width (m)')).toHaveValue(4);
+  confirm();
+  await screen.findByText('Cleanup saved.');
+  view.rerender(<MapCleanupControls {...props} boxes={[box]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  await screen.findByText('Restore interrupted');
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  await screen.findByText(/Undone/);
+  expect(save.mock.calls.map(([boxes]) => boxes)).toEqual([[box], [box], [], []]);
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});

@@ -1,3 +1,5 @@
+import type { StreetTypeGroup } from '@/features/referenceLayers/streetTypes';
+
 /** Educational browsing metadata, never a parcel permission or geometry preset.
  * Reviewed against City sources on 2026-09-05. See docs/CALGARY_CATALOGUE_GUIDE.md.
  */
@@ -157,13 +159,13 @@ export function calgaryGroup(classification?: CalgaryClassification) {
  * the five student-facing groups. Intersections and calming are street
  * elements, not road classes. Browsing labels only; ids stay stable. */
 export type TacClass = 'freeways' | 'arterials' | 'collectors' | 'local_roads' | 'special_roads' | 'street_elements';
-export const TAC_CLASSES: ReadonlyArray<{ id: TacClass; label: string; note: string }> = [
-  { id: 'freeways', label: 'Freeways', note: 'TAC freeways and expressways; Calgary skeletal roads.' },
-  { id: 'arterials', label: 'Arterials', note: 'TAC major and minor arterials.' },
-  { id: 'collectors', label: 'Collectors', note: 'TAC major and minor collectors.' },
-  { id: 'local_roads', label: 'Local Roads', note: 'TAC local streets and public lanes.' },
-  { id: 'special_roads', label: 'Special Roads', note: 'Roads defined by a special function: transit, walking and cycling, bridges.' },
-  { id: 'street_elements', label: 'Intersections & street elements', note: 'Parts of a street rather than a road class.' },
+export const TAC_CLASSES: ReadonlyArray<{ id: TacClass; label: string; cardLabel: string; note: string }> = [
+  { id: 'freeways', label: 'Freeways', cardLabel: 'Freeway', note: 'TAC freeways and expressways; Calgary skeletal roads.' },
+  { id: 'arterials', label: 'Arterials', cardLabel: 'Arterial', note: 'TAC major and minor arterials.' },
+  { id: 'collectors', label: 'Collectors', cardLabel: 'Collector', note: 'TAC major and minor collectors.' },
+  { id: 'local_roads', label: 'Local Roads', cardLabel: 'Local road', note: 'TAC local streets and public lanes.' },
+  { id: 'special_roads', label: 'Special Roads', cardLabel: 'Special road', note: 'Roads defined by a special function: transit, walking and cycling, bridges.' },
+  { id: 'street_elements', label: 'Intersections & street elements', cardLabel: 'Street element', note: 'Parts of a street rather than a road class.' },
 ];
 const TAC_BY_GROUP: Record<string, TacClass> = {
   freeway: 'freeways', arterial: 'arterials', collector: 'collectors', local: 'local_roads', alley: 'local_roads',
@@ -173,6 +175,28 @@ const TAC_BY_GROUP: Record<string, TacClass> = {
 export function tacClassForGroup(groupId: string | undefined): TacClass | undefined {
   return groupId ? TAC_BY_GROUP[groupId] : undefined;
 }
+
+// Use the Site menu's CTP_CLASS vocabulary. A local street can be residential,
+// industrial, or another use, so only assign a type its design identifies.
+type CtpClass = Exclude<StreetTypeGroup, { id: 'other' }>['classes'][number];
+const CTP_BY_ARCHETYPE: Partial<Record<string, CtpClass>> = {
+  calgary_local: 'Residential Street', calgary_local_industrial: 'Industrial Street',
+  narrow_residential_street: 'Residential Street', suburban_residential_street: 'Residential Street',
+  student_quiet_residential_street_v1: 'Residential Street', vancouver_cherry_blossom_street: 'Residential Street',
+  calgary_urban_boulevard: 'Urban Boulevard',
+};
+const CTP_BY_GROUP: Partial<Record<string, CtpClass>> = {
+  freeway: 'Skeletal Road', arterial: 'Arterial Street', collector: 'Collector', alley: 'Lanes (Alleys)',
+};
+
+export function streetCardClassification(archetypeId: string, groupId: string | undefined) {
+  const tacClass = tacClassForGroup(groupId);
+  const tac = TAC_CLASSES.find(entry => entry.id === tacClass);
+  if (!tac) return undefined;
+  const calgary = CTP_BY_ARCHETYPE[archetypeId] ?? CTP_BY_GROUP[groupId ?? ''];
+  return `${tac.id === 'street_elements' ? tac.cardLabel : `TAC: ${tac.cardLabel}`} · Calgary: ${calgary ?? 'No assigned CTP class'}`;
+}
+
 export interface CalgaryBrowsable { label: string; calgaryGuide?: CalgaryClassification }
 const SEARCH_ALIASES: Record<string, string[]> = {
   detached: ['single family', 'single detached', 'houses'],
