@@ -107,6 +107,8 @@ import type { ZoneInspection } from '@/features/zoningCatalogue/types';
 import { existingTransport } from '@/features/referenceLayers/existingTransport';
 import { ReferenceLayersPanel } from '@/features/referenceLayers/ReferenceLayersPanel';
 import { usePublicDataLayers } from '@/features/publicData/usePublicDataLayers';
+import { COMMUNITY_LAYER_ID } from '@/features/publicData/communityProfile';
+import type { ReferenceSelection } from '@/features/referenceLayers/referenceInspection';
 import { CITY_DATASET_IDS, CITY_REFERENCE_IDS, DEMOGRAPHIC_DATASET_IDS, DEMOGRAPHIC_REFERENCE_IDS, PublicDataLayersPanel } from '@/features/publicData/PublicDataLayersPanel';
 import { SiteElevation } from '@/features/referenceLayers/SiteElevation';
 import { ShapefileImportButton } from './ShapefileImportButton';
@@ -383,12 +385,14 @@ export function ProjectViewPage() {
   const streetTypes = useStreetTypes(id, siteZones, exploration);
   const zoningLabels = useZoningLabels(id, siteZones, exploration);
   const publicData = usePublicDataLayers(id, siteZones);
+  const [referenceSelection, setReferenceSelection] = useState<ReferenceSelection | null>(null);
   const localPolicy = useLocalAreaPolicy(id, siteZones, exploration);
   const cityPolicyMaps = useCityPolicyMaps(id, getActiveSiteBoundary(siteZones)?.coordinates);
   const [zoningSelection, setZoningSelection] = useState<{ projectId?: string; zone: ZoneInspection | null; overlay: typeof zoningLabels.data } | null>(null);
   const selectZoning = useCallback((zone: ZoneInspection | null) => setZoningSelection({ projectId: id, zone, overlay: zoningLabels.data }), [id, zoningLabels.data]);
   const inspectZoningLegend = (zoneId: string) => {
     setShowReferenceLayers(false);
+    setReferenceSelection(null);
     localPolicy.clearSelection(); cityPolicyMaps.clearSelection();
     selectZone(null);
     selectZoning({ id: zoneId, label: '', source: '' });
@@ -399,14 +403,23 @@ export function ProjectViewPage() {
     && (zoningSelection.zone?.layerId || zoningSelection.overlay === zoningLabels.data) ? zoningSelection.zone : null,
     zoningLabels, references.visibleLayers), [id, zoningSelection, zoningLabels, references.visibleLayers]);
   const localPolicyPanel = { ...localPolicy, selectCategory: (category: string) => {
-    setShowReferenceLayers(false); selectZone(null);
+    setShowReferenceLayers(false); selectZone(null); setReferenceSelection(null);
     selectZoning(null); cityPolicyMaps.clearSelection(); localPolicy.selectCategory(category);
   } };
   const cityPolicyPanel = { ...cityPolicyMaps, inspect: (mapId: string) => {
-    setShowReferenceLayers(false); selectZone(null);
+    setShowReferenceLayers(false); selectZone(null); setReferenceSelection(null);
     selectZoning(null); localPolicy.clearSelection(); cityPolicyMaps.inspect(mapId);
   } };
   const studyMap = useStudyMapDrawing(id);
+  const communityLayer = publicData.states.find(state => state.dataset.id === 'community')?.layer;
+  useEffect(() => {
+    if (referenceSelection?.layerId === COMMUNITY_LAYER_ID && (studyMap.editing || selectedZoneId ||
+      !communityLayer || referenceSelection.revision !== (communityLayer.content_hash ?? communityLayer.created_at))) setReferenceSelection(null);
+  }, [referenceSelection, communityLayer, studyMap.editing, selectedZoneId]);
+  const inspectCommunity = (selection: ReferenceSelection) => {
+    setShowReferenceLayers(false); selectZone(null); selectZoning(null);
+    localPolicy.clearSelection(); cityPolicyMaps.clearSelection(); setReferenceSelection(selection);
+  };
   useEffect(() => { if (studyMap.editing) selectZone(null); }, [studyMap.editing, selectZone]);
   useEffect(() => {
     if (zoningSelection?.zone && (!selectedZoning || studyMap.editing || selectedZoneId)) selectZoning(null);
@@ -1129,7 +1142,7 @@ export function ProjectViewPage() {
       <StreetNamesControl key="street-names" state={streetNames} />,
       <StreetTypesControl key="street-types" state={streetTypes} />,
       <CityPolicyMapsPanel key="transit" state={cityPolicyPanel} groups={TRANSIT_MAP_GROUPS} title="Calgary Transit" intro="Service routes and stops near your site." />,
-      <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} />,
+      <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} onInspectCommunity={inspectCommunity} />,
       <PublicDataLayersPanel key="city-data" state={publicData} title="City Data" datasetIds={CITY_DATASET_IDS} referenceIds={CITY_REFERENCE_IDS} />,
       <SiteAssessmentPanel key="assessment" zones={siteZones} projectId={id} state={siteAssessment} />,
       <div key="gis-import" className="w-80 max-w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900">
@@ -1214,6 +1227,7 @@ export function ProjectViewPage() {
             siteZones={visibleZones}
             allSiteZones={siteZones}
             referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers, ...(streetTypes.layer && !studyMap.editing ? [streetTypes.layer] : [])]}
+            referenceSelection={referenceSelection} onSelectReference={setReferenceSelection}
             siteAssessment={siteAssessment.mapData}
             streetNames={studyMap.editing ? { ...streetNames, enabled: false } : streetNames}
               zoningLabels={studyMap.editing ? {...zoningLabels,enabled:false} : zoningLabels}

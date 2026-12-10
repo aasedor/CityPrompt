@@ -3,7 +3,9 @@ import { ReferenceLayersPanel } from '../referenceLayers/ReferenceLayersPanel';
 import { PUBLIC_DATASETS, PUBLIC_REFERENCES, PUBLIC_DATA_TERMS } from './publicDatasets';
 import { PUBLIC_DATA_LIMITS } from './publicData';
 import type { PublicDataLayersState } from './usePublicDataLayers';
-import { communitySummaries } from './communityProfile';
+import { COMMUNITY_LAYER_ID, COMMUNITY_PROFILES_URL, communityColor, communitySummaries } from './communityProfile';
+import type { ReferenceLayer } from '../referenceLayers/api';
+import type { ReferenceSelection } from '../referenceLayers/referenceInspection';
 import { PERMIT_STATUS_GROUPS, STATUS_COLOURED_DATASETS } from './permitStatus';
 
 const NO_HIDDEN_LAYERS = new Set<string>();
@@ -21,14 +23,15 @@ function ordered<T extends { id: string }>(items: readonly T[], ids?: readonly s
   return ids.map(id => items.find(item => item.id === id)).filter((item): item is T => Boolean(item));
 }
 
-export function PublicDataLayersPanel({ state, title = 'Optional public data', datasetIds, referenceIds }: {
+export function PublicDataLayersPanel({ state, title = 'Optional public data', datasetIds, referenceIds, onInspectCommunity }: {
   state: PublicDataLayersState; title?: string; datasetIds?: readonly string[]; referenceIds?: readonly string[];
+  onInspectCommunity?: (selection: ReferenceSelection) => void;
 }) {
   const id = useId();
   const datasets = ordered(PUBLIC_DATASETS, datasetIds);
   const references = ordered(PUBLIC_REFERENCES, referenceIds);
   const groupIds = new Set([...datasets, ...references].map(item => item.id));
-  const layers = datasetIds || referenceIds ? state.layers.filter(layer => groupIds.has(layer.id.replace('public-data:', ''))) : state.layers;
+  const layers = state.layers.filter(layer => layer.id !== COMMUNITY_LAYER_ID && groupIds.has(layer.id.replace('public-data:', '')));
   return <details className="w-80 max-w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900">
     <summary className="min-h-11 cursor-pointer py-2 font-semibold">{title}</summary>
     <p className="mt-1 text-xs text-slate-600">Calgary reference data near your site, including a 250 m buffer. Off by default. Up to {PUBLIC_DATA_LIMITS.layers} public-data map layers at once{datasetIds ? ', counting Demographic Data and City Data together' : ''}.</p>
@@ -48,13 +51,13 @@ export function PublicDataLayersPanel({ state, title = 'Optional public data', d
           {checked && <div className="mb-2 ml-6 space-y-1 text-xs text-slate-600">
             <p>{dataset.vintage}. {dataset.note}</p>
             <a href={`https://data.calgary.ca/d/${dataset.sourceId}`} target="_blank" rel="noreferrer" className={sourceLinkClass}>{dataset.name} source</a>
-            {dataset.id === 'community' && <a href="https://www.calgary.ca/communities/profiles.html" target="_blank" rel="noreferrer" className={`block ${sourceLinkClass}`}>Open full community profiles</a>}
+            {dataset.id === 'community' && <a href={COMMUNITY_PROFILES_URL} target="_blank" rel="noreferrer" className={`block ${sourceLinkClass}`}>Open full community profiles</a>}
             {status?.loading && <p role="status">Loading nearby data…</p>}
             {status?.error && <p role="alert" className="text-red-800">{status.error} <button type="button" onClick={status.retry} className="min-h-11 underline">Retry {dataset.name}</button></p>}
             {status?.layer && <>
               <p>{status.layer.feature_count.toLocaleString()} loaded records · retrieved {new Date(status.layer.created_at).toLocaleDateString()}</p>
               {status.layer.warnings.map(warning => <p key={warning} className="text-amber-800">{warning}</p>)}
-              {dataset.id === 'community' && <CommunitySummaryList layer={status.layer} />}
+              {dataset.id === 'community' && <CommunityList layer={status.layer} onInspect={onInspectCommunity} />}
               {STATUS_COLOURED_DATASETS.has(dataset.id) && <ul aria-label={`${dataset.name} status legend`} className="mt-1 space-y-0.5">
                 {PERMIT_STATUS_GROUPS.map(group => <li key={group.id} className="flex items-center gap-2"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: group.color }} />{group.label}</li>)}
               </ul>}
@@ -84,18 +87,14 @@ export function PublicDataLayersPanel({ state, title = 'Optional public data', d
   </details>;
 }
 
-function CommunitySummaryList({ layer }: { layer: Parameters<typeof communitySummaries>[0] }) {
+function CommunityList({ layer, onInspect }: { layer: ReferenceLayer; onInspect?: (selection: ReferenceSelection) => void }) {
   const communities = communitySummaries(layer);
   if (!communities.length) return null;
   return <section aria-label="Communities near your site" className="mt-2 space-y-2 text-slate-800">
-    <p className="font-semibold">Communities in and around your site</p>
-    {communities.map(community => <div key={community.name} className="rounded-lg border border-slate-200 p-2">
-      <p className="font-semibold">{community.name}</p>
-      <p>Population {community.population === null ? 'not published' : community.population.toLocaleString()}
-        {community.density !== null && <> · {community.density.toLocaleString()} people/km² <span className="text-slate-500">(computed from {community.areaKm2?.toLocaleString()} km²)</span></>}</p>
-      {community.ages.some(age => age.percent !== null) && <p>{community.ages.map(age => `${age.label.replace('Age ', '')}: ${age.percent ?? '?'}%`).join(' · ')}</p>}
-      {community.extent && <p className="text-slate-600">{community.extent}</p>}
-    </div>)}
-    <p className="text-slate-500">Whole-community figures, not the part inside your site.</p>
+    <p>Select a community on the map or in this list to open its profile.</p>
+    <ul>{communities.map(community => <li key={community.name}><button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left font-semibold hover:bg-slate-100"
+      onClick={() => onInspect?.({ layerId: layer.id, featureIndex: community.featureIndex, revision: layer.content_hash ?? layer.created_at })}>
+      <span aria-hidden className="h-3 w-3 shrink-0 rounded-sm border border-black/20" style={{ backgroundColor: communityColor(community.featureIndex) }} />
+      {community.name}</button></li>)}</ul>
   </section>;
 }

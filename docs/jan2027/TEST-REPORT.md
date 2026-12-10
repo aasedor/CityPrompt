@@ -124,6 +124,12 @@ For a cold raster toggle and background prefetch, CityPrompt now requests the fi
 
 All 53 tests in `ZoningStudyEditor.test.tsx`, `ZoningCatalogueCard.test.tsx` and `matching.test.ts` passed. The editor tests drew two districts, edited their captions and the first district independently, saved the proposal and reopened the returned layer. A second case drew two custom zones with different names and colours. The C-COR1 catalogue test initially rendered the same qualification twice for Inglewood Corner Merchants and logged duplicate React keys. It now renders that note once and keeps both section 777(2) links.
 
+### Full community areas and profile inspection
+
+The source regression initially cut a Census polygon at the search rectangle and discarded its detached island. The query now uses the same bounded search and preserves every source ring. Separate Three.js raycasts selected two communities, including an island and an interior point outside the search window. A hole and an outside point returned no community. The profile test opened two names in succession, checked the displayed counts, shares, source link, focus and Escape, and verified that unpublished ages stayed empty. All 33 tests across eight public-data, reference and policy suites passed.
+
+A December 9 query to the official 2021 Census feed returned seven communities along the downtown river, with 1,835 source positions in 48,341 bytes for geometry, community identity and household population. Examples were Eau Claire at 1,875 and Sunnyside at 4,000 residents in private households. The application also requests the four published age bands. The exact student project and integrated compiler check remain with release verification. [City community Census data](https://data.calgary.ca/d/f9wk-wej9)
+
 ### Runtime findings
 
 - The scratch compiler returned HTTP 422 with `family_not_found` for saved buildings before the Model Library was seeded. A finite batch of 11 already-published revisions was seeded into the scratch database and storage. Exact bytes and bindings passed verification. Two of the original three Anderson buildings then compiled at HTTP 200. One old validation model still needs its binding. See `phase3-library-seed.log` and `phase3-native-actions.json`.

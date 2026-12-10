@@ -1,6 +1,7 @@
 import { rotateCoordsAroundCentroid } from './plotRotation';
 import { modularBridgeProgramFor } from './modularBridgeProgram';
-import {pickReferenceFeature, resolveReferenceSelection, type ReferenceSelection} from '@/features/referenceLayers/referenceInspection';
+import {pickCommunityFeature, pickReferenceFeature, resolveReferenceSelection, type ReferenceSelection} from '@/features/referenceLayers/referenceInspection';
+import { COMMUNITY_LAYER_ID } from '@/features/publicData/communityProfile';
 import {ReferenceFeatureDetails} from '@/features/referenceLayers/ReferenceFeatureDetails';
 import type { StreetNamesState } from '@/features/referenceLayers/useStreetNames';
 import { NativeParkLayer, assertNativeParksReady, waitForNativeParksReady } from '@/features/parks/NativeParkLayer';
@@ -1533,6 +1534,8 @@ interface GlobeSitePlannerMapProps {
   onPlaceAsset?: (lngLat: [number, number], height: number) => void;
   onCancelPlacement?: () => void;
   referenceLayers?: ReferenceLayer[];
+  referenceSelection: ReferenceSelection | null;
+  onSelectReference: (selection: ReferenceSelection | null) => void;
   siteAssessment?: import('@/features/referenceLayers/zoningLabels').ZoningOverlay;
   streetNames?: Pick<StreetNamesState, 'data' | 'enabled'>;
   zoningLabels?: Pick<ZoningLabelsState, 'data' | 'enabled' | 'labels' | 'lines' | 'fill' | 'fillOpacity'>;
@@ -1657,6 +1660,8 @@ export function GlobeSitePlannerMap({
   onPlaceAsset,
   onCancelPlacement,
   referenceLayers = [],
+  referenceSelection,
+  onSelectReference: setReferenceSelection,
   siteAssessment,
   streetNames,
   zoningLabels,
@@ -1761,7 +1766,6 @@ export function GlobeSitePlannerMap({
   const [sharedGroundState, setSharedGroundState] = useState<SharedSiteGroundState>(INACTIVE_SHARED_SITE_GROUND);
   const [showGroundReview, setShowGroundReview] = useState(false);
   const [showBuildingGroundProblems, setShowBuildingGroundProblems] = useState(false);
-  const [referenceSelection,setReferenceSelection] = useState<ReferenceSelection|null>(null);
   const selectedReference = resolveReferenceSelection(referenceSelection, referenceLayers);
   const [showEntranceReview,setShowEntranceReview]=useState(false);
   const [entranceReviews,setEntranceReviews]=useState<BuildingEntranceReview[]>([]);
@@ -4557,15 +4561,19 @@ export function GlobeSitePlannerMap({
       }
     }
     const referenceHit = zoningInspection?.editing ? null : pickReferenceFeature(referenceOverlayGroup.current, zoningRaycaster, referenceLayers);
-    setReferenceSelection(referenceHit);
     if (referenceHit) {
+      setReferenceSelection(referenceHit);
       ignoreNextCanvasClickRef.current = false; markUserInteracted(); setSelectedBuildingId(null); onZoneSelected(null);
       zoningInspection?.select(null); policyMap?.clearSelection(); cityPolicyMaps?.clearSelection(); return true;
     }
     const id = policyMapRef.current?.pick(x,y,camera);
     const cityMapId = id ? null : cityPolicyMapsRef.current?.pick(x,y,camera);
     const zoningHit = !id && !cityMapId && zoningInspection ? pickZoningArea(referenceOverlayGroup.current, zoningRaycaster, zoningLabels, referenceLayers) : null;
-    if (!id && !cityMapId && !zoningHit) { zoningInspection?.select(null); policyMap?.clearSelection(); cityPolicyMaps?.clearSelection(); return Boolean(zoningInspection?.editing); }
+    // Local plans, zoning and student work take precedence over the background community map.
+    const communityHit = !id && !cityMapId && !zoningHit && !zoningInspection?.editing
+      ? pickCommunityFeature(referenceOverlayGroup.current, zoningRaycaster, referenceLayers) : null;
+    setReferenceSelection(communityHit);
+    if (!id && !cityMapId && !zoningHit && !communityHit) { zoningInspection?.select(null); policyMap?.clearSelection(); cityPolicyMaps?.clearSelection(); return Boolean(zoningInspection?.editing); }
     ignoreNextCanvasClickRef.current = false;
     markUserInteracted();
     setSelectedBuildingId(null);
@@ -4841,7 +4849,8 @@ export function GlobeSitePlannerMap({
           })()}
           <ParkAssemblyGroundProvider>
           <AutomaticParkGround zones={allSiteZones} paused={parkGroundPaused} onSave={onAutoParkTerrain} onChange={setParkAlignment} fallback={terrainElevation}>
-          <group ref={referenceOverlayGroup}><GlobeReferenceLayer layers={referenceLayers} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />
+          <group ref={referenceOverlayGroup}><GlobeReferenceLayer layers={referenceLayers} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
+            selectedCommunity={selectedReference?.layer.id === COMMUNITY_LAYER_ID ? referenceSelection?.featureIndex : undefined} />
             {siteAssessment && <GlobeZoningLabels data={siteAssessment} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
               enabled labels lines={false} fill={false} fillOpacity={0} />}
             {streetNames?.enabled && streetNames.data && <GlobeMapLabels name="street-names" entries={streetNames.data} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}

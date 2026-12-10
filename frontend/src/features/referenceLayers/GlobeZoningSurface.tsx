@@ -11,27 +11,27 @@ import type { ZoningOverlay } from './zoningLabels';
 
 const NO_HIT = () => {};
 
-export function GlobeZoningSurface({ data, terrainHeight, lines, fill, fillOpacity }: {
-  data: ZoningOverlay; terrainHeight: number; lines: boolean; fill: boolean; fillOpacity: number;
+export function GlobeZoningSurface({ data, terrainHeight, lines, fill, fillOpacity, depthTest = false, renderOrder = 988 }: {
+  data: ZoningOverlay; terrainHeight: number; lines: boolean; fill: boolean; fillOpacity: number; depthTest?: boolean; renderOrder?: number;
 }) {
   const size = useThree(state => state.size);
   const resources = useMemo(() => {
     const geometry = zoningSurfaceGeometry(data, terrainHeight);
     const lineGeometry = new LineSegmentsGeometry();
     if (geometry.lines.length) lineGeometry.setPositions(geometry.lines);
-    const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
-    const halo = new LineMaterial({ color: '#fffbee', linewidth: 2.8, transparent: true, opacity: 0.7, depthTest: false, depthWrite: false, toneMapped: false });
-    const edge = new LineMaterial({ color: '#3d403a', linewidth: 1.15, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, toneMapped: false });
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthTest, depthWrite: false, toneMapped: false });
+    const halo = new LineMaterial({ color: '#fffbee', linewidth: 2.8, transparent: true, opacity: 0.7, depthTest, depthWrite: false, toneMapped: false });
+    const edge = new LineMaterial({ color: '#3d403a', linewidth: 1.15, transparent: true, opacity: 0.95, depthTest, depthWrite: false, toneMapped: false });
     const mesh = new THREE.Mesh(geometry.fill, material);
     const casing = new LineSegments2(lineGeometry, halo), outline = new LineSegments2(lineGeometry, edge);
     mesh.name = 'calgary-land-use-fill'; casing.name = 'calgary-land-use-boundary-halo'; outline.name = 'calgary-land-use-boundaries';
     for (const [index, object] of [mesh, casing, outline].entries()) {
-      object.raycast = NO_HIT; object.frustumCulled = false; object.renderOrder = 988 + index;
+      object.raycast = NO_HIT; object.frustumCulled = false; object.renderOrder = renderOrder + index;
     }
     const group = new THREE.Group(); group.name = 'calgary-land-use-surface';
     group.add(mesh, casing, outline);
     return { ...geometry, lineGeometry, material, halo, edge, mesh, casing, outline, group };
-  }, [data, terrainHeight]);
+  }, [data, terrainHeight, depthTest, renderOrder]);
   useLayoutEffect(() => {
     resources.material.opacity = fillOpacity;
     resources.mesh.visible = fill && fillOpacity > 0 && resources.fill.attributes.position.count > 0;
