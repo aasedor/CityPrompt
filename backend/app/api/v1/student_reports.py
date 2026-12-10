@@ -111,14 +111,17 @@ async def _policy_sources(db: AsyncSession, project_id: uuid.UUID, snapshot: dic
 
 
 def _plan_version(snapshot: dict) -> str:
-    # Route evidence belongs to this report; freshness still compares the complete
-    # saved design so later reads need no browser-derived geometry.
+    # Route evidence and display names belong to the report. The saved design,
+    # including authored titles and catalogue properties, determines freshness.
     return digest(
         {
             key: value
             for key, value in snapshot.items()
             if key
-            not in {"park_access_snapshot", "map_policy_sources", "comparison_findings", "comparison_unavailable"}
+            not in {
+                "park_access_snapshot", "map_policy_sources", "comparison_findings",
+                "comparison_unavailable", "zone_display_names",
+            }
         }
     )
 
