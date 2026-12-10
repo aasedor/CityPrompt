@@ -19,10 +19,10 @@ export function ProjectExportButton({ projectName, zones, layers = [], buildings
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [file, setFile] = useState<{ url: string; name: string } | null>(null);
-  const exportRequest = useRef(0);
+  const exportRequest = useRef<symbol | null>(null);
   useEffect(() => {
     setFile(null); setNotice(''); setError(''); setBusy(false);
-    return () => { exportRequest.current++; };
+    return () => { exportRequest.current = null; };
   }, [projectName]);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const proposed = layers.find(layer => studyMetadata(layer)?.condition === 'proposed');
@@ -30,7 +30,8 @@ export function ProjectExportButton({ projectName, zones, layers = [], buildings
   const hasDesign = Boolean(drawable.length || buildings?.some(building=>building.model_url) ||
     details?.benches.length || details?.trees?.length || details?.props?.length || details?.surfaces?.length);
   const download = async () => {
-    const request = ++exportRequest.current;
+    const request = Symbol('project export');
+    exportRequest.current = request;
     setBusy(true);setError('');setNotice('');setFile(null);
     try {
       const { buildProjectDownload, exportOrigin } = await import('./projectExport');
