@@ -512,9 +512,11 @@ describe('useSiteZones', () => {
   });
 
   it('confirms a slow bridge write from the server without sending a second update', async () => {
-    const zone = { ...makeZone(REAL_ZONE_ID), zone_type: 'road' as const, updated_at: 'before' };
-    const properties = { bridge_ground_approaches: true, bridge_deck_height_m: 1.34 };
-    const bridge = { ...zone, updated_at: 'after', properties: { bridge_deck_height_m: 1.34, bridge_ground_approaches: true } };
+    const compiled = { state: 'compiled', source_hash: 'bridge-before' };
+    const zone = { ...makeZone(REAL_ZONE_ID), zone_type: 'road' as const, updated_at: 'before', properties: { community_3d: compiled } };
+    const properties = { community_3d: compiled, bridge_ground_approaches: true, bridge_deck_height_m: 1.34 };
+    const bridge = { ...zone, updated_at: 'after', properties: { bridge_deck_height_m: 1.34, bridge_ground_approaches: true,
+      community_3d: { ...compiled, state: 'stale', stale_at: 'after', stale_reason: 'Authored zone changed' } } };
     queryClient.setQueryData(['site-zones', PROJECT_ID], [zone]);
     vi.mocked(siteZonesApi.list).mockResolvedValueOnce([zone]).mockResolvedValue([bridge]);
     vi.mocked(siteZonesApi.update).mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'ECONNABORTED' }));
@@ -530,12 +532,13 @@ describe('useSiteZones', () => {
   it('preserves a different saved edit after losing the response', async () => {
     const zone = { ...makeZone(REAL_ZONE_ID), updated_at: 'before' };
     queryClient.setQueryData(['site-zones', PROJECT_ID], [zone]);
-    vi.mocked(siteZonesApi.list).mockResolvedValue([{ ...zone, name: 'Teammate choice', updated_at: 'after' }]);
+    vi.mocked(siteZonesApi.list).mockResolvedValueOnce([zone]).mockResolvedValue([{ ...zone, name: 'Teammate choice', updated_at: 'after' }]);
     vi.mocked(siteZonesApi.update).mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
     const { result } = renderHook(() => useSiteZones(PROJECT_ID), { wrapper });
     act(() => result.current.updateZone.mutate({ zoneId: zone.id, data: { name: 'My name' } }));
     await waitFor(() => expect(result.current.updateZone.isError).toBe(true));
     expect(result.current.saveError).toMatch(/confirm/i);
+    expect(result.current.siteZones[0].name).toBe('Teammate choice');
     expect(siteZonesApi.update).toHaveBeenCalledTimes(1);
     expect(useUndoRedoStore.getState().undoStack).toHaveLength(0);
   });
