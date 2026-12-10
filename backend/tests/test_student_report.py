@@ -549,7 +549,7 @@ def test_mixed_footprint_and_native_plot_total_remains_explicitly_incomplete():
     assert metrics["gfa_m2"] == pytest.approx(metrics["building_footprint_m2"] * 3, abs=0.02)
     gfa = next(metric for metric in report["metrics"] if metric["key"] == "gfa_m2")
     assert "incomplete" in gfa["label"]
-    assert report["method_version"] == "student-review-v2-placement-plots"
+    assert report["method_version"] == "student-review-v3-catalogue-estimates"
 
 
 def test_park_union_preserves_holes_and_excludes_reference_layers():

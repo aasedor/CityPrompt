@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,82 @@ afterEach(() => {
 });
 
 describe('StudentPlanningReport', () => {
+  it('shows planning scenarios once in the main table and keeps original measurements and derivations in the details', async () => {
+    const metric = (key: string, label: string, value: number | null, unit: string, upper_value?: number | null) =>
+      ({ key, label, value, unit, upper_value, derivation: 'Source for ' + label, confidence: 1 });
+    const quantities = [
+      metric('building_count', 'Buildings', 10, 'buildings'),
+      metric('gfa_m2', 'Known floor area', 1000, 'm²'),
+      metric('planning_gfa_m2', 'Planning floor area', 4500, 'm²'),
+      metric('gfa_ft2', 'Known floor area in square feet', 10763.9, 'ft²'),
+      metric('planning_gfa_ft2', 'Planning floor area in square feet', 48437.6, 'ft²'),
+      metric('floor_area_ratio', 'Measured floor area ratio', null, ''),
+      metric('planning_floor_area_ratio', 'Planning floor area ratio', 0, '', 0),
+      metric('residential_units', 'Known residential units', 32, 'units'),
+      metric('planning_residential_units', 'Estimated residential units', 159, 'units', 231),
+      metric('units_per_hectare', 'Measured unit density', null, 'units/ha'),
+      metric('planning_units_per_hectare', 'Planning unit density', 39.75, 'units/ha', 57.75),
+      metric('retail_units', 'Retail units', null, 'units'),
+      metric('recorded_units', 'Recorded units', 32, 'units'),
+    ];
+    vi.mocked(studentReportsApi.latest).mockResolvedValue({ ...report, analysis: { ...report.analysis,
+      method_version: 'student-review-v3-catalogue-estimates', metrics: quantities } });
+    render(<StudentPlanningReport projectId="project-1" />);
+    const table = within(await screen.findByRole('table'));
+    expect(table.getAllByRole('row')).toHaveLength(8);
+    expect(table.getByRole('cell', { name: '159–231 units' })).toHaveAccessibleDescription('Source for Estimated residential units');
+    expect(table.getByRole('row', { name: /Estimated residential units/ })).toHaveTextContent(/range/i);
+    expect(table.getByRole('cell', { name: '39.75–57.75 units/ha' })).toBeInTheDocument();
+    const floorAreaRatio = within(table.getByRole('row', { name: /Planning floor area ratio/ }));
+    expect(floorAreaRatio.getByRole('cell', { name: '0' })).toBeInTheDocument();
+    expect(floorAreaRatio.getByRole('cell', { name: 'Planning estimate' })).toBeInTheDocument();
+    expect(table.getByRole('cell', { name: 'Not recorded' })).toBeInTheDocument();
+    expect(table.queryByRole('rowheader', { name: 'Known residential units' })).not.toBeInTheDocument();
+    expect(table.queryByRole('rowheader', { name: 'Known floor area' })).not.toBeInTheDocument();
+    const summary = screen.getByText('How totals are calculated');
+    fireEvent.click(summary);
+    const details = within(summary.parentElement!);
+    expect(details.getByText('Known residential units · 32 units')).toBeVisible();
+    expect(details.getByText('Recorded units · 32 units')).toBeVisible();
+    expect(details.getByText('Source for Known floor area in square feet')).toBeVisible();
+  });
+
+  it('keeps older saved quantities, distinguishes missing density from recorded zero, and explains how to obtain estimates', async () => {
+    const metrics = [
+      { key: 'building_count', label: 'Buildings', value: 1, unit: 'buildings', confidence: 1, derivation: 'Counted buildings.' },
+      { key: 'residential_units', label: 'Known units', value: 12, unit: 'units', confidence: .7, derivation: 'Known counts.' },
+      { key: 'retail_units', label: 'Retail units', value: 0, unit: 'units', confidence: 1, derivation: 'Recorded zero.' },
+      { key: 'units_per_hectare', label: 'Density', value: null, unit: 'units/ha', confidence: 0, derivation: 'Missing a complete unit count.' },
+    ];
+    vi.mocked(studentReportsApi.latest).mockResolvedValue({ ...report, analysis: { ...report.analysis,
+      method_version: 'student-review-v2-placement-plots', metrics } });
+    render(<StudentPlanningReport projectId="project-1" />);
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByRole('cell', { name: '12 units' })).toBeInTheDocument();
+    const retail = within(table.getByRole('row', { name: /Retail units/ }));
+    expect(retail.getByRole('cell', { name: '0 units' })).toBeInTheDocument();
+    expect(retail.getByRole('cell', { name: 'Recorded' })).toBeInTheDocument();
+    expect(table.getByRole('cell', { name: 'Unavailable' })).toHaveAccessibleDescription('Missing a complete unit count.');
+    expect(screen.getByText(/new report to include catalogue floor-area and housing estimates/i)).toBeVisible();
+    expect(screen.queryByText(/may include yards or paving/)).not.toBeInTheDocument();
+  });
+
+  it('preserves a zero lower bound and falls back per measure when another scenario has no usable value', async () => {
+    const quantities = [
+      { key: 'building_count', label: 'Buildings', value: 1, unit: 'buildings' },
+      { key: 'planning_residential_units', label: 'Housing scenario', value: 0, upper_value: 4, unit: 'units' },
+      { key: 'gfa_m2', label: 'Measured floor area', value: 110, unit: 'm²' },
+      { key: 'planning_gfa_m2', label: 'Floor area scenario', value: null, unit: 'm²' },
+    ].map(metric => ({ ...metric, derivation: 'Saved measurements.', confidence: .7 }));
+    vi.mocked(studentReportsApi.latest).mockResolvedValue({ ...report, analysis: { ...report.analysis,
+      method_version: 'student-review-v3-catalogue-estimates', metrics: quantities } });
+    render(<StudentPlanningReport projectId="project-1" />);
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByRole('cell', { name: '0–4 units' })).toBeInTheDocument();
+    expect(table.getByRole('cell', { name: '110 m²' })).toBeInTheDocument();
+    expect(table.queryByRole('rowheader', { name: 'Floor area scenario' })).not.toBeInTheDocument();
+  });
+
   it('attaches site map evidence before requesting the report', async () => {
     const evidence = { boundary_coordinates: [[0, 0], [1, 0], [0, 1]], sources: [] };
     render(<StudentPlanningReport projectId="project-1" getPolicyMapEvidence={async () => evidence} />);

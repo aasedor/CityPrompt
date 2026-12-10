@@ -93,8 +93,7 @@ def _quantity_records() -> tuple[dict, ...]:
     return tuple(json.loads((DATA / "catalogue_dwelling_programmes.json").read_text(encoding="utf-8"))["records"])
 
 
-def catalogue_building_quantities(properties: dict[str, Any]) -> dict | None:
-    """Return reviewed quantities for the matching catalogue revision and storeys."""
+def _matched_programme(properties: dict[str, Any]) -> tuple[dict, dict] | None:
     facts = native_model_facts(properties)
     if not facts:
         return None
@@ -113,6 +112,25 @@ def catalogue_building_quantities(properties: dict[str, Any]) -> dict | None:
     # Some saved allocation shapes use a catalogue variant as a design
     # reference. Description quantities describe a single placed model.
     if programme.get("requires_placement_plot") and properties.get("building_geometry_basis") != "placement_plot":
+        return None
+    return facts, programme
+
+
+def catalogue_planning_quantities(properties: dict[str, Any]) -> dict | None:
+    """Picker estimates describe an exact native model, independent of its surrounding lot."""
+    if not properties.get("pick_place_model_revision") or properties.get("building_footprint_scale", 1) != 1:
+        return None
+    matched = _matched_programme(properties)
+    return matched[1] if matched else None
+
+
+def catalogue_building_quantities(properties: dict[str, Any]) -> dict | None:
+    """Return authored quantities only when the saved configuration qualifies."""
+    matched = _matched_programme(properties)
+    if not matched:
+        return None
+    facts, programme = matched
+    if programme.get("dwellings") is None and programme.get("gross_floor_area_m2") is None:
         return None
     # A model capable of student edits is still its reviewed native home when
     # saved with this exact revision and native storeys. Future/edited house

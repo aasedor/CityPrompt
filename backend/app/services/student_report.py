@@ -20,7 +20,7 @@ from shapely.ops import unary_union
 
 from app.services.plan_metrics import DerivedMetric
 from app.services.saved_site_assessment import matching_assessment
-from app.services.model_contract import catalogue_building_quantities, catalogue_dwellings, uses_placement_plot
+from app.services.model_contract import catalogue_building_quantities, catalogue_dwellings, catalogue_planning_quantities, uses_placement_plot
 from app.services.lego_assembly import DETACHED_ARCHETYPE_IDS, catalog_parent_archetype_id
 from app.services.residual_landscape import community_3d_source_hash
 from app.services.policy_intelligence.retrieval import (
@@ -408,6 +408,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         unit: str,
         derivation: str,
         confidence: float = 1.0,
+        upper_value: float | None = None,
     ):
         metrics.append(
             DerivedMetric(
@@ -421,6 +422,8 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 mode="geometry",
             ).model_dump()
         )
+        if upper_value is not None:
+            metrics[-1]["upper_value"] = round(upper_value, 2)
 
     assessment = snapshot.get("site_assessment")
     if assessment:
@@ -690,6 +693,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         }
         plot_shapes = [measured[z["id"]] for z in plot_zones if z["id"] in measured]
         catalogue_floor_areas = {}
+        planning_floor_areas = {}
         for zone in plot_zones:
             props = zone["properties"]
             if (
@@ -705,6 +709,11 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             floor_area = positive(quantities.get("gross_floor_area_m2"))
             if len(linked_keys) <= 1 and floor_area is not None:
                 catalogue_floor_areas.setdefault(next(iter(linked_keys), zone["id"]), floor_area)
+            elif len(linked_keys) <= 1:
+                plan = catalogue_planning_quantities(props) or {}
+                area = positive(plan.get("gross_floor_area_m2")) or positive(plan.get("estimated_gross_floor_area_m2"))
+                if area is not None:
+                    planning_floor_areas[next(iter(linked_keys), zone["id"])] = (area, zone["name"])
         metric(
             "building_placement_plot_m2",
             "Building placement plots",
@@ -769,6 +778,14 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             0.7,
         )
         if missing_floors or not complete:
+            estimates = [planning_floor_areas[b["id"]] for b in missing_floors if b["id"] in planning_floor_areas]
+            if estimates and len(estimates) == len(missing_floors) and not unresolved_development:
+                planning_area = gfa + sum(area for area, _ in estimates)
+                basis = "Uses recorded floor areas and the exact catalogue revision at its native storeys and scale. "
+                basis += "Catalogue contributions in m²: " + ", ".join(f"{name} ({area:,.2f})" for area, name in estimates) + "."
+                metric("planning_gfa_m2", "Estimated gross floor area", planning_area, "m²", basis, 0.6)
+                metric("planning_gfa_ft2", "Estimated gross floor area (square feet)", planning_area * 10.7639104167,
+                       "ft²", "Same concept floor area converted at 10.7639104167 ft² per m².", 0.6)
             finding(
                 "floor-area-inputs",
                 "Complete the building quantities",
@@ -816,7 +833,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
     programme_zones = {zone["id"]: catalogue_building_quantities(zone["properties"]) for zone in quantity_zones}
     for zone in quantity_zones:
         programme = programme_zones[zone["id"]]
-        if programme and programme.get("source_title"):
+        if programme and programme.get("source_title") and programme.get("source_excerpt"):
             finding(
                 "catalogue-programme-" + zone["id"],
                 programme["source_title"],
@@ -837,6 +854,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
 
     for key, label in [("residential_units", "Residential units"), ("retail_units", "Retail units")]:
         total, known, missing = 0, 0, 0
+        dwelling_estimates = []
         aggregate_zones: set[str] = set()
         for zone, building, identity in owners:
             props = zone["properties"]
@@ -906,6 +924,11 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 known += 1
             elif relevant:
                 missing += 1
+                if key == "residential_units" and len(linked) <= 1:
+                    plan = catalogue_planning_quantities(props) or {}
+                    bounds = plan.get("estimated_dwellings_range")
+                    if bounds is not None:
+                        dwelling_estimates.append((bounds, zone["name"]))
         metric(
             key,
             label + (" (known, incomplete)" if missing and known else ""),
@@ -919,6 +942,13 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             + f"Linked building specifications take precedence over parent-zone estimates and are counted once; allocation totals are counted once where no linked counts overlap them. {missing} applicable objects/allocations have unknown counts. Recorded zero is retained.",
             0.8,
         )
+        if dwelling_estimates and len(dwelling_estimates) == missing:
+            lower = total + sum(bounds[0] for bounds, _ in dwelling_estimates)
+            upper = total + sum(bounds[1] for bounds, _ in dwelling_estimates)
+            basis = f"Includes {total} recorded or programme dwellings. Catalogue dwelling estimates: "
+            basis += ", ".join(f"{name} ({bounds[0]}–{bounds[1]})" for bounds, name in dwelling_estimates)
+            basis += ". This range counts self-contained dwellings. Residence beds are a different measure."
+            metric("planning_residential_units", "Estimated residential units", lower, "units", basis, 0.55, upper)
 
     # Always expose missing primary measurements, including an entirely invalid
     # geometry scope; absence of a metric must not look like a measured zero.
@@ -1178,7 +1208,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             kind="unresolved_question",
         )
     return {
-        "method_version": "student-review-v2-placement-plots",
+        "method_version": "student-review-v3-catalogue-estimates",
         "metrics": metrics,
         "findings": findings,
         "limitations": limitations,
@@ -1200,6 +1230,16 @@ def _overview_ratios(metric, by_key: dict[str, dict]) -> None:
     units = units_row.get("value") if "incomplete" not in str(units_row.get("label", "")) else None
     park = (by_key.get("park_area_m2") or {}).get("value")
     usable_site = site if site else None
+    if usable_site and "planning_gfa_m2" in by_key:
+        area = by_key["planning_gfa_m2"]["value"]
+        metric("planning_floor_area_ratio", "Estimated floor area ratio (FAR)", area / usable_site, "",
+               f"Estimated gross floor area of {area:,.2f} m² divided by the entire site area of {site:,.2f} m².", 0.6)
+    if usable_site and "planning_residential_units" in by_key:
+        estimate = by_key["planning_residential_units"]
+        hectares = usable_site / 10_000
+        metric("planning_units_per_hectare", "Estimated dwelling units per hectare", estimate["value"] / hectares,
+               "units/ha", f"The estimated dwelling count range divided by {hectares:.4f} gross site hectares.",
+               0.55, estimate["upper_value"] / hectares)
     metric(
         "floor_area_ratio",
         "Floor area ratio (FAR)",
@@ -1320,20 +1360,27 @@ def report_html(report: dict, snapshot: dict, decision_history: list[dict]) -> s
     analysis = report["analysis"]
     display_metrics = analysis["metrics"]
     if any(m["key"] == "building_count" for m in display_metrics):
-        # Legacy API breakdowns remain saved for compatibility; the basic
-        # report uses the combined residential total instead of duplicate rows.
+        estimated = {m["key"].removeprefix("planning_") for m in display_metrics if m["key"].startswith("planning_")}
         display_metrics = [
             m
             for m in display_metrics
-            if m["key"] not in {"recorded_units", "catalogue_dwellings", "compiled_detached_dwellings"}
+            if m["key"] not in {"recorded_units", "catalogue_dwellings", "compiled_detached_dwellings"} | estimated
         ]
     historical_notice = (
         '<p class="notice">Historical measurement method: placement plots may have been counted as building footprint or floor area. Request a new report for corrected quantities; this saved record remains unchanged.</p>'
-        if analysis.get("method_version") != "student-review-v2-placement-plots"
+        if analysis.get("method_version") not in {"student-review-v2-placement-plots", "student-review-v3-catalogue-estimates"}
         else ""
     )
+    def quantity_text(row: dict) -> str:
+        if row["value"] is None:
+            return "Not recorded" if row["key"] == "retail_units" else "Unavailable"
+        value = str(row["value"])
+        if row.get("upper_value") is not None and row["upper_value"] != row["value"]:
+            value += f"–{row['upper_value']}"
+        return (value + " " + row["unit"]).strip()
+
     rows = "".join(
-        f"<tr><th>{esc(m['label'])}</th><td>{esc(m['value'] if m['value'] is not None else 'Unknown')} {esc(m['unit'])}</td><td>{esc(m['derivation'])}</td></tr>"
+        f"<tr><th>{esc(m['label'])}</th><td>{esc(quantity_text(m))}</td><td>{esc(m['derivation'])}</td></tr>"
         for m in display_metrics
     )
     sections = []

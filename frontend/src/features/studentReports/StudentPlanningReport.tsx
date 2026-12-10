@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Download, FileText, Printer, RefreshCw } from 'lucide-react';
 import type { ParkAccessSnapshot } from '@/components/viewer/globe/parkAccessConnections';
 import { useAuthStore } from '@/store';
 import {
   reportError, safeSourceUrl, studentReportsApi,
-  type ReportSummary, type StudentReport,
+  type ReportMetric, type ReportSummary, type StudentReport,
 } from './studentReportsApi';
 
 interface Props {
@@ -21,9 +21,29 @@ const primaryMetrics = ['building_count', 'gfa_m2', 'gfa_ft2', 'residential_unit
   'floor_area_ratio', 'units_per_hectare', 'open_space_share',
   'park_count', 'park_area_m2', 'street_count', 'street_area_m2', 'ground_surface_count', 'ground_surface_area_m2',
   'detail_benches', 'detail_trees', 'detail_props', 'detail_surfaces'];
-const legacyUnitBreakdown = new Set(['recorded_units', 'catalogue_dwellings', 'compiled_detached_dwellings']);
-const quantityStatus = (metric: StudentReport['analysis']['metrics'][number]) => metric.value == null
-  ? 'Unknown' : metric.key === 'retail_units' ? 'Recorded' : metric.confidence < 1 ? 'Estimate' : 'Calculated';
+const scenarioMetrics = new Set(['gfa_m2', 'gfa_ft2', 'floor_area_ratio', 'residential_units', 'units_per_hectare']);
+const quantityNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+
+function hasQuantity(metric: ReportMetric | undefined): metric is ReportMetric & { value: number } {
+  return metric !== undefined && typeof metric.value === 'number' && Number.isFinite(metric.value)
+    && (metric.upper_value == null || (Number.isFinite(metric.upper_value) && metric.upper_value >= metric.value));
+}
+
+function quantityValue(metric: ReportMetric) {
+  if (!hasQuantity(metric)) return metric.key === 'retail_units' ? 'Not recorded' : 'Unavailable';
+  const lower = quantityNumber.format(metric.value);
+  const amount = metric.upper_value != null && metric.upper_value > metric.value
+    ? `${lower}–${quantityNumber.format(metric.upper_value)}` : lower;
+  return metric.unit ? `${amount} ${metric.unit}` : amount;
+}
+
+function quantityStatus(metric: ReportMetric) {
+  if (!hasQuantity(metric)) return metric.key === 'retail_units' ? 'No count provided' : 'Insufficient data';
+  if (metric.upper_value != null && metric.upper_value > metric.value) return 'Planning range';
+  if (metric.key.startsWith('planning_')) return 'Planning estimate';
+  if (metric.key === 'retail_units') return 'Recorded';
+  return metric.confidence < 1 ? 'Estimate' : 'Calculated';
+}
 
 function openReportPrintDialog(blob: Blob, isCurrent: () => boolean) {
   return new Promise<void>((resolve, reject) => {
@@ -86,12 +106,18 @@ function ProjectPlanningReport({ projectId, zoneIds, planChangeToken, canEdit = 
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selectedId = useRef<string | null>(null);
+  const derivationId = useId();
   const hasQuantitativeTotals = report?.analysis.metrics.some(metric => metric.key === 'building_count');
-  const allMetrics = report?.analysis.metrics.filter(metric => !hasQuantitativeTotals || !legacyUnitBreakdown.has(metric.key)).slice().sort((a, b) => {
-    const aIndex = primaryMetrics.indexOf(a.key), bIndex = primaryMetrics.indexOf(b.key);
+  const allMetrics = report?.analysis.metrics.slice().sort((a, b) => {
+    const aIndex = primaryMetrics.indexOf(a.key.replace(/^planning_/, '')), bIndex = primaryMetrics.indexOf(b.key.replace(/^planning_/, ''));
     return (aIndex < 0 ? primaryMetrics.length : aIndex) - (bIndex < 0 ? primaryMetrics.length : bIndex);
   }) ?? [];
-  const metrics = hasQuantitativeTotals ? allMetrics.filter(metric => primaryMetrics.includes(metric.key)) : allMetrics;
+  const byKey = new Map(allMetrics.map(metric => [metric.key, metric]));
+  const metrics = hasQuantitativeTotals ? primaryMetrics.flatMap(key => {
+    const scenario = scenarioMetrics.has(key) ? byKey.get(`planning_${key}`) : undefined;
+    const metric = hasQuantity(scenario) ? scenario : byKey.get(key);
+    return metric ? [metric] : [];
+  }) : allMetrics;
   const requestSequence = useRef(0);
   const lifecycle = useRef(0);
   useLayoutEffect(() => {
@@ -204,17 +230,18 @@ function ProjectPlanningReport({ projectId, zoneIds, planChangeToken, canEdit = 
         </label>}
         {report.is_stale && <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>The proposal has changed.</strong> These quantities describe the earlier saved plan. Request a new report to measure the current design; earlier reports stay in history.</div>}
         {report.analysis.method_version === 'student-review-v1' && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">This saved report predates the separation of placement plots from building footprints. Its building and floor-area quantities may include yards or paving. Request a new report for corrected quantities; this version and your responses stay in history.</p>}
+        {report.analysis.method_version === 'student-review-v2-placement-plots' && <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{canEdit ? 'Request' : 'A project editor can request'} a new report to include catalogue floor-area and housing estimates where the saved design supports them.</p>}
         {!hasQuantitativeTotals && <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">This earlier report includes the quantities available when it was saved. Request a new report for building, unit and detail totals.</p>}
         <div className="text-xs text-slate-500">Plan {report.plan_version.slice(0, 12)} · {report.analysis.scope_zone_count} proposal areas · {new Date(report.created_at).toLocaleString()} · requested by {report.requested_by_name}</div>
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4">
           <h3 className="mb-3 font-semibold text-slate-900">Proposal quantities</h3>
           <table className="w-full text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="pb-2">Measure</th><th className="pb-2">Value</th><th className="pb-2">Status</th></tr></thead>
-            <tbody>{metrics.map((metric) => <tr key={metric.key} className="border-t border-slate-100"><th scope="row" className="py-2 pr-3 font-medium">{metric.label}</th><td className="whitespace-nowrap py-2 pr-4">{metric.value == null ? 'Unknown' : metric.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} {metric.unit}</td><td className="py-2 text-xs text-slate-500">{quantityStatus(metric)}</td></tr>)}</tbody>
+            <tbody>{metrics.map((metric) => <tr key={metric.key} className="border-t border-slate-100"><th scope="row" className="py-2 pr-3 font-medium">{metric.label}</th><td className="whitespace-nowrap py-2 pr-4" aria-describedby={`${derivationId}-${metric.key}`}>{quantityValue(metric)}</td><td className="py-2 text-xs text-slate-500">{quantityStatus(metric)}</td></tr>)}</tbody>
           </table>
         </div>
         <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
           <summary className="cursor-pointer font-medium">How totals are calculated</summary>
-          <dl className="mt-3 space-y-3">{allMetrics.map(metric => <div key={metric.key}><dt className="font-semibold">{metric.label}{!primaryMetrics.includes(metric.key) && ` · ${metric.value == null ? 'Unknown' : metric.value.toLocaleString(undefined, {maximumFractionDigits: 2})} ${metric.unit}`}</dt><dd className="mt-1 text-xs">{metric.derivation}</dd></div>)}</dl>
+          <dl className="mt-3 space-y-3">{allMetrics.map(metric => <div key={metric.key}><dt className="font-semibold">{metric.label} · {quantityValue(metric)}</dt><dd id={`${derivationId}-${metric.key}`} className="mt-1 text-xs">{metric.derivation}</dd></div>)}</dl>
         </details>
         <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600"><summary className="cursor-pointer font-medium">Scope and limitations</summary><ul className="mt-2 list-disc space-y-2 pl-5">{report.analysis.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>
         <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
