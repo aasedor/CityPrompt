@@ -122,6 +122,20 @@ The Chromium checks used the production build of `99595f48a` at `http://localhos
 | X1, X2 | Part verified | The browser displayed the software-rendering advice and Help retains its graphics steps. The performance panel measured 2 fps on this software-rendered view. A physical integrated-GPU comparison and a timed error-toast retest remain open. |
 | H1 | Pass in project-page tests and native preview | All nine steps completed in signed-in Beltline at 1366 × 768 and 390 × 844 with zero browser errors or failed requests. `phase3-beltline-help-1366x768-H1.jpg`, `phase3-beltline-help-390x844-H1.jpg`. Two project-page tests also verified focus returning to Help. |
 
+### Transit service snapshot and saved preferences
+
+The 9 December 2026 run of `python tools/policy_maps/fetch_transit_service.py --output artifacts/transit-service-2026-12-09` retrieved 261 routes, 7,856 source stop rows and 11,452 route associations. The published layers contain 261 routes and 6,234 active stops. The geometry sources were updated 3 December and the associations 9 December. Every route UUID had changed since the October snapshot. Comparing both snapshots verified that all 251 continuing route numbers retain their saved picker IDs and that the new City UUIDs are unique. Each active stop has at least one route association. Winter changes were announced on 30 November for 21 December. [Calgary Transit news](https://www.calgarytransit.com/news.html), [winter changes](https://www.calgarytransit.com/news/winter-service-changes-2026.html), [routes](https://data.calgary.ca/d/hpnd-riq4), [stops](https://data.calgary.ca/d/muzh-c9qc), [stop-route cross-reference](https://data.calgary.ca/d/pm3p-838w).
+
+Clipping the refreshed snapshots to the saved Beltline boundary plus 1 km yielded 33 routes (676 line vertices) and 180 stops. Its previous 2 km window yielded 42 routes (1,895 vertices) and 373 stops. Station 6827 at 8 Street SW lists routes 201 and 202. These counts come from the application geometry functions. Three generator tests passed. The five transit tests covered route persistence, stop details, the one-kilometre view, citywide restoration and the versioned request. The stop-card browser click and first-render timing on the refreshed snapshot still need a native check.
+
+### Policy map request ordering
+
+For a cold raster toggle and background prefetch, CityPrompt now requests the fixed overview URL alongside the index. A test holding the first index unresolved observed zero image requests in the old implementation and one in the new implementation. Other maps continue to prefetch one at a time. The visible tile set starts fetching when the frustum identifies it, while the full overview remains on screen until all requested details are ready. The transit, geometry, policy map, prefetch and texture suites passed all 18 tests. The earlier native 21.88 s overview and 1.07 s warm figures predate this request-ordering change. New visible-map timings are still required.
+
+### Land Use Map Studio follow-up
+
+All 53 tests in `ZoningStudyEditor.test.tsx`, `ZoningCatalogueCard.test.tsx` and `matching.test.ts` passed. The editor tests drew two districts, edited their captions and the first district independently, saved the proposal and reopened the returned layer. A second case drew two custom zones with different names and colours. The C-COR1 catalogue test initially rendered the same qualification twice for Inglewood Corner Merchants and logged duplicate React keys. It now renders that note once and keeps both section 777(2) links.
+
 ### Runtime findings
 
 - The scratch compiler returned HTTP 422 with `family_not_found` for saved buildings before the Model Library was seeded. A finite batch of 11 already-published revisions was seeded into the scratch database and storage. Exact bytes and bindings passed verification. Two of the original three Anderson buildings then compiled at HTTP 200. One old validation model still needs its binding. See `phase3-library-seed.log` and `phase3-native-actions.json`.

@@ -4,12 +4,12 @@ import { parseTransportSnapshot, TRANSPORT_ASSETS, type TransportFeature, type T
 
 const LAT_METRES = 111320;
 
-export function policyTransportBounds(points: number[][]): StreetBounds | null {
+export function policyTransportBounds(points: number[][], paddingMetres = 2000): StreetBounds | null {
   const bounds = zoningBounds(points);
   if (!bounds) return null;
   const [west, south, east, north] = bounds;
-  const lngPadding = 2000 / (LAT_METRES * Math.cos((south + north) * Math.PI / 360));
-  const latPadding = 2000 / LAT_METRES;
+  const lngPadding = paddingMetres / (LAT_METRES * Math.cos((south + north) * Math.PI / 360));
+  const latPadding = paddingMetres / LAT_METRES;
   return [west - lngPadding, south - latPadding, east + lngPadding, north + latPadding];
 }
 
@@ -78,7 +78,8 @@ export type PolicyTransportRequest = { network: TransportNetwork; bounds: Street
 export type PolicyTransportResult = { snapshot: TransportSnapshot } | { error: string };
 
 export async function fetchPolicyTransport(request: PolicyTransportRequest, signal?: AbortSignal) {
-  const response = await fetch(`${TRANSPORT_ASSETS}/${request.network}.geojson`, { signal });
+  const version = request.network.startsWith('service-') ? '?v=2026-12-09' : '';
+  const response = await fetch(`${TRANSPORT_ASSETS}/${request.network}.geojson${version}`, { signal });
   if (!response.ok) throw new Error('Transport map unavailable');
   const snapshot = parseTransportSnapshot(await response.json(), request.network);
   return request.bounds ? clipPolicyTransport(snapshot, request.bounds) : snapshot;

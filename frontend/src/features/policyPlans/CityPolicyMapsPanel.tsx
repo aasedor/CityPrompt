@@ -88,16 +88,18 @@ export function CityPolicyMapsPanel({ state, groups = ALL_GROUPS, title = 'City-
                           Show citywide
                         </label>}
                         {layer.routeOptions && <label className="block text-[11px]">Choose transit route
-                          <select aria-label="Choose transit route" value={layer.routeOptions.some(f => f.id === layer.routeId) ? layer.routeId : ''}
+                          <select aria-label="Choose transit route" value={layer.routeId ?? ''}
                             onChange={event => state.setRouteId(event.target.value)}
                             className="my-1 min-h-11 w-full rounded-lg border bg-white px-2">
                             <option value="">All routes</option>
+                            {layer.routeId && !layer.routeOptions.some(f => f.id === layer.routeId) &&
+                              <option value={layer.routeId}>Saved route unavailable in this view</option>}
                             {[...layer.routeOptions].sort((a, b) => (a.properties.routeNumber ?? '').localeCompare(b.properties.routeNumber ?? '', undefined, { numeric: true })).map(f =>
                               <option key={f.id} value={f.id}>{f.properties.routeNumber} · {f.properties.name}</option>)}
                           </select>
                         </label>}
                         {layer.vectorData && <>
-                          <p className="text-[10px]">City data snapshot · {layer.vectorData.retrieved.slice(0, 10)} UTC. {layer.vectorData.featureCount ? `Click a ${group === 'TRANSIT' ? 'route or stop' : 'route or hub'} for details.` : 'No published features near this site.'}</p>
+                          <p className="text-[10px]">City data snapshot · {layer.vectorData.retrieved.slice(0, 10)} UTC. {layer.vectorData.featureCount ? `Click a ${group === 'TRANSIT' ? 'route or stop' : 'route or hub'} for details.` : layer.routeId ? 'Choose another route to see service in this view.' : 'No published features near this site.'}</p>
                           <ul aria-label={group === 'TRANSIT' ? `${layer.map.title} legend` : `${group} Map ${layer.map.number} vector legend`} className="my-2 space-y-1 text-[10px]">
                             {[...new Set(layer.vectorData.features.map(f => f.properties.category))].map((category: TransportCategory) => {
                               const style = TRANSPORT_STYLES[category];

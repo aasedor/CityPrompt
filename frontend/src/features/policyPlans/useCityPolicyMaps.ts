@@ -49,16 +49,15 @@ async function warmOverview(url: string) {
   try { await lease.texture; } finally { lease.release(); }
 }
 
-/** Keep one background image in flight and let an active map reuse its decode. */
+const overviewUrl = (id: string) => `${CITY_PLAN_ASSETS}/${id}/overview.webp`;
+
+/** Each published raster has a fixed overview path. Warm one map at a time. */
 export async function prefetchPolicyMaps(
   prefetch: (id: string) => Promise<PlanRaster | undefined>,
   overview = warmOverview,
 ) {
   for (const map of CITY_PLAN_MAPS.filter(candidate => !transportNetworkForMap(candidate.id))) {
-    try {
-      const data = await prefetch(map.id);
-      if (data?.overview) await overview(`${CITY_PLAN_ASSETS}/${map.id}/${data.overview}`);
-    } catch { /* Prefetch is best effort; ticking the map still loads it. */ }
+    await Promise.allSettled([prefetch(map.id), overview(overviewUrl(map.id))]);
   }
 }
 
@@ -78,12 +77,22 @@ export function useCityPolicyMaps(projectId: string | undefined, boundary?: numb
     featureId?: string;
   } | null>(null);
   const preferences = choices[key] ?? saved;
-  const bounds = useMemo(() => boundary ? policyTransportBounds(boundary) : null, [boundary]);
-  const scopeFor = (id: string) => preferences[id].citywide ? null : bounds;
+  const bounds = useMemo(() => {
+    const policy = policyTransportBounds(boundary ?? []);
+    const service = policyTransportBounds(boundary ?? [], 1000);
+    return { transit: policy, '5a': policy, 'service-routes': service, 'service-stops': service };
+  }, [boundary]);
+  const scopeFor = (id: string) => {
+    const network = transportNetworkForMap(id);
+    return network && !preferences[id].citywide ? bounds[network] : null;
+  };
   const queries = useQueries({
     queries: CITY_PLAN_MAPS.map((map) => ({
       queryKey: ["city-policy-2026-v1", map.id],
-      queryFn: ({ signal }: { signal: AbortSignal }) => fetchPlanRaster(map.id, signal),
+      queryFn: ({ signal }: { signal: AbortSignal }) => {
+        void warmOverview(overviewUrl(map.id)).catch(() => undefined);
+        return fetchPlanRaster(map.id, signal);
+      },
       enabled: Boolean(
         projectId &&
         (!transportNetworkForMap(map.id) || preferences[map.id].format === 'pdf') &&
@@ -96,8 +105,8 @@ export function useCityPolicyMaps(projectId: string | undefined, boundary?: numb
     })),
   });
   const networks = ['transit', '5a', 'service-routes', 'service-stops'] as const;
-  const transportRequests = networks.flatMap(network => bounds
-    ? [{ network, bounds }, { network, bounds: null }]
+  const transportRequests = networks.flatMap(network => bounds[network]
+    ? [{ network, bounds: bounds[network] }, { network, bounds: null }]
     : [{ network, bounds: null }]);
   const vectorQueries = useQueries({ queries: transportRequests.map(request => ({
     queryKey: ['transport-vectors-v1', request.network, request.bounds],
@@ -113,7 +122,7 @@ export function useCityPolicyMaps(projectId: string | undefined, boundary?: numb
   const filteredRoutes = useMemo(() => {
     if (!serviceRoutes || !routeId) return serviceRoutes;
     const features = serviceRoutes.features.filter(f => f.id === routeId);
-    return features.length ? { ...serviceRoutes, features, featureCount: features.length } : serviceRoutes;
+    return { ...serviceRoutes, features, featureCount: features.length };
   }, [serviceRoutes, routeId]);
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
   const [retryVersion, setRetryVersion] = useState<Record<string, number>>({});
@@ -125,7 +134,7 @@ export function useCityPolicyMaps(projectId: string | undefined, boundary?: numb
     map,
     ...preferences[map.id],
     format: vector ? 'vector' as const : 'pdf' as const,
-    hasLocalScope: Boolean(bounds),
+    hasLocalScope: Boolean(network && bounds[network]),
     data: vector ? undefined : queries[i]?.data,
     vectorData: network === 'service-routes' ? filteredRoutes : vector ? query?.data : undefined,
     routeOptions: network === 'service-routes' ? serviceRoutes?.features : undefined,

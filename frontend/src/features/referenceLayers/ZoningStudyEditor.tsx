@@ -101,11 +101,6 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
     }
     return bylawChoices([...choices.values()]);
   },[isDraft,zoningData,slots.existing.zones,slots.proposed.zones]);
-  useEffect(()=>{
-    if(!active) return;
-    setNewType(active.custom?CUSTOM_ZONE:active.district?.designation??'R-CG');
-    if(active.custom){setCustomName(active.label);setCustomColour(active.color);}
-  },[active]);
   const outer=active?.rings[0]?.slice(0,-1)??[];
   const dirty=useMemo(()=>JSON.stringify(slot.zones)!==slot.baseline||slot.opacity!==slot.baselineOpacity,[slot.zones,slot.baseline,slot.opacity,slot.baselineOpacity]);
   const latestSlots=useRef(slots);
@@ -305,10 +300,10 @@ export default function ZoningStudyEditor({ projectId, accountId, boundaryId, bo
     <div className={`grid items-start gap-4 ${mapDrawing?'':'lg:grid-cols-[minmax(0,1fr)_260px]'}`}>
       <div className="min-w-0">
         <div className="mb-3 space-y-2 rounded-xl border border-stone-200 bg-white/80 p-3 text-sm">
-          <CalgaryDistrictSelect label="New zone type" value={newType} choices={districtChoices} disabled={!canEdit||busy||drawing} onChange={value=>{setNewType(value);if(active){const district=districtChoices.find(choice=>choice.designation===value);updateZone({district,custom:value===CUSTOM_ZONE,origin:'student',label:district?.designation??(customName.trim()||'Custom zone'),color:district?districtColour(district.designation):customColour});}}}/>
+          <CalgaryDistrictSelect label="New zone type" value={newType} choices={districtChoices} disabled={!canEdit||busy||drawing} onChange={setNewType}/>
           {newType===CUSTOM_ZONE?<>
-            <label className="block text-xs">Custom zone name<input aria-label="Custom zone name" value={customName} maxLength={120} disabled={!canEdit||busy||drawing} onChange={event=>{setCustomName(event.target.value);if(active?.custom)updateZone({label:event.target.value});}} className="mt-1 min-h-11 w-full rounded-lg border border-stone-300 px-2"/></label>
-            <label className="flex min-h-11 items-center justify-between text-xs">Custom colour<input aria-label="Custom colour" type="color" value={customColour} disabled={!canEdit||busy||drawing} onChange={event=>{setCustomColour(event.target.value);if(active?.custom)updateZone({color:event.target.value});}} className="h-11 w-14"/></label>
+            <label className="block text-xs">Custom zone name<input aria-label="Custom zone name" value={customName} maxLength={120} disabled={!canEdit||busy||drawing} onChange={event=>setCustomName(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-stone-300 px-2"/></label>
+            <label className="flex min-h-11 items-center justify-between text-xs">Custom colour<input aria-label="Custom colour" type="color" value={customColour} disabled={!canEdit||busy||drawing} onChange={event=>setCustomColour(event.target.value)} className="h-11 w-14"/></label>
           </>:<p className="flex items-center gap-2 text-xs text-stone-600"><span className="h-4 w-4 border border-stone-300" style={{backgroundColor:districtColour(newType)}}/>{isDraft?'Illustrative student palette · draft zones':'Calgary land-use class colour'}</p>}
         </div>
         <div className="mb-2 flex flex-wrap gap-2">
