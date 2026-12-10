@@ -6,6 +6,7 @@ import uuid
 import pytest
 
 from tests.test_student_report import zone, rectangle, snapshot, values
+from app.api.v1.student_reports import _plan_version
 from app.services.student_report import analyze_snapshot, report_html
 
 
@@ -198,3 +199,33 @@ def test_native_catalogue_report_combines_four_exact_revisions_without_measuring
     zones[2].properties["building_footprint_scale"] = 1.3
     altered = values(analyze_snapshot(snapshot(zones)))
     assert altered.get("planning_floor_area_ratio") is None
+
+
+def test_report_contributions_keep_student_titles_and_name_unlabelled_catalogue_placements():
+    buildings = []
+    for title, catalogue_title in [
+        ("My tower", "Catalogue name"),
+        ("building", "Manually overridden"),
+        (None, "Student residence tower"),
+        ("  ", "   "),
+        (None, {"unexpected": "object"}),
+    ]:
+        placement = zone(
+            "building", pick_place_asset="claude_student_residence_v004",
+            development_selected_variant_id="contemporary_curtainwall_biophilic",
+            pick_place_model_revision="clay-student-residence-tower-clay-v004",
+            floor_count=12, building_geometry_basis="placement_plot", development_archetype_label=catalogue_title,
+        )
+        placement.name = title
+        buildings.append(placement)
+    plan = snapshot([zone("site_boundary"), *buildings])
+    metrics = {m["key"]: m for m in analyze_snapshot(plan)["metrics"]}
+    contributions = metrics["planning_gfa_m2"]["derivation"]
+    assert "My tower (8,350.00)" in contributions
+    assert "Student residence tower (8,350.00)" in contributions
+    assert contributions.count("building (8,350.00)") == 3
+    assert "Catalogue name" not in contributions and "Manually overridden" not in contributions
+    assert "Student residence tower (0–0)" in metrics["planning_residential_units"]["derivation"]
+    # The display improvement does not change the saved design or its historical fingerprint.
+    archived = {key: value for key, value in plan.items() if key != "zone_display_names"}
+    assert _plan_version(plan) == _plan_version(archived)
