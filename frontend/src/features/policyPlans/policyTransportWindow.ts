@@ -74,13 +74,23 @@ export function clipPolicyTransport(snapshot: TransportSnapshot, bounds: StreetB
   return { ...snapshot, features, featureCount: features.length };
 }
 
-export type PolicyTransportRequest = { network: TransportNetwork; bounds: StreetBounds | null };
-export type PolicyTransportResult = { snapshot: TransportSnapshot } | { error: string };
+export type PolicyTransportRequest = { network: TransportNetwork; bounds: StreetBounds | null; routeId?: string };
+type RouteOption = { id: string; properties: Pick<TransportFeature['properties'], 'routeNumber' | 'name'> };
+export type PolicyTransportSnapshot = TransportSnapshot & { routeOptions?: RouteOption[] };
+export type PolicyTransportResult = { snapshot: PolicyTransportSnapshot } | { error: string };
 
-export async function fetchPolicyTransport(request: PolicyTransportRequest, signal?: AbortSignal) {
+export async function fetchPolicyTransport(request: PolicyTransportRequest, signal?: AbortSignal): Promise<PolicyTransportSnapshot> {
   const version = request.network.startsWith('service-') ? '?v=2026-12-09' : '';
   const response = await fetch(`${TRANSPORT_ASSETS}/${request.network}.geojson${version}`, { signal });
   if (!response.ok) throw new Error('Transport map unavailable');
   const snapshot = parseTransportSnapshot(await response.json(), request.network);
-  return request.bounds ? clipPolicyTransport(snapshot, request.bounds) : snapshot;
+  if (snapshot.network !== 'service-routes') return request.bounds ? clipPolicyTransport(snapshot, request.bounds) : snapshot;
+  // The picker covers the city. Only send the geometry needed for the active view across the worker boundary.
+  const routeOptions = snapshot.features.map(({ id, properties: { routeNumber, name } }) => ({ id, properties: { routeNumber, name } }));
+  if (request.routeId) {
+    const features = snapshot.features.filter(feature => feature.id === request.routeId);
+    return { ...snapshot, features, featureCount: features.length, routeOptions };
+  }
+  const overview = request.bounds ? clipPolicyTransport(snapshot, request.bounds) : snapshot;
+  return { ...overview, routeOptions };
 }
