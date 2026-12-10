@@ -173,6 +173,7 @@ import {
   shouldUsePassiveGlobeHeightCorrection,
 } from './projectFrameRetry';
 import { TileStencilPatcher } from './TileStencilPatcher';
+import { withUnmaskedSpatialTiles } from './TileSpatialMaskPlugin';
 import { GlobeTileMaskLayer } from './GlobeTileMaskLayer';
 import {
   getPreparedSiteBoundaryIds,
@@ -1613,6 +1614,7 @@ interface GlobeSitePlannerMapProps {
      *  preview of the same camera motion for Omni control inputs. */
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
     captureShadowStudy?: (times: StudyTime[], signal: AbortSignal) => Promise<EditorFrame[]>;
+    captureBeforeAfter?: (signal: AbortSignal) => Promise<{ existing: EditorFrame; proposed: EditorFrame }>;
   }) => void;
   /** Fired with the ids of buildings whose GLB is currently mounted on the
    *  globe — the render panel keys preserve-the-massing prompts off it. */
@@ -3237,6 +3239,29 @@ export function GlobeSitePlannerMap({
     }, signal);
   }, [captureRevision, waitForMediaGround, withLiveMedia]);
 
+  const captureBeforeAfter = useCallback((signal: AbortSignal) => {
+    const sourceCamera = cameraRef.current?.clone();
+    const width = canvasRef.current?.width, height = canvasRef.current?.height;
+    return withLiveMedia(async ({ scene, renderer, camera, canvas, checkEditor }) => {
+      const tiles = tilesRendererRef.current;
+      if (!await waitForCaptureTileReadiness(tiles, { signal, timeoutMs: 25_000 })) {
+        throw new Error('Wait for the surrounding 3D map to load, then try again.');
+      }
+      const ground = await waitForMediaGround(scene, signal);
+      checkEditor();
+      if (canvas.width !== width || canvas.height !== height || tiles !== tilesRendererRef.current) {
+        throw new Error('The view changed. Capture the comparison again.');
+      }
+      const view = sourceCamera ?? camera;
+      const requireGround = pitchAngleRef.current <= 50;
+      assertSharedGroundUnchanged(ground, sharedGroundRef.current);
+      const proposed = captureEditorFrame(renderer, scene, view, requireGround);
+      const existing = withUnmaskedSpatialTiles(tiles?.group, () =>
+        captureEditorFrame(renderer, scene, view, requireGround, true));
+      return { existing, proposed };
+    }, signal);
+  }, [waitForMediaGround, withLiveMedia]);
+
   const captureVideoRouteControls = useCallback((request: VideoRouteCaptureRequest): Promise<VideoRouteCaptureResult> => (
     withLiveMedia(async ({ scene, renderer, camera, canvas, checkEditor }) => {
     const source = videoSource.current;
@@ -3711,6 +3736,7 @@ export function GlobeSitePlannerMap({
       captureStreetDirect3D,
       captureVideoRouteControls,
       captureShadowStudy,
+      captureBeforeAfter,
     });
     // Dev-only handle for e2e/console camera control (hidden browser pane
     // can't reach React state; see memory: e2e browser pane tricks).
@@ -3733,7 +3759,7 @@ export function GlobeSitePlannerMap({
         },
       });
     }
-  }, [buildingGroundingIssues, captureDirect3D, captureShadowStudy, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
+  }, [buildingGroundingIssues, captureBeforeAfter, captureDirect3D, captureShadowStudy, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
 
   // Prevent page scroll
   useEffect(() => {

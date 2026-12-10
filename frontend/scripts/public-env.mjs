@@ -17,6 +17,7 @@ const PUBLIC_ENV_NAMES = [
   'VITE_PARK_KIT_ASSETS_READY',
   'VITE_PLAN_COMPLIANCE',
   'VITE_SHADOW_STUDY',
+  'VITE_BEFORE_AFTER',
 ];
 
 export function publicEnvironment(mode, envDir) {

@@ -145,6 +145,7 @@ const PLAN_LAYER_PREFIX = 'Plan — ';
 const SitePlannerMap = lazy(() => import('@/components/viewer/SitePlannerMap').then((module) => ({ default: module.SitePlannerMap })));
 const GlobeSitePlannerMap = lazy(() => import('@/components/viewer/globe/GlobeSitePlannerMap').then((module) => ({ default: module.GlobeSitePlannerMap })));
 const ShadowStudyPanel = lazy(() => import('@/features/presentationStudy/ShadowStudyPanel'));
+const BeforeAfterPanel = lazy(() => import('@/features/presentationStudy/BeforeAfterPanel'));
 
 function MapLoadingFallback({ mode }: { mode: '2D' | '3D' }) {
   return (
@@ -180,6 +181,8 @@ export function ProjectViewPage() {
   const [showShare, setShowShare] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [shadowTime, setShadowTime] = useState<StudyTime | null>(null);
+  const [showBeforeAfter, setShowBeforeAfter] = useState(false);
+  const closeBeforeAfter = useCallback(() => setShowBeforeAfter(false), []);
   const [showReferenceLayers, setShowReferenceLayers] = useState(false);
   const [showPlanningReport, setShowPlanningReport] = useState(false);
   const [editingBenchDetails, setEditingBenchDetails] = useState(false);
@@ -238,6 +241,7 @@ export function ProjectViewPage() {
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: import('three').Camera) => Promise<Direct3DCaptureBundle | null>;
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
     captureShadowStudy?: (times: StudyTime[], signal: AbortSignal) => Promise<EditorFrame[]>;
+    captureBeforeAfter?: (signal: AbortSignal) => Promise<{ existing: EditorFrame; proposed: EditorFrame }>;
   } | null>(null);
   // Buildings whose generated GLB is currently placed on the globe — the
   // render panel keys "render with 3D models" behavior off this set.
@@ -1283,11 +1287,17 @@ export function ProjectViewPage() {
             {activeStudentStep !== 'design' && !showGlobeRender && !showVideoRender && <StudentStepPanel
               siteOptions={null}
               walkControls={<div ref={setWalkControlTarget} />}
-              presentTools={import.meta.env.VITE_SHADOW_STUDY === '1' && project.location && <Suspense fallback={null}>
-                <ShadowStudyPanel time={shadowTime} onChange={setShadowTime}
-                  latitude={project.location.latitude} longitude={project.location.longitude}
-                  capture={globeRefs?.captureShadowStudy} />
-              </Suspense>}
+              presentTools={<>
+                {import.meta.env.VITE_SHADOW_STUDY === '1' && project.location && <Suspense fallback={null}>
+                  <ShadowStudyPanel time={shadowTime} onChange={setShadowTime}
+                    latitude={project.location.latitude} longitude={project.location.longitude}
+                    capture={globeRefs?.captureShadowStudy} />
+                </Suspense>}
+                {import.meta.env.VITE_BEFORE_AFTER === '1' && <button type="button"
+                  className="min-h-11 w-full rounded-lg border border-slate-900 bg-white px-3 text-sm font-semibold disabled:opacity-50"
+                  disabled={!globeRefs?.captureBeforeAfter || !globeRefs.isImageViewportReady}
+                  onClick={() => setShowBeforeAfter(true)}>Compare before and after</button>}
+              </>}
               step={activeStudentStep} hasSite={Boolean(cityPromptWorkflow.activeBoundary && isPersistedZoneId(cityPromptWorkflow.activeBoundary.id))}
               drawingSite={activeSitePlannerTool === 'site_boundary'} location={project.location?.address}
               canRender={cityPromptWorkflow.canRender} renderReason={cityPromptWorkflow.renderReason}
@@ -1432,6 +1442,12 @@ export function ProjectViewPage() {
             onSelectZone={(zoneId) => { closePlanningReport(); selectZone(zoneId); }} />
         </StudioDialog>}
         {showShare && <ShareModal projectId={project.id} projectName={project.name} onClose={() => setShowShare(false)} />}
+        {import.meta.env.VITE_BEFORE_AFTER === '1' && showBeforeAfter && globeRefs?.captureBeforeAfter &&
+          <StudioDialog title="Compare before and after" onClose={closeBeforeAfter}>
+            <Suspense fallback={<p role="status">Loading the comparison…</p>}>
+              <BeforeAfterPanel capture={globeRefs.captureBeforeAfter} savedRenders={savedRenders} />
+            </Suspense>
+          </StudioDialog>}
         {showVersions && <StudioDialog title="Versions" onClose={() => setShowVersions(false)}>
           <VersionsPanel projectId={project.id} projectName={project.name} hasUnsavedDrawings={pendingDrafts.length > 0}
             onRestored={async () => { selectZone(null); await Promise.all([reloadZones(), reloadProject()]); }}

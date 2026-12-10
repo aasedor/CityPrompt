@@ -94,6 +94,7 @@ Status: `todo` · `in progress` · `done` · `needs Andrew` · `deferred`.
 | --- | --- | --- |
 | `VITE_PLAN_COMPLIANCE=1` | Compare a saved planning report with a land use district | Hidden until Andrew accepts it |
 | `VITE_SHADOW_STUDY=1` | Present: Calgary-time shadows and PNG studies | Hidden until Andrew accepts it |
+| `VITE_BEFORE_AFTER=1` | Present: compare the existing site with the proposal | Hidden until Andrew accepts it |
 
 ## Phase 3 findings
 

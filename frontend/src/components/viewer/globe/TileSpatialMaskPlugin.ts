@@ -254,6 +254,32 @@ export function isWorldPointSpatiallyMasked(material: THREE.Material, worldPoint
   return !!state && isPointInsideSpatialMask(worldPoint.clone().applyMatrix4(state.config.worldToLocal), state.config);
 }
 
+/** Draw the existing city for one synchronous capture without changing any
+ * saved masks, recompiling materials or allowing a tile update between views. */
+export function withUnmaskedSpatialTiles<T>(tiles: THREE.Object3D | null | undefined, capture: () => T): T {
+  const restored = new Set<THREE.Material>();
+  const undo: (() => void)[] = [];
+  tiles?.traverse(object => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      const uniforms = spatialUniforms.get(material);
+      if (!uniforms || restored.has(material)) continue;
+      restored.add(material);
+      const siteCount = uniforms.siteMaskCount.value;
+      const cleanupCount = uniforms.mapCleanupCount.value;
+      uniforms.siteMaskCount.value = 0;
+      uniforms.mapCleanupCount.value = 0;
+      undo.push(() => {
+        uniforms.siteMaskCount.value = siteCount;
+        uniforms.mapCleanupCount.value = cleanupCount;
+      });
+    }
+  });
+  try { return capture(); } finally { for (const restore of undo) restore(); }
+}
+
 export function unpatchMaterialSpatialMask(material: THREE.Material): void {
   const state = material.userData[SPATIAL_PATCH_STATE_KEY] as SpatialPatchState | undefined;
   if (!state) return;

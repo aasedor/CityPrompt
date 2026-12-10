@@ -977,7 +977,7 @@ export interface EditorFrame {
 
 /** Capture one native frame without computing provider geometry passes. */
 export function captureEditorFrame(
-  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, requireGroundCoverage: boolean,
+  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, requireGroundCoverage: boolean, hideProposal = false,
 ): EditorFrame {
   assertContextAvailable(renderer);
   camera.updateMatrixWorld(true);
@@ -987,7 +987,9 @@ export function captureEditorFrame(
   const state = snapshotRenderer(renderer, scene);
   const target = createCaptureTarget(renderer, width, height, 'beauty');
   try {
-    for (const { object, excluded } of renderables) if (excluded) object.visible = false;
+    for (const { object, excluded, role } of renderables) {
+      if (excluded || (hideProposal && role)) object.visible = false;
+    }
     renderer.autoClear = true;
     renderer.setRenderTarget(target);
     renderer.setScissorTest(false);

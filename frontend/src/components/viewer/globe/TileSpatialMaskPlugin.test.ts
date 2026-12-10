@@ -8,6 +8,7 @@ import {
   patchMaterialForSpatialMask,
   shouldUseSpatialTileMask,
   unpatchMaterialSpatialMask,
+  withUnmaskedSpatialTiles,
 } from './TileSpatialMaskPlugin';
 import { computeCentroid, METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 import { normalizeTileMaskRing, pointInTileMaskRing } from './tileMaskGeometry';
@@ -35,6 +36,32 @@ function boundary(): SiteZone {
 describe('world-coordinate tile masking', () => {
   const floatingFragment = { id: 'fragment-1', lng: -114, lat: 51, altitude: 1051,
     width: 4, depth: 2, height: 4, yaw: 0, enabled: true };
+
+  it('reveals the city for the existing view and restores both masks even when the draw fails', () => {
+    const config = createTileSpatialMaskSetConfig([boundary()], 1045, [floatingFragment])!;
+    const material = new THREE.MeshBasicMaterial();
+    const tiles = new THREE.Group();
+    const geometry = new THREE.BoxGeometry();
+    tiles.add(new THREE.Mesh(geometry, material), new THREE.Mesh(geometry, material));
+    patchMaterialForSpatialMask(material, config);
+    const shader = {
+      vertexShader: THREE.ShaderLib.basic.vertexShader,
+      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.basic.uniforms),
+    };
+    material.onBeforeCompile(shader as never, {} as never);
+    expect(shader.uniforms.siteMaskCount.value).toBe(1);
+    expect(shader.uniforms.mapCleanupCount.value).toBe(1);
+    expect(() => withUnmaskedSpatialTiles(tiles, () => {
+      expect(shader.uniforms.siteMaskCount.value).toBe(0);
+      expect(shader.uniforms.mapCleanupCount.value).toBe(0);
+      throw new Error('Capture failed');
+    })).toThrow('Capture failed');
+    expect(shader.uniforms.siteMaskCount.value).toBe(1);
+    expect(shader.uniforms.mapCleanupCount.value).toBe(1);
+    geometry.dispose();
+    material.dispose();
+  });
 
   it('can hide a floating fragment without a redevelopment footprint or removing the road below it', () => {
     const config = createTileSpatialMaskSetConfig([], 1045, [floatingFragment]);
