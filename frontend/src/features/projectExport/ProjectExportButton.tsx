@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FileDown } from 'lucide-react';
 import type { Building, SiteZone } from '@/types';
 import type { ProjectDetails } from '@/features/parks/projectBenches';
@@ -18,12 +18,20 @@ export function ProjectExportButton({ projectName, zones, layers = [], buildings
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [file, setFile] = useState<{ url: string; name: string } | null>(null);
+  const exportRequest = useRef(0);
+  useEffect(() => {
+    setFile(null); setNotice(''); setError(''); setBusy(false);
+    return () => { exportRequest.current++; };
+  }, [projectName]);
+  useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
   const proposed = layers.find(layer => studyMetadata(layer)?.condition === 'proposed');
   const drawable = zones.filter(zone => (zone.coordinates?.length ?? 0) >= 3);
   const hasDesign = Boolean(drawable.length || buildings?.some(building=>building.model_url) ||
     details?.benches.length || details?.trees?.length || details?.props?.length || details?.surfaces?.length);
   const download = async () => {
-    setBusy(true);setError('');setNotice('');
+    const request = ++exportRequest.current;
+    setBusy(true);setError('');setNotice('');setFile(null);
     try {
       const { buildProjectDownload, exportOrigin } = await import('./projectExport');
       const origin = drawable.length ? exportOrigin(drawable) : fallbackOrigin ?? exportOrigin(drawable);
@@ -34,16 +42,20 @@ export function ProjectExportButton({ projectName, zones, layers = [], buildings
         studyZones: studyZones(proposed).filter(zone=>zone.origin==='student'),
         studyTitle: proposed ? studyTitle('proposed') : undefined, grid, scale, origin },
       formats, scene && { bytes: scene.bytes, notes });
+      if (request !== exportRequest.current) return;
       const url = URL.createObjectURL(new Blob([result.bytes.slice().buffer as ArrayBuffer], { type: result.contentType }));
+      setFile({ url, name: result.fileName });
       const link = document.createElement('a');
-      link.href = url; link.download = result.fileName; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      link.href = url;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      try { link.click(); } finally { link.remove(); }
       const total = Object.entries(result.counts).filter(([layer]) => layer !== 'LABELS').reduce((sum, [, n]) => sum + n, 0);
       const note = notes.length ? (formats.length === 1 ? ` ${notes.join(' · ')}` : ' See README.txt for 3D geometry details.') : '';
-      setNotice(`Exported ${total} ${total===1?'shape':'shapes'} to ${result.fileName}.${note}`);
+      setNotice(`Download requested for ${result.fileName} (${total} ${total===1?'shape':'shapes'}). Check your browser’s Downloads.${note}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The project export could not be created.');
-    } finally { setBusy(false); }
+      if (request === exportRequest.current) setError(cause instanceof Error ? cause.message : 'The project export could not be created.');
+    } finally { if (request === exportRequest.current) setBusy(false); }
   };
   return <div className="rounded-lg border border-slate-300 bg-white">
     <button type="button" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(value => !value)}
@@ -77,6 +89,9 @@ export function ProjectExportButton({ projectName, zones, layers = [], buildings
       {!hasDesign && <p>Draw a site boundary or place something first.</p>}
       {blockedReason && <p>{blockedReason}</p>}
       {notice && <p role="status">{notice}</p>}
+      {file && <a href={file.url} download={file.name} className="inline-flex min-h-11 items-center break-all font-semibold underline">
+        Save {file.name} again
+      </a>}
       {error && <p role="alert">{error}</p>}
     </div>}
   </div>;

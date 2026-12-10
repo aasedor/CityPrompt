@@ -172,3 +172,29 @@ def test_overview_ratios_stay_unknown_without_a_boundary_or_with_partial_floor_a
     assert result["units_per_hectare"] is None
     no_site = values(analyze_snapshot(snapshot([zone("green_space")])))
     assert no_site["open_space_share"] is None and no_site["floor_area_ratio"] is None
+
+
+def test_native_catalogue_report_combines_four_exact_revisions_without_measuring_their_placement_plots():
+    records = [
+        ("clay_vancouver_balcony_podium_tower", "vancouverism_classic", "vancouverism-tower-podium-clay-v004", 16),
+        ("claude_trial_slab_balcony_tower", "midcentury_concrete_slab", "clay-slab-balcony-tower-clay-v007", 13),
+        ("claude_student_residence_v004", "contemporary_curtainwall_biophilic", "clay-student-residence-tower-clay-v004", 12),
+        ("london_crescent_terrace_bath_stone", "london-crescent-terrace-bath-stone", "crescent-terrace-bath-stone-clay-v006", 3),
+    ]
+    zones = [zone("site_boundary")]
+    for asset, variant, revision, floors in records:
+        zones.append(zone("building", pick_place_asset=asset, development_selected_variant_id=variant,
+                          pick_place_model_revision=revision, floor_count=floors, building_geometry_basis="placement_plot"))
+    analysis = analyze_snapshot(snapshot(zones))
+    metrics = {row["key"]: row for row in analysis["metrics"]}
+    assert metrics["planning_gfa_m2"]["value"] == 35704.32
+    assert metrics["planning_gfa_ft2"]["value"] == pytest.approx(35704.32 * 10.7639104167, abs=0.01)
+    assert metrics["residential_units"]["value"] == 66
+    assert (metrics["planning_residential_units"]["value"], metrics["planning_residential_units"]["upper_value"]) == (159, 231)
+    hectares = metrics["site_area_m2"]["value"] / 10000
+    assert metrics["planning_units_per_hectare"]["upper_value"] == pytest.approx(231 / hectares, abs=0.01)
+    assert metrics["planning_floor_area_ratio"]["value"] == pytest.approx(35704.32 / (hectares * 10000), abs=0.01)
+    assert metrics["retail_units"]["value"] is None
+    zones[2].properties["building_footprint_scale"] = 1.3
+    altered = values(analyze_snapshot(snapshot(zones)))
+    assert altered.get("planning_floor_area_ratio") is None
