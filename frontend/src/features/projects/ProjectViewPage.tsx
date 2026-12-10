@@ -127,6 +127,7 @@ import { AnimateRenderButton } from '@/components/viewer/AnimateRenderButton';
 import { isTextEntryTarget } from '@/utils/domEvents';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
 import { applyStreetCameraProjection } from '@/components/viewer/globe/streetRenderProfile';
+import { authoredCameraGround } from '@/components/viewer/globe/authoredCameraGround';
 import { isPersistedZoneId } from '@/utils/zoneIdentity';
 import {
   deriveCityPromptWorkflow,
@@ -247,14 +248,15 @@ export function ProjectViewPage() {
   ): Promise<StreetCaptureResult | null> => {
     const pegman = useViewerStore.getState().streetViewPegman;
     if (!pegman?.position || !globeRefs?.captureStreetDirect3D || !globeRefs.camera) {
-      throw new Error('Place the street camera and wait for the authored 3D scene to load.');
+      throw new Error('Place the street camera and wait for the 3D editor to load.');
     }
     const camera = globeRefs.camera.clone();
     applyStreetCameraProjection(camera);
     const [lng, lat] = pegman.position;
-    flyToStreetLevel(lat, lng, pegman.angle, 0, camera);
+    const ground = authoredCameraGround(videoCaptureSceneRef.current.zones, lng, lat, pegman.terrainHeight ?? globeRefs.terrainHeight);
+    flyToStreetLevel(lat, lng, pegman.angle, ground, camera);
     const captured = await globeRefs.captureStreetDirect3D(options, camera);
-    if (!captured) throw new Error('The authored street view could not be captured. Try again after your design loads.');
+    if (!captured) throw new Error('The street view could not be captured. Try again after the site and surrounding streets load.');
     const raw = (url: string) => url.slice(url.indexOf(',') + 1);
     return { imageBase64: raw(captured.beautyImageBase64), kind: 'model3d',
       aspectRatio: nearestAspectRatio(captured.width, captured.height),

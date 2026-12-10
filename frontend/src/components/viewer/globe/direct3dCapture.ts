@@ -202,6 +202,8 @@ export interface Direct3DCaptureOptions {
   includeGeometryPasses?: boolean;
   /** Globe captures require actual drawn context, not a sky-only coarse tile. */
   minVisibleContextCoverage?: number;
+  /** Downward-looking views should be filled with the site and city, not sky. */
+  requireGroundCoverage?: boolean;
 }
 
 interface CaptureAnalysis {
@@ -1208,6 +1210,28 @@ function assertBeautyPlausible(pixels: Uint8Array, width: number, height: number
   }
 }
 
+export function validateDirect3DBackgroundCoverage(pixels: Uint8Array, background: THREE.Color): void {
+  const hex = background.getHex(THREE.SRGBColorSpace);
+  const red = (hex >> 16) & 255;
+  const green = (hex >> 8) & 255;
+  const blue = hex & 255;
+  let blank = 0;
+  let samples = 0;
+  const step = 4 * Math.max(1, Math.floor(pixels.length / (4 * 4096)));
+  for (let index = 0; index < pixels.length; index += step) {
+    if (pixels[index + 3] < 128 || (
+      Math.abs(pixels[index] - red) <= 2
+      && Math.abs(pixels[index + 1] - green) <= 2
+      && Math.abs(pixels[index + 2] - blue) <= 2
+    )) blank++;
+    samples++;
+  }
+  if (!samples || blank * 2 > samples) {
+    throw new Direct3DCaptureError('invalid_beauty',
+      'Most of this view is still background. Keep the camera still while the surrounding 3D map loads.');
+  }
+}
+
 export function validateDirect3DMaskCoverage(
   coverage: number,
   proposalPixelCount: number,
@@ -1687,6 +1711,9 @@ export async function captureDirect3DScene(
     renderer.render(scene, camera);
     const beautyBottomUp = readTargetPixels(renderer, beautyTarget, width, height);
     assertBeautyPlausible(beautyBottomUp, width, height);
+    if (options.requireGroundCoverage && scene.background instanceof THREE.Color) {
+      validateDirect3DBackgroundCoverage(beautyBottomUp, scene.background);
+    }
     const beautyImageBase64 = rgbaToPngDataUrl(
       flipRgbaRows(beautyBottomUp, width, height),
       width,

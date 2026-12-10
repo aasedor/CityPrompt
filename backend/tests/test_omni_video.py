@@ -287,6 +287,8 @@ def test_video_request_defaults_to_high_quality_and_validates_capture_audit():
     assert request.source_scene is None
     authored = VideoPilotRequest.model_validate({**request.model_dump(), "source_scene": "authored_flat_v1"})
     assert authored.model_dump()["source_scene"] == "authored_flat_v1"
+    live = VideoPilotRequest.model_validate({**request.model_dump(), "source_scene": "editor_live_v1"})
+    assert live.model_dump()["source_scene"] == "editor_live_v1"
     assert request.render_quality == "high"
     assert request.capture_profile is not None
     assert request.capture_profile.render_width == 2560

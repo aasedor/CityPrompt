@@ -26,6 +26,7 @@ import {
   isExcludedFromDirect3DCapture,
   MAX_DIRECT_3D_INSTANCES,
   requireDirect3DInstanceDescriptor,
+  validateDirect3DBackgroundCoverage,
   validateDirect3DInstanceSemanticAgreement,
   validateDirect3DMaskCoverage,
   validateDirect3DVisibleContextPixels,
@@ -62,6 +63,14 @@ describe('Direct 3D capture helpers', () => {
     expect(() => validateDirect3DVisibleContextPixels(context, 0.05)).not.toThrow();
     for (let pixel = 0; pixel < 10; pixel += 1) context[pixel * 4 + 3] = 1;
     expect(() => validateDirect3DVisibleContextPixels(context, 0.05)).toThrow(/surrounding map/);
+  });
+  it('rejects an overhead capture dominated by the blue scene background', () => {
+    const background = new THREE.Color('#dbeafe');
+    const pixels = Uint8Array.from(Array.from({ length: 100 }, (_, index) =>
+      index < 68 ? [219, 234, 254, 255] : [64, 81, 44, 255]).flat());
+    expect(() => validateDirect3DBackgroundCoverage(pixels, background)).toThrow(/background/);
+    for (let index = 0; index < 32; index++) pixels.set([34, 72, 64, 255], index * 4);
+    expect(() => validateDirect3DBackgroundCoverage(pixels, background)).not.toThrow();
   });
   it('exports packed depth with opaque alpha so PNG encoding preserves its values', () => {
     const source = new THREE.MeshBasicMaterial();

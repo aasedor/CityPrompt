@@ -153,7 +153,7 @@ class VideoGeometryCheckpoint(BaseModel):
 class VideoPilotRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    source_scene: Literal["authored_flat_v1"] | None = None
+    source_scene: Literal["editor_live_v1", "authored_flat_v1"] | None = None
 
     project_id: uuid.UUID
     provider: VideoProvider = "omni"

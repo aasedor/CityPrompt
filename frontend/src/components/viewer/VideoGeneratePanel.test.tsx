@@ -273,12 +273,12 @@ describe('Omni video preparation and saved-video recovery', () => {
     expect(api.generate).not.toHaveBeenCalled();
   });
 
-  it('asks for a new preview when a saved route has no authored-source provenance', async () => {
+  it('asks for a new preview when a saved route used the flat scene', async () => {
     api.capabilities.mockResolvedValue({ video_enabled: true });
     api.list.mockResolvedValue({ attempts: [], attempts_used: 0, attempts_remaining: 1, max_attempts: 1 });
     api.imageList.mockResolvedValue([{ id: 'old', style: 'video-appearance', status: 'completed', created_at: '2026-10-21T00:00:00Z' }]);
     api.imageRecover.mockResolvedValue({ response: { purpose: 'video_appearance', attempt_id: 'old', image_base64: 'cGhvdG8=' },
-      source_request: { project_id: 'trial', provider: 'omni', control_mode: 'preview_video',
+      source_request: { source_scene: 'authored_flat_v1', project_id: 'trial', provider: 'omni', control_mode: 'preview_video',
         preview_video_base64: 'data:video/mp4;base64,b2xk', route_points: [{ x: 0.3, y: 0.5 }, { x: 0.5, y: 0.5 }] } });
     render(<VideoGeneratePanel projectId="trial" buildings={[]} siteZones={[]} onClose={vi.fn()}
       captureAerialFrame={async () => 'data:image/jpeg;base64,ZnJhbWU='} />);
@@ -287,7 +287,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     fireEvent.click(screen.getByText('Recover saved guides'));
     fireEvent.click(await screen.findByRole('button', { name: /Recover guide$/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use guide and restore original route' }));
-    await screen.findByText(/predates authored-only capture/);
+    await screen.findByText(/without the surrounding 3D map/);
     expect(api.preflight).not.toHaveBeenCalled();
   });
 
@@ -297,7 +297,7 @@ describe('Omni video preparation and saved-video recovery', () => {
     const attempt = {id:'guide', style:'video-appearance',status:'completed',created_at:'2026-10-21T00:00:00Z'};
     api.imageList.mockResolvedValue([attempt]);
     api.imageRecover.mockResolvedValue({ response: {purpose:'video_appearance',attempt_id:'guide',image_base64:'cGhvdG8='},
-      source_request: { source_scene: 'authored_flat_v1',project_id:'trial',provider:'omni',control_mode:'preview_video',render_quality:'draft',duration_seconds:4,
+      source_request: { source_scene: 'editor_live_v1',project_id:'trial',provider:'omni',control_mode:'preview_video',render_quality:'draft',duration_seconds:4,
         camera_motion:'path_follow',guide_frame_base64:'original-native-frame',preview_video_base64:'data:video/mp4;base64,b3JpZ2luYWw=',
         preview_video_mime_type:'video/mp4',route_points:[{x:.3,y:.7},{x:.5,y:.7}],custom_prompt:'Realistic daylight.',
         route_keyframes_base64:[],community_3d_claims:[],details_revision:1,

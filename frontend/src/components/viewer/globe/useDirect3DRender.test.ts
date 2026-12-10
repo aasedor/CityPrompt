@@ -477,7 +477,7 @@ describe('Direct 3D presentation adapter', () => {
     expect(rendersApi.generateDirect3D).toHaveBeenCalledWith(expect.objectContaining({ park_access_snapshot: snapshot }));
   });
 
-  it('removes historic tile ground samples before submitting an authored capture', async () => {
+  it('sends the terrain snapshot associated with the live 3D capture', async () => {
     const snapshot: SharedSiteGroundSnapshot = {
       version: 1, source: 'google_3d_tiles', verticalReference: 'WGS84_ellipsoid',
       boundaryId: 'site-1', boundaryUpdatedAt: '2026-09-04T18:00:00Z',
@@ -492,7 +492,7 @@ describe('Direct 3D presentation adapter', () => {
       style: 'photorealistic', projectId: 'project-1', community3DClaims,
     });
     expect(rendersApi.generateDirect3D).toHaveBeenCalledOnce();
-    expect(vi.mocked(rendersApi.generateDirect3D).mock.calls[0][0]).not.toHaveProperty('shared_ground_snapshot');
+    expect(vi.mocked(rendersApi.generateDirect3D).mock.calls[0][0].shared_ground_snapshot).toEqual(snapshot);
   });
 
   it('accepts every catalogue style and sends its exact deterministic mode and Direct default', async () => {

@@ -227,7 +227,7 @@ interface VideoCaptureProfile {
 }
 
 interface PreparedVideoRequest {
-  source_scene?: 'authored_flat_v1';
+  source_scene?: 'editor_live_v1' | 'authored_flat_v1';
   project_id: string;
   provider: VideoProvider;
   seedance_reference_mode: SeedanceReferenceMode;
@@ -423,10 +423,10 @@ export function VideoGeneratePanel({
   }, [pendingAppearanceRestore, appearanceSignature, routeCaptureSignature, setRouteControls]);
   const restoreAppearanceSource = useCallback((source: unknown, guide: PhotographicGuide) => {
     const request = source as PreparedVideoRequest;
-    if (request?.source_scene !== 'authored_flat_v1') {
-      setError('This saved recording predates authored-only capture. Prepare a new free route preview.'); return;
+    if (request?.source_scene === 'authored_flat_v1') {
+      setError('This recording was made without the surrounding 3D map. Prepare a new free route preview.'); return;
     }
-    if (request.project_id !== projectId || request.provider !== 'omni' || request.control_mode !== 'preview_video'
+    if (request?.project_id !== projectId || request.provider !== 'omni' || request.control_mode !== 'preview_video'
       || !request.preview_video_base64 || !request.route_points?.length) {
       setError('The saved original route could not be restored. No video was requested.'); return;
     }
@@ -684,7 +684,7 @@ export function VideoGeneratePanel({
         : [];
     return {
       project_id: projectId,
-      source_scene: 'authored_flat_v1',
+      source_scene: 'editor_live_v1',
       provider,
       seedance_reference_mode: seedanceReferenceMode,
       internal_enhance_quality: internalEnhanceQuality,

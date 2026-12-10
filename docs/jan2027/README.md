@@ -63,6 +63,6 @@ Keep `docs/CLASSROOM_READINESS_PLAN_2026-09-20.md` in mind: independent authorin
 - **No paid renders or videos without Andrew's OK** (count and budget). Free capture previews are not AI results.
 - **Every "CHECK" in a package is a real verification** against the live source (City data, bylaw, Google policy). Record what you found.
   If it fails, stop that item and report. Don't substitute data or invent numbers (setbacks, slopes, parking).
-- No exports of Google 3D tile content (Map Tiles policy). Exports contain only what the student designed.
+- Design project downloads (CAD, GIS, vector plans and GLB) contain the authored proposal. Present captures the live editor view with the city and terrain.
 - Freeze **31 Dec 2026**. If an item can't be finished, use its documented fallback (usually: hide behind a flag) and record that in `MASTER-CHANGES.md`.
 - Lux Modus needs a handoff at the end (X3): LFS objects, database migrations, seed commands, configuration, server settings.

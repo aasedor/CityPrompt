@@ -1394,7 +1394,7 @@ export function GlobeAIRenderPanel({
                   downloadName: `siteforge-direct3d-source-${Date.now()}.png`,
                   canSave: false,
                 })}>
-                  <img src={directReview.sourceImageUrl} alt="Direct 3D authored source" className="max-h-72 w-full object-contain" />
+                  <img src={directReview.sourceImageUrl} alt="Original 3D view used for this render" className="max-h-72 w-full object-contain" />
                 </button>
                 <figcaption className="bg-black/70 px-2 py-1 text-center text-[9px] font-black uppercase text-white/70">
                   Authored source
@@ -1762,7 +1762,7 @@ export function GlobeAIRenderPanel({
               try {
                 const capture = await captureDirect3D({ includeGeometryPasses: false, maxLongEdge: 2048, lockViewport: true });
                 setLightboxRender({ imageUrl: capture.beautyImageBase64.startsWith('data:') ? capture.beautyImageBase64 : `data:image/png;base64,${capture.beautyImageBase64}`,
-                  style: 'Original 3D view', providerLabel: 'Authored 3D view · no AI changes', downloadName: `cityprompt-3d-view-${Date.now()}.png`, canSave: false });
+                  style: 'Original 3D view', providerLabel: 'Live editor view · no AI changes', downloadName: `cityprompt-3d-view-${Date.now()}.png`, canSave: false });
               } catch (err) { setError(apiErrorMessage(err, 'Could not export the current 3D view.')); }
               finally { setIsCheckingDirectCapture(false); }
             }}>Export current 3D view · free</button>
