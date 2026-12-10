@@ -40,7 +40,7 @@ it.each(['flux-klein', 'qwen-image'])('replaces a retired %s draft with the disc
   sessionStorage.setItem('cityprompt:render-draft:retired', JSON.stringify({ imageModel: model, customPrompt: 'Keep the brick facade' }));
   vi.mocked(rendersApi.imageModels).mockResolvedValue({ default_model: 'gpt-image-2.5-sunburst', models: [{ id: 'gpt-image-2.5-sunburst', available: true }] });
   const hook = renderHook(() => useImageModelChoice({ projectId: 'retired' }));
-  expect(hook.result.current.imageModel).toBe('gpt-image-2');
+  expect(hook.result.current.imageModel).toBe('gpt-image-2.6-sunburst');
   await waitFor(() => expect(hook.result.current.imageModel).toBe('gpt-image-2.5-sunburst'));
   expect(rendersApi.imageModels).toHaveBeenCalledOnce();
   expect(JSON.parse(sessionStorage.getItem('cityprompt:render-draft:retired')!).customPrompt).toBe('Keep the brick facade');
@@ -120,7 +120,9 @@ it('starts a fresh project with a single Sunburst 2.6 when the account lists it'
     models: ['gpt-image-2', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'].map(id => ({id, available: true})),
   } as Awaited<ReturnType<typeof rendersApi.imageModels>>);
   const view = renderHook(() => useImageModelChoice({projectId: 'new-plan'}));
-  await waitFor(() => expect(view.result.current.imageModel).toBe('gpt-image-2.6-sunburst'));
+  expect(view.result.current.imageModel).toBe('gpt-image-2.6-sunburst');
+  await waitFor(() => expect(view.result.current.availability).not.toBeNull());
+  expect(view.result.current.imageModel).toBe('gpt-image-2.6-sunburst');
   expect(sessionStorage.getItem('cityprompt:render-draft:new-plan')).toBeNull();
   act(() => view.result.current.setImageModel('gpt-image-2'));
   expect(view.result.current.imageModel).toBe('gpt-image-2');
