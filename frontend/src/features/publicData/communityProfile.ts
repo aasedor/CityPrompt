@@ -1,23 +1,19 @@
 import type { ReferenceFeature, ReferenceGeometry, ReferenceLayer } from '@/features/referenceLayers/api';
-import type { Position, ZoningOverlay } from '../referenceLayers/zoningLabels';
+import { referencePolygonAreas } from '../referenceLayers/referenceGeometry';
+import type { ZoningOverlay } from '../referenceLayers/zoningLabels';
 
 /** S5: computed figures added to the Census community profile rows. */
 export const COMMUNITY_AREA_FIELD = 'Community area (km², computed)';
 export const COMMUNITY_DENSITY_FIELD = 'Population density (people/km², computed)';
 export const COMMUNITY_LAYER_ID = 'public-data:community';
 export const COMMUNITY_PROFILES_URL = 'https://www.calgary.ca/communities/profiles.html';
-const COMMUNITY_COLORS = ['#0072b2', '#e69f00', '#009e73', '#cc79a7', '#8059bb', '#d55e00', '#57b4cf', '#9d9851'];
+const COMMUNITY_COLORS = ['#5896b0', '#d7ab60', '#669e86', '#bc869a', '#9787b5', '#c58e74', '#70a8ac', '#adad72'];
 export function communityColor(featureIndex: number) { return COMMUNITY_COLORS[featureIndex % COMMUNITY_COLORS.length]; }
 export function communityMapAreas(layer: ReferenceLayer): ZoningOverlay {
   return {
     bounds: layer.bounds, loadedAt: layer.created_at,
-    districts: layer.feature_collection.features.flatMap(({ geometry }, index) => {
-      const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates : geometry.type === 'Polygon' ? [geometry.coordinates] : [];
-      return polygons.map(polygon => {
-        const rings = polygon.map(ring => ring.map(([lng, lat]): Position => [lng, lat]));
-        return { id: String(index), label: '', anchor: rings[0][0], polygon: rings, color: communityColor(index) };
-      });
-    }),
+    districts: layer.feature_collection.features.flatMap(({ geometry }, index) =>
+      referencePolygonAreas(geometry, String(index)).map(area => ({ ...area, color: communityColor(index) }))),
   };
 }
 const POPULATION_FIELD = 'Population in private households';
