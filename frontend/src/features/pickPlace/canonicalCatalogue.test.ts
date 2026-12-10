@@ -101,6 +101,20 @@ describe('canonical discovery and identity', () => {
     }
   });
 
+  it('finds individual schools and only their documented programmes within civic buildings', () => {
+    const schools = (query: string) => filterCanonicalChoices('building', query, 'civic')
+      .flatMap(choice => choice.placements.map(asset => asset.id)).sort();
+    const primary = 'claude_trial_courtyard_primary_school';
+    const art = 'clay_biophilic_mass_timber_campus';
+    const brick = 'clay_ecole_republicaine_provincial_brick';
+    for (const query of ['school', 'schools']) expect(schools(query)).toEqual([primary, art, brick].sort());
+    for (const query of ['primary school', 'elementary schools']) expect(schools(query)).toEqual([primary]);
+    expect(schools('art school')).toEqual([art]);
+    expect(schools('high school')).toEqual([]);
+    expect(schools('middle schools')).toEqual([]);
+    expect(schools('')).toContain('showcase_aquatic');
+  });
+
   it('keeps the exact selected variant and parent contract through drawing', () => {
     for (const domain of ['building', 'park_plaza', 'street_pathway'] as const) {
       const choice = CANONICAL_CHOICES.find(c => c.domain === domain && c.placements.length && c.option.variants?.length)!;
