@@ -440,7 +440,7 @@ export function ProjectViewPage() {
     }
     finally { placementPending.current = false; }
   };
-  const reshapeObject = (zoneId: string, coordinates: number[][]): boolean => {
+  const reshapeObject = (zoneId: string, coordinates: number[][], mode: 'snap' | 'exact' = 'snap'): boolean => {
     if (siteZones.find(zone => zone.id === zoneId)?.zone_type === 'site_boundary') {
       const problem = polygonOutlineProblem(coordinates, 'site boundary');
       if (problem) { toast.error(problem, {id:'boundary-outline-validation',position:'top-center'}); return false; }
@@ -462,7 +462,7 @@ export function ProjectViewPage() {
       coordinates = streetBoundaryEditCoordinates(zone, snapped);
     }
     if (zone && ['building', 'residential', 'green_space'].includes(zone.zone_type)) {
-      const snapped = snapPlacement(coordinates, siteZones, getActiveSiteBoundary(siteZones), zoneId,zone.properties);
+      const snapped = snapPlacement(coordinates, siteZones, getActiveSiteBoundary(siteZones), zoneId, zone.properties, zone.zone_type, mode);
       if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
       coordinates = snapped.coordinates;
     }
@@ -1443,7 +1443,7 @@ export function ProjectViewPage() {
                 previousData: { properties: selectedZone.properties,...(resized?{coordinates:selectedZone.coordinates}:{}) } });
             }}
             onTerrace={['building','residential','green_space'].includes(selectedZone.zone_type)?()=>setTerraceZoneId(selectedZone.id):undefined}
-            onReshape={coordinates => reshapeObject(selectedZone.id, coordinates)} onClose={closeObjectProperties}
+            onReshape={(coordinates, mode) => reshapeObject(selectedZone.id, coordinates, mode)} onClose={closeObjectProperties}
             onDelete={() => deleteZone.mutate(selectedZone.id)} onDuplicate={pickObject} onMore={() => setAdvancedZoneId(selectedZone.id)} />
         )}
         {selectedZone && !entrancePick && isFixedSectionStreet(selectedZone) && advancedZoneId !== selectedZone.id && !placementDraft && !showHistory && !measureActive && (

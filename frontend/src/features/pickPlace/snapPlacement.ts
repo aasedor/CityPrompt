@@ -33,7 +33,8 @@ export function snapBuildingMove(zone: SiteZone, coordinates: number[][], zones:
 /** Find a nearby clear position without changing the student's size or rotation.
  * Search is bounded for live dragging. Every candidate passes the same polygon
  * checks as a save, including concave boundaries and all neighbouring plots. */
-export function snapPlacement(coordinates: number[][], zones: SiteZone[], boundary?: SiteZone | null, ignoreId?: string, properties?: SiteZone['properties'], zoneType?: SiteZone['zone_type']) {
+export function snapPlacement(coordinates: number[][], zones: SiteZone[], boundary?: SiteZone | null, ignoreId?: string,
+  properties?: SiteZone['properties'], zoneType?: SiteZone['zone_type'], mode: 'snap' | 'exact' = 'snap') {
   properties ??= zones.find(z=>z.id===ignoreId)?.properties;
   zoneType ??= zones.find(z=>z.id===ignoreId)?.zone_type;
   const context=zones.filter(z=>z.id!==ignoreId);
@@ -65,6 +66,7 @@ export function snapPlacement(coordinates: number[][], zones: SiteZone[], bounda
       name:'the park entrance path', coordinates:bufferLineToPolygon(approach.points, approach.widthM + .3)});
   }
   zones=[...zones,...reserves];
+  if (mode === 'exact') return { coordinates, snapped: false, problem: check(coordinates) };
   // Magnetism applies even when the original position is valid, so a small
   // visible gap can close. A candidate must preserve all approach reservations.
   const neighbours=context.filter(z=>!isSurfacePath(z)).map(z=>{

@@ -6,6 +6,7 @@ import { reshapeParkOutline, parkOutlineDimensions } from './parkOutline';
 import type { SiteZone } from '@/types';
 import { ReshapePanel } from './ReshapePanel';
 import { rectangleAt, rectangleDimensions } from './geometry';
+import { snapPlacement } from './snapPlacement';
 import { placeAsset, placementProperties } from './catalogue';
 import release from '@/data/publicRealmRelease20261023.json';
 vi.mock('./publicRealmRelease', async () => {
@@ -14,6 +15,59 @@ vi.mock('./publicRealmRelease', async () => {
  return {...actual,PUBLIC_REALM_RELEASE_ASSETS:assets,PUBLIC_REALM_RELEASE_SAVED_ASSETS:assets};
 });
 afterEach(cleanup);
+
+it('keeps numeric rotations centred and moves exact beside the Anderson sidewalk', () => {
+  const center = [-114.07376960411017, 50.95320403323563];
+  const metresEast = 111_320 * Math.cos(center[1] * Math.PI / 180);
+  const point = (east: number, north: number) => [center[0] + east / metresEast, center[1] + north / 111_320];
+  const asset = placeAsset('clay_maple_porch_sage');
+  const home = { id: 'home', zone_type: 'building', properties: placementProperties(asset),
+    coordinates: rectangleAt(center, 14.6, 7.5, -162.78894) } as SiteZone;
+  // Constructed sidewalk edges in the saved project, measured in metres from the house centre.
+  const street = { id: 'street', zone_type: 'road', properties: {},
+    coordinates: [point(-7.3637, -5.7328), point(94.1106, -5.7326), point(94.1107, -25.1326), point(-7.3636, -25.1328)] } as SiteZone;
+  const site = { id: 'site', zone_type: 'site_boundary', properties: {}, coordinates: rectangleAt(center, 140, 90) } as SiteZone;
+  const zones = [site, home, street];
+  const rotated = rectangleAt(center, 14.6, 7.5, -174);
+  const freehand = snapPlacement(rotated, zones, site, home.id, home.properties, home.zone_type);
+  expect(freehand.snapped).toBe(true);
+  expect((rectangleDimensions(freehand.coordinates).center[1] - center[1]) * 111_320).toBeCloseTo(-1.245, 2);
+
+  let saved = home.coordinates;
+  const onReshape = (coordinates: number[][], mode?: 'exact') => {
+    const result = snapPlacement(coordinates, zones, site, home.id, home.properties, home.zone_type, mode);
+    if (result.problem) return false;
+    saved = result.coordinates;
+    return true;
+  };
+  const panel = () => <ReshapePanel zone={{...home, coordinates: saved}} disabled={false} onReshape={onReshape}
+    onClose={vi.fn()} onDelete={vi.fn()} onDuplicate={vi.fn()} onMore={vi.fn()} />;
+  const view = render(panel());
+  fireEvent.change(screen.getByLabelText('Rotation (degrees)'), {target: {value: '-174'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Apply shape'}));
+  const rotation = rectangleDimensions(saved);
+  expect(rotation.degrees).toBeCloseTo(-174, 5);
+  expect(rotation.center[0]).toBeCloseTo(center[0], 9);
+  expect(rotation.center[1]).toBeCloseTo(center[1], 9);
+
+  view.rerender(panel());
+  fireEvent.change(screen.getByLabelText('Move east (m)'), {target: {value: '2.5'}});
+  fireEvent.change(screen.getByLabelText('Move north (m)'), {target: {value: '-1.2'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Move'}));
+  const moved = rectangleDimensions(saved);
+  expect((moved.center[0] - center[0]) * metresEast).toBeCloseTo(2.5, 4);
+  expect((moved.center[1] - center[1]) * 111_320).toBeCloseTo(-1.2, 4);
+  expect(moved.degrees).toBeCloseTo(-174, 4);
+
+  const accepted = saved;
+  view.rerender(panel());
+  fireEvent.change(screen.getByLabelText('Move north (m)'), {target: {value: '-9'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Move'}));
+  expect(saved).toBe(accepted);
+  fireEvent.change(screen.getByLabelText('Move east (m)'), {target: {value: '200'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Move'}));
+  expect(saved).toBe(accepted);
+});
 
 it('keeps a brick podium tower footprint fixed while retaining its storey controls', () => {
   const asset = placeAsset('claude_trial_brick_podium_condo_tower');
