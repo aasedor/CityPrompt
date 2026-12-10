@@ -167,7 +167,9 @@ export function DistrictBylawGuide({ zone }: { zone: ZoneInspection }) {
   }
 
   const normalized = designation.toUpperCase().replace(/[\s()]/g, '');
-  const directControlNumber = normalized.match(/^(?:DC-?)?(\d{1,4}[DZ](?:\d{4}|\d{2}))(?:-?DC)?$/)?.[1];
+  // The City appends subsite identifiers (e.g. SITE3, SITE1A or SITEB) to the parent bylaw.
+  const parentDesignation = normalized.replace(/-?SITE(?:\d+[A-Z]?|[A-Z])$/, '');
+  const directControlNumber = parentDesignation.match(/^(?:DC-?)?(\d{1,4}[DZ](?:\d{4}|\d{2}))(?:-?DC)?$/)?.[1];
   if (directControlNumber || /^DC(?:\b|\d)/.test(normalized) || district.code?.toUpperCase() === 'DC') {
     return <DirectControlGuide key={directControlNumber} bylawNumber={directControlNumber} />;
   }

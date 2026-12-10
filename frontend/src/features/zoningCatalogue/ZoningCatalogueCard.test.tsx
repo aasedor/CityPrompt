@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CatalogueMatches, ZoningCatalogueCard } from './ZoningCatalogueCard';
+import directControlBylaws from './directControlBylaws.json';
 import type { ZoneInspection } from './types';
 
 const zone = (designation: string): ZoneInspection => ({ id: 'zone', label: 'Homes', source: 'Proposed land-use study', district: { designation } });
@@ -53,6 +54,22 @@ describe('zoning catalogue panel', () => {
     expect(screen.queryByRole('region', { name: 'Permitted use candidates' })).not.toBeInTheDocument();
     rerender(<CatalogueMatches zone={{ ...zone('R-G'), custom: true }} />);
     expect(screen.getByText(/This is a custom zone/)).toBeInTheDocument();
+  });
+  it.each([
+    ['DC128D2014SITE3', '128D2014', '2014/2014d128.pdf'],
+    ['DC100Z2006SITE1A', '100Z2006', '2006/2006z100.pdf'],
+    ['DC72Z86SITEB', '72Z86', '1986/1986z72.pdf'],
+    ['106Z82 (DC)', '106Z82', '1982/1982z106.pdf'],
+  ])('links the selected Direct Control designation %s to its indexed City bylaw', async (designation, bylaw, file) => {
+    const fetchIndex = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(directControlBylaws));
+    try {
+      render(<ZoningCatalogueCard zone={zone(designation)} onClose={() => {}} />);
+      const card = screen.getByRole('region', { name: designation });
+      const link = await within(card).findByRole('link', { name: `Read Direct Control bylaw ${bylaw}` });
+      expect(link).toHaveAttribute('href', `https://www.calgary.ca/content/dam/www/pda/pd/documents/direct-control-districts/${file}`);
+    } finally {
+      fetchIndex.mockRestore();
+    }
   });
   it('keeps missing thumbnails from becoming broken-image cards', () => {
     const { container } = render(<CatalogueMatches zone={zone('R-G')} />);
