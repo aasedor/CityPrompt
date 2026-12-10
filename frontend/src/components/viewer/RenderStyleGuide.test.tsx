@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RenderStyleGuide } from './RenderStyleGuide';
 import { RenderStyleGuideButton } from './RenderStyleGuideButton';
-import { RENDER_STYLE_DIRECTIONS, renderStyleDirection } from './renderStyleGuideData';
+import { RENDER_STYLE_DIRECTIONS, guideExample, renderStyleDirection } from './renderStyleGuideData';
 import { STYLES } from './globe/imageStyles';
 
 const props = {styles:STYLES,selectedStyle:'photorealistic',onStyle:vi.fn(),onClose:vi.fn()};
@@ -24,8 +24,8 @@ it('opens existing samples on demand without changing the current style', async 
   fireEvent.click(screen.getByRole('button',{name:'Compare styles & examples'}));
   await screen.findByRole('dialog',{name:'Render style guide'});
   expect(screen.getByText('Current render style: Photo Realistic')).toBeInTheDocument();
-  expect(screen.getByRole('combobox',{name:'Explore a style'})).toHaveValue('photomontage');
-  expect(screen.getByAltText('Photomontage saved image example')).toHaveAttribute('loading','lazy');
+  expect(screen.getByRole('combobox',{name:'Explore a style'})).toHaveValue('photorealistic');
+  expect(screen.getByAltText('Photo Realistic saved image example')).toHaveAttribute('loading','lazy');
   expect(screen.getAllByRole('img')).toHaveLength(1);
   expect(props.onStyle).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Close render style guide'}));
@@ -34,7 +34,7 @@ it('opens existing samples on demand without changing the current style', async 
 
 it('applies an exact style only after explicit selection and closes the guide', () => {
   render(<RenderStyleGuide {...props} />);
-  fireEvent.click(screen.getByRole('button',{name:'View Watercolour'}));
+  fireEvent.change(screen.getByRole('combobox', {name: 'Explore a style'}), {target: {value: 'watercolour'}});
   expect(props.onStyle).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button',{name:'Use this style · Watercolour'}));
   expect(props.onStyle).toHaveBeenCalledExactlyOnceWith('watercolour');
@@ -45,7 +45,7 @@ it('opens the guide immediately with the editor and lets the student return if a
   render(<main aria-label="Saved project"><RenderStyleGuideButton {...props} /></main>);
   fireEvent.click(screen.getByRole('button', {name: 'Compare styles & examples'}));
   expect(screen.getByRole('dialog', {name: 'Render style guide'})).toBeVisible();
-  fireEvent.error(screen.getByAltText('Photomontage saved image example'));
+  fireEvent.error(screen.getByAltText('Photo Realistic saved image example'));
   expect(screen.getByText(/This saved example could not load/)).toBeVisible();
   fireEvent.click(screen.getByRole('button', {name: 'Close render style guide'}));
   expect(screen.getByRole('main', {name: 'Saved project'})).toBeVisible();
@@ -65,28 +65,40 @@ it('loads the correct original source only on request and resets comparison on s
   render(<RenderStyleGuide {...props} selectedStyle="watercolour" />);
   expect(screen.getAllByRole('img')).toHaveLength(1);
   fireEvent.click(screen.getByRole('button',{name:'Show original 3D view'}));
-  expect(screen.getByAltText('Watercolour example: original 3D source')).toHaveAttribute('src','/render-style-examples/watercolour-source.png');
-  fireEvent.click(screen.getByRole('button',{name:'View Charcoal'}));
+  expect(screen.getByAltText('Watercolour example: original 3D source')).toHaveAttribute('src','/render-style-examples/guide/quay-street.webp');
+  fireEvent.change(screen.getByRole('combobox', {name: 'Explore a style'}), {target: {value: 'charcoal'}});
   expect(screen.queryByAltText('Watercolour example: original 3D source')).not.toBeInTheDocument();
   expect(screen.getAllByRole('img')).toHaveLength(1);
-  expect(screen.getByText(/Closer building view/)).toBeInTheDocument();
+  expect(screen.getByText(/Quay Garden Walk, eye level/)).toBeInTheDocument();
 });
 
-it('compares street examples without relabelling charcoal or applying a style', () => {
+it('compares two chosen examples and identifies differing source cameras', () => {
   render(<RenderStyleGuide {...props} selectedStyle="charcoal" />);
-  fireEvent.click(screen.getByRole('button',{name:'Compare street examples'}));
-  expect(screen.getByAltText('Photomontage street comparison example')).toBeInTheDocument();
-  expect(screen.getByAltText('Watercolour street comparison example')).toBeInTheDocument();
-  expect(screen.queryByAltText('Charcoal saved image example')).not.toBeInTheDocument();
-  expect(screen.getByText(/source captures differ slightly/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox', {name:'Compare two styles'}));
+  expect(screen.getByAltText('Charcoal saved image example')).toBeVisible();
+  expect(screen.getByAltText('Watercolour saved image example')).toBeVisible();
+  expect(screen.queryByText(/different camera views/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole('combobox',{name:'Compare with'}),{target:{value:'blueprint'}});
+  expect(screen.getByText(/different camera views/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:'Show original 3D view'}));
+  expect(screen.getByAltText('Blueprint example: original 3D source')).toHaveAttribute('src','/render-style-examples/guide/quay-plan.webp');
   expect(props.onStyle).not.toHaveBeenCalled();
+});
+it('has a saved example for every style and the street aliases, with both source views for the model studies', () => {
+  for (const style of STYLES) expect(guideExample(style.id)?.image).toBe('/render-style-examples/guide/' + style.id + '.webp');
+  expect(guideExample('human-scale')).toEqual(guideExample('photorealistic'));
+  expect(guideExample('clay-model')).toEqual(guideExample('clay-maquette'));
+  expect(guideExample('missing')).toBeNull();
+  render(<RenderStyleGuide {...props} selectedStyle="isometric" />);
+  fireEvent.click(screen.getByRole('button',{name:'Show original 3D view'}));
+  expect(screen.getByAltText('Isometric example: additional aerial reference')).toHaveAttribute('src','/render-style-examples/guide/quay-aerial.webp');
 });
 
 it('distinguishes projection changes, including the existing street clay alias', () => {
   render(<RenderStyleGuide {...props} styles={[...STYLES,{id:'clay-model',label:'Street clay'}]} />);
   fireEvent.change(screen.getByRole('combobox',{name:'Explore a style'}),{target:{value:'clay-model'}});
   expect(screen.getByText(/Changes the camera projection/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'View Watercolour'}));
+  fireEvent.change(screen.getByRole('combobox', {name: 'Explore a style'}), {target: {value: 'watercolour'}});
   expect(screen.queryByText(/Changes the camera projection/)).not.toBeInTheDocument();
 });
 

@@ -9,7 +9,7 @@ export const LEGACY_SUNBURST_IMAGE_MODEL = 'gpt-image-2.5-sunburst';
 
 export const OPENAI_IMAGE_MODELS = [
   { id: FLARE_IMAGE_MODEL, label: 'GPT Image 2.6 Flare', option: 'Flare 2.6 · Faster' },
-  { id: SUNBURST_IMAGE_MODEL, label: 'GPT Image 2.6 Sunburst', option: 'Sunburst 2.6 · More precise' },
+  { id: SUNBURST_IMAGE_MODEL, label: 'GPT Image 2.6 Sunburst', option: 'GPT Image 2.6 Sunburst · More precise' },
   { id: 'gpt-image-2', label: 'GPT Image 2', option: 'Image 2 · Previous version' },
 ] as const;
 

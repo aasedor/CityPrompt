@@ -115,6 +115,7 @@ def test_context_colours_blend_only_inside_the_six_metre_edge_band():
     "default,expected",
     [
         ("gpt-image-2.6-flare", "gpt-image-2.6-flare"),
+        ("gpt-image-2.6-sunburst", "gpt-image-2.6-flare"),
         ("gpt-image-2.5-flare", "gpt-image-2.5-flare"),
         ("gpt-image-2", "gpt-image-2.5-flare"),
     ],
@@ -128,7 +129,7 @@ async def test_landscape_quotes_the_available_flare_version(default, expected, m
     monkeypatch.setattr(endpoint, "get_settings", lambda: settings)
 
     async def availability(*_):
-        return {"default_model": default}
+        return {"default_model": default, "models": [{"id": "gpt-image-2.6-flare", "available": default.startswith("gpt-image-2.6")}]}
 
     monkeypatch.setattr(endpoint, "get_image_model_availability", availability)
     options = await endpoint.landscape_options(SimpleNamespace())

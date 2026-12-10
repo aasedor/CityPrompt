@@ -70,8 +70,9 @@ describe('Globe image credit admission', () => {
     expect(screen.getByRole('textbox', { name: /Custom prompt/ }).getAttribute('rows')).toBe('1');
     expect(screen.getByRole('button', { name: 'Render' }).getAttribute('aria-describedby')).toBeTruthy();
     expect(freeExport().disabled).toBe(false);
+    const model = screen.getByRole('combobox', { name: 'Render model' });
+    expect(model.closest('details')).toBeNull();
     fireEvent.click(extra);
-    expect(screen.getByRole('combobox', { name: 'Image engine' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Check source details' })).toBeTruthy();
     expect(state.directRender).not.toHaveBeenCalled();
   });
