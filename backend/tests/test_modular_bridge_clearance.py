@@ -231,3 +231,36 @@ async def test_neighbour_query_uses_only_the_persisted_road_enum():
     coordinates, properties = bridge()
     await _validate_elevated_rail_neighbours(database, project_id, coordinates, properties)
     assert selected_types == {"road"}
+
+
+@pytest.mark.parametrize("variant,deck,span,width,lanes", [
+    ("steel_truss_road_bridge_route_v1", 5, 37.761774, 20.8, 2),
+    ("stone_arch_road_bridge_route_v1", 11, 103, 26.84, 4),
+])
+async def test_road_approaches_reserve_each_bank_and_validate_neighbours_in_both_directions(variant, deck, span, width, lanes):
+    props = {"road_selected_variant_id": variant, "road_archetype_id": "urban_vehicular_bridge", "width": width,
+             "lane_count": lanes, "plan_centerline": [[0, 0], [0, span / 111320]],
+             "bridge_ground_approaches": True, "bridge_approach_road_class": "collector", "bridge_bank_offsets_m": [0, deck - .1]}
+    # Exact footprint sizes calculated from the source road and footway heights,
+    # 8% collector maximum, 9 m walks, 1.5 m/1% intermediate landings.
+    low = 72.75 if lanes == 2 else 159.5625
+    high = 3.625
+    def footprint(start, end):
+        return strip(-width / 2, -start, width / 2, span + end)
+    assert validate_modular_bridge_footprint(Polygon(footprint(0, 0)), {**props, "bridge_ground_approaches": False}) is None
+    with pytest.raises(ValueError, match="footprint"):
+        validate_modular_bridge_footprint(Polygon(footprint(0, 0)), props)
+    bridge = footprint(low, high), props
+    validate_modular_bridge_footprint(Polygon(bridge[0]), props)
+    inner, outer = (6.8, 9.3) if lanes == 2 else (6, 8.4)
+    for direction, station in ((-1, -low), (1, span + high)):
+        for lateral, breadth, incoming in [(0, 16, crossing(0)[1]), ((inner + outer) / 2, 1.8, crossing(0, kind="path")[1])]:
+            route = [[lateral / 111320, station / 111320], [(lateral + 1) / 111320, (station + direction * 35) / 111320]]
+            outline = LineString(route).buffer(breadth / 2 / 111320, cap_style=2)
+            other = list(outline.exterior.coords), {**incoming, "plan_centerline": route}
+            await check_neighbours(bridge, other)
+            await check_neighbours(other, bridge)
+    with pytest.raises(ValueError, match="ground-level landing"):
+        await check_neighbours(crossing(-low / 2), bridge)
+    with pytest.raises(ValueError, match="bank offset"):
+        validate_modular_bridge_footprint(Polygon(bridge[0]), {**props, "bridge_bank_offsets_m": [True, 2]})

@@ -69,8 +69,8 @@ it.each([
   act(()=>harness.frame!({clock:{elapsedTime:1}}));
   expect(view.queryByTestId('bridge-model')).not.toBeNull();
   expect(harness.zone?.properties?.plan_route_controls).toEqual(points);
-  if (variant === 'tied_arch_shared_bridge_route_v1' || variant === 'swooping_cycle_flyover_route_v1') {
-    expect(onApproachLabelChange).toHaveBeenLastCalledWith(expect.stringMatching(/\d\.\d m start .* \d\.\d m end/));
+  if (['tied_arch_shared_bridge_route_v1', 'swooping_cycle_flyover_route_v1', 'steel_truss_road_bridge_route_v1', 'stone_arch_road_bridge_route_v1'].includes(variant)) {
+    expect(onApproachLabelChange).toHaveBeenLastCalledWith(expect.stringMatching(/\d+\.\d m start .* \d+\.\d m end/));
   } else expect(onApproachLabelChange).toHaveBeenLastCalledWith('');
   view.rerender(<GlobeStreetDrawingPreview {...props} points={points}/>);
   cursor=[-113.999,51+20/111320];

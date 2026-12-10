@@ -1,4 +1,6 @@
 import { Group, Scene } from 'three';
+import { bridgeLandingTerraces, bridgeStreetBankOffset } from '@/components/viewer/globe/bridgeBankTerraces';
+import { terraceOffset } from '@/components/viewer/globe/terraceDefinition';
 import type { Building, SiteZone } from '@/types';
 import { groundSurfaceFor, isUnassignedGroundSurface } from '@/features/groundSurfaces/groundSurfaces';
 import { benchContext, readBenchDetails, resolveBenches } from '@/features/parks/benchDetails';
@@ -91,6 +93,7 @@ export async function buildProjectGlb(input: ProjectGlbInput): Promise<ProjectGl
   const byId = new Map(buildings.map(building => [building.id, building]));
   const represented = new Set<string>();
   const roads = zones.filter(zone => zone.zone_type === 'road');
+  const bridgeBanks = new Set(roads.flatMap(road => bridgeLandingTerraces(road, zones)).map(zone => zone.id));
   const junctions = buildFlatJunctions(roads.filter(zone => zone.coordinates.every(validMapPoint)), project);
   const details: PlacedDetail[] = [
     ...(input.details?.benches ?? []).map(bench => ({ ...bench, variant: 'timber-bench' })),
@@ -110,7 +113,10 @@ export async function buildProjectGlb(input: ProjectGlbInput): Promise<ProjectGl
         if (zone.building_id) represented.add(zone.building_id);
         break;
       case 'road':
-        add('streets', zone.id, label, buildGlbStreet(zone, project, load, junctions));
+        add('streets', zone.id, label, buildGlbStreet(zone, project, load, junctions).then(result => {
+          if (result.object) result.object.position.y += bridgeStreetBankOffset(zone, zones) ?? 0;
+          return result;
+        }));
         break;
       case 'green_space': {
         const park = buildGlbFixedPublicRealm(zone, project, load).then(
@@ -120,7 +126,15 @@ export async function buildProjectGlb(input: ProjectGlbInput): Promise<ProjectGl
             return { object, reason: (object ? 'Park footprint used. ' : '') + assetFailure(error) };
           },
         );
-        add('parks', zone.id, label, park);
+        add('parks', zone.id, label, bridgeBanks.has(zone.id) ? park.then(result => {
+          const height = terraceOffset(zone) ?? 0;
+          const bank = footprintMesh(zone.coordinates, project, '#958c79', height);
+          if (!bank || !result.object) return result;
+          result.object.position.y += height;
+          const group = new Group();
+          group.add(bank, result.object);
+          return { ...result, object: group };
+        }) : park);
         if (zone.properties?.bench_details !== undefined) {
           const saved = readBenchDetails(zone.properties);
           if (saved && zone.coordinates.length >= 3 && zone.coordinates.every(validMapPoint)) {

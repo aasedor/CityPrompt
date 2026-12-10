@@ -5,6 +5,7 @@ import { bridgeRampStations } from './bridgeApproachRules';
 import { modularBridgeProgramFor } from './modularBridgeProgram';
 import { PUBLIC_REALM_GROUND_SURFACE_LIFT_METERS } from './publicRealmDepthPolicy';
 import { mappedWalkingPoint, type SourceSpanBridge } from './sourceSpanBridgeProgram';
+import { roadBridgeEnd, roadBridgeSection, type ApproachBand, type BridgePort } from './roadBridgeAccess';
 
 type Point = [lateral: number, station: number, height: number];
 type Coordinate = [lng: number, lat: number];
@@ -15,7 +16,7 @@ type Coordinate = [lng: number, lat: number];
 const CONNECTION_LANDING_M = 1.5;
 
 export function supportsBridgeGroundApproaches(variant: unknown): boolean {
-  return variant === 'tied_arch_shared_bridge_route_v1' || variant === 'swooping_cycle_flyover_route_v1';
+  return Boolean(roadBridgeSection(variant)) || variant === 'tied_arch_shared_bridge_route_v1' || variant === 'swooping_cycle_flyover_route_v1';
 }
 
 /** Select the actual source entrance. The tied arch's skewed first riser sits
@@ -78,6 +79,8 @@ function bridgeGroundApproaches(controls: number[][], properties: SiteZoneProper
     return { lateral: x * axis.north - y * axis.east, station: x * axis.east + y * axis.north };
   };
   const ends = ([-1, 1] as const).flatMap(direction => {
+    const road = roadBridgeEnd(properties, bridge.deckHeightM, direction < 0 ? 0 : length, direction);
+    if (road) return [{ ...road, direction, foot: toCoordinate(0, road.footStation) }];
     const toe = sourceToe(bridge, direction);
     if (!toe) return [];
     const partKind = bridge.trafficKind === 'cycle' ? 'bridge_topology'
@@ -99,7 +102,10 @@ function bridgeGroundApproaches(controls: number[][], properties: SiteZoneProper
     corners.push([left[0], footStation, bankHeightM], [right[0], footStation, bankHeightM]);
     const lengthM = Math.abs(footStation - (left[1] + right[1]) / 2);
     const landingStart = direction * footStation - CONNECTION_LANDING_M;
-    return [{ direction, corners, foot, footStation, landingStart, lengthM, width: right[0] - left[0] }];
+    const width = right[0] - left[0];
+    const ports: BridgePort[] = [{ lateral: (left[0] + right[0]) / 2, width, kind: 'path' }];
+    const bands: ApproachBand[] = [{ corners, material: bridge.trafficKind === 'cycle' ? 'road' : 'walk', retain: true, walkable: true }];
+    return [{ direction, corners, foot, footStation, landingStart, lengthM, width, ports, bands, bankM: 0 }];
   });
   return ends.length === 2 ? { ends, axis, project, toCoordinate } : null;
 }
@@ -125,14 +131,15 @@ export function bridgeGroundApproachHeight(zone: Pick<SiteZone, 'properties'>, l
   const layout = bridgeGroundApproachesForZone(zone);
   if (!layout) return null;
   const { lateral, station } = layout.project([lng, lat]);
-  for (const { corners, direction } of layout.ends) {
+  for (const { bands, direction } of layout.ends) for (const { corners, walkable } of bands) {
+    if (!walkable) continue;
     const t = (lateral - corners[0][0]) / (corners[1][0] - corners[0][0]);
     if (t < 0 || t > 1) continue;
     const stationAt = (index: number) => corners[index][1] + (corners[index + 1][1] - corners[index][1]) * t;
     for (let index = 2; index < corners.length; index += 2) {
       const a = stationAt(index - 2);
       const b = stationAt(index);
-      if ((station - a) * direction < 0 || (station - b) * direction > 0) continue;
+      if (Math.abs(b - a) < 1e-9 || (station - a) * direction < -1e-7 || (station - b) * direction > 1e-7) continue;
       const h0 = corners[index - 2][2];
       const h1 = corners[index][2];
       return h0 + (h1 - h0) * (station - a) / (b - a);

@@ -1,4 +1,6 @@
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
+import { bridgeStreetBankOffset, connectedBankTerrace, roadBridgeBankProblem } from '@/components/viewer/globe/bridgeBankTerraces';
+import { parsePersistedCenterline } from '@/utils/roadGeometry';
 import { hasFixedBuildingFootprint } from './buildingFootprintProgram';
 import { envelopeFits, envelopesOverlap } from '@/components/viewer/globe/neighborhoodParkLayout';
 import type { SiteZone } from '@/types';
@@ -55,6 +57,13 @@ export function placementProblem(
     const origin=coords[0];
     const local=(ring:number[][])=>ring.map(p=>({x:(p[0]-origin[0])*metersPerDegLon(origin[1]),y:(p[1]-origin[1])*METERS_PER_DEG_LAT}));
     const ownProperties=properties ?? zones.find(z=>z.id===ignoreId)?.properties;
+    const bankProblem = roadBridgeBankProblem(ownProperties, zones);
+    if (bankProblem) return bankProblem;
+    const bankId = ownProperties?.bridge_bank_terrace_id;
+    const supportedBank = typeof bankId === 'string' && bridgeStreetBankOffset({coordinates: coords, properties: ownProperties}, zones) !== null;
+    const streetLine = typeof ownProperties?.road_archetype_id === 'string' && parsePersistedCenterline(ownProperties.plan_centerline);
+    if ((bankId && !supportedBank) || (streetLine && connectedBankTerrace(streetLine, coords, zones) === null))
+      return 'Keep the connecting street or pathway on the proposed terrace that supports the raised bridge landing.';
     const groundPath = isSurfacePath({zone_type:'road',properties:ownProperties});
     const footprint = local(buildingPlacementEnvelope({coordinates:coords,properties:ownProperties}));
     if (groundSurfaceFor({properties:ownProperties})) return groundSurfaceProblem(coords,boundary);
@@ -74,6 +83,7 @@ export function placementProblem(
       : 'Keep the whole plot and its surrounding space inside your site boundary. Move it inward or resize the plot.';
     for (const zone of zones) {
       if (zone.id===ignoreId || !['building','residential','green_space','parking','road'].includes(zone.zone_type)) continue;
+      if (supportedBank && zone.id === bankId) continue;
       // Simple paths are a ground finish, not an exclusive building/park plot.
       // Keep this symmetric so placing the path first does not reserve land.
       if (groundPath && ['building','residential','green_space'].includes(zone.zone_type)) continue;

@@ -1,5 +1,7 @@
 import type { SiteZone } from '@/types';
 import { parsePersistedCenterline } from '@/utils/roadGeometry';
+import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
+import { roadBridgeSection } from '@/components/viewer/globe/roadBridgeAccess';
 import type { StudyZone } from '@/features/referenceLayers/zoningStudy';
 import { CALGARY_3TM, NAD83_CSRS_UTM_11N, UTM_11N, localProjector, projectTM, type TransverseMercator } from './projection';
 import { createZip } from './zip';
@@ -58,7 +60,8 @@ function zoneLabel(zone: SiteZone): string | undefined {
   return name || label || undefined;
 }
 const PUBLIC_PROPERTIES = ['height', 'floors', 'floor_height', 'width', 'lane_count', 'development_type', 'development_archetype_id',
-  'development_selected_variant_id', 'road_archetype_id', 'road_selected_variant_id', 'green_space_archetype_id', 'ground_surface_material'] as const;
+  'development_selected_variant_id', 'road_archetype_id', 'road_selected_variant_id', 'green_space_archetype_id', 'ground_surface_material',
+  'bridge_approach_road_class', 'bridge_ground_approaches', 'bridge_deck_height_m', 'bridge_bank_offsets_m'] as const;
 
 /** Collect the authored shapes, in WGS84, by export layer. */
 export function collectShapes(zones: SiteZone[], studyZones: StudyZone[] = []): ExportShape[] {
@@ -73,7 +76,11 @@ export function collectShapes(zones: SiteZone[], studyZones: StudyZone[] = []): 
     shapes.push({ layer, kind: 'ring', points: ring, label: zoneLabel(zone), properties });
     if (zone.zone_type === 'road') {
       const centreline = parsePersistedCenterline(zone.properties?.plan_centerline);
-      if (centreline) shapes.push({ layer: 'STREET_CENTRELINES', kind: 'line', points: centreline.map(p => [p[0], p[1]]), properties: { id: zone.id } });
+      if (centreline) {
+        const ends = roadBridgeSection(zone.properties?.road_selected_variant_id) && bridgeGroundApproachesForZone(zone)?.ends;
+        const route = ends ? [ends[0].foot, ...centreline, ends[1].foot] : centreline;
+        shapes.push({ layer: 'STREET_CENTRELINES', kind: 'line', points: route.map(p => [p[0], p[1]]), properties: { id: zone.id } });
+      }
     }
   }
   for (const study of studyZones) for (const [ringIndex, ring] of study.rings.entries()) {

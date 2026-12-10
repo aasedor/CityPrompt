@@ -1,0 +1,81 @@
+{
+  "variant": "steel_truss_road_bridge_route_v1",
+  "centerline": [
+    [
+      -114.0,
+      51.0
+    ],
+    [
+      -113.99941090558947,
+      51.00000239947218
+    ]
+  ],
+  "width": 20.8,
+  "recipe": {
+    "kind": "street",
+    "target": {
+      "length_m": 41.27,
+      "row_width_m": 20.8,
+      "target_type": "street_segment"
+    },
+    "family_id": "street_native_steel_truss_road_bridge_route_v1",
+    "generator": "street_section",
+    "profile_id": "native-steel-truss-road-bridge-route-v1-v1",
+    "variant_id": "steel_truss_road_bridge_route_v1",
+    "recipe_hash": "dc8b78d699a5047deb9d7702bfdd510dfe190bc9ae3c9b34b47cabbebacfe49e",
+    "archetype_id": "urban_vehicular_bridge",
+    "family_version": 1,
+    "schema_version": 1,
+    "terrain_policy": "terrain_drape_and_metric_assemblies",
+    "profile_version": 1,
+    "appearance_kit_id": "heritage_brick_stone",
+    "component_set_ids": [
+      "source_recipe:b12e3e379cacb8138809d730432afa8dc5ad624e577976d156993f742fb0f26b",
+      "source_assembly:d01804b356b2748d9426cd29e4c16d4709a33260abacedc25c3cc3203ddbdf30",
+      "reference:42e7507fd4b69a758111c3a44c39ba6afa0778da2e4cc621ea51cd60b207cfa6",
+      "program:7274a8a86447e234520e53d9f2f1673085d400c9ca4c314b12099062e02983dc",
+      "module_bridge_left_end:86ad9896f3aab6786778326ad5cd98d23c3ddd7350b71780027d2f5917df9f5b",
+      "module_bridge_main:c6812d50d36a7535fea305a6e1ebc33cf7818e7f49f4ca186bbb32cad52a590f",
+      "module_bridge_right_end:f0cb3c606d6ca13fd486427fdaf1d9db1cc4e90d72cdb26ea3d5c86433932514"
+    ],
+    "planting_structure": null,
+    "catalog_fingerprint": "5096332ff3840344888f3abaff49487bffb10e69e22c320085449317051651a6",
+    "capability_fingerprint": "c6f755449880c1edc3a0cd0243ec8efca506cca4d4a70cb84f2eaf0423a6b72c"
+  },
+  "footprint": [
+    [
+      -114.00000096081165,
+      51.000093422405456
+    ],
+    [
+      -113.99941186640112,
+      51.000095821877636
+    ],
+    [
+      -113.99940994477784,
+      50.999908977066724
+    ],
+    [
+      -113.99999903918835,
+      50.999906577594544
+    ]
+  ],
+  "site": [
+    [
+      -114.00027225708106,
+      51.000354877327176
+    ],
+    [
+      -114.0003298307091,
+      50.99966634412821
+    ],
+    [
+      -113.9982872107712,
+      50.999625304103624
+    ],
+    [
+      -113.99823039228973,
+      51.000311707741865
+    ]
+  ]
+}

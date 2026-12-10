@@ -35,6 +35,7 @@ import { METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 import { raycastTerrainHeightAtLatLng } from './GlobeZoneLayer';
 import { resolvePreparedSiteTerrainForZone } from './sitePreparationSurface';
 import { bridgeGroundApproachMesh } from './bridgeGroundApproachMesh';
+import { proposedRoadDeckHeight } from './roadBridgeAccess';
 import {
   getObjectFilteredTerrainHeight,
   isPlausibleTerrainAnchor,
@@ -338,6 +339,8 @@ function StreetRibbonDetail({
   [preparedSite, centerLngLat, centroid, halfWidth, frameElevation]);
   const placementTerrain = sharedGround.active ? undefined : stationTerrain ?? preparedPreview;
   const nativePilot = nativeStreetPilotForZone(zone, preview);
+  const sourceDeck = nativePilot?.program?.bridge?.deckHeightM ?? 0;
+  const bridgeSeat = proposedRoadDeckHeight(zone.properties, sourceDeck) - sourceDeck;
   const nativeProblem = nativePilot && centerLngLat
     ? nativeStreetLocalRouteProblem(nativePilot, centerLngLat.local, zone.properties?.road_native_stops) : null;
   const bridgeApproach = useMemo(() => nativePilot && centroid && !nativeProblem && preparedTerrain !== null
@@ -873,7 +876,7 @@ function StreetRibbonDetail({
             : -6}/>
       </mesh>)}
       {bridgeApproach && <mesh geometry={bridgeApproach} receiveShadow name="bridge-ground-approaches" renderOrder={RENDER_ORDER_FLATWORK}>
-        <meshStandardMaterial color={nativePilot?.id === 'swooping_cycle_flyover_route_v1' ? '#4a4a49' : '#a29e90'}
+        <meshStandardMaterial vertexColors
           roughness={.86} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-6} />
       </mesh>}
       {geometries.markings.map(({ marking, geometry }, index) => (
@@ -970,7 +973,7 @@ function StreetRibbonDetail({
         }))}
         renderOrder={RENDER_ORDER_FURNITURE + 3}
       />
-      {nativePilot && <GlobeNativeStreetPilotModules zone={zone} poses={seat(nativePilotModules)} expectedCount={nativePilotModules.length} clearanceKey={bridgeClearanceKey(sceneZones)} preview={preview} />}
+      {nativePilot && <group position-z={bridgeSeat}><GlobeNativeStreetPilotModules zone={zone} poses={seat(nativePilotModules)} expectedCount={nativePilotModules.length} clearanceKey={bridgeClearanceKey(sceneZones)} preview={preview} /></group>}
       {seat(yieldStreetSigns).map((placement, index) => (
         <group
           key={`yield-street-entry-sign-${index}`}

@@ -51,7 +51,7 @@ export function sharedSiteGroundSourceSignature(boundary: SiteZone, spacingM?: n
 }
 
 /** Boundary-inclusive domain test; a concave notch never becomes terrain. */
-export function sharedSiteGroundContains(ring: readonly SharedGroundPoint[], lng: number, lat: number): boolean {
+export function sharedSiteGroundContains(ring: readonly SharedGroundPoint[], lng: number, lat: number, edgeToleranceM = .001): boolean {
   if (!Number.isFinite(lng) || !Number.isFinite(lat) || ring.length < 3) return false;
   const east = metersPerDegLon(lat);
   let inside = false;
@@ -62,7 +62,7 @@ export function sharedSiteGroundContains(ring: readonly SharedGroundPoint[], lng
     // Float32 mesh corners and clipped edges can land micrometres beyond the
     // exact polygon. Include a 1 mm seam, including endpoints; never extend
     // the ground across a concave notch or a meaningful off-site distance.
-    if (Math.hypot((lng - ax - t * dx) * east, (lat - ay - t * dy) * METERS_PER_DEG_LAT) <= .001) return true;
+    if (Math.hypot((lng - ax - t * dx) * east, (lat - ay - t * dy) * METERS_PER_DEG_LAT) <= edgeToleranceM) return true;
     if ((ay > lat) !== (by > lat) && lng < (bx - ax) * (lat - ay) / (by - ay) + ax) inside = !inside;
   }
   return inside;

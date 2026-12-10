@@ -18,7 +18,6 @@ import { isNativeBridgeRoute } from '@/components/viewer/globe/nativeBridgeSourc
 import { placementProblem } from './geometry';
 import { specialistConnectionProblem } from './specialistConnections';
 import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
-import { isSurfacePath } from './surfacePath';
 
 type Surface = { lngLat: [number, number]; height: number };
 /** Cursor updates stay inside this small subtree instead of rerendering the globe. */
@@ -78,7 +77,7 @@ export function GlobeStreetDrawingPreview({ points, pointHeights, properties, zo
   }, [points, surface, properties, zones, height, publicRoads, skipSnapping, isBridge]);
   const problem = zone
     ? nativeStreetRouteProblem(zone, boundary)
-      ?? (isBridge || (isSurfacePath(zone) && zones.some(item => item.properties?.bridge_ground_approaches === true))
+      ?? (isBridge || zones.some(item => item.properties?.bridge_ground_approaches === true)
         ? specialistConnectionProblem(zone, zones) : null)
       ?? (isBridge ? placementProblem(zone.coordinates, zones, boundary, undefined,
         { allowStreetIntersections: true, properties: zone.properties }) : null)

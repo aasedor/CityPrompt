@@ -6,7 +6,7 @@ import { CANAL_VARIANT, BRIDGE_VARIANT } from '@/components/viewer/globe/special
 import { isElevatedRail } from '@/components/viewer/globe/elevatedRailProgram';
 import { MIN_STREET_JUNCTION_SINE } from '@/components/viewer/globe/streetJunctionPolicy';
 import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
-import { isSurfacePath } from './surfacePath';
+import { bridgeConnectorKind } from './modularBridgeConnections';
 
 /** Snap an endpoint to a through street at an oblique or perpendicular angle.
  * Keep the adjacent point fixed and reserve enough straight approach for both
@@ -25,9 +25,10 @@ export function snapStreetEndpoint(line: number[][], index: number, zones: SiteZ
     if (street.id === ownerId || !isFixedSectionStreet(street) || street.properties?._imported_from) continue;
     const approach = bridgeGroundApproachesForZone(street);
     if (approach) {
-      if (!isSurfacePath({ zone_type: 'road', properties: incoming })) continue;
-      for (const { direction, foot, width } of approach.ends) {
-        if (incomingWidth > width + .02) continue;
+      const kind = bridgeConnectorKind(incoming);
+      for (const { direction, footStation, ports } of approach.ends) for (const port of ports) {
+        if (kind !== port.kind || incomingWidth > port.width + .02) continue;
+        const foot = approach.toCoordinate(port.lateral, footStation);
         const [x, y] = local(foot);
         const outward = -direction * (x * approach.axis.east + y * approach.axis.north);
         const distance = Math.hypot(x - px, y - py);

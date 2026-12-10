@@ -17,6 +17,7 @@ import { hasElevatedStation } from './elevatedRailProgram';
 import { stepFreeParkWalkingNetwork } from '@/features/parks/stepFreeParkAccess';
 import { modularBridgeProgramFor } from './modularBridgeProgram';
 import { bridgeGroundApproachHeight } from './bridgeGroundApproaches';
+import { proposedRoadDeckHeight, roadBridgeSection } from './roadBridgeAccess';
 
 /** Camera feet belong on the authored ground, not the Google mesh hidden
  * underneath it. Unprepared landscape and off-site context keep their hit. */
@@ -54,7 +55,13 @@ export function authoredCameraGround(zones: SiteZone[], lng: number, lat: number
         const x=(lng-a[0])*sx,y=(lat-a[1])*METERS_PER_DEG_LAT;
         const level=resolvePreparedSiteTerrainForZone(zone,zones,measured);
         const upper=level!==null && (measured>level+3 || (entrySurfaceHeight??-Infinity)>level+3);
-        const height=specialistWalkingHeight(variant,(x*dy-y*dx)/length,(x*dx+y*dy)/length,length,
+        const stationM = (x*dx+y*dy)/length, lateralM = Math.abs((x*dy-y*dx)/length);
+        const roadSection = zone.properties?.bridge_ground_approaches === true ? roadBridgeSection(variant) : undefined;
+        const roadDeck = roadSection ? proposedRoadDeckHeight(zone.properties, modularBridgeProgramFor(variant)!.bridge.deckHeightM) : undefined;
+        const isSidewalk = roadSection && lateralM >= roadSection.walkInner && lateralM <= roadSection.walkOuter;
+        const height=roadSection && roadDeck !== undefined && stationM >= 0 && stationM <= length
+          && (isSidewalk || lateralM <= roadSection.roadHalf) ? roadDeck + (isSidewalk ? .15 : 0)
+          : specialistWalkingHeight(variant,(x*dy-y*dx)/length,stationM,length,
           hasElevatedStation(variant)?zone.properties?.road_native_stops??[]:[],upper,level===null?undefined:(entrySurfaceHeight??measured)-level);
         if(height!==null&&level!==null){
           const modularBridge = modularBridgeProgramFor(variant);

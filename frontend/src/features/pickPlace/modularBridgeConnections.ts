@@ -1,9 +1,17 @@
 import clipping, { type Pair } from 'polygon-clipping';
-import type { SiteZone } from '@/types';
+import type { SiteZone, SiteZoneProperties } from '@/types';
 import { extractZoneCenterline } from '@/utils/roadGeometry';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
 import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
 import { isSurfacePath } from './surfacePath';
+import { isSpecialistStreet } from '@/components/viewer/globe/specialistStreetProgram';
+import { isFixedNativeScene } from './fixedNativeScene';
+
+export function bridgeConnectorKind(properties?: SiteZoneProperties): 'road' | 'path' | null {
+  if (!properties || isFixedNativeScene(properties) || isSpecialistStreet(properties.road_selected_variant_id)) return null;
+  if (isSurfacePath({ zone_type: 'road', properties })) return 'path';
+  return properties.road_archetype_id && properties.lane_count !== 0 ? 'road' : null;
+}
 
 /** The exact timber end headstock extends 5/3 m past its nominal module seam.
  * Ground paths can pass beneath the clear middle, never through those supports. */
@@ -22,28 +30,27 @@ export function modularBridgeConnectionProblem(bridge: Pick<SiteZone,'coordinate
     if (overlap.reduce((sum,polygon)=>sum+area(polygon[0])-polygon.slice(1).reduce((holes,ring)=>holes+area(ring),0),0)<=1e-6) return null;
     const approaches = bridgeGroundApproachesForZone(bridge);
     if (approaches) {
-      if (isSurfacePath(other)) {
+      const kind = bridgeConnectorKind(other.properties);
+      if (kind) {
         const otherRoute = extractZoneCenterline(other);
         const last = otherRoute.length - 1;
         const routeEnds = [[otherRoute[0], otherRoute[1]], [otherRoute[last], otherRoute[last - 1]]];
         const width = Number(other.properties?.width);
         const overlapStations = overlap.flat(2).map(([x, y]) =>
           approaches.project([a[0] + x / sx, a[1] + y / 111320]).station);
-        const touchesFoot = approaches.ends.some(({ direction, foot, footStation, landingStart, width: approachWidth }) => {
-          if (!(width > 0 && width <= approachWidth + .02)) return false;
+        const touchesFoot = approaches.ends.some(({ direction, ports, footStation, landingStart }) => {
           if (overlapStations.some(station => direction * station < landingStart - .02)) return false;
-          const footLateral = approaches.project(foot).lateral;
-          return routeEnds.some(([point, next]) => {
+          return ports.some(port => port.kind === kind && width > 0 && width <= port.width + .02 && routeEnds.some(([point, next]) => {
             if (!point || !next) return false;
             const endpoint = approaches.project(point), adjacent = approaches.project(next);
-            const gap = Math.hypot(endpoint.station - footStation, endpoint.lateral - footLateral);
+            const gap = Math.hypot(endpoint.station - footStation, endpoint.lateral - port.lateral);
             const outward = direction * (adjacent.station - endpoint.station);
             return gap <= .02 && outward > 0 && outward >= .97 * Math.hypot(outward, adjacent.lateral - endpoint.lateral);
-          });
+          }));
         });
         if (touchesFoot) return null;
       }
-      return 'Keep other routes clear of this bridge. Connect a pathway at its ground-level landing.';
+      return 'Keep other routes clear of this bridge. Connect at a matching ground-level landing.';
     }
     if (program.adapter==='source-span-bridge-v1')
       return 'Keep other objects clear of this bridge structure. Routes may meet at its endpoints.';

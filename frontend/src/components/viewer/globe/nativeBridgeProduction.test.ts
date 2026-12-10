@@ -19,8 +19,7 @@ const releasedIds = [id, 'planted_green_bridge_route_v1', 'brick_arch_viaduct_ro
   'rail_through_truss_route_v1', 'stone_arch_road_bridge_route_v1', 'tied_arch_shared_bridge_route_v1',
   'steel_truss_road_bridge_route_v1', 'swooping_cycle_flyover_route_v1', 'cable_stayed_cycle_ring_route_v1',
   'weathering_steel_v_footbridge_route_v1'];
-const elevatedIds = ['brick_arch_viaduct_route_v1', 'rail_through_truss_route_v1',
-  'stone_arch_road_bridge_route_v1', 'steel_truss_road_bridge_route_v1'];
+const railIds = ['brick_arch_viaduct_route_v1', 'rail_through_truss_route_v1'];
 
 it('replaces only the exact reviewed fixed timber card and keeps its historical metadata readable', () => {
   const fixed = publicRealmReleaseRow('claude_public_realm:timber-covered-footbridge:0dbeb2731dbe');
@@ -54,7 +53,7 @@ it.each(releasedIds)('replaces only the recorded fixed counterpart of %s in disc
   expect(publicRealmReleaseRow(fixed.id)?.runtime_sha256).toBe(source?.sourceAssemblySha256);
 });
 
-it.each(elevatedIds)('describes %s as an elevated concept span without pedestrian access or junctions', variant => {
+it.each(railIds)('describes %s as an elevated concept span without pedestrian access or junctions', variant => {
   const asset = MODULAR_BRIDGE_ASSETS.find(item => item.id === variant);
   expect(asset?.description).toMatch(/elevated concept span/i);
   expect(asset?.description).toMatch(/pedestrian walking access.*unsupported/i);
@@ -63,6 +62,10 @@ it.each(elevatedIds)('describes %s as an elevated concept span without pedestria
   expect(program).toBeDefined();
   if (!program) throw new Error('Elevated concept span missing');
   expect(modularBridgeWalkingHeight(program, 0, 40, 100)).toBeNull();
+});
+
+it.each(['steel_truss_road_bridge_route_v1','stone_arch_road_bridge_route_v1'])('describes the roadway and sidewalk approaches on %s', variant => {
+  expect(MODULAR_BRIDGE_ASSETS.find(item => item.id === variant)?.description).toMatch(/roadway and sidewalks.*banks/i);
 });
 
 it('builds a bounded bridge-only production route with fixed stairs and repeated bays', () => {
