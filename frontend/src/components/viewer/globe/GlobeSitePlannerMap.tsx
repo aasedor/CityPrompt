@@ -61,7 +61,7 @@ import { appendStreetDrawingValue, finishDoubleClickValues, streetDrawingGeometr
 import { fitBridgeDrawingSpan } from '@/features/pickPlace/bridgeDrawingSpan';
 import { usePublicRoadContext } from '@/features/pickPlace/usePublicRoadContext';
 import { supportsPublicRoadSuggestions } from '@/features/pickPlace/publicRoadSuggestions';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   TilesRenderer,
   TilesPlugin,
@@ -138,6 +138,9 @@ import { AutomaticParkGround, type SaveParkGround, type ParkAlignment } from './
 import { GlobeResidualLandscapeLayer } from './GlobeResidualLandscapeLayer';
 import { GlobeStreetRenderProfile } from './GlobeStreetRenderProfile';
 import { globeShadowStudy } from './globeShadowStudy';
+import { collectShadowTriangles, shadowStudyArea, type ShadowStudySite } from './shadowStudyGeometry';
+import { createShadowHeatmap } from './shadowHeatmap';
+import type { CalculateShadowHours, CaptureDesignShadows, ShadowHoursView } from '@/features/presentationStudy/shadowStudySettings';
 import type { StudyTime } from '@/features/presentationStudy/solarPosition';
 import { getResidualLandscapeRecipe } from './residualLandscape';
 import { GlobeEditMode } from './GlobeEditMode';
@@ -1524,8 +1527,177 @@ interface SceneUnloadTilesPlugin {
   delay: number;
 }
 
+function RefreshShadowCasters({ refresh }: { refresh: () => void }) {
+  useFrame(refresh);
+  return null;
+}
+
+type DesignShadowSceneInputs = {
+  shadowStudy?: StudyTime | null;
+  shadowHoursView?: ShadowHoursView | null;
+  allSiteZones: SiteZone[];
+  studyHeight: number;
+  focusLongitude: number;
+  focusLatitude: number;
+  sceneReady: boolean;
+  sceneRef: React.RefObject<THREE.Scene | null>;
+  rendererRef: React.RefObject<THREE.WebGLRenderer | null>;
+  cameraRef: React.RefObject<THREE.Camera | null>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  tilesRendererRef: React.RefObject<SceneTileRenderer | null>;
+  sharedGroundRef: React.MutableRefObject<Parameters<typeof captureSharedGround>[0]>;
+  pitchAngleRef: React.MutableRefObject<number>;
+  hasLocalDraftsRef: React.RefObject<boolean>;
+  captureRevision: () => string;
+  waitForMediaGround: (scene: THREE.Scene, signal?: AbortSignal) => Promise<ReturnType<typeof captureSharedGround>>;
+  withLiveMedia: (capture: (view: LiveMediaView) => Promise<EditorFrame[]>, signal: AbortSignal) => Promise<EditorFrame[]>;
+};
+
+function useEnabledDesignShadowScene(getInputs: () => DesignShadowSceneInputs) {
+  const {
+    shadowStudy, shadowHoursView, allSiteZones, studyHeight, focusLongitude, focusLatitude, sceneReady,
+    sceneRef, rendererRef, cameraRef, canvasRef, tilesRendererRef, sharedGroundRef, pitchAngleRef,
+    hasLocalDraftsRef, captureRevision, waitForMediaGround, withLiveMedia,
+  } = getInputs();
+  const studyTime = useRef(shadowStudy);
+  studyTime.current = shadowStudy;
+  const shadowRig = useRef<ReturnType<typeof globeShadowStudy> | null>(null);
+  const shadowHeatmap = useRef<ReturnType<typeof createShadowHeatmap> | null>(null);
+  const hoursView = useRef(shadowHoursView);
+  hoursView.current = shadowHoursView;
+  const studyActive = import.meta.env.VITE_SHADOW_STUDY === '1' && Boolean(shadowStudy);
+  const studyBoundary = import.meta.env.VITE_SHADOW_STUDY === '1' ? getActiveSiteBoundary(allSiteZones) : null;
+  const studySite = useMemo<ShadowStudySite | null>(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY !== '1') return null;
+    const coordinates = studyBoundary?.coordinates ?? [];
+    const [longitude, latitude] = coordinates.length ? computeCentroid(coordinates) : [focusLongitude, focusLatitude];
+    const radius = Math.max(175, ...coordinates.map(([lng, lat]) =>
+      haversineDistance([longitude, latitude], [lng, lat]) * 1.5 + 80));
+    // The design uses this placement datum. No backdrop mesh enters the study.
+    return { longitude, latitude, height: studyHeight, radius };
+  }, [studyHeight, studyBoundary, focusLongitude, focusLatitude]);
+  const studySiteRef = useRef(studySite);
+  studySiteRef.current = studySite;
+  useEffect(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY !== '1') return;
+    const renderer = rendererRef.current, scene = sceneRef.current;
+    if (!studyActive || !sceneReady || !scene || !renderer || !studySite || !studyTime.current) return;
+    const rig = globeShadowStudy(scene, renderer, studySite);
+    shadowRig.current = rig;
+    rig.setTime(studyTime.current);
+    return () => { shadowRig.current = null; rig.dispose(); };
+  }, [rendererRef, sceneRef, sceneReady, studyActive, studySite]);
+  useEffect(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY === '1' && shadowStudy) shadowRig.current?.setTime(shadowStudy);
+  }, [shadowStudy]);
+
+  const hoursGrid = shadowHoursView?.grid;
+  const hoursThreshold = shadowHoursView?.threshold ?? 0;
+  const hoursCell = shadowHoursView?.cell;
+  useEffect(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY !== '1') return;
+    const scene = sceneRef.current, canvas = canvasRef.current;
+    if (!sceneReady || !scene || !canvas || !studySite || !hoursGrid) return;
+    const map = createShadowHeatmap(studySite, hoursGrid, hoursThreshold);
+    map.select(hoursView.current?.cell ?? null);
+    shadowHeatmap.current = map;
+    scene.add(map.surface);
+    let press: { x: number; y: number; id: number } | null = null;
+    const pointerDown = (event: PointerEvent) => {
+      if (event.button === 0 && event.isPrimary) press = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    };
+    const resetPress = () => { press = null; };
+    const pointerUp = (event: PointerEvent) => {
+      const start = press;
+      resetPress();
+      const camera = cameraRef.current;
+      if (!start || start.id !== event.pointerId || !camera
+        || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+      const rect = canvas.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        (event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2,
+      );
+      hoursView.current?.onInspect(map.inspect(camera, ndc));
+    };
+    canvas.addEventListener('pointerdown', pointerDown);
+    canvas.addEventListener('pointerup', pointerUp);
+    canvas.addEventListener('pointercancel', resetPress);
+    return () => {
+      canvas.removeEventListener('pointerdown', pointerDown);
+      canvas.removeEventListener('pointerup', pointerUp);
+      canvas.removeEventListener('pointercancel', resetPress);
+      shadowHeatmap.current = null;
+      map.dispose();
+    };
+  }, [cameraRef, canvasRef, hoursGrid, hoursThreshold, sceneRef, sceneReady, studySite]);
+  useEffect(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') shadowHeatmap.current?.select(hoursCell ?? null);
+  }, [hoursCell]);
+
+  const calculateShadowHours = useCallback<CalculateShadowHours>(async (request, signal, progress) => {
+    if (import.meta.env.VITE_SHADOW_STUDY !== '1') throw new Error('Shadows are unavailable.');
+    const scene = sceneRef.current, site = studySiteRef.current;
+    if (!scene || !site) throw new Error('Wait for the 3D view to load.');
+    if (hasLocalDraftsRef.current) throw new Error('Save or discard local drawings before calculating shade.');
+    await waitForMediaGround(scene, signal);
+    const revision = captureRevision();
+    const triangles = await collectShadowTriangles(scene, site, signal);
+    signal.throwIfAborted();
+    if (studySiteRef.current !== site || captureRevision() !== revision) {
+      throw new Error('Design changed – recalculate');
+    }
+    const { startShadowHours } = await import('@/features/presentationStudy/shadowHoursClient');
+    return startShadowHours({
+      triangles, area: shadowStudyArea(site, request.area.coordinates), date: request.date, start: request.start, end: request.end,
+      latitude: site.latitude, longitude: site.longitude,
+    }, signal, progress);
+  }, [captureRevision, hasLocalDraftsRef, sceneRef, waitForMediaGround]);
+
+  const captureShadowStudy = useCallback<CaptureDesignShadows>((times, signal) => {
+    if (import.meta.env.VITE_SHADOW_STUDY !== '1') return Promise.reject(new Error('Shadows are unavailable.'));
+    const sourceCamera = cameraRef.current?.clone();
+    const viewport = canvasRef.current;
+    const width = viewport?.width, height = viewport?.height;
+    return withLiveMedia(async ({ scene, renderer, camera, canvas, checkEditor }) => {
+      if (!await waitForCaptureTileReadiness(tilesRendererRef.current, { signal, timeoutMs: 25_000 })) {
+        throw new Error('Wait for the surrounding 3D map to load, then try again.');
+      }
+      const ground = await waitForMediaGround(scene, signal);
+      const revision = captureRevision();
+      const liveRig = shadowRig.current, heatmap = shadowHeatmap.current, site = studySiteRef.current;
+      if (!site || (!liveRig && !heatmap && !hoursView.current && !times)) throw new Error('Open the shadow analysis before downloading.');
+      if (!times && !heatmap) throw new Error('Calculate hours of shadow before downloading.');
+      const rig = times ? liveRig ?? globeShadowStudy(scene, renderer, site) : null;
+      const wasVisible = heatmap?.surface.visible;
+      if (heatmap) heatmap.surface.visible = times === null;
+      try {
+        return (times ?? [null]).map(time => {
+          checkEditor();
+          if (canvas.width !== width || canvas.height !== height || revision !== captureRevision() || liveRig !== shadowRig.current
+            || heatmap !== shadowHeatmap.current || site !== studySiteRef.current) {
+            throw new Error('The view changed. Capture the shadow study again.');
+          }
+          assertSharedGroundUnchanged(ground, sharedGroundRef.current);
+          if (time) rig?.setTime(time);
+          return captureEditorFrame(renderer, scene, sourceCamera ?? camera, pitchAngleRef.current <= 50);
+        });
+      } finally {
+        if (rig && rig !== liveRig) rig.dispose();
+        if (liveRig && liveRig === shadowRig.current && studyTime.current) liveRig.setTime(studyTime.current);
+        if (heatmap && wasVisible !== undefined) heatmap.surface.visible = wasVisible;
+      }
+    }, signal);
+  }, [cameraRef, canvasRef, captureRevision, pitchAngleRef, sharedGroundRef, tilesRendererRef, waitForMediaGround, withLiveMedia]);
+
+  return { studyActive, shadowRig, captureShadowStudy, calculateShadowHours };
+}
+
+const useDesignShadowScene = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? useEnabledDesignShadowScene : () => null;
+
 interface GlobeSitePlannerMapProps {
   shadowStudy?: StudyTime | null;
+  shadowHoursView?: ShadowHoursView | null;
   projectBenches?:ProjectBench[];
   detailEditing?: boolean;
   detailInteraction?: DetailInteraction;
@@ -1612,7 +1784,8 @@ interface GlobeSitePlannerMapProps {
     /** Capture six deterministic route views and an exact 8-second browser
      *  preview of the same camera motion for Omni control inputs. */
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
-    captureShadowStudy?: (times: StudyTime[], signal: AbortSignal) => Promise<EditorFrame[]>;
+    captureShadowStudy?: CaptureDesignShadows;
+    calculateShadowHours?: CalculateShadowHours;
     captureBeforeAfter?: (signal: AbortSignal) => Promise<{ existing: EditorFrame; proposed: EditorFrame }>;
   }) => void;
   /** Fired with the ids of buildings whose GLB is currently mounted on the
@@ -1696,6 +1869,7 @@ export function GlobeSitePlannerMap({
   onGlobeReady,
   onModeledBuildingsChange,
   shadowStudy,
+  shadowHoursView,
 }: GlobeSitePlannerMapProps) {
   const mediaInProgress = useRef(false);
   const videoSource = useRef<{ camera: THREE.Camera; aspect: number; revision: string } | null>(null);
@@ -3036,30 +3210,6 @@ export function GlobeSitePlannerMap({
   captureInputs.current = [allSiteZones, buildings, projectBenches, projectTrees, projectProps, projectSurfaces];
   const captureRevision = useCallback(() => JSON.stringify(captureInputs.current), []);
 
-  const studyTime = useRef(shadowStudy);
-  studyTime.current = shadowStudy;
-  const shadowRig = useRef<ReturnType<typeof globeShadowStudy> | null>(null);
-  const studyActive = import.meta.env.VITE_SHADOW_STUDY === '1' && Boolean(shadowStudy);
-  const studyBoundary = studyActive ? getActiveSiteBoundary(allSiteZones) : null;
-  const studyHeight = preparedSiteTerrainHeight ?? modelDatum;
-  useEffect(() => {
-    if (import.meta.env.VITE_SHADOW_STUDY !== '1') return;
-    const renderer = rendererRef.current, scene = sceneRef.current;
-    if (!studyActive || !sceneReady || !scene || !renderer || !studyTime.current) return;
-    const coordinates = studyBoundary?.coordinates ?? [];
-    const centre = coordinates.length ? computeCentroid(coordinates) : [focusLongitude, focusLatitude] as const;
-    const [longitude, latitude] = centre;
-    const radius = Math.max(175, ...coordinates.map(([lng, lat]) =>
-      haversineDistance([longitude, latitude], [lng, lat]) * 1.5 + 80));
-    const rig = globeShadowStudy(scene, renderer, { longitude, latitude, height: studyHeight, radius });
-    shadowRig.current = rig;
-    rig.setTime(studyTime.current);
-    return () => { shadowRig.current = null; rig.dispose(); };
-  }, [focusLatitude, focusLongitude, sceneReady, studyActive, studyBoundary, studyHeight]);
-  useEffect(() => {
-    if (import.meta.env.VITE_SHADOW_STUDY === '1' && shadowStudy) shadowRig.current?.setTime(shadowStudy);
-  }, [buildingGroundingIssues, shadowStudy]);
-
   const withLiveMedia = useCallback(async <T,>(
     capture: (view: LiveMediaView) => Promise<T>, signal?: AbortSignal,
   ): Promise<T> => {
@@ -3216,34 +3366,13 @@ export function GlobeSitePlannerMap({
     }
   }), [captureLiveFrame, waitForCurrentTiles, waitForMediaGround, withLiveMedia]);
 
-  const captureShadowStudy = useCallback((times: StudyTime[], signal: AbortSignal) => {
-    if (import.meta.env.VITE_SHADOW_STUDY !== '1') return Promise.reject(new Error('Shadows are unavailable.'));
-    const sourceCamera = cameraRef.current?.clone();
-    const viewport = canvasRef.current;
-    const width = viewport?.width, height = viewport?.height;
-    return withLiveMedia(async ({ scene, renderer, camera, canvas, checkEditor }) => {
-      const rig = shadowRig.current;
-      if (!rig) throw new Error('Open Shadows and wait for the 3D view to load.');
-      if (!await waitForCaptureTileReadiness(tilesRendererRef.current, { signal, timeoutMs: 25_000 })) {
-        throw new Error('Wait for the surrounding 3D map to load, then try again.');
-      }
-      const ground = await waitForMediaGround(scene, signal);
-      const revision = captureRevision();
-      try {
-        return times.map(time => {
-          checkEditor();
-          if (canvas.width !== width || canvas.height !== height || revision !== captureRevision() || rig !== shadowRig.current) {
-            throw new Error('The view changed. Capture the shadow study again.');
-          }
-          assertSharedGroundUnchanged(ground, sharedGroundRef.current);
-          rig.setTime(time);
-          return captureEditorFrame(renderer, scene, sourceCamera ?? camera, pitchAngleRef.current <= 50);
-        });
-      } finally {
-        if (rig === shadowRig.current && studyTime.current) rig.setTime(studyTime.current);
-      }
-    }, signal);
-  }, [captureRevision, waitForMediaGround, withLiveMedia]);
+  const designShadows = useDesignShadowScene(() => ({
+    shadowStudy, shadowHoursView, allSiteZones, studyHeight: preparedSiteTerrainHeight ?? modelDatum,
+    focusLongitude, focusLatitude, sceneReady, sceneRef, rendererRef, cameraRef, canvasRef, tilesRendererRef,
+    sharedGroundRef, pitchAngleRef, hasLocalDraftsRef, captureRevision, waitForMediaGround, withLiveMedia,
+  }));
+  const captureShadowStudy = designShadows?.captureShadowStudy;
+  const calculateShadowHours = designShadows?.calculateShadowHours;
 
   const captureBeforeAfter = useCallback((signal: AbortSignal) => {
     if (import.meta.env.VITE_BEFORE_AFTER !== '1') return Promise.reject(new Error('Comparison is unavailable.'));
@@ -3725,7 +3854,7 @@ export function GlobeSitePlannerMap({
       captureDirect3D,
       captureStreetDirect3D,
       captureVideoRouteControls,
-      captureShadowStudy: import.meta.env.VITE_SHADOW_STUDY === '1' ? captureShadowStudy : undefined,
+      ...(import.meta.env.VITE_SHADOW_STUDY === '1' ? { captureShadowStudy, calculateShadowHours } : {}),
       captureBeforeAfter: import.meta.env.VITE_BEFORE_AFTER === '1' ? captureBeforeAfter : undefined,
     });
     // Dev-only handle for e2e/console camera control (hidden browser pane
@@ -3749,7 +3878,7 @@ export function GlobeSitePlannerMap({
         },
       });
     }
-  }, [buildingGroundingIssues, captureBeforeAfter, captureDirect3D, captureShadowStudy, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
+  }, [buildingGroundingIssues, calculateShadowHours, captureBeforeAfter, captureDirect3D, captureShadowStudy, captureStreetDirect3D, captureVideoRouteControls, globeAIRenderViewport, isInitialCameraApplied, isSceneSettled, onGlobeReady, sharedGroundState, terrainElevation, waitForCurrentTiles]);
 
   // Prevent page scroll
   useEffect(() => {
@@ -4705,6 +4834,8 @@ export function GlobeSitePlannerMap({
       >
         <GlobeDragProvider value={globeDragRef}>
         <CameraExposer cameraRef={cameraRef} />
+        {import.meta.env.VITE_SHADOW_STUDY === '1' && designShadows?.studyActive &&
+          <RefreshShadowCasters refresh={() => designShadows.shadowRig.current?.refresh()} />}
         {showPerformance && <WorkingViewStatsSampler onSample={setWorkingStats} />}
         {!gpuCheck && !gpuAdviceDismissed && <GpuAdviceSampler onResult={setGpuCheck} />}
         <PitchMonitor onPitchChange={setPitchAngle} />

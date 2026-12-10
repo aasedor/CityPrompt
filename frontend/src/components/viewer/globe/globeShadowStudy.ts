@@ -1,62 +1,66 @@
 import * as THREE from 'three';
-import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
-import { getDirect3DProposalRole, isExcludedFromDirect3DCapture } from './direct3dCapture';
 import { calgaryStudyInstant, solarPosition, type StudyTime } from '@/features/presentationStudy/solarPosition';
-
-interface ShadowSite {
-  longitude: number;
-  latitude: number;
-  height: number;
-  radius: number;
-}
+import { shadowCasters, shadowGroundFrame, type ShadowStudySite } from './shadowStudyGeometry';
+import { getDirect3DProposalRole, isExcludedFromDirect3DCapture } from './direct3dCapture';
 
 const RAD = Math.PI / 180;
 
-export function globeShadowStudy(scene: THREE.Scene, renderer: THREE.WebGLRenderer, site: ShadowSite) {
-  const currentLight = scene.children.find(child => (child as THREE.DirectionalLight).isDirectionalLight);
-  const lightWasVisible = currentLight?.visible;
-  const wasEnabled = renderer.shadowMap.enabled;
-  const wasAutoUpdate = renderer.shadowMap.autoUpdate;
-  const east = new THREE.Vector3(), north = new THREE.Vector3(), up = new THREE.Vector3();
-  const latitude = site.latitude * RAD, longitude = site.longitude * RAD;
-  WGS84_ELLIPSOID.getEastNorthUpAxes(latitude, longitude, east, north, up);
-  const centre = WGS84_ELLIPSOID.getCartographicToPosition(latitude, longitude, site.height, new THREE.Vector3());
+export function globeShadowStudy(scene: THREE.Scene, renderer: THREE.WebGLRenderer, site: ShadowStudySite) {
+  const normalLights = scene.children.filter(child => (child as THREE.DirectionalLight).isDirectionalLight)
+    .map(light => ({ light, visible: light.visible }));
+  const { enabled, autoUpdate, needsUpdate } = renderer.shadowMap;
+  const { east, north, up, centre, groundToWorld } = shadowGroundFrame(site);
   const light = new THREE.DirectionalLight('#fff7d6', 2.8);
-  light.name = 'Calgary shadow study sun';
+  light.name = 'Design shadow sun';
   light.target.position.copy(centre);
   light.castShadow = true;
   const size = Math.min(renderer.capabilities.maxTextureSize, 2048);
   light.shadow.mapSize.set(size, size);
   light.shadow.bias = -0.00018;
-  light.shadow.normalBias = 0.07;
-  const reach = site.radius + 180;
+  light.shadow.normalBias = 0.065;
+  const reach = site.radius + 200;
   const mapCamera = light.shadow.camera;
+  mapCamera.up.copy(up);
   mapCamera.left = mapCamera.bottom = -site.radius;
   mapCamera.right = mapCamera.top = site.radius;
   mapCamera.near = 1;
   mapCamera.far = reach * 2;
   mapCamera.updateProjectionMatrix();
 
-  const meshes = new Map<THREE.Mesh, { cast: boolean; receive: boolean }>();
-  if (currentLight) currentLight.visible = false;
-  scene.add(light, light.target);
+  const receiver = new THREE.Mesh(
+    new THREE.PlaneGeometry(site.radius * 2, site.radius * 2),
+    new THREE.ShadowMaterial({ color: '#172554', opacity: 0.52, depthWrite: false }),
+  );
+  receiver.name = 'Design shadow ground';
+  receiver.applyMatrix4(groundToWorld);
+  receiver.position.addScaledVector(up, 0.12);
+  receiver.receiveShadow = true;
+  receiver.renderOrder = 2;
+
+  for (const { light: original } of normalLights) original.visible = false;
+  scene.add(light, light.target, receiver);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = true;
-  // R3F assets can arrive after the controls open. Revisit the visible scene
-  // whenever the time changes and before a study frame is captured.
-  const refresh = () => scene.traverseVisible(object => {
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh || meshes.has(mesh) || isExcludedFromDirect3DCapture(mesh)) return;
-    const role = getDirect3DProposalRole(mesh);
-    if (!role) return;
-    meshes.set(mesh, { cast: mesh.castShadow, receive: mesh.receiveShadow });
-    mesh.receiveShadow = true;
-    mesh.castShadow = role === 'building' || role === 'park' || role === 'landscape' || mesh.castShadow;
-  });
-  const setTime = (time: StudyTime) => {
+
+  const changed = new Map<THREE.Mesh, { castShadow: boolean; receiveShadow: boolean }>();
+  const refresh = () => {
+    const casters = new Set(shadowCasters(scene));
+    scene.traverseVisible(object => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || mesh === receiver) return;
+      const castShadow = casters.has(mesh);
+      const receiveShadow = castShadow || (Boolean(getDirect3DProposalRole(mesh)) && !isExcludedFromDirect3DCapture(mesh));
+      if (castShadow === mesh.castShadow && receiveShadow === mesh.receiveShadow) return;
+      if (!changed.has(mesh)) changed.set(mesh, { castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow });
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = receiveShadow;
+    });
+  };
+
+  function setTime(time: StudyTime) {
     refresh();
     const sun = solarPosition(calgaryStudyInstant(time), site.latitude, site.longitude);
-    light.visible = sun.elevation > 0;
+    light.visible = receiver.visible = sun.elevation > 0;
     const elevation = sun.elevation * RAD;
     const azimuth = sun.azimuth * RAD;
     const horizontal = reach * Math.cos(elevation);
@@ -66,20 +70,24 @@ export function globeShadowStudy(scene: THREE.Scene, renderer: THREE.WebGLRender
       .addScaledVector(up, reach * Math.sin(elevation));
     light.shadow.needsUpdate = true;
     renderer.shadowMap.needsUpdate = true;
-  };
+  }
+
   return {
     setTime,
-    dispose: () => {
+    refresh,
+    dispose() {
       light.removeFromParent();
       light.target.removeFromParent();
       light.shadow.dispose();
-      if (currentLight && lightWasVisible !== undefined) currentLight.visible = lightWasVisible;
-      for (const [mesh, state] of meshes) {
-        mesh.castShadow = state.cast;
-        mesh.receiveShadow = state.receive;
+      receiver.removeFromParent();
+      receiver.geometry.dispose();
+      receiver.material.dispose();
+      for (const state of normalLights) state.light.visible = state.visible;
+      for (const [mesh, state] of changed) {
+        mesh.castShadow = state.castShadow;
+        mesh.receiveShadow = state.receiveShadow;
       }
-      renderer.shadowMap.enabled = wasEnabled;
-      renderer.shadowMap.autoUpdate = wasAutoUpdate;
+      Object.assign(renderer.shadowMap, { enabled, autoUpdate, needsUpdate });
     },
   };
 }

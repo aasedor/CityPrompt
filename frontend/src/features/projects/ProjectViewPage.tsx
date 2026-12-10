@@ -82,7 +82,11 @@ import { StudioControls, StudioDialog, StudioSaveStatus, StudioToolSheet } from 
 import { polygonOutlineProblem } from '@/utils/polygonOutline';
 import { ReadOnlyProject } from './ReadOnlyProject';
 import { StudentWorkflowNav, StudentStepPanel, studentLandscapeNeedsRefresh, studentStreetAccessNotice, type StudentStep } from './StudentWorkflow';
-import type { StudyTime } from '@/features/presentationStudy/solarPosition';
+import {
+  currentShadowHours, minuteLabel, useShadowTool, type CalculateShadowHours,
+  type CaptureDesignShadows, type ShadowArea,
+} from '@/features/presentationStudy/shadowStudySettings';
+import { computeCentroid } from '@/components/viewer/mapEngine/geoUtils';
 import type { EditorFrame } from '@/components/viewer/globe/direct3dCapture';
 import { defaultStudentStep } from './studentNavigation';
 import { StudentPlanningReport } from '@/features/studentReports/StudentPlanningReport';
@@ -146,8 +150,30 @@ const SitePlannerMap = lazy(() => import('@/components/viewer/SitePlannerMap').t
 const GlobeSitePlannerMap = lazy(() => import('@/components/viewer/globe/GlobeSitePlannerMap').then((module) => ({ default: module.GlobeSitePlannerMap })));
 const ShadowStudyPanel = import.meta.env.VITE_SHADOW_STUDY === '1'
   ? lazy(() => import('@/features/presentationStudy/ShadowStudyPanel')) : null;
+const ShadowHoursControls = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? lazy(() => import('@/features/presentationStudy/ShadowHoursControls')) : null;
 const BeforeAfterPanel = import.meta.env.VITE_BEFORE_AFTER === '1'
   ? lazy(() => import('@/features/presentationStudy/BeforeAfterPanel')) : null;
+
+function useEnabledShadowProposal(siteZones: SiteZone[], visibleZones: SiteZone[], visibleBuildings: unknown, renderDetailsRevision: number | undefined) {
+  const shadowDesign = useMemo(() => JSON.stringify([visibleZones, visibleBuildings, renderDetailsRevision]),
+  [visibleZones, visibleBuildings, renderDetailsRevision]);
+  const shadowAreas = useMemo<ShadowArea[]>(() => {
+    const boundary = getActiveSiteBoundary(siteZones);
+    const area = (zone: SiteZone, id: string, label: string): ShadowArea => ({
+      id, label, coordinates: zone.coordinates.map(([longitude, latitude]) => [longitude, latitude] as const),
+    });
+    return [
+      ...(boundary ? [area(boundary, 'site', 'Site boundary')] : []),
+      ...visibleZones.filter(zone => zone.zone_type === 'green_space').map((zone, index) =>
+        area(zone, zone.id, zone.properties?.map_label || zone.name || 'Park or open space ' + (index + 1))),
+    ];
+  }, [siteZones, visibleZones]);
+  return { shadowDesign, shadowAreas };
+}
+const inactiveShadowProposal = { shadowDesign: '', shadowAreas: [] as ShadowArea[] };
+const useShadowProposal = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? useEnabledShadowProposal : () => inactiveShadowProposal;
 
 function MapLoadingFallback({ mode }: { mode: '2D' | '3D' }) {
   return (
@@ -182,7 +208,10 @@ export function ProjectViewPage() {
   const [showAddBuilding, setShowAddBuilding] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
-  const [shadowTime, setShadowTime] = useState<StudyTime | null>(null);
+  const shadowTool = useShadowTool(id);
+  const setShadowOpen = shadowTool?.setShadowOpen;
+  const shadowSettings = shadowTool?.shadowSettings;
+  const shadowRun = shadowTool?.shadowRun;
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
   const closeBeforeAfter = useCallback(() => setShowBeforeAfter(false), []);
   const [showReferenceLayers, setShowReferenceLayers] = useState(false);
@@ -242,7 +271,8 @@ export function ProjectViewPage() {
     }) => Promise<Direct3DCaptureBundle>;
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: import('three').Camera) => Promise<Direct3DCaptureBundle | null>;
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
-    captureShadowStudy?: (times: StudyTime[], signal: AbortSignal) => Promise<EditorFrame[]>;
+    captureShadowStudy?: CaptureDesignShadows;
+    calculateShadowHours?: CalculateShadowHours;
     captureBeforeAfter?: (signal: AbortSignal) => Promise<{ existing: EditorFrame; proposed: EditorFrame }>;
   } | null>(null);
   // Buildings whose generated GLB is currently placed on the globe — the
@@ -769,10 +799,12 @@ export function ProjectViewPage() {
     }
     setShowHistory(false);
     setMeasureActive(false);
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+    setShowBeforeAfter(false);
     setShowVideoRender(false);
     setShowGlobeRender(true);
     setShowProjectRenders(false);
-  }, [cityPromptWorkflow]);
+  }, [cityPromptWorkflow, setShadowOpen]);
 
   const handleOpenVideoRender = useCallback(() => {
     if (!cityPromptWorkflow.canRender) {
@@ -781,14 +813,20 @@ export function ProjectViewPage() {
     }
     setShowHistory(false);
     setMeasureActive(false);
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+    setShowBeforeAfter(false);
     setShowGlobeRender(false);
     selectZone(null);
     setShowVideoRender(true);
-  }, [cityPromptWorkflow, selectZone]);
+  }, [cityPromptWorkflow, selectZone, setShadowOpen]);
 
 
   // Presentation navigation is transient UI state; the saved design and camera stay authoritative.
   const activeStudentStep = studentStep ?? defaultStudentStep(cityPromptWorkflow);
+  useEffect(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY === '1' && activeStudentStep !== 'present') setShadowOpen?.(false);
+  }, [activeStudentStep, setShadowOpen]);
+
   const changeStudentStep = (step: StudentStep) => {
     cancelPlacement();
     selectZone(null);
@@ -803,6 +841,8 @@ export function ProjectViewPage() {
     setShowGlobeRender(false);
     setShowVideoRender(false);
     setShowReferenceLayers(false);
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+    setShowBeforeAfter(false);
     setStudentStep(step);
   };
 
@@ -1052,6 +1092,9 @@ export function ProjectViewPage() {
   const automatic3D = useAutomatic3D(project && project.permission !== 'viewer' ? id : undefined, visibleZones, isSaving,
     { hiddenLayers, comparingPlans: visiblePlanLayers.length > 1 });
   videoCaptureSceneRef.current = { projectId: id, zones: visibleZones, buildings: visibleBuildings, detailsRevision: renderDetailsRevision };
+  const { shadowDesign, shadowAreas } = useShadowProposal(siteZones, visibleZones, visibleBuildings, renderDetailsRevision);
+  const hoursRun = shadowRun?.projectId === id ? shadowRun?.value ?? null : null;
+  const hoursGrid = shadowSettings && currentShadowHours(hoursRun, shadowSettings, shadowDesign) ? hoursRun?.grid : undefined;
 
   const deleteModeledBuilding = useMutation({
     mutationFn: async (buildingId: string) => {
@@ -1142,12 +1185,31 @@ export function ProjectViewPage() {
 
   // --- Globe mode: full-screen Google 3D Tiles ---
   if (settings.mapMode === 'globe') {
+    const shadowAvailable = import.meta.env.VITE_SHADOW_STUDY === '1'
+      && Boolean(project.location) && activeStudentStep === 'present';
+    const shadowsVisible = shadowAvailable && shadowTool?.shadowOpen && !showGlobeRender && !showVideoRender && !showBeforeAfter;
+    const [shadowLongitude, shadowLatitude] = shadowAreas[0]?.id === 'site'
+      ? computeCentroid(shadowAreas[0].coordinates.map(coordinate => [...coordinate]))
+      : [project.location?.longitude ?? 0, project.location?.latitude ?? 0];
+    const shadowToggle = shadowAvailable && <button type="button" aria-pressed={shadowsVisible}
+      className={'min-h-11 w-full rounded-lg border border-slate-900 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-teal-800 ' +
+        (shadowsVisible ? 'bg-[#c9ff3d]' : 'bg-white')}
+      onClick={() => {
+        setShowGlobeRender(false);
+        setShowVideoRender(false);
+        setShowBeforeAfter(false);
+        setShadowOpen?.(!shadowsVisible);
+      }}>Shadows from your design</button>;
     return (
       <div className="fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col bg-black md:flex-row">
         <div className="relative min-h-0 min-w-0 flex-1">
         <Suspense fallback={<MapLoadingFallback mode="3D" />}>
           <GlobeSitePlannerMap
-            shadowStudy={ShadowStudyPanel && activeStudentStep === 'present' && !showGlobeRender && !showVideoRender ? shadowTime : null}
+            {...(import.meta.env.VITE_SHADOW_STUDY === '1' && shadowTool && shadowSettings ? {
+              shadowStudy: shadowsVisible && shadowSettings.mode === 'time' ? shadowSettings.time : null,
+              shadowHoursView: shadowsVisible && shadowSettings.mode === 'hours' && hoursGrid
+                ? { grid: hoursGrid, threshold: shadowSettings.threshold, cell: shadowTool.shadowCell, onInspect: shadowTool.setShadowCell } : null,
+            } : {})}
             walkControlTarget={walkControlTarget}
             mapToolsTarget={mapToolsTarget}
             entrancePick={entrancePick}
@@ -1286,19 +1348,29 @@ export function ProjectViewPage() {
               saving={isSaving} draftCount={pendingDrafts.length} draftsPersistOnDevice={draftsPersistOnDevice}
               loadError={Boolean(siteZonesError)} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
               discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}>
+            {showGlobeRender && shadowToggle}
             {activeStudentStep !== 'design' && !showGlobeRender && !showVideoRender && <StudentStepPanel
               siteOptions={null}
               walkControls={<div ref={setWalkControlTarget} />}
               presentTools={<>
-                {ShadowStudyPanel && project.location && <Suspense fallback={null}>
-                  <ShadowStudyPanel time={shadowTime} onChange={setShadowTime}
-                    latitude={project.location.latitude} longitude={project.location.longitude}
-                    capture={globeRefs?.captureShadowStudy} />
-                </Suspense>}
                 {BeforeAfterPanel && <button type="button"
                   className="min-h-11 w-full rounded-lg border border-slate-900 bg-white px-3 text-sm font-semibold disabled:opacity-50"
                   disabled={!globeRefs?.captureBeforeAfter || !globeRefs.isImageViewportReady}
-                  onClick={() => setShowBeforeAfter(true)}>Compare before and after</button>}
+                  onClick={() => { if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false); setShowBeforeAfter(true); }}>Compare before and after</button>}
+                {!showBeforeAfter && shadowToggle}
+                {ShadowStudyPanel && shadowsVisible && shadowTool && shadowSettings && <div className="lg:fixed lg:bottom-16 lg:right-4 lg:top-28 lg:w-[21rem] lg:overflow-y-auto lg:overscroll-contain">
+                  <Suspense fallback={<p role="status">Loading shadows…</p>}>
+                  <ShadowStudyPanel time={shadowSettings.time} onChange={time => shadowTool.setShadowSettings({ ...shadowSettings, time })}
+                    mode={shadowSettings.mode} onModeChange={mode => shadowTool.setShadowSettings({ ...shadowSettings, mode })}
+                    latitude={shadowLatitude} longitude={shadowLongitude} capture={globeRefs?.captureShadowStudy}
+                    hoursLegend={hoursGrid && hoursRun ? hoursRun.area.label + ' · ' + minuteLabel(shadowSettings.start) + '–' +
+                      minuteLabel(shadowSettings.end) + ' Alberta Time · ' + (hoursGrid.daylightMinutes / 60).toFixed(2) + ' h daylight' : undefined}
+                    hoursControls={ShadowHoursControls && <ShadowHoursControls areas={shadowAreas} settings={shadowSettings}
+                      updateSettings={shadowTool.setShadowSettings} design={shadowDesign} calculate={globeRefs?.calculateShadowHours}
+                      run={hoursRun} onRun={value => shadowTool.setShadowRun({ projectId: id, value })}
+                      cell={shadowTool.shadowCell} onInspect={shadowTool.setShadowCell} />} />
+                  </Suspense>
+                </div>}
               </>}
               step={activeStudentStep} hasSite={Boolean(cityPromptWorkflow.activeBoundary && isPersistedZoneId(cityPromptWorkflow.activeBoundary.id))}
               drawingSite={activeSitePlannerTool === 'site_boundary'} location={project.location?.address}
@@ -1446,6 +1518,7 @@ export function ProjectViewPage() {
         {showShare && <ShareModal projectId={project.id} projectName={project.name} onClose={() => setShowShare(false)} />}
         {BeforeAfterPanel && showBeforeAfter && globeRefs?.captureBeforeAfter &&
           <StudioDialog title="Compare before and after" onClose={closeBeforeAfter}>
+            {shadowToggle && <nav aria-label="Present toolbar" className="mb-3 sm:max-w-52">{shadowToggle}</nav>}
             <Suspense fallback={<p role="status">Loading the comparison…</p>}>
               <BeforeAfterPanel capture={globeRefs.captureBeforeAfter} savedRenders={savedRenders} />
             </Suspense>
@@ -1584,6 +1657,7 @@ export function ProjectViewPage() {
             captureRouteControls={captureVideoRouteControls}
             detailsRevision={renderDetailsRevision}
             onVideoSaved={rememberSavedVideo}
+            presentTools={shadowToggle}
             peopleDirection={buildPeopleDirection(projectDetails.data?.props)}
             onClose={() => setShowVideoRender(false)}
           />

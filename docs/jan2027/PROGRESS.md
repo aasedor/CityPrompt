@@ -284,9 +284,9 @@ The release worktree holds local evidence in `artifacts/jan2027-test/`. `buildin
 
 ## Calgary shadow study sources
 
-Present offers four seasonal presets and hourly selections from 09:00 to 17:00 in Calgary. The four-panel PNG uses 10:00, 12:00, 14:00 and 16:00. A City Centre City Plan sunlight-protection section identifies 10:00–16:00 Mountain Daylight Time between March 21 and September 21 for the cited Centre City shadow assessments. The City's application portal links the current requirement lists for each application type. The classroom study shows shadows from the proposed geometry. [Centre City Plan, sunlight protection](https://www.calgary.ca/content/dam/www/pda/pd/documents/centre-city/centre-city-plan-one.pdf#page=108) · [Calgary application requirement lists](https://www.calgary.ca/development/permits/carl-application-requirements.html)
+The Present shadow analysis offers four seasonal presets and a five-minute Alberta Time slider across the day. The four-panel PNG uses 10:00, 12:00, 14:00 and 16:00. The Centre City Plan identifies a 10:00–16:00 sunlight-protection window between March 21 and September 21 for the cited open-space assessments. The City's application portal links requirement lists for each application type. The classroom study shows shadows from the proposed geometry. [Centre City Plan, sunlight protection](https://www.calgary.ca/content/dam/www/pda/pd/documents/centre-city/centre-city-plan-one.pdf#page=108) · [Calgary application requirement lists](https://www.calgary.ca/development/permits/carl-application-requirements.html)
 
-At 51°02′40″ N, 114°04′16″ W, NOAA returned solar azimuth and apparent elevation of 104.91° and 12.21° on March 21 at 09:00, 136.33° and 56.53° on June 21 at 12:00, and 225.87° and 3.14° on December 21 at 16:00 in 2027. The automated test checks both angles against those readings within 0.08°. [NOAA Solar Position Calculator](https://gml.noaa.gov/grad/solcalc/azel.html)
+At 51°02′40″ N, 114°04′16″ W, NOAA returned solar azimuth and apparent elevation of 104.91° and 12.21° on March 21 at 09:00, 136.33° and 56.53° on June 21 at 12:00, and 213.43° and 9.01° on December 21 at 16:00 in 2027. December uses UTC−6 with daylight saving off. NOAA shows 3.14° elevation at 17:00 and −4.41° at 18:00. The automated test checks the angles against the calculator readings. [NOAA Solar Position Calculator](https://gml.noaa.gov/grad/solcalc/azel.html)
 
 ## December 10 release review
 
@@ -300,3 +300,26 @@ At 51°02′40″ N, 114°04′16″ W, NOAA returned solar azimuth and apparent
 | Before and after | Both sites passed pointer dragging, arrow-key movement and a 3072 × 900 side-by-side PNG download. Both captures used one camera. Existing city detail returned under the proposal. The camera and mask tests cover saved-image alignment and restoring both city masks after capture. |
 
 The hydrated checkout passed 5,062 frontend tests across 569 files and 3,560 backend tests with PostgreSQL. Eight backend tests skipped. Type checking, lint and all 4,659 required runtime assets passed. The production build met the bundle budgets with the three classroom switches off. Chrome made zero paid requests across the review. The free images, screenshots and receipts are in Andrew's render review folder. See [the classroom switch list](MASTER-CHANGES.md#experimental-classroom-switches).
+
+## December 10 design shadow analysis
+
+The Present toolbar opens **Shadows from your design** with the classroom switch enabled. Closing the analysis or leaving Present returns the scene to its original lighting. The analysis remembers its date, time and mode per student and project in the browser. The phone controls start collapsed.
+
+The date and time controls draw on SketchUp's geolocated shadows and Shadowmap's live sun direction. The hours view draws on ArcGIS's sampled ground grid and Forma's point inspection. [SketchUp Shadows](https://help.sketchup.com/en/sketchup/casting-real-world-shadows) · [Shadowmap Studio](https://shadowmap.org/solutions/shadowmap-studio) · [ArcGIS Sun Shadow Frequency](https://pro.arcgis.com/en/pro-app/latest/tool-reference/3d-analyst/sun-shadow-frequency.htm) · [Forma sun hours](https://www.autodesk.com/blogs/design-with-forma/how-to-analyze-your-first-proposal/)
+
+Alberta Time uses fixed UTC−6 from November 1, 2026. The implementation applies recorded Edmonton daylight-saving rules for 1972 through October 2026 and uses fixed UTC−7 on earlier dates. December 21, 2027 at 16:00 is 22:00 UTC. The app computes 213.43° azimuth and 9.02° apparent elevation. NOAA shows sunrise at 09:37 and sunset at 17:32 with the same location and offset. [Alberta Time](https://www.alberta.ca/albertas-new-time-system-abt) · [NOAA sunrise and sunset](https://gml.noaa.gov/grad/solcalc/sunrise.html)
+
+The time view renders shadows from buildings, parks and trees onto authored surfaces and a transparent receiver at the design datum. The hours view casts rays against the authored triangles in a bounding volume hierarchy in a Web Worker. The worker steps by 15 minutes from the chosen start, weights a partial final interval and tracks night separately. The grid uses one-metre cells for typical sites and increases spacing above 120,000 cells. The default 10:00–16:00 window draws on Calgary's sunlight-protection section. [Centre City Plan](https://www.calgary.ca/content/dam/www/pda/pd/documents/centre-city/centre-city-plan-one.pdf#page=108)
+
+| Saved site | 1366 × 768 calculation | 390 × 844 calculation | Desktop centre-cell result |
+| --- | --- | --- | --- |
+| Westbrook | 1.34 s | 1.26 s | 3.75 h sun and 2.25 h shadow |
+| Beltline | 0.03 s | 0.02 s | 0 h sun and 6 h shadow |
+
+Both viewport sizes and both sites used 1 m cells and 24 samples. Browser screenshots cover June 21 at 10:00 and 16:00, December 21 at noon, daylight playback, an inspected hours cell and the return to Design. Both projects downloaded a stamped single PNG, hours PNG and four-time sheet. The browser checks found zero Google tile shadow casters or receivers, zero page errors and zero paid render requests. Switching the analysis off restored the editor light objects and settings. The captures and screenshots are in the render review folder.
+
+The Westbrook centre-cell hand check counted nine of 24 samples in direct shadow, at 11:45 through 13:45 inclusive. Two-sided Three.js raycasts against the displayed proposal independently returned the same 135 shaded minutes. The frame sheet also shows the partially filtered edges in the visual shadow map.
+
+Chrome verified the five-minute arrow-key step, playback through sunset, map-point inspection, threshold editing, and restoration of the date, time and mode after a reload. The Present controls switch directly between shadows, Image, Video and Before/After. A December 21 Westbrook original at 16:00 Alberta Time records the authored shadows extending beyond the site boundary over the surrounding map.
+
+Type checking and lint passed. The 84 related tests passed under both UTC and America/Edmonton. The production build met all four performance budgets with the three classroom switches off. Total JavaScript was 8,748,979 bytes against the 8,749,056-byte cap. The runtime manifest records the new analysis source files and retains the 4,659 required assets.

@@ -17,6 +17,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
@@ -286,6 +287,7 @@ interface VideoGeneratePanelProps {
   captureAerialFrame?: () => Promise<string | null>;
   captureRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
   onVideoSaved?: (attempt: VideoAttempt) => void;
+  presentTools?: ReactNode;
   onClose: () => void;
 }
 
@@ -337,6 +339,7 @@ export function VideoGeneratePanel({
   captureAerialFrame,
   captureRouteControls,
   onVideoSaved,
+  presentTools,
   onClose,
 }: VideoGeneratePanelProps) {
   const [sourceFrame, setSourceFrame] = useState<string | null>(null);
@@ -974,6 +977,9 @@ export function VideoGeneratePanel({
             <X size={19} />
           </button>
         </header>
+        {import.meta.env.VITE_SHADOW_STUDY === '1' && presentTools && !isGenerating && !isCancelling && <nav aria-label="Present toolbar" className="shrink-0 border-b border-slate-300 p-2">
+          <div className="sm:max-w-52">{presentTools}</div>
+        </nav>}
 
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1.65fr)_minmax(330px,0.75fr)] lg:overflow-hidden">
           <section className="flex min-h-[430px] flex-col border-b-2 border-[#151515] bg-[#0d1718] p-3 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r-2 lg:p-5">

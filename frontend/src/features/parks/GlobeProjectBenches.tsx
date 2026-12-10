@@ -110,13 +110,17 @@ export function GlobeProjectBenches({
       {unsupported.length>0&&<Html fullscreen style={{pointerEvents:'none'}}><div role="alert" style={{position:'absolute',bottom:90,left:280,maxWidth:330,padding:12,background:'#fff7db',color:'#713f12',border:'1px solid #d6a643',borderRadius:10,fontSize:13}}>
         {unsupported.length} safety {unsupported.length===1?'item needs':'items need'} a compatible level road surface. Use Add details → Arrange details to move or remove them. Their saved positions are preserved.
       </div></Html>}
-      {batches.map(([asset, placements]) => (
-        <Suspense key={asset} fallback={null}>
-          {detailAsset(asset).people
-            ? <PeopleModelInstances asset={asset} placements={placements} selectedId={editing?.id} />
-            : <DetailModelInstances asset={asset} placements={placements} selectedId={editing?.id} />}
-        </Suspense>
-      ))}
+      {batches.map(([asset, placements]) => {
+        const definition = detailAsset(asset);
+        const instances = definition.people
+          ? <PeopleModelInstances asset={asset} placements={placements} selectedId={editing?.id} />
+          : <DetailModelInstances asset={asset} placements={placements} selectedId={editing?.id} />;
+        return <Suspense key={asset} fallback={null}>
+          {import.meta.env.VITE_SHADOW_STUDY === '1' && definition.kind === 'tree'
+            ? <group userData={{ shadowStudyTree: true }}>{instances}</group>
+            : instances}
+        </Suspense>;
+      })}
     </group>
   );
 }
