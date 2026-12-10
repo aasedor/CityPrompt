@@ -817,6 +817,10 @@ export function ProjectViewPage() {
   const changeStudentStep = (step: StudentStep) => {
     cancelPlacement();
     selectZone(null);
+    setReferenceSelection(null);
+    selectZoning(null);
+    localPolicy.clearSelection();
+    cityPolicyMaps.clearSelection();
     setActiveSitePlannerTool(null);
     useViewerStore.getState().setStreetViewActive(false);
     setMeasureActive(false);

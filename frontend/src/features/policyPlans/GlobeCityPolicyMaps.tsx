@@ -31,6 +31,7 @@ export type GlobeCityPolicyProps = Pick<
   | "retryVersion"
   | "inspect"
   | "selected"
+  | "selectedFeature"
   | "clearSelection"
 >;
 const NO_HIT = () => {};
@@ -39,7 +40,7 @@ export const GlobeCityPolicyMaps = forwardRef<
   CityPolicyMapHandle,
   GlobeCityPolicyProps & { terrainHeight: number; overhead: boolean }
 >(function GlobeCityPolicyMaps(
-  { layers, terrainHeight, overhead, imageFailed, retryVersion },
+  { layers, terrainHeight, overhead, imageFailed, retryVersion, selected, selectedFeature },
   ref,
 ) {
   const group = useRef<THREE.Group>(null);
@@ -121,7 +122,8 @@ export const GlobeCityPolicyMaps = forwardRef<
           layer.enabled &&
           layer.opacity > 0 &&
           (layer.vectorData ? <GlobeTransportVectors key={layer.map.id + (retryVersion[layer.map.id] ?? 0)} data={layer.vectorData} mapId={layer.map.id}
-            opacity={layer.opacity} order={970 + index} onGroundError={imageFailed}
+            opacity={layer.opacity} order={970 + index} onGroundError={imageFailed} overhead={overhead}
+            selectedFeature={selected?.id === layer.map.id ? selectedFeature?.id : undefined}
             initialHeight={layer.hasLocalScope && !layer.citywide ? terrainHeight : undefined} /> : layer.data && (
             <RasterMap
               key={`${layer.map.id}:${retryVersion[layer.map.id] ?? 0}`}

@@ -5,7 +5,7 @@ import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from '@/components/viewer/globe/direct3dCapture';
 import { retainResourceForDeferredDisposal } from '@/components/viewer/globe/strictModeResourceDisposal';
 import type { ZoningOverlay, ZoningLabel } from './zoningLabels';
-import { GlobeZoningSurface } from './GlobeZoningSurface';
+import { GlobeAreaSelection, GlobeZoningSurface } from './GlobeZoningSurface';
 import { parallelLabelRotation, type StreetName } from './streetNames';
 import type { ZoningPreferences } from './zoningAppearance';
 
@@ -13,16 +13,17 @@ const NO_HIT = () => {};
 const RAD = Math.PI / 180;
 
 /** Display-only cartography: excluded from captures, raycasting and terrain masks. */
-type Props = Omit<ZoningPreferences, 'clipToSite'> & { data?: ZoningOverlay; terrainHeight: number };
+type Props = Omit<ZoningPreferences, 'clipToSite'> & { data?: ZoningOverlay; terrainHeight: number; selectedId?: string; overhead?: boolean };
 
 export function GlobeZoningLabels(props: Props) {
   // Off removes the entire overlay, including its per-frame label work.
   return props.enabled && props.data ? <ActiveZoningMap {...props} data={props.data} /> : null;
 }
 
-function ActiveZoningMap({ data, labels, lines, fill, fillOpacity, terrainHeight }: Props & { data: ZoningOverlay }) {
+function ActiveZoningMap({ data, labels, lines, fill, fillOpacity, terrainHeight, selectedId, overhead }: Props & { data: ZoningOverlay }) {
   return <group name="zoning-label-overlay" userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}>
     {(lines || fill) && <GlobeZoningSurface data={data} terrainHeight={terrainHeight} lines={lines} fill={fill} fillOpacity={fillOpacity} />}
+    {selectedId && <GlobeAreaSelection data={data} terrainHeight={terrainHeight} id={selectedId} depthTest={!overhead} />}
     {labels && <GlobeMapLabels entries={data.districts} terrainHeight={terrainHeight} name="zoning-labels" />}
   </group>;
 }

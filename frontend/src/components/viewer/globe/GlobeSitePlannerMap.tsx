@@ -1,7 +1,6 @@
 import { rotateCoordsAroundCentroid } from './plotRotation';
 import { modularBridgeProgramFor } from './modularBridgeProgram';
 import {pickCommunityFeature, pickReferenceFeature, resolveReferenceSelection, type ReferenceSelection} from '@/features/referenceLayers/referenceInspection';
-import { COMMUNITY_LAYER_ID } from '@/features/publicData/communityProfile';
 import {ReferenceFeatureDetails} from '@/features/referenceLayers/ReferenceFeatureDetails';
 import type { StreetNamesState } from '@/features/referenceLayers/useStreetNames';
 import { NativeParkLayer, assertNativeParksReady, waitForNativeParksReady } from '@/features/parks/NativeParkLayer';
@@ -1767,6 +1766,10 @@ export function GlobeSitePlannerMap({
   const [showGroundReview, setShowGroundReview] = useState(false);
   const [showBuildingGroundProblems, setShowBuildingGroundProblems] = useState(false);
   const selectedReference = resolveReferenceSelection(referenceSelection, referenceLayers);
+  const hasReference = Boolean(selectedReference);
+  useEffect(() => {
+    if (referenceSelection && !hasReference) setReferenceSelection(null);
+  }, [referenceSelection, hasReference, setReferenceSelection]);
   const [showEntranceReview,setShowEntranceReview]=useState(false);
   const [entranceReviews,setEntranceReviews]=useState<BuildingEntranceReview[]>([]);
   const [reviewEntranceReviews,setReviewEntranceReviews]=useState<ReadonlyMap<string,BuildingEntranceReview>>(new Map());
@@ -1854,6 +1857,7 @@ export function GlobeSitePlannerMap({
   pitchAngleRef.current = pitchAngle;
   const cameraElevation = pitchFromNadirToCameraElevation(pitchAngle);
   const cameraElevationBadge = getCameraElevationBadge(cameraElevation);
+  const overheadMap = cameraElevationBadge.label === 'overhead';
 
   // Zone overlay visibility â€” flipped off by the AI render pipeline
   // so the captured screenshot contains only the real satellite/3D tiles,
@@ -4050,6 +4054,11 @@ export function GlobeSitePlannerMap({
       if (e.key === 'Escape') {
         if (streetViewPegman?.position) {
           setStreetViewActive(false);
+        } else if (referenceSelection || zoningInspection?.selected || policyMap?.selected || cityPolicyMaps?.selected) {
+          setReferenceSelection(null);
+          zoningInspection?.select(null);
+          policyMap?.clearSelection();
+          cityPolicyMaps?.clearSelection();
         } else if (selectedBuildingId) {
           setSelectedBuildingId(null);
         } else {
@@ -4128,7 +4137,7 @@ export function GlobeSitePlannerMap({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canPasteZone, hasDrawingTool, interactionPaused, markUserInteracted, measureModeActive, onBuildingDeleted, onCopyZone, onPasteZone, onZoneCreated, onZoneSelected, onZoneUpdated, selectedBuildingId, selectedZoneId, setStreetViewActive, setStreetViewAngle, siteZones, streetViewPegman?.angle, streetViewPegman?.position, _onZoneDeleted]);
+  }, [canPasteZone, hasDrawingTool, interactionPaused, markUserInteracted, measureModeActive, onBuildingDeleted, onCopyZone, onPasteZone, onZoneCreated, onZoneSelected, onZoneUpdated, selectedBuildingId, selectedZoneId, setStreetViewActive, setStreetViewAngle, siteZones, streetViewPegman?.angle, streetViewPegman?.position, _onZoneDeleted, referenceSelection, setReferenceSelection, zoningInspection, policyMap, cityPolicyMaps]);
 
   useEffect(() => {
     if (interactionPaused) return;
@@ -4850,13 +4859,14 @@ export function GlobeSitePlannerMap({
           <ParkAssemblyGroundProvider>
           <AutomaticParkGround zones={allSiteZones} paused={parkGroundPaused} onSave={onAutoParkTerrain} onChange={setParkAlignment} fallback={terrainElevation}>
           <group ref={referenceOverlayGroup}><GlobeReferenceLayer layers={referenceLayers} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
-            selectedCommunity={selectedReference?.layer.id === COMMUNITY_LAYER_ID ? referenceSelection?.featureIndex : undefined} />
+            selection={selectedReference ? referenceSelection : null} selectedZone={zoningInspection?.selected} overhead={overheadMap} />
             {siteAssessment && <GlobeZoningLabels data={siteAssessment} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
               enabled labels lines={false} fill={false} fillOpacity={0} />}
             {streetNames?.enabled && streetNames.data && <GlobeMapLabels name="street-names" entries={streetNames.data} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {zoningLabels && <GlobeZoningLabels {...zoningLabels} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {policyMap && <GlobePolicyMap ref={policyMapRef} {...policyMap} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} overhead={cameraElevationBadge.label === 'overhead'} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
+            {zoningLabels && <GlobeZoningLabels {...zoningLabels} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation}
+              selectedId={zoningInspection?.selected?.layerId ? undefined : zoningInspection?.selected?.id} overhead={overheadMap} />}
+            {policyMap && <GlobePolicyMap ref={policyMapRef} {...policyMap} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} overhead={overheadMap} />}
+            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} overhead={overheadMap} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
           </group>
           <TileStencilPatcher zones={tileMaskZones} assemblyZones={allSiteZones} terrainHeight={terrainElevation} cleanupBoxes={cleanupBoxes} />
           <GlobeTileMaskLayer zones={tileMaskZones} terrainHeight={terrainElevation} />
