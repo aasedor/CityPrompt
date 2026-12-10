@@ -48,8 +48,8 @@
       "group_id": "detached",
       "reshape_mode": "fixed_native",
       "reshape_description": "Move and rotate the complete house. It keeps its authored size.",
-      "width": 11.0,
-      "depth": 14.0,
+      "width": 12.5,
+      "depth": 15.5,
       "max_size": 50.0
     }
   },

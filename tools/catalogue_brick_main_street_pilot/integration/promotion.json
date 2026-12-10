@@ -48,8 +48,8 @@
       "group_id": "shops",
       "reshape_mode": "fixed_native",
       "reshape_description": "Move and rotate the complete building. It keeps its authored size.",
-      "width": 16.0,
-      "depth": 21.0,
+      "width": 18.5,
+      "depth": 24.0,
       "max_size": 60.0
     }
   },
