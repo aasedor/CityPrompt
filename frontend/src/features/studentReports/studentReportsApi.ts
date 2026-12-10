@@ -31,6 +31,15 @@ export interface StudentDecision {
   author_name: string;
   updated_at: string;
 }
+export interface ReportMetric {
+  key: string;
+  label: string;
+  value: number | null;
+  upper_value?: number | null;
+  unit: string;
+  derivation: string;
+  confidence: number;
+}
 export interface StudentReport {
   id: string;
   project_id: string;
@@ -46,7 +55,7 @@ export interface StudentReport {
     method_version: string;
     scope_zone_count: number;
     boundary_name: string | null;
-    metrics: { key: string; label: string; value: number | null; unit: string; derivation: string; confidence: number }[];
+    metrics: ReportMetric[];
     findings: StudentFinding[];
     limitations: string[];
   };
