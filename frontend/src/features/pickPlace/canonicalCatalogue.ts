@@ -197,7 +197,8 @@ CANONICAL_CHOICES.push(...MANUAL_STREET_ASSETS.map(registeredSupplement).map(ass
 })));
 export const CLASSROOM_CHOICES = CANONICAL_CHOICES;
 const normalizeSearch = (v: string) => v.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ')
-  .replace(/\b(water|spray) ?parks?\b/g, '$1park');
+  .replace(/\b(water|spray) ?parks?\b/g, '$1park')
+  .replace(/\bschools\b/g, 'school').replace(/\belementary school\b/g, 'primary school');
 const BRIDGE_ARCHETYPES = new Set(['landmark_signature_bridge', 'urban_vehicular_bridge',
   'urban_pedestrian_footbridge', 'shared_cycle_pedestrian_bridge', 'landscape_park_pedestrian_bridge',
   'dedicated_cycle_bridge', 'rail_transit_viaduct']);
@@ -225,6 +226,7 @@ export function preferredCatalogueVariant(choice: CanonicalChoice, query = '', g
 export function filterCanonicalChoices(domain: CatalogueDomain, query = '', groupId = '', choices = CANONICAL_CHOICES) {
   const normalize = normalizeSearch;
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const schoolSearch = domain === 'building' && terms.includes('school');
   return choices.filter(choice => {
     if (choice.domain !== domain || !choiceMatchesGroup(choice, groupId)) return false;
     const group = calgaryGroup(choice.option.calgaryGuide);
@@ -244,6 +246,13 @@ export function filterCanonicalChoices(domain: CatalogueDomain, query = '', grou
       ...(choice.option.variants ?? []).map(v => v.label), ...choice.placements.map(asset => asset.label),
       ...(semanticSearchAllowed ? [choice.option.description, choice.option.categoryId,
         ...(choice.option.generationTags ?? [])] : [])];
+    if (schoolSearch) {
+      // The civic heading names schools, and childcare teaching notes mention them.
+      // Match the individual building's description and programme instead.
+      const facility = [...presentationTerms, ...fallbackTerms, group?.id, ...(group?.districts ?? [])];
+      const words = new Set(normalize(facility.join(' ')).split(' '));
+      return terms.every(term => words.has(term));
+    }
     const haystack = normalize([choice.option.id, group?.label, ...(group?.districts ?? []),
       ...presentationTerms,
       ...fallbackTerms,
