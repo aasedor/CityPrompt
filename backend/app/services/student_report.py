@@ -20,7 +20,7 @@ from shapely.ops import unary_union
 
 from app.services.plan_metrics import DerivedMetric
 from app.services.saved_site_assessment import matching_assessment
-from app.services.model_contract import catalogue_building_quantities, catalogue_dwellings, catalogue_planning_quantities, uses_placement_plot
+from app.services.model_contract import catalogue_building_quantities, catalogue_dwellings, catalogue_planning_quantities, native_model_facts, uses_placement_plot
 from app.services.lego_assembly import DETACHED_ARCHETYPE_IDS, catalog_parent_archetype_id
 from app.services.residual_landscape import community_3d_source_hash
 from app.services.policy_intelligence.retrieval import (
@@ -1291,29 +1291,47 @@ def _overview_ratios(metric, by_key: dict[str, dict]) -> None:
 
 
 def _tallest_building(metric, zones: list[dict], buildings: list[dict]) -> None:
-    """Tallest measured building linked to the proposal, for a district height screen.
+    """Tallest known building in the proposal, for a district height screen.
 
-    Unknown when no linked building records a height in metres. The label says
-    "incomplete" when some linked buildings have no measured height, so a missing
-    height never reads as a low one.
+    A catalogue placement uses its reviewed model height (native_model_contract);
+    a drawn building uses its saved height in metres, or its linked building
+    record. Unknown when no building has a height; the label says "incomplete"
+    when some do not, so a missing height never reads as a low one.
     """
-    linked_ids = {
-        str(bid) for z in zones for bid in ([z["building_id"]] if z["building_id"] else []) + z["building_ids"]
-    }
-    linked = [b for b in buildings if b["id"] in linked_ids]
-    heights = [float(b["height_m"]) for b in linked if isinstance(b.get("height_m"), (int, float)) and b["height_m"] > 0]
-    missing = len(linked) - len(heights)
+    by_id = {b["id"]: b for b in buildings}
+
+    def positive(value):
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else None
+
+    heights: list[float] = []
+    missing = 0
+    for zone in zones:
+        props = zone["properties"]
+        if zone["zone_type"] not in {"building", "residential", "development_area"} or props.get("ground_surface_material"):
+            continue
+        facts = native_model_facts(props)
+        height = positive(facts["dimensions_m"][2]) if facts else None
+        if height is None:
+            height = positive(props.get("height_m")) or positive(props.get("height"))
+        if height is None:
+            linked = [by_id.get(str(bid), {}) for bid in ([zone["building_id"]] if zone["building_id"] else []) + zone["building_ids"]]
+            known = [h for h in (positive(b.get("height_m")) for b in linked) if h is not None]
+            height = max(known) if known else None
+        if height is None:
+            missing += 1
+        else:
+            heights.append(height)
     if not heights:
-        metric("tallest_building_m", "Tallest measured building", None, "m",
-               "Unknown: no building in the proposal records a height in metres.", 0)
+        metric("tallest_building_m", "Tallest building", None, "m",
+               "Unknown: no building in the proposal has a height in metres.", 0)
         return
     metric(
         "tallest_building_m",
-        "Tallest measured building (incomplete)" if missing else "Tallest measured building",
+        "Tallest building (incomplete)" if missing else "Tallest building",
         max(heights),
         "m",
-        f"Highest recorded height of {len(heights)} linked building{'s' if len(heights) != 1 else ''}"
-        + (f"; {missing} more have no measured height." if missing else ".")
+        f"Highest of {len(heights)} building height{'s' if len(heights) != 1 else ''}: reviewed catalogue model heights and saved heights of drawn buildings"
+        + (f"; {missing} more have no height." if missing else ".")
         + " Measured to the model top, not bylaw grade; roof features may be exempt.",
         0.6 if missing else 0.8,
     )

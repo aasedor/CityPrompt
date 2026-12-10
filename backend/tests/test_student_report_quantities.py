@@ -245,3 +245,16 @@ def test_tallest_building_uses_linked_measured_heights_and_flags_missing_ones():
     assert by_key["tallest_building_m"]["label"].endswith("(incomplete)")
     none = {m["key"]: m for m in analyze_snapshot(snapshot([zone("site_boundary")]))["metrics"]}
     assert none["tallest_building_m"]["value"] is None
+
+
+def test_tallest_building_reads_reviewed_catalogue_and_drawn_heights():
+    church = zone(
+        "development_area",
+        pick_place_asset="validation_timber_sanctuary_church_glazed_gable",
+        development_selected_variant_id="timber_sanctuary_church_glazed_gable",
+        pick_place_model_revision="da8ad808774d542d9b4f6216f3c9589b40633a6c56222ab05c9863fe6cdd712b",
+    )
+    drawn = zone("building", floor_count=3, height_m=11.0)
+    by_key = {m["key"]: m for m in analyze_snapshot(snapshot([zone("site_boundary"), church, drawn]))["metrics"]}
+    assert by_key["tallest_building_m"]["value"] == pytest.approx(17.55, abs=0.01)
+    assert by_key["tallest_building_m"]["label"] == "Tallest building"
