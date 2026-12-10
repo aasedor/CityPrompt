@@ -94,15 +94,24 @@ def build_snapshot(
 ) -> dict:
     """Save geometry and evidence identities. Visibility and UI colour are not plan revisions."""
     zone_records = []
+    display_names: dict[str, str] = {}
     for zone in zones:
         props = dict(zone.properties or {})
         # Visibility is presentation state; a hidden reference remains evidence.
         for key in ("visible", "is_visible", "hidden", "_visible", "_hidden"):
             props.pop(key, None)
+        generic_name = zone.zone_type.replace("_", " ")
+        saved_name = zone.name or generic_name
+        if not (zone.name or "").strip():
+            catalogue_label = props.get("development_archetype_label")
+            display_name = catalogue_label.strip() if isinstance(catalogue_label, str) else ""
+            display_name = display_name or generic_name
+            if display_name != saved_name:
+                display_names[str(zone.id)] = display_name
         zone_records.append(
             {
                 "id": str(zone.id),
-                "name": zone.name or zone.zone_type.replace("_", " "),
+                "name": saved_name,
                 "zone_type": zone.zone_type,
                 "geometry": geometry_json(zone.geometry),
                 "properties": props,
@@ -169,6 +178,7 @@ def build_snapshot(
         ),
         "project_boundary": project_boundary,
         "scope_zone_ids": sorted(set(zone_ids)) if zone_ids is not None else None,
+        "zone_display_names": display_names,
         "zones": sorted(zone_records, key=lambda item: item["id"]),
         "buildings": sorted(building_records, key=lambda item: item["id"]),
         "references": sorted(reference_records, key=lambda item: item["id"]),
@@ -203,8 +213,9 @@ def _shape(record: dict) -> BaseGeometry | None:
 
 def scoped_zones(snapshot: dict) -> list[dict]:
     selected = snapshot.get("scope_zone_ids")
+    display_names = snapshot.get("zone_display_names", {})
     return [
-        z
+        {**z, "name": display_names[z["id"]]} if z["id"] in display_names else z
         for z in snapshot["zones"]
         if z["zone_type"] != "site_boundary"
         and (selected is None or z["id"] in selected)
