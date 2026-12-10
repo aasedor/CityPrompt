@@ -1,6 +1,8 @@
 """Startup must fail closed without leaking secrets or changing account roles."""
 
+import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -95,6 +97,54 @@ async def test_unreviewed_starter_receipt_cannot_qualify_classroom_release(monke
             classroom_release=True, direct_3d_jobs_enabled=True, classroom_asset_receipt=str(receipt)
         ),
     )
+    with pytest.raises(RuntimeError, match="does not qualify"):
+        await readiness.assets_ready()
+
+
+@pytest.mark.asyncio
+async def test_qualified_receipt_is_bound_to_the_reviewed_picker_and_live_api_streets(monkeypatch, tmp_path):
+    frozen = json.loads((Path(__file__).parents[2] / "seed/classroom-release/starter-v1.json").read_text(encoding="utf-8"))
+    packaged = tmp_path / "classroomReleaseStarterV1.json"
+    packaged.write_text(json.dumps(frozen), encoding="utf-8")
+    monkeypatch.setattr(readiness, "PACKAGED_ROSTER", packaged, raising=False)
+    native = [row for row in frozen["entries"] if row["representation"] == "native-modules"]
+    runtime = [{key: row[key] for key in ("domain", "archetypeId", "variantId", "representation", "revision")} for row in native]
+    recipes = [dict(id=row["variantId"], sourceArchetypeId=row["archetypeId"], sourceRecipeSha256=row["revision"]) for row in native]
+    monkeypatch.setattr(readiness, "native_street_roster", lambda: {"entries": runtime}, raising=False)
+    monkeypatch.setattr(readiness, "load_native_street_rows", lambda: recipes, raising=False)
+    receipt = {
+        "schema": "cityprompt.classroom-preflight@2", "release": frozen["releaseId"],
+        "command": "preflight", "errors": [], "runtime_reviews_required": True,
+        "roster_sha256": hashlib.sha256((json.dumps(frozen, indent=2, ensure_ascii=False) + "\n").encode()).hexdigest(),
+        "dependencies": [dict(row, status="verified") for row in frozen["dependencies"]],
+        "picker_bindings": [{key: row[key] for key in ("domain", "archetypeId", "variantId", "placementId", "revision")} for row in frozen["entries"]],
+        "api_native_recipes_sha256": hashlib.sha256(json.dumps(recipes, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+    }
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps(receipt), encoding="utf-8")
+    monkeypatch.setattr(readiness, "get_settings", lambda: SimpleNamespace(
+        classroom_release=True, direct_3d_jobs_enabled=True, classroom_asset_receipt=str(path)))
+    assert await readiness.assets_ready() is None
+
+    for field, bad_value in (("revision", "replacement"), ("archetypeId", "another_street")):
+        original = runtime[0][field]
+        runtime[0][field] = bad_value
+        with pytest.raises(RuntimeError, match="does not qualify"):
+            await readiness.assets_ready()
+        runtime[0][field] = original
+    recipes[0]["placements"] = ["different even though the claimed revision is unchanged"]
+    with pytest.raises(RuntimeError, match="does not qualify"):
+        await readiness.assets_ready()
+    recipes[0].pop("placements")
+    for field in ("sha256", "status"):
+        original = receipt["dependencies"][0][field]
+        receipt["dependencies"][0][field] = "wrong"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        with pytest.raises(RuntimeError, match="does not qualify"):
+            await readiness.assets_ready()
+        receipt["dependencies"][0][field] = original
+    receipt["picker_bindings"].pop()
+    path.write_text(json.dumps(receipt), encoding="utf-8")
     with pytest.raises(RuntimeError, match="does not qualify"):
         await readiness.assets_ready()
 

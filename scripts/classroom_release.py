@@ -10,15 +10,20 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path("seed/classroom-release/starter-v1.json")
-COPIES = (
-    Path("frontend/src/data/classroomStarter.json"),
-    Path("backend/app/data/classroomStarter.json"),
+sys.path.insert(0, str(ROOT))
+from backend.app.services.classroom_acceptance import (
+    NATIVE_FIELDS, PICKER_FIELDS, RECEIPT_SCHEMA, api_native_evidence, binding_errors, picker_binding_errors,
 )
+from backend.app.services.native_street_registry import load_native_street_rows
+
+SOURCE = Path("seed/classroom-release/starter-v1.json")
+PACKAGED_ROSTER = Path("backend/app/data/classroomReleaseStarterV1.json")
 COMPANIONS = ((Path("frontend/src/data/nativeStreetPilots.json"), Path("backend/app/data/nativeStreetPilots.json")),)
 SHA = re.compile(r"[0-9a-f]{64}")
 LFS = b"version https://git-lfs.github.com/spec/v1"
@@ -66,13 +71,37 @@ def canonical(manifest: dict) -> str:
 
 
 def check_copies(manifest: dict, root: Path) -> list[str]:
-    expected = canonical(manifest)
-    errors = [f"Stale or missing generated copy: {path.as_posix()}" for path in COPIES
-            if not (root / path).is_file() or (root / path).read_text(encoding="utf-8") != expected]
+    errors = []
+    packaged = root / PACKAGED_ROSTER
+    if not packaged.is_file() or packaged.read_text(encoding="utf-8") != canonical(manifest):
+        errors.append(f"Stale or missing frozen release copy: {PACKAGED_ROSTER.as_posix()}")
     for source, target in COMPANIONS:
-        if not (root / target).is_file() or (root / source).read_text(encoding="utf-8") != (root / target).read_text(encoding="utf-8"):
-            errors.append(f"Stale or missing generated copy: {target.as_posix()}")
+        if (not (root / source).is_file() or not (root / target).is_file()
+                or (root / source).read_text(encoding="utf-8") != (root / target).read_text(encoding="utf-8")):
+            errors.append(f"Runtime recipe mirrors differ or are missing: {source.as_posix()} and {target.as_posix()}")
     return errors
+
+
+def runtime_evidence(roster: dict, root: Path) -> tuple[list[str], str]:
+    frontend = json.loads((root / "frontend/src/data/classroomStarter.json").read_text(encoding="utf-8"))["entries"]
+    api_data = root / "backend/app/data"
+    api_roster = json.loads((api_data / "classroomStarter.json").read_text(encoding="utf-8"))["entries"]
+    recipes = load_native_street_rows(api_data / "nativeStreetPilots.json")
+    errors, digest = api_native_evidence(roster, api_roster, recipes)
+    for entry in roster["entries"]:
+        # The expanded registries use a compact revision allowlist for native streets.
+        fields = NATIVE_FIELDS if entry["representation"] == "native-modules" else (*PICKER_FIELDS, "representation")
+        errors.extend(binding_errors([entry], frontend, fields, "Frontend runtime roster"))
+    return errors, digest
+
+
+def production_picker_bindings(root: Path) -> list[dict]:
+    result = subprocess.run(["node", "frontend/scripts/check-catalogue-delivery.mjs", "--starter-bindings"],
+                            cwd=root, capture_output=True, check=True, timeout=120)
+    bindings = json.loads(result.stdout)
+    if not isinstance(bindings, list) or any(not isinstance(row, dict) for row in bindings):
+        raise ValueError("The production picker returned invalid bindings")
+    return bindings
 
 
 def inspect_dependency(dep: dict, *, root: Path, public_root: Path, artifact_root: Path | None) -> dict:
@@ -91,7 +120,8 @@ def inspect_dependency(dep: dict, *, root: Path, public_root: Path, artifact_roo
         return result
     if dep.get("normalizeText"):
         data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-    result["status"] = "verified" if len(data) == dep["bytes"] and hashlib.sha256(data).hexdigest() == dep["sha256"] else "revision-mismatch"
+    result.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    result["status"] = "verified" if result["bytes"] == dep["bytes"] and result["sha256"] == dep["sha256"] else "revision-mismatch"
     return result
 
 
@@ -109,23 +139,39 @@ def main() -> int:
         print("\n".join(errors))
         return 1
     if args.command == "sync":
-        for copy in COPIES:
-            (ROOT / copy).parent.mkdir(parents=True, exist_ok=True)
-            (ROOT / copy).write_text(canonical(manifest), encoding="utf-8", newline="\n")
-        for source, target in COMPANIONS:
-            (ROOT / target).write_text((ROOT / source).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+        packaged = ROOT / PACKAGED_ROSTER
+        packaged.parent.mkdir(parents=True, exist_ok=True)
+        packaged.write_text(canonical(manifest), encoding="utf-8", newline="\n")
     errors.extend(check_copies(manifest, ROOT))
     results = []
+    bindings = []
+    api_digest = None
     if args.command == "preflight":
         results = [inspect_dependency(dep, root=ROOT, public_root=args.public_root, artifact_root=args.artifact_root)
                    for dep in manifest["dependencies"]]
         errors.extend(f"{row['status']}: {row['id']}" for row in results if row["status"] != "verified")
+        try:
+            runtime_errors, api_digest = runtime_evidence(manifest, ROOT)
+            errors.extend(runtime_errors)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            errors.append(f"Could not verify the runtime catalogues: {exc}")
     if args.require_release:
         if args.command != "preflight":
             errors.append("--require-release requires preflight; metadata alone cannot qualify a release")
+        else:
+            try:
+                bindings = production_picker_bindings(ROOT)
+                errors.extend(picker_binding_errors(manifest, bindings))
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                errors.append(f"Could not read selected variants from the production picker: {exc}")
         errors.extend(f"Unpackaged dependency: {dep['id']}" for dep in manifest["dependencies"] if dep["location"] == "artifact")
         errors.extend(f"Runtime review pending: {row['variantId']}" for row in manifest["entries"] if row["review"]["runtime"] != "passed")
-    report = {"release": manifest["releaseId"], "command": args.command, "dependencies": results, "errors": errors,
+        for row in manifest["entries"]:
+            evidence = row["review"].get("evidence")
+            if not safe_path(evidence) or not (ROOT / evidence).is_file():
+                errors.append(f"Missing runtime review evidence: {row['variantId']}")
+    report = {"schema": RECEIPT_SCHEMA, "release": manifest["releaseId"], "command": args.command, "dependencies": results, "errors": errors,
+              "picker_bindings": bindings, "api_native_recipes_sha256": api_digest,
               "roster_sha256": hashlib.sha256(canonical(manifest).encode("utf-8")).hexdigest(),
               "runtime_reviews_required": args.require_release}
     if args.report:

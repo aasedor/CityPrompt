@@ -10,8 +10,13 @@ from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import async_session_factory
+from app.services.classroom_acceptance import RECEIPT_SCHEMA, api_native_evidence, picker_binding_errors
+from app.services.native_street_registry import load_native_street_rows, native_street_roster
 from app.services.render_attempt_storage import _client
 from scripts.prepare_database import expected_schema_heads
+
+
+PACKAGED_ROSTER = Path(__file__).parents[1] / "data/classroomReleaseStarterV1.json"
 
 
 def maintenance_key():
@@ -71,21 +76,28 @@ async def assets_ready():
         return "not_enabled"
     if not settings.direct_3d_jobs_enabled:
         raise RuntimeError("Classroom release requires durable image attempts")
-    roster = json.loads((Path(__file__).parents[1] / "data/classroomStarter.json").read_text(encoding="utf-8"))
+    roster = json.loads(PACKAGED_ROSTER.read_text(encoding="utf-8"))
     receipt = json.loads(Path(settings.classroom_asset_receipt).read_text(encoding="utf-8"))
     if not isinstance(roster.get("dependencies"), list):
         raise RuntimeError("Starter asset/review receipt does not qualify this release")
     roster_hash = hashlib.sha256((json.dumps(roster, indent=2, ensure_ascii=False) + "\n").encode()).hexdigest()
-    expected = {row["id"] for row in roster["dependencies"]}
-    verified = {row["id"] for row in receipt.get("dependencies", []) if row.get("status") == "verified"}
+    expected = {row["id"]: (row["bytes"], row["sha256"]) for row in roster["dependencies"]}
+    recorded = receipt.get("dependencies", [])
+    verified = {row["id"]: (row.get("bytes"), row.get("sha256")) for row in recorded if row.get("status") == "verified"}
     if (
-        receipt.get("command") != "preflight"
+        receipt.get("schema") != RECEIPT_SCHEMA
+        or receipt.get("release") != roster["releaseId"]
+        or receipt.get("command") != "preflight"
         or receipt.get("errors") != []
         or receipt.get("roster_sha256") != roster_hash
-        or not receipt.get("runtime_reviews_required")
-        or expected != verified
+        or receipt.get("runtime_reviews_required") is not True
+        or len(recorded) != len(expected) or expected != verified
+        or picker_binding_errors(roster, receipt.get("picker_bindings", []))
         or any(row["review"]["runtime"] != "passed" for row in roster["entries"])
     ):
+        raise RuntimeError("Starter asset/review receipt does not qualify this release")
+    errors, digest = api_native_evidence(roster, native_street_roster()["entries"], load_native_street_rows())
+    if errors or receipt.get("api_native_recipes_sha256") != digest:
         raise RuntimeError("Starter asset/review receipt does not qualify this release")
 
 

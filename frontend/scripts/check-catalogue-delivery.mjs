@@ -16,7 +16,8 @@ const output = option('--report');
 const fixtures = option('--fixtures');
 const libraryReport = option('--model-library-report');
 const packetDirectory = option('--packet-dir');
-const packet = process.env.CITYPROMPT_CATALOGUE_PACKET ? readPacket(process.env.CITYPROMPT_CATALOGUE_PACKET) : null;
+const starterBindingsOnly = args.includes('--starter-bindings');
+const packet = !starterBindingsOnly && process.env.CITYPROMPT_CATALOGUE_PACKET ? readPacket(process.env.CITYPROMPT_CATALOGUE_PACKET) : null;
 const metadataOnly = args.includes('--metadata-only');
 const publicRoot = resolve(process.env.CITYPROMPT_PUBLIC_DIR || resolve(frontend,'public'));
 const read = file => JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
@@ -37,9 +38,22 @@ const server = await createServer({root:frontend,configFile:resolve(frontend,'vi
 let choices, heroImage, sharedEquipment;
 try {
   choices = (await server.ssrLoadModule('/src/features/pickPlace/canonicalCatalogue.ts')).CLASSROOM_CHOICES;
-  heroImage = (await server.ssrLoadModule('/src/features/pickPlace/pickerHeroImages.ts')).pickerHeroImage;
-  sharedEquipment = Object.values((await server.ssrLoadModule('/src/data/sharedParkEquipment.ts')).SHARED_PARK_EQUIPMENT);
+  if (!starterBindingsOnly) {
+    heroImage = (await server.ssrLoadModule('/src/features/pickPlace/pickerHeroImages.ts')).pickerHeroImage;
+    sharedEquipment = Object.values((await server.ssrLoadModule('/src/data/sharedParkEquipment.ts')).SHARED_PARK_EQUIPMENT);
+  }
 } finally { await server.close(); }
+if (starterBindingsOnly) {
+  // Inspect the same production choices and placements as the student palette.
+  const frozen = read(resolve(repo, 'seed/classroom-release/starter-v1.json'));
+  const selected = new Set(frozen.entries.map(entry => entry.variantId));
+  const domains = {building: 'building', park_plaza: 'park', street_pathway: 'street'};
+  const bindings = choices.flatMap(choice => choice.placements.filter(asset => selected.has(asset.model.variantId))
+    .map(asset => ({domain: domains[choice.domain], archetypeId: choice.option.id, variantId: asset.model.variantId,
+      placementId: asset.id, revision: asset.model.revision})));
+  writeFileSync(1, JSON.stringify(bindings));
+  process.exit(0);
+}
 const entries = [...source('validationCatalogue.json').entries,...source('classroomExpansion.json').entries];
 if (fixtures) {
   const sealed = read(fixtures);

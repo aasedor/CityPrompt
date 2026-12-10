@@ -4,6 +4,14 @@
 
 T1 originally returned HTTP 422 because the editor treated `new` as a project ID. On 9 December the signed-in classroom session opened the form at `/projects/new/`. Cancel returned to Projects. The New Project button reopened the form and browser Back closed it. A separate Chrome regression checked those steps and observed zero requests for a project with the ID `new`. Eight project-list tests passed. Evidence is in `artifacts/jan2027-test/t1-live-new-project.jpg` and `t1-browser-green.log`.
 
+## Starter assets and local services
+
+The local January API on 9 December reported ready for the database, Redis, object storage, image worker and reference worker. The independently running worker and scheduler were connected to the classroom test database. The starter-assets gate returned unavailable, so the combined readiness endpoint returned HTTP 503.
+
+The old roster sync targeted both live catalogues. The updated command synchronizes a separate packaged copy of the frozen release roster. The frontend keeps its 53 runtime records and the backend keeps its 46. Release preflight now checks the exact choices available to students, API street revisions, review evidence and the bytes of each dependency. The September acceptance package matched 31 of 48 dependencies. The current picker has one identical frozen choice, six changed placements or revisions and two absent choices. The September runtime review cannot certify the resulting January selection. The evidence is in `artifacts/jan2027-test/acceptance-starter-after.json` and `acceptance-starter-lock-analysis.json`. Twenty release-script tests and 27 backend startup and street-contract tests passed.
+
+Westbrook Commons contains 12 saved drawings. Five building placements resolve to four distinct GLB 2.0 files. The two Switchback buildings share their studio model. A signed-in browser displayed the plan against live Calgary tiles. Each exact model returned HTTP 200 through the local app and its geometry parsed successfully. Local evidence is in `westbrook-live-models.json` and `westbrook-live-student-editor.jpg`. The screenshot documents the editor display.
+
 ## Phase 1 baseline
 
 ### S7 built-form data
