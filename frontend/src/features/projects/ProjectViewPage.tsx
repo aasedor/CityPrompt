@@ -1281,10 +1281,10 @@ export function ProjectViewPage() {
           />
         </Suspense>
 
-        {/* Toolbar - hidden on phones during focused vertex placement. */}
+        {/* On narrow screens the workflow sheet shares the space used by the Walk controls. */}
         <div
           style={entrancePick ? {display:'none'} : undefined}
-          className={`pointer-events-none absolute inset-x-3 bottom-3 z-30 min-h-0 max-h-[42dvh] overflow-y-auto overscroll-contain lg:inset-x-auto lg:left-4 lg:top-28 lg:bottom-16 lg:w-64 lg:max-h-none lg:overflow-y-auto lg:pr-2 ${activeSitePlannerTool || placementDraft || showDetailCatalogue || (selectedZone && (assetForZone(selectedZone) || isFixedSectionStreet(selectedZone))) ? 'hidden lg:block' : ''}`}
+          className={`pointer-events-none absolute inset-x-3 bottom-3 z-30 min-h-0 max-h-[42dvh] overflow-y-auto overscroll-contain max-lg:peer-data-[walk-mode=active]/globe:hidden lg:inset-x-auto lg:left-4 lg:top-28 lg:bottom-16 lg:w-64 lg:max-h-none lg:overflow-y-auto lg:pr-2 ${activeSitePlannerTool || placementDraft || showDetailCatalogue || (selectedZone && (assetForZone(selectedZone) || isFixedSectionStreet(selectedZone))) ? 'hidden lg:block' : ''}`}
         >
           <StudioToolSheet navigation={<StudentWorkflowNav step={activeStudentStep} onChange={changeStudentStep} />}
             notice={(pendingDrafts.length > 0 || saveError || siteZonesError) && <StudioSaveStatus

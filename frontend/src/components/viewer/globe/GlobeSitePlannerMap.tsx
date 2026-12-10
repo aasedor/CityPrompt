@@ -4622,7 +4622,8 @@ export function GlobeSitePlannerMap({
   }
 
   return (
-    <div ref={containerRef} className="relative h-full w-full bg-black" style={{ overflow: 'hidden' }}>
+    <div ref={containerRef} data-walk-mode={walkMode ?? undefined}
+      className="peer/globe relative h-full w-full bg-black" style={{ overflow: 'hidden' }}>
       <Canvas
         aria-label="3D city map"
         role="application"
