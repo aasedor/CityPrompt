@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SiteZone } from '@/types';
 import { CALGARY_3TM, NAD83_CSRS_UTM_11N, UTM_11N, projectTM } from './projection';
 import { crc32, createZip } from './zip';
-import { buildProjectExport, collectShapes, exportOrigin, gridProjector, toDxf, toGeoJson, toSvg } from './projectExport';
+import { buildProjectDownload, buildProjectExport, collectShapes, exportOrigin, gridProjector, toDxf, toGeoJson, toSvg } from './projectExport';
 
 // Reference values from pyproj 3.x (WGS84 → tmerc lon_0=-114 k=0.9999, and EPSG:32611).
 const REFERENCE: Array<[number, number, [number, number], [number, number]]> = [
@@ -96,6 +96,22 @@ describe('project export', () => {
     expect(svg).toContain('id="SCALE_AND_NORTH"');
     expect(svg).toContain('Café &amp; &lt;Shop&gt;');
     expect(svg).not.toContain('NaN');
+  });
+  it('downloads one file directly and packages only the requested files for a combination', () => {
+    const input = { projectName: 'Group 3', zones: ZONES, grid: 'local' as const };
+    const geo = buildProjectDownload(input, ['geojson']);
+    expect(geo.fileName).toBe('Group-3.geojson');
+    expect(geo.contentType).toBe('application/geo+json');
+    expect(JSON.parse(new TextDecoder().decode(geo.bytes)).type).toBe('FeatureCollection');
+    const pdf = buildProjectDownload(input, ['pdf']);
+    expect(new TextDecoder().decode(pdf.bytes.slice(0, 5))).toBe('%PDF-');
+    const mix = new TextDecoder().decode(buildProjectDownload(input, ['pdf', 'svg']).bytes);
+    expect(mix).toContain('plan.pdf');
+    expect(mix).toContain('plan.svg');
+    expect(mix).toContain('README.txt');
+    for (const other of ['plan.dxf', 'design.geojson', 'design.glb']) expect(mix).not.toContain(other);
+    expect(() => buildProjectDownload(input, [])).toThrow(/format/i);
+    expect(() => buildProjectDownload(input, ['glb'])).toThrow(/3D/);
   });
   it('packages the files with a readme that states what is excluded', () => {
     const result = buildProjectExport({ projectName: 'Anderson Test / Group 3', zones: ZONES, grid: 'calgary-3tm', exportedAt: new Date(2026, 11, 8) });
