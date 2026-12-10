@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
@@ -34,8 +32,9 @@ describe('grounded transportation', () => {
     expect(() => makePolicyGround(new Int16Array(2))).toThrow();
   });
 
-  it('keeps Macleod transit at street elevation beside downtown roofs and follows rising ground to the north', () => {
-    const bytes = readFileSync(path.join(process.cwd(), 'public', terrain.asset));
+  it('keeps Macleod transit at street elevation beside downtown roofs and follows rising ground to the north', async () => {
+    const { readFileSync } = await vi.importActual<{ readFileSync: (file: string) => Uint8Array }>('node:fs');
+    const bytes = readFileSync(`public${terrain.asset}`);
     const at = makePolicyGround(new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2));
     expect(at(-114.0585, 51.045)).toBeCloseTo(1028.95, 1);
     expect(at(-114.092, 51.075)! - at(-114.085, 51.06)!).toBeGreaterThan(19);
