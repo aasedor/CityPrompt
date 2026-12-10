@@ -144,8 +144,10 @@ import type {
 const PLAN_LAYER_PREFIX = 'Plan — ';
 const SitePlannerMap = lazy(() => import('@/components/viewer/SitePlannerMap').then((module) => ({ default: module.SitePlannerMap })));
 const GlobeSitePlannerMap = lazy(() => import('@/components/viewer/globe/GlobeSitePlannerMap').then((module) => ({ default: module.GlobeSitePlannerMap })));
-const ShadowStudyPanel = lazy(() => import('@/features/presentationStudy/ShadowStudyPanel'));
-const BeforeAfterPanel = lazy(() => import('@/features/presentationStudy/BeforeAfterPanel'));
+const ShadowStudyPanel = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? lazy(() => import('@/features/presentationStudy/ShadowStudyPanel')) : null;
+const BeforeAfterPanel = import.meta.env.VITE_BEFORE_AFTER === '1'
+  ? lazy(() => import('@/features/presentationStudy/BeforeAfterPanel')) : null;
 
 function MapLoadingFallback({ mode }: { mode: '2D' | '3D' }) {
   return (
@@ -1145,7 +1147,7 @@ export function ProjectViewPage() {
         <div className="relative min-h-0 min-w-0 flex-1">
         <Suspense fallback={<MapLoadingFallback mode="3D" />}>
           <GlobeSitePlannerMap
-            shadowStudy={activeStudentStep === 'present' && !showGlobeRender && !showVideoRender ? shadowTime : null}
+            shadowStudy={ShadowStudyPanel && activeStudentStep === 'present' && !showGlobeRender && !showVideoRender ? shadowTime : null}
             walkControlTarget={walkControlTarget}
             mapToolsTarget={mapToolsTarget}
             entrancePick={entrancePick}
@@ -1288,12 +1290,12 @@ export function ProjectViewPage() {
               siteOptions={null}
               walkControls={<div ref={setWalkControlTarget} />}
               presentTools={<>
-                {import.meta.env.VITE_SHADOW_STUDY === '1' && project.location && <Suspense fallback={null}>
+                {ShadowStudyPanel && project.location && <Suspense fallback={null}>
                   <ShadowStudyPanel time={shadowTime} onChange={setShadowTime}
                     latitude={project.location.latitude} longitude={project.location.longitude}
                     capture={globeRefs?.captureShadowStudy} />
                 </Suspense>}
-                {import.meta.env.VITE_BEFORE_AFTER === '1' && <button type="button"
+                {BeforeAfterPanel && <button type="button"
                   className="min-h-11 w-full rounded-lg border border-slate-900 bg-white px-3 text-sm font-semibold disabled:opacity-50"
                   disabled={!globeRefs?.captureBeforeAfter || !globeRefs.isImageViewportReady}
                   onClick={() => setShowBeforeAfter(true)}>Compare before and after</button>}
@@ -1442,7 +1444,7 @@ export function ProjectViewPage() {
             onSelectZone={(zoneId) => { closePlanningReport(); selectZone(zoneId); }} />
         </StudioDialog>}
         {showShare && <ShareModal projectId={project.id} projectName={project.name} onClose={() => setShowShare(false)} />}
-        {import.meta.env.VITE_BEFORE_AFTER === '1' && showBeforeAfter && globeRefs?.captureBeforeAfter &&
+        {BeforeAfterPanel && showBeforeAfter && globeRefs?.captureBeforeAfter &&
           <StudioDialog title="Compare before and after" onClose={closeBeforeAfter}>
             <Suspense fallback={<p role="status">Loading the comparison…</p>}>
               <BeforeAfterPanel capture={globeRefs.captureBeforeAfter} savedRenders={savedRenders} />
