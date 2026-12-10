@@ -53,7 +53,7 @@
     }
   },
   "model_file": "vancouver-special-1970s-clay-v006.glb",
-  "review_file": "independent-review.json",
+  "review_file": "../evidence/independent-review-v006.json",
   "approval": {
     "authorized_by": "",
     "quote": "",
