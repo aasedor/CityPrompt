@@ -17,11 +17,13 @@ import { isSpecialistStreet, CANAL_VARIANT } from '@/components/viewer/globe/spe
 import { isElevatedRail, hasElevatedStation } from '@/components/viewer/globe/elevatedRailProgram';
 import { isSurfacePath } from './surfacePath';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
+import { roadBridgeSection } from '@/components/viewer/globe/roadBridgeAccess';
+import { BridgeApproachControls } from './BridgeApproachControls';
 
 const CustomSectionEditor = lazy(() => import('./CustomSectionEditor').then(module => ({ default: module.CustomSectionEditor })));
 
-export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete, onMore, onPublicConnection, connectionLeavesSite = false, onUpdateDesign, onDuplicate }: {
-  zone: SiteZone; disabled: boolean; onReshape: (coordinates: number[][]) => void;
+export function StreetRoutePanel({ zone, zones = [], disabled, onReshape, onClose, onDelete, onMore, onPublicConnection, connectionLeavesSite = false, onUpdateDesign, onDuplicate }: {
+  zone: SiteZone; zones?: SiteZone[]; disabled: boolean; onReshape: (coordinates: number[][]) => void;
   onClose: () => void; onDelete: () => void; onMore: () => void;
   onConnections?: () => void;
   onDuplicate?: (eastM: number, northM: number) => Promise<void>;
@@ -38,7 +40,12 @@ export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete,
   const elevatedRail=isElevatedRail(zone.properties?.road_selected_variant_id);
   const modularBridge=modularBridgeProgramFor(zone.properties?.road_selected_variant_id);
   const sourceBridge=modularBridge?.adapter==='source-span-bridge-v1';
-  const bridgeIntro=sourceBridge
+  const roadBridge = roadBridgeSection(zone.properties?.road_selected_variant_id);
+  const bridgeIntro=roadBridge
+    ? zone.properties?.bridge_ground_approaches === true
+      ? 'Connect a street to the centre of either landing. Connect a pathway to either sidewalk. Bicycles can use the roadway.'
+      : 'This saved span has elevated ends. Add bridge approaches to connect the roadway and sidewalks at both banks.'
+    : sourceBridge
     ? `Draw two endpoints to set the bridge span. ${modularBridge.bridge.trafficKind==='rail'||modularBridge.bridge.trafficKind==='road'?'Elevated concept span; pedestrian walking access and automatic road/rail junctions are unsupported.':'The source-derived approaches stay with the bridge. Automatic road intersections are unsupported.'}`
     : 'Draw two endpoints to set the bridge span. The covered deck and compact stairs form one crossing; automatic road intersections and vehicle connections are unsupported.';
   const canal = zone.properties?.road_selected_variant_id === CANAL_VARIANT;
@@ -52,7 +59,9 @@ export function StreetRoutePanel({ zone, disabled, onReshape, onClose, onDelete,
     <p className="my-3 text-sm text-slate-800">{modularBridge||isBrt||(specialist&&!canal)?'Drag a white endpoint to extend this straight corridor. Drag the street to move it.':'Drag a white route point to bend or extend the street. Drag the street to move it.'}</p>
     <p className="mb-3 text-xs text-slate-600">{modularBridge ? bridgeIntro : elevatedRail?stationRail?'Add a station at a chosen point along this straight route. Walk to either glass lift tower for step-free platform access, or use the stairs. The train is a static display; street crossings and rail junctions are unsupported.':'Walk along the landscaped paths below the tracks. The metro train is a static display. Keep other streets outside this corridor; rail junctions, stations and street crossings are not supported.':specialist?(zone.properties?.road_selected_variant_id===CANAL_VARIANT?'Draw or reshape the canal to fit your site. Connect paths at the outer bank edge. The arch keeps its size and fits on a straight stretch; leave a straight stretch for a crossing.':'The 84 m arch span stays rigid. The route includes a 100 m deck and gradual approaches; connect other roads at the ground-level ends.'): 'Bring an end close to another street to snap a junction. Leave room away from bends and street ends for both sidewalks. Existing junctions stay connected as you edit. Hold Alt to skip endpoint snapping.'}</p>
     <p className="mb-3 text-xs text-slate-600">This section stays {width} m wide. {modularBridge ? 'Its two endpoints must stay within the supported span below.' : isSurfacePath(zone) ? 'Tight bends and switchbacks are supported.' : <>Keep route points at least {width} m apart.</>} Choose another street type for a different width.</p>
-    {program && !canal && <p className="mb-3 text-xs text-slate-600">Keep the complete route between {Math.ceil(program.minLengthM)} and {Math.floor(program.maxLengthM)} m on a prepared level site. {sourceBridge ? 'The structural span adapts within this range. Complete end structures and planted assemblies keep their sizes.' : modularBridge ? 'The bridge repeats its middle bays to fill the span. Width, height and compact end stairs stay fixed.' : 'The original structures and furniture retain their sizes as you extend it.'}</p>}
+    {program && !canal && <p className="mb-3 text-xs text-slate-600">Keep the {roadBridge ? 'structural span' : 'complete route'} between {Math.ceil(program.minLengthM)} and {Math.floor(program.maxLengthM)} m on a prepared level site. {sourceBridge ? 'The structural span adapts within this range. Complete end structures and planted assemblies keep their sizes.' : modularBridge ? 'The bridge repeats its middle bays to fill the span. Width, height and compact end stairs stay fixed.' : 'The original structures and furniture retain their sizes as you extend it.'}</p>}
+    {roadBridge && onUpdateDesign && <BridgeApproachControls key={zone.id + JSON.stringify([zone.properties?.bridge_deck_height_m, zone.properties?.bridge_approach_road_class, zone.properties?.bridge_bank_offsets_m])}
+      zone={zone} zones={zones} disabled={disabled} onSave={onUpdateDesign} />}
     {editableSection && onUpdateDesign && <button className={button} disabled={disabled} onClick={() => setEditingSection(true)}>Edit cross-section</button>}
     {editableSection && editingSection && onUpdateDesign && (
       <Suspense fallback={<p role="status">Loading street editor…</p>}>

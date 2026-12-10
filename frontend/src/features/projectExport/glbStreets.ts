@@ -1,4 +1,4 @@
-import { Color, Group, InstancedMesh, Mesh, MeshStandardMaterial, type BufferGeometry } from 'three';
+import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Vector3, type BufferGeometry } from 'three';
 import type { SiteZone } from '@/types';
 import { STREET_DETAIL_3D } from '@/data/streetGeometryParams';
 import { readCustomSection, finishes } from '@/features/pickPlace/customStreetSection';
@@ -11,6 +11,9 @@ import {
   buildRibbonBandGeometry, buildSharrowGeometry, densifyPolyline,
 } from '@/components/viewer/globe/streetMesh3D';
 import { buildNativeStreetProgram } from '@/components/viewer/globe/nativeStreetProgram';
+import { bridgeGroundApproachMesh } from '@/components/viewer/globe/bridgeGroundApproachMesh';
+import { proposedRoadDeckHeight, roadBridgeSection } from '@/components/viewer/globe/roadBridgeAccess';
+import { METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { nativeStreetLocalRouteProblem, nativeStreetPilotForZone, placeNativeStreetModules } from '@/components/viewer/globe/nativeStreetPilot';
 import { instanceStreetModule } from '@/components/viewer/globe/nativeStreetInstances';
 import {
@@ -48,6 +51,27 @@ export function buildFlatJunctions(roads: SiteZone[], project: GlbProjector) {
 }
 
 type FlatJunction = ReturnType<typeof buildFlatJunctions>[number];
+
+/** Build rigid source modules in their authored ENU metric. Survey projection
+ * can lengthen Calgary's near-maximum steel span past its locked envelope.
+ * Transform the finished geometry into the export grid, sharing the projected
+ * abutments with the ramp mesh. No sampled elevation enters this transform. */
+function roadBridgeExportFrame(zone: SiteZone, project: GlbProjector) {
+  if (!roadBridgeSection(zone.properties?.road_selected_variant_id)) return null;
+  const line = extractRenderableStreetCenterline(zone);
+  if (line.length !== 2) return null;
+  const [a, b] = line;
+  const sx = metersPerDegLon((a[1] + b[1]) / 2);
+  const east = (b[0] - a[0]) * sx, north = (b[1] - a[1]) * METERS_PER_DEG_LAT;
+  const length = Math.hypot(east, north);
+  if (!length) return null;
+  const start = project(a), end = project(b);
+  const side = project([a[0] + north / length / sx, a[1] - east / length / METERS_PER_DEG_LAT]);
+  const matrix = new Matrix4().makeBasis(new Vector3(side[0] - start[0], 0, start[1] - side[1]),
+    new Vector3((end[0] - start[0]) / length, 0, (start[1] - end[1]) / length), new Vector3(0, 1, 0));
+  matrix.setPosition(start[0], 0, -start[1]);
+  return { matrix, stations: densifyPolyline([{x:0,y:0}, {x:0,y:length}], STREET_DETAIL_3D.stationStep_m) };
+}
 
 export async function buildGlbStreet(
   zone: SiteZone, project: GlbProjector, load: GlbModelLoader, junctions: FlatJunction[],
@@ -103,15 +127,23 @@ export async function buildGlbStreet(
       group.add(block.group);
     } else {
       const pilot = nativeStreetPilotForZone(zone);
+      const roadFrame = pilot && roadBridgeExportFrame(zone, project);
+      const nativeStations = roadFrame?.stations ?? stations;
       const profile = resolvePilotStreetSectionProfile(zone);
       const width = profile?.metricWidthLocked ? profile.targetRowM ?? profile.rowM : effectiveRoadWidth(zone.properties);
       const sectionScale = profile ? width / profile.rowM : 1;
 
       if (pilot?.program) {
-        const problem = nativeStreetLocalRouteProblem(pilot, stations, zone.properties?.road_native_stops);
+        const problem = nativeStreetLocalRouteProblem(pilot, nativeStations, zone.properties?.road_native_stops);
         if (problem) throw new GlbAssetError(problem);
+        const approach = bridgeGroundApproachMesh(zone, { lng: 0, lat: 0 }, project);
+        if (approach) {
+          const mesh = enuMesh(approach, '#ffffff', 'Bridge ground approaches')!;
+          mesh.material.vertexColors = true;
+          group.add(mesh);
+        }
         for (const { material, geometry } of buildNativeStreetProgram(
-          pilot.program, pilot.widthM, pilot.fixtureLengthM, stations, zone.properties?.road_native_stops,
+          pilot.program, pilot.widthM, pilot.fixtureLengthM, nativeStations, zone.properties?.road_native_stops,
         )) {
           const rgb = pilot.program.palette[material] as [number, number, number] | undefined;
           surface(geometry, rgb ? new Color(...rgb) : '#a6a09b', material);
@@ -126,7 +158,7 @@ export async function buildGlbStreet(
         surface(buildRibbonBandGeometry(stations, -width / 2, width / 2, 0.02), zone.color || '#51575a', 'Street surface');
       }
 
-      if (profile) {
+      if (profile && !roadFrame) {
         for (const marking of profile.markings) {
           const offset = marking.offsetM * sectionScale;
           const half = marking.widthM * sectionScale / 2;
@@ -147,13 +179,13 @@ export async function buildGlbStreet(
         if (profile.archetypeId === 'main_street_complete') surface(buildSharrowGeometry(
           stations, profile.bands.filter(band => band.kind === 'motor').map(band => band.centerM * sectionScale),
         ), '#e7e4d8', 'Shared lane markings');
-      } else {
+      } else if (!roadFrame) {
         surface(buildCurbBandGeometry(stations, width / 2), '#bdb7ad', 'Curbs');
         surface(buildDashGeometry(stations), '#e7e4d8', 'Centreline markings');
       }
 
       if (pilot) {
-        const poses = placeNativeStreetModules(pilot, stations, connected.map(({ node, layout, east, north }) => ({
+        const poses = placeNativeStreetModules(pilot, nativeStations, connected.map(({ node, layout, east, north }) => ({
           x: east, y: north, clearanceM: Math.max(node.axisAHalfWidthM, node.axisBHalfWidthM) + 4,
           ...(layout && { overlapsFootprint: (points: Array<{ x: number; y: number }>) => streetJunctionOverlapsFootprint(layout, points, east, north) }),
         })), zone.properties?.road_native_stops);
@@ -167,7 +199,12 @@ export async function buildGlbStreet(
         // Bake only the instance transforms into ordinary shared meshes for
         // importers that don't implement EXT_mesh_gpu_instancing.
         const instances = new Group();
-        instances.rotation.x = -Math.PI / 2;
+        const sourceDeck = pilot.program?.bridge?.deckHeightM ?? 0;
+        if (roadFrame) {
+          instances.matrix.copy(roadFrame.matrix);
+          instances.matrix.elements[13] = proposedRoadDeckHeight(zone.properties, sourceDeck) - sourceDeck;
+          instances.matrixAutoUpdate = false;
+        } else instances.rotation.x = -Math.PI / 2;
         const modules = await Promise.all([...byUrl].map(async ([url, selected]) => {
           const kind = selected[0].kind;
           try {

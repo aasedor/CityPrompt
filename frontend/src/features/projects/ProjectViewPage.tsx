@@ -1447,7 +1447,7 @@ export function ProjectViewPage() {
             onDelete={() => deleteZone.mutate(selectedZone.id)} onDuplicate={pickObject} onMore={() => setAdvancedZoneId(selectedZone.id)} />
         )}
         {selectedZone && !entrancePick && isFixedSectionStreet(selectedZone) && advancedZoneId !== selectedZone.id && !placementDraft && !showHistory && !measureActive && (
-          <StreetRoutePanel zone={selectedZone} disabled={isSaving} onReshape={coords=>reshapeObject(selectedZone.id, coords)}
+          <StreetRoutePanel zone={selectedZone} zones={siteZones} disabled={isSaving} onReshape={coords=>reshapeObject(selectedZone.id, coords)}
             onDuplicate={async (eastM, northM) => {
               if (pendingDrafts.length > 0) throw new Error('Resolve the pending save with Retry or Discard before creating another copy.');
               const copy = duplicateStreet(selectedZone, eastM, northM);
