@@ -1,5 +1,5 @@
 import type { ReferenceFeature, ReferenceGeometry, ReferenceLayer } from '../referenceLayers/api';
-import { COMMUNITY_EXTENT_FIELD, withCommunityDensity } from './communityProfile';
+import { withCommunityDensity } from './communityProfile';
 import { PERMIT_GROUP_FIELD, PERMIT_STATUS_GROUPS, STATUS_COLOURED_DATASETS, permitStatusGroup, stackPermitPoints } from './permitStatus';
 import { zoningBounds } from '../referenceLayers/zoningLabels';
 import { referenceGeometryPaths } from '../referenceLayers/referenceGeometry';
@@ -110,7 +110,7 @@ function pointInBounds([lng, lat]: number[], [w, s, e, n]: PublicBounds) {
   return lng >= w && lng <= e && lat >= s && lat <= n;
 }
 
-async function clip(shape: ReferenceGeometry, bounds: PublicBounds, fillArea: boolean): Promise<ReferenceGeometry | null> {
+async function clip(shape: ReferenceGeometry, bounds: PublicBounds): Promise<ReferenceGeometry | null> {
   const [w, s, e, n] = bounds;
   const inside = (p: number[]) => pointInBounds(p, bounds);
   if (shape.type === 'Point') return inside(shape.coordinates) ? shape : null;
@@ -122,14 +122,11 @@ async function clip(shape: ReferenceGeometry, bounds: PublicBounds, fillArea: bo
   }
   if (shape.type === 'Polygon' || shape.type === 'MultiPolygon') {
     const polygons = (shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates) as Point[][][];
-    if (!fillArea) {
-      const outlines = polygons.flatMap(polygon => polygon.flatMap(ring => clipLine(ring, bounds)));
-      if (outlines.length) return { type: 'MultiLineString', coordinates: outlines };
-    }
+    const outlines = polygons.flatMap(polygon => polygon.flatMap(ring => clipLine(ring, bounds)));
+    if (outlines.length) return { type: 'MultiLineString', coordinates: outlines };
     const { default: clipping } = await import('polygon-clipping');
     const coordinates = clipping.intersection(polygons, [[[[w, s], [e, s], [e, n], [w, n], [w, s]]]]);
     if (!coordinates.length) return null;
-    if (fillArea) return { type: 'MultiPolygon', coordinates };
     // An area can cover the entire window with no original edge nearby.
     // Keep its record without implying that the window marks a boundary.
     return { type: 'GeometryCollection', geometries: [] };
@@ -178,6 +175,7 @@ export async function fetchPublicLayer(datasetId: string, bounds: PublicBounds, 
     const query = new URLSearchParams({ '$select': [source.geometry, ...Object.keys(source.fields)].join(','),
       '$where': `intersects(${source.geometry}, 'POLYGON((${w} ${s},${e} ${s},${e} ${n},${w} ${n},${w} ${s}))')${recent}`,
       '$limit': String(PUBLIC_DATA_LIMITS.rows + 1),
+      ...(community ? { '$order': 'community_code' } : {}),
       ...(source.recent ? { '$order': `${source.recent} DESC` } : {}),
     });
     const response = await fetch(`https://data.calgary.ca/resource/${source.sourceId}.json?${query}`, { signal, credentials: 'omit' });
@@ -198,20 +196,19 @@ export async function fetchPublicLayer(datasetId: string, bounds: PublicBounds, 
         existing.properties['Assessment history (CAD)'] += `; ${row.roll_year ?? '?'}: ${row.assessed_value ?? 'unavailable'}`;
         continue;
       }
-      let clipped: ReferenceGeometry | null;
-      try { clipped = await clip(parsed.shape, bounds, community); } catch { skipped++; continue; }
-      if (!clipped) continue;
-      const count = clipped.type === 'GeometryCollection' && clipped.geometries.length === 0 ? 0
-        : Math.max(geometry(clipped)?.count ?? Infinity, groundSampleCost(clipped));
-      if (vertices + count > PUBLIC_DATA_LIMITS.vertices) { skipped++; continue; }
+      if (community && parsed.shape.type !== 'Polygon' && parsed.shape.type !== 'MultiPolygon') { skipped++; continue; }
+      let displayed: ReferenceGeometry | null;
+      try { displayed = community ? parsed.shape : await clip(parsed.shape, bounds); } catch { skipped++; continue; }
+      if (!displayed) continue;
+      // Census fills triangulate the source rings once. The other overlays
+      // subdivide paths along the ground and are budgeted for that expansion.
+      const count = community ? parsed.count : displayed.type === 'GeometryCollection' && displayed.geometries.length === 0 ? 0
+        : Math.max(geometry(displayed)?.count ?? Infinity, groundSampleCost(displayed));
+      if (vertices + count > (community ? MAX_RAW_VERTICES : PUBLIC_DATA_LIMITS.vertices)) { skipped++; continue; }
       vertices += count;
       let rowProperties = properties(row, source);
-      if (community) {
-        rowProperties = withCommunityDensity(rowProperties, parsed.shape);
-        const extendsBeyondView = referenceGeometryPaths(parsed.shape).lines.some(line => line.some(point => !pointInBounds(point, bounds)));
-        if (extendsBeyondView) rowProperties[COMMUNITY_EXTENT_FIELD] = 'Area continues beyond this view.';
-      }
-      const feature: ReferenceFeature = { type: 'Feature', id: `${source.id}:${index}`, geometry: clipped,
+      if (community) rowProperties = withCommunityDensity(rowProperties, parsed.shape);
+      const feature: ReferenceFeature = { type: 'Feature', id: `${source.id}:${community ? row.community_code ?? index : index}`, geometry: displayed,
         properties: rowProperties };
       if (source.id === 'assessments') {
         feature.properties['Assessment history (CAD)'] = `${row.roll_year ?? '?'}: ${row.assessed_value ?? 'unavailable'}`;

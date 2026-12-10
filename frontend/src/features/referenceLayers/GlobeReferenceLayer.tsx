@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { permitStatusColor, STATUS_COLOURED_DATASETS } from '@/features/publicData/permitStatus';
 import { PUBLIC_DATASETS } from '@/features/publicData/publicDatasets';
+import { COMMUNITY_LAYER_ID, communityMapAreas } from '@/features/publicData/communityProfile';
 import { STREET_TYPES_LAYER_ID, streetTypeColor } from './streetTypes';
 import { DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA } from '@/components/viewer/globe/direct3dCapture';
 import type { ReferenceLayer } from './api';
 import { referenceGeometryPaths } from './referenceGeometry';
 import { closedRing, studyMetadata, studyZones, studyZoneName } from './zoningStudy';
-import { zoningAnchor, type Position, type ZoningOverlay } from './zoningLabels';
+import { zoningAnchor, type ZoningOverlay } from './zoningLabels';
 import { GlobeZoningLabels } from './GlobeZoningLabels';
 import { GlobeZoningSurface } from './GlobeZoningSurface';
 
@@ -14,29 +15,25 @@ import { GlobeTransportVectors } from '../policyPlans/GlobeTransportVectors';
 import type { TransportSnapshot } from '../policyPlans/transportVectors';
 
 /** Imported vector outlines follow geographic ground; authored zoning studies retain their map presentation. */
-export function GlobeReferenceLayer({ layers, terrainHeight }: { layers: ReferenceLayer[]; terrainHeight: number }) {
+export function GlobeReferenceLayer({ layers, terrainHeight, selectedCommunity }: { layers: ReferenceLayer[]; terrainHeight: number; selectedCommunity?: number }) {
   return <group name="reference-overlays" userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}>
     {layers.map((layer) => studyMetadata(layer)
       ? <StudyOverlay key={layer.id} layer={layer} terrainHeight={terrainHeight} />
-      : layer.id === 'public-data:community' ? <CommunityAreaFill key={layer.id} layer={layer} terrainHeight={terrainHeight} />
+      : layer.id === COMMUNITY_LAYER_ID ? <CommunityAreaFill key={layer.id} layer={layer} terrainHeight={terrainHeight} selected={selectedCommunity} />
       : <ReferenceOutline key={layer.id} layer={layer} terrainHeight={terrainHeight} />)}
   </group>;
 }
 
-function CommunityAreaFill({ layer, terrainHeight }: { layer: ReferenceLayer; terrainHeight: number }) {
-  const data = useMemo<ZoningOverlay>(() => ({
-    bounds: layer.bounds,
-    loadedAt: layer.created_at,
-    districts: layer.feature_collection.features.flatMap(({ geometry, id }) => {
-      const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates
-        : geometry.type === 'Polygon' ? [geometry.coordinates] : [];
-      return polygons.map((polygon, index) => {
-        const rings = polygon.map(ring => ring.map(([lng, lat]): Position => [lng, lat]));
-        return { id: `${id}:${index}`, label: '', anchor: rings[0][0], polygon: rings, color: layer.color };
-      });
-    }),
-  }), [layer]);
-  return <GlobeZoningSurface data={data} terrainHeight={terrainHeight} lines={false} fill fillOpacity={layer.opacity * 0.22} />;
+function CommunityAreaFill({ layer, terrainHeight, selected }: { layer: ReferenceLayer; terrainHeight: number; selected?: number }) {
+  const data = useMemo(() => communityMapAreas(layer), [layer]);
+  const highlight = useMemo(() => selected === undefined ? undefined : {
+    ...data, districts: data.districts.filter(area => area.id === String(selected)),
+  }, [data, selected]);
+  if (layer.opacity <= 0) return null;
+  return <group name={COMMUNITY_LAYER_ID}>
+    <GlobeZoningSurface data={data} terrainHeight={terrainHeight} lines fill fillOpacity={layer.opacity * 0.43} depthTest renderOrder={960} />
+    {highlight && <GlobeZoningSurface data={highlight} terrainHeight={terrainHeight} lines fill fillOpacity={layer.opacity * 0.27} depthTest renderOrder={963} />}
+  </group>;
 }
 
 function StudyOverlay({ layer, terrainHeight }: { layer: ReferenceLayer; terrainHeight: number }) {
