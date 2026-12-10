@@ -191,6 +191,16 @@ describe('catalogue zoning screening', () => {
     expect(school.program?.components.flat()).not.toContain('School – Private');
     expect(result('brewery_crystal_brewhouse', 'CC-X').program?.conditions?.join(' ')).toContain('150 m²');
   });
+  it('matches the brewhouse and campus to their defined uses in the district lists', () => {
+    for (const [district, section] of [['CC-X', '1164(3)'], ['CC-COR', '1181(3)'], ['C-C1', '740(3)']]) {
+      expect(result('brewery_crystal_brewhouse', district).uses).toContainEqual(
+        expect.objectContaining({ use: 'Brewery, Winery and Distillery', category: 'discretionary', definition: '156.1', section }),
+      );
+    }
+    expect(result('biophilic_mass_timber_campus', 'CR20-C20/R20').uses).toContainEqual(
+      expect.objectContaining({ use: 'Post-secondary Learning Institution', category: 'discretionary', definition: '263', section: '1307(3)' }),
+    );
+  });
   it('does not confirm a known passenger station from a café or infrastructure-sounding district', () => {
     for (const code of Object.keys(DISTRICT_RULES)) {
       const station = result('station_victorian_iron_glass', code);
