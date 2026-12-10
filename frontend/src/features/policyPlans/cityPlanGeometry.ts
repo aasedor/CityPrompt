@@ -5,34 +5,45 @@ import type { PlanTile } from "./citywidePlans";
 export function cityPlanTileGeometry(
   tile: PlanTile,
   gridSize: number,
-  height: number,
+  height: number | ((lng: number, lat: number) => number),
   origin: THREE.Vector3,
   overview: boolean,
+  subdivisions = 1,
 ) {
   const position: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
   const point = new THREE.Vector3();
-  for (let row = 0; row <= gridSize; row++)
-    for (let col = 0; col <= gridSize; col++) {
-      const [lon, lat] = tile.grid[row * (gridSize + 1) + col];
+  const size = gridSize * subdivisions;
+  for (let row = 0; row <= size; row++)
+    for (let col = 0; col <= size; col++) {
+      // Interpolate the georeferenced print grid before sampling the finer DTM.
+      const x = Math.min(Math.floor(col / subdivisions), gridSize - 1);
+      const y = Math.min(Math.floor(row / subdivisions), gridSize - 1);
+      const i = y * (gridSize + 1) + x;
+      const dx = col / subdivisions - x, dy = row / subdivisions - y;
+      const topLeft = tile.grid[i], topRight = tile.grid[i + 1];
+      const bottomLeft = tile.grid[i + gridSize + 1], bottomRight = tile.grid[i + gridSize + 2];
+      const interpolate = (axis: 0 | 1) => (topLeft[axis] * (1 - dx) + topRight[axis] * dx) * (1 - dy)
+        + (bottomLeft[axis] * (1 - dx) + bottomRight[axis] * dx) * dy;
+      const lon = interpolate(0), lat = interpolate(1);
       WGS84_ELLIPSOID.getCartographicToPosition(
         (lat * Math.PI) / 180,
         (lon * Math.PI) / 180,
-        height,
+        typeof height === "number" ? height : height(lon, lat),
         point,
       );
       position.push(...point.sub(origin).toArray());
-      const u = col / gridSize,
-        v = row / gridSize;
+      const u = col / size,
+        v = row / size;
       uv.push(
         overview ? tile.rect[0] + u * (tile.rect[2] - tile.rect[0]) : u,
         1 - (overview ? tile.rect[1] + v * (tile.rect[3] - tile.rect[1]) : v),
       );
-      if (row < gridSize && col < gridSize) {
-        const a = row * (gridSize + 1) + col,
+      if (row < size && col < size) {
+        const a = row * (size + 1) + col,
           b = a + 1,
-          c = a + gridSize + 1,
+          c = a + size + 1,
           d = c + 1;
         indices.push(a, c, b, b, c, d);
       }

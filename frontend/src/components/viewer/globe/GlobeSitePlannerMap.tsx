@@ -4856,7 +4856,7 @@ export function GlobeSitePlannerMap({
             {streetNames?.enabled && streetNames.data && <GlobeMapLabels name="street-names" entries={streetNames.data} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
             {zoningLabels && <GlobeZoningLabels {...zoningLabels} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
             {policyMap && <GlobePolicyMap ref={policyMapRef} {...policyMap} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
-            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
+            {cityPolicyMaps && <GlobeCityPolicyMaps ref={cityPolicyMapsRef} {...cityPolicyMaps} overhead={cameraElevationBadge.label === 'overhead'} terrainHeight={preparedSiteTerrainHeight ?? terrainElevation} />}
           </group>
           <TileStencilPatcher zones={tileMaskZones} assemblyZones={allSiteZones} terrainHeight={terrainElevation} cleanupBoxes={cleanupBoxes} />
           <GlobeTileMaskLayer zones={tileMaskZones} terrainHeight={terrainElevation} />
