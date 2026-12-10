@@ -14,6 +14,7 @@ const PUBLIC_VALUES = {
   VITE_SENTRY_DSN: 'https://public@synthetic.example/1',
   VITE_KTX2_TRANSCODER_PATH: '/synthetic-basis/',
   VITE_CLAUDE_FIVE_TRIAL: 'true',
+  VITE_CIVIC_DESTINATIONS: '1',
   VITE_CONTEXT_PILOT: 'true',
   VITE_ENABLE_CLASSIC_POLYGON_RENDER: 'true',
   VITE_ENABLE_LEGACY_SITE_BOUNDARY_TOOLS: 'true',

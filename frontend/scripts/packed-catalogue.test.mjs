@@ -84,6 +84,8 @@ for (const relative of [
   'data/parkadeFamilyTrial.json', 'data/stickerMethodPilots.json',
   'data/transportStandardEntries.json', 'data/aiRenderStylePresets.json',
   'data/streetViewStylePresets.json',
+  'features/zoningCatalogue/districtGuides.json',
+  'features/zoningCatalogue/districtBuiltForm.json',
   'features/policyPlans/data/beltlinePlanIndex.json',
   'features/policyPlans/data/localPlanIndex.json',
   'features/referenceLayers/calgaryBylawCatalogue.json',
