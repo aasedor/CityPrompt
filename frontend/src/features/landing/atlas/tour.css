@@ -434,3 +434,9 @@
     padding: 0 3px;
   }
 }
+
+.cp-credits a {
+  pointer-events: auto;
+  color: inherit;
+  text-decoration: underline;
+}

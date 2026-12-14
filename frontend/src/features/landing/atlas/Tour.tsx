@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import base from './media/bow-base.webp';
 import plan from './media/bow-plan.webp';
-import inkBase from './media/ink-base.webp';
-import inkPlan from './media/ink-plan.webp';
+import { frameFor, origin, panFocus, pickSite, projectSite } from './axonCamera';
+import type { district } from './district';
 import overview from './media/overview-plan.webp';
 import existing from './media/overview-base.webp';
 import { clamp, lens, project, rad, sphere, type Camera } from './sphere';
@@ -48,12 +48,17 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   const [camera, setCamera] = useState<Camera>(overviewCamera);
   const [compare, setCompare] = useState(false);
   const [isometric, setIsometric] = useState(false);
-  const [art, setArt] = useState<'idle' | 'ready' | 'error'>('idle');
+  const surface3D = useRef<HTMLCanvasElement>(null);
+  const model = useRef<Awaited<ReturnType<typeof district>>>(undefined);
+  const [focus, setFocus] = useState(origin);
+  const [modelStatus, setModelStatus] = useState<'idle' | 'ready' | 'error'>('idle');
   const [split, setSplit] = useState(50);
   const [target, setTarget] = useState(0);
   const render = useRef<ReturnType<typeof sphere>>(undefined);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const ready = status === 'ready';
+  const orthographic = isometric && modelStatus === 'ready' && ready;
+  const frame = frameFor(camera, focus, aspect);
   const onClose = () => {
     returnToExpand.current = true;
     setFull(false);
@@ -70,6 +75,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   }, []);
   const choose = (i: number) => {
     setTarget(i);
+    setFocus({ ...origin, index: i });
     setCamera(views[i]);
     hover(undefined);
     showInfo(!compare && i > 0 ? places[i - 1] : undefined);
@@ -85,6 +91,8 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   function locate(e: PointerEvent<HTMLCanvasElement>) {
     if (!ready || compare) return;
     const r = e.currentTarget.getBoundingClientRect();
+    if (orthographic)
+      return pickSite(frame, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
     return placeAt(
       camera,
       (e.clientX - r.left) / r.width,
@@ -127,7 +135,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
     const positions = pointers.current;
     let active = true;
     setStatus('loading');
-    setArt('idle');
+    setModelStatus('idle');
     const lost = () => {
       if (active) setStatus('still');
     };
@@ -163,33 +171,56 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       render.current = undefined;
     };
   }, [full, shift]);
-  // Artwork loads on first request. A missing half leaves the entire
-  // Documentary comparison usable. A new full-screen canvas needs its own textures.
+  // Keep Documentary visible until both independent phases are ready.
+  // Rebuild GPU resources if the canvas moves into or out of the dialog.
   useEffect(() => {
-    const renderer = render.current;
-    if (!ready || !renderer || !isometric || art === 'ready') return;
-    let active = true;
-    Promise.all([load(inkBase), load(inkPlan)])
-      .then((images) => {
-        if (!active) return;
-        renderer.addArt(images);
-        setArt('ready');
-      })
-      .catch(() => {
-        if (!active) return;
-        setArt('error');
-        setIsometric(false);
-      });
-    return () => {
-      active = false;
+    const surface = surface3D.current;
+    if (!isometric || !ready || !surface) return;
+    const request = new AbortController();
+    const lost = () => {
+      if (request.signal.aborted) return;
+      setIsometric(false);
+      setModelStatus('error');
     };
-  }, [ready, isometric, art, full]);
+    surface.addEventListener('webglcontextlost', lost);
+    setModelStatus('idle');
+    import('./district')
+      .then(({ district }) => district(surface, request.signal))
+      .then((instance) => {
+        if (request.signal.aborted) {
+          instance.dispose();
+          return;
+        }
+        model.current = instance;
+        setModelStatus('ready');
+      })
+      .catch(lost);
+    return () => {
+      request.abort();
+      surface.removeEventListener('webglcontextlost', lost);
+      model.current?.dispose();
+      model.current = undefined;
+    };
+  }, [ready, isometric, full]);
 
-  const illustrated = isometric && art === 'ready';
   useLayoutEffect(() => {
-    if (ready) render.current?.draw(camera, compare ? split : 0, illustrated);
-  }, [camera, compare, split, illustrated, ready, aspect, full]);
+    if (!ready) return;
+    if (orthographic) {
+      model.current?.draw(frameFor(camera, focus, aspect), compare ? split : 0);
+    } else render.current?.draw(camera, compare ? split : 0);
+  }, [camera, focus, compare, split, orthographic, ready, aspect, full]);
 
+  const orbit = (degrees: number, dx = 0, dy = 0) => {
+    showInfo(undefined);
+    hover(undefined);
+    setTarget(-1);
+    setCamera((c) => ({ ...c, yaw: (c.yaw + degrees + 360) % 360 }));
+    if (dx || dy) setFocus((f) => panFocus(f, frame, dx, dy));
+  };
+  function turn(degrees: number) {
+    if (orthographic) orbit(degrees);
+    else shift(degrees, 0);
+  }
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const pt = pointers.current.get(e.pointerId);
     if (!ready) return;
@@ -206,6 +237,10 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       const before = Math.hypot(pt.x - other.x, pt.y - other.y);
       const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
       if (after > 5 && before > 5) shift(0, 0, before / after);
+    } else if (orthographic) {
+      const dx = (e.clientX - pt.x) / w,
+        dy = (e.clientY - pt.y) / h;
+      orbit(e.shiftKey ? 0 : -dx * 180, e.shiftKey ? dx : 0, dy);
     } else {
       shift(
         -Math.atan((2 * (e.clientX - pt.x) * fx) / w) / rad,
@@ -216,10 +251,10 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   }
   function key(e: KeyboardEvent) {
     const moves: Record<string, () => void> = {
-      ArrowLeft: () => shift(-10, 0),
-      ArrowRight: () => shift(10, 0),
-      ArrowUp: () => shift(0, 7),
-      ArrowDown: () => shift(0, -7),
+      ArrowLeft: () => turn(-10),
+      ArrowRight: () => turn(10),
+      ArrowUp: () => (orthographic ? orbit(0, 0, 0.085) : shift(0, 7)),
+      ArrowDown: () => (orthographic ? orbit(0, 0, -0.085) : shift(0, -7)),
       '+': () => shift(0, 0, 0.85),
       '=': () => shift(0, 0, 0.85),
       '-': () => shift(0, 0, 1.18),
@@ -232,8 +267,13 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   }
   const selected = views[target]?.name;
   const mark = info ?? hovered;
-  const pin = mark && !compare && ready ? project(camera, mark.yaw, mark.pitch, aspect) : null;
-  const bearing = Math.round(camera.yaw) % 360;
+  const pin =
+    mark && !compare && ready
+      ? orthographic
+        ? projectSite(frame, mark.name)
+        : project(camera, mark.yaw, mark.pitch, aspect)
+      : null;
+  const bearing = Math.round(orthographic ? frame.yaw : camera.yaw) % 360;
   const content = (
     <div
       className={'cp-tour' + (full ? ' cp-full' : '')}
@@ -262,7 +302,11 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       <canvas
         ref={canvas}
         tabIndex={ready ? 0 : -1}
-        aria-label="Bow River panorama. Select a place to see its plan. Drag or press arrow keys to look around. Use plus and minus to zoom. Home resets the view."
+        aria-label={
+          orthographic
+            ? 'Bow River isometric model. Drag horizontally to orbit or vertically to pan. Shift-drag to pan freely. Use arrow keys, plus and minus, or Home.'
+            : 'Bow River panorama. Select a place to see its plan. Drag or press arrow keys to look around. Use plus and minus to zoom. Home resets the view.'
+        }
         style={{ opacity: ready ? 1 : 0, cursor: hovered ? 'pointer' : undefined }}
         onPointerLeave={() => hover(undefined)}
         onPointerUp={release}
@@ -282,6 +326,14 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
         onPointerMove={move}
         onLostPointerCapture={(e) => pointers.current.delete(e.pointerId)}
       />
+      {isometric && (
+        <canvas
+          ref={surface3D}
+          aria-hidden="true"
+          className="cp-district"
+          style={{ pointerEvents: 'none', opacity: orthographic ? 1 : 0 }}
+        />
+      )}
       <div className="cp-view-top">
         <div className="cp-tour-title">
           <Crosshair size={17} />
@@ -296,7 +348,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
               aria-pressed={!isometric}
               onClick={() => {
                 setIsometric(false);
-                if (art === 'error') setArt('idle');
+                if (modelStatus === 'error') setModelStatus('idle');
               }}
             >
               Documentary
@@ -304,10 +356,13 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
             <button
               type="button"
               aria-pressed={isometric}
-              aria-busy={isometric && !illustrated}
+              aria-busy={isometric && !orthographic}
               onClick={() => {
-                setIsometric(true);
-                if (art === 'error') setArt('idle');
+                if (!isometric) {
+                  setModelStatus('idle');
+                  setIsometric(true);
+                  hover(undefined);
+                }
               }}
             >
               Isometric
@@ -331,13 +386,18 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
             <X size={21} />
           </button>
         ) : (
-          <button type="button" ref={expandButton} aria-label="Expand panorama" onClick={() => setFull(true)}>
+          <button
+            type="button"
+            ref={expandButton}
+            aria-label="Expand panorama"
+            onClick={() => setFull(true)}
+          >
             <Expand size={18} />
           </button>
         )}
       </div>
 
-      {pin && (
+      {pin && pin.x >= 0 && pin.x <= 1 && pin.y >= 0 && pin.y <= 1 && (
         <span
           aria-hidden="true"
           className="cp-locator"
@@ -406,7 +466,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       )}
       {ready ? (
         <div className="cp-views">
-          <button type="button" aria-label="Turn left" onClick={() => shift(-32, 0)}>
+          <button type="button" aria-label="Turn left" onClick={() => turn(-32)}>
             <ChevronLeft size={19} />
           </button>
           <select
@@ -431,7 +491,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
               </option>
             ))}
           </select>
-          <button type="button" aria-label="Turn right" onClick={() => shift(32, 0)}>
+          <button type="button" aria-label="Turn right" onClick={() => turn(32)}>
             <ChevronRight size={19} />
           </button>
         </div>
@@ -441,23 +501,51 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
         </span>
       )}
       {full && ready && !compare && !info && target === 0 && (
-        <div className="cp-hint">Drag or use arrow keys to look around</div>
+        <div className="cp-hint">
+          {orthographic
+            ? 'Drag sideways to orbit or vertically to pan'
+            : 'Drag or use arrow keys to look around'}
+        </div>
       )}
-      {ready && art === 'error' && (
-        <span className="cp-art-status" role="status">
+      {ready && modelStatus === 'error' && (
+        <span className="cp-modelStatus-status" role="status">
           Isometric unavailable. Showing Documentary.
         </span>
       )}
-      {ready && isometric && !illustrated && (
-        <span className="cp-art-status" role="status">
+      {ready && isometric && !orthographic && (
+        <span className="cp-modelStatus-status" role="status">
           Loading Isometric…
         </span>
       )}
       <div className="cp-credits">
-        <span>
-          Illustrative AI views · {compare ? 'Existing imagery may predate construction' : 'Design proposal'}
-        </span>
-        <span>{credit}</span>
+        {orthographic ? (
+          <>
+            <span>
+              3D study · {compare ? 'Illustrative baseline and proposal' : 'Proposed development'}
+            </span>
+            <span>
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+                © OpenStreetMap contributors
+              </a>
+              {' · '}
+              <a
+                href="https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                City of Calgary
+              </a>
+            </span>
+          </>
+        ) : (
+          <>
+            <span>
+              Illustrative AI views ·{' '}
+              {compare ? 'Existing imagery may predate construction' : 'Design proposal'}
+            </span>
+            <span>{credit}</span>
+          </>
+        )}
       </div>
     </div>
   );
