@@ -69,10 +69,10 @@ export async function district(canvas: HTMLCanvasElement, signal: AbortSignal) {
     for (const m of meshes) m.visible = m.userData.phase === 0 || m.userData.phase === phase;
   };
   let timer = 0,
-    animation = 0;
+    animation: number | undefined;
   function dispose() {
     clearTimeout(timer);
-    cancelAnimationFrame(animation);
+    if (animation !== undefined) cancelAnimationFrame(animation);
     for (const m of meshes) {
       if (m instanceof T.InstancedMesh) m.dispose();
       m.geometry.dispose();
@@ -157,20 +157,30 @@ export async function district(canvas: HTMLCanvasElement, signal: AbortSignal) {
   }
   let prev = '',
     last = 0;
+  let latest: Frame;
+  let divider: number;
+  function paintLatest() {
+    animation = undefined;
+    paint(latest, divider, true);
+  }
+  function settle() {
+    if (animation !== undefined) cancelAnimationFrame(animation);
+    animation = undefined;
+    paint(latest, divider, false);
+  }
   function draw(frame: Frame, split: number) {
     const view = JSON.stringify(frame),
       now = performance.now();
     const moving = prev !== '' && prev !== view && now - last < 145;
     prev = view;
     last = now;
-    cancelAnimationFrame(animation);
+    latest = frame;
+    divider = split;
     clearTimeout(timer);
-    if (!moving) {
-      paint(frame, split, false);
-      return;
-    }
-    animation = requestAnimationFrame(() => paint(frame, split, true));
-    timer = window.setTimeout(() => paint(frame, split, false), 155);
+    if (!moving) return settle();
+    // Fast pointer streams must update the pending frame, never postpone it.
+    animation ??= requestAnimationFrame(paintLatest);
+    timer = window.setTimeout(settle, 155);
   }
   return { dispose, draw };
 }
