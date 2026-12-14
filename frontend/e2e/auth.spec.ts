@@ -1,6 +1,24 @@
 import { test, expect } from './fixtures/test';
 
 test.describe('Auth flow', () => {
+  test('keeps the current credit balance in the header across roles and screen sizes', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('access_token', 'test-account'));
+    for (const [role, amount] of [['editor', 0], ['admin', 85], ['cofounder', 1234]] as const) {
+      await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+        id: 'tester', email: 'test@example.com', role, render_credits: amount,
+        full_name: 'City Prompt test account', is_active: true,
+      }}));
+      await page.goto('/projects');
+      const badge = page.getByRole('banner').getByRole('status', { name: 'Available credits' });
+      await expect(badge).toContainText(amount.toLocaleString('en-CA') + ' credits');
+      for (const width of [320, 390, 1024, 1366]) {
+        await page.setViewportSize({ width, height: 768 });
+        await expect(badge).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('banner').getByRole('button').last()).toBeInViewport();
+      }
+    }
+  });
+
   test('login page shows sign-in form with link to register', async ({ page }) => {
     await page.goto('/login');
 

@@ -38,6 +38,8 @@ def locked_fields(design):
 
 def enabled(user):
     settings = get_settings()
+    if not settings.classroom_release:
+        return bool(settings.openai_api_key and studio_budget.public_limit() and user.is_active)
     return bool(
         settings.classroom_release
         and settings.studio_astra_enabled
@@ -305,6 +307,9 @@ async def interpret(
 ):
     if not enabled(user):
         raise HTTPException(403, "AI suggestions are not enabled for this account.")
+    public = bool(studio_budget.public_limit())
+    if public and (research or reverse):
+        raise HTTPException(422, "Additional image searches are unavailable for this request.")
     if maximum != MAX_CREDITS or quoted_model != get_settings().studio_astra_model:
         raise HTTPException(409, "The model or price changed. Reopen the creator to review it.")
     if len(files) > 4 or len(brief) > 900 or not (brief.strip() or files):
@@ -357,24 +362,21 @@ async def interpret(
         image = await run_in_threadpool(pixel_reference, await marked_view.read(MAX_BYTES + 1))
         studio_revision.configure(payload, design, selection, brief, image)
     identifier = uuid.uuid5(user.id, "design/" + str(request_id))
-    row = await studio_budget.reserve(
-        db,
-        user,
-        studio_budget.DESIGN,
-        maximum,
-        identifier,
-        {
-            "project_id": str(project_id),
-            "model": payload["model"],
-            "kind": design.kind,
-            "images": len(photos) + int(selection is not None),
-            "revision": selection is not None,
-            "suggest_form": suggest_form,
-            "sculpt": sculpt,
-            "research": research,
-            "reverse": reverse,
-        },
-    )
+    metadata = {
+        "project_id": str(project_id),
+        "model": payload["model"],
+        "kind": design.kind,
+        "images": len(photos) + int(selection is not None),
+        "revision": selection is not None,
+        "suggest_form": suggest_form,
+        "sculpt": sculpt,
+        "research": research,
+        "reverse": reverse,
+    }
+    if public:
+        row = await studio_budget.reserve_public(db, user, maximum, identifier, metadata)
+    else:
+        row = await studio_budget.reserve(db, user, studio_budget.DESIGN, maximum, identifier, metadata)
     await db.commit()
     references = ("", [])
     audit = {"landmark": "", "views": [], "checked": 0, "check": ""}
@@ -386,12 +388,12 @@ async def interpret(
         if response.status_code in (400, 401, 403, 404, 413, 422, 429):
             row.status = "refunded_pending" if lookup_cost else "released"
             row.credits_used = math.ceil(lookup_cost / 50_000)
-            await db.commit()
+            await studio_budget.finish_design(db, row)
             if response.status_code in (403, 404):
                 raise HTTPException(
                     503,
-                    "The selected AI model is unavailable for this project. "
-                    "No credits used. Keep editing or ask your instructor to check model access.",
+                    "The selected AI model is unavailable for this project. No credits used. "
+                    "Keep editing or contact support to check model access.",
                 )
             raise HTTPException(503, "Suggestion was declined before generation. No credits used.")
         response.raise_for_status()
@@ -476,7 +478,11 @@ async def interpret(
         await db.commit()
         raise HTTPException(
             503,
-            "Suggestion status is uncertain. The hold remains for instructor review. Do not retry.",
+            (
+                "Request status is uncertain. Your credits are held for review. Do not retry."
+                if public
+                else "Suggestion status is uncertain. The hold remains for instructor review. Do not retry."
+            ),
         ) from exc
     try:
         idea = proposed_design(
@@ -495,7 +501,7 @@ async def interpret(
         else:
             row.status = "refunded_pending"
             row.credits_used = credits
-        await db.commit()
+        await studio_budget.finish_design(db, row)
         if selection:
             raise HTTPException(
                 422,
@@ -504,7 +510,7 @@ async def interpret(
         raise HTTPException(502, "No usable suggestion was returned. Your credits were released.") from exc
     row.status = "charged" if credits <= maximum else "overrun"
     row.credits_used = min(maximum, credits)
-    await db.commit()
+    await studio_budget.finish_design(db, row)
     return {
         "design": idea.model_dump(exclude_none=True),
         "charged": min(maximum, credits),

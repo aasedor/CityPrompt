@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.rate_limit import enforce_rate_limit
+from app.core.render_credits import effective_render_credit_balance
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -54,6 +55,8 @@ async def _account_view(db, user):
     profile = UserResponse.model_validate(user)
     if studio_budget.enrolled(user):
         profile.render_credits = (await studio_budget.budget(db, user))["available"]
+    else:
+        profile.render_credits = effective_render_credit_balance(user)
     return profile
 
 

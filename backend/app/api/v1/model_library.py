@@ -63,7 +63,8 @@ async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth)
     if not studio_interpreter.enabled(user):
         return {"enabled": False}
     await check_project_permission(project_id, user, db, required="editor")
-    state = await studio_budget.budget(db, user)
+    public = bool(studio_budget.public_limit())
+    state = await (studio_budget.public_budget(db, user) if public else studio_budget.budget(db, user))
     funded = state.pop("class_available") >= studio_interpreter.MAX_CREDITS
     return {
         **state,
@@ -72,9 +73,11 @@ async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth)
         "maximum": studio_interpreter.MAX_CREDITS,
         "form_choice": True,
         "sculpt_available": True,
+        "park_generation": True,
+        "public_credits": public,
         "revision_available": True,
-        "research_available": get_settings().studio_astra_model == "gpt-6.3-astra",
-        "reverse_available": bool(getattr(get_settings(), "studio_vision_api_key", "")),
+        "research_available": not public and get_settings().studio_astra_model == "gpt-6.3-astra",
+        "reverse_available": not public and bool(getattr(get_settings(), "studio_vision_api_key", "")),
         "model": get_settings().studio_astra_model,
     }
 
