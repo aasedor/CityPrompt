@@ -478,8 +478,11 @@ async def interpret(
         await db.commit()
         raise HTTPException(
             503,
-            "Request status is uncertain. Your credits are held for review. Do not retry."
-            if public else "Suggestion status is uncertain. The hold remains for instructor review. Do not retry.",
+            (
+                "Request status is uncertain. Your credits are held for review. Do not retry."
+                if public
+                else "Suggestion status is uncertain. The hold remains for instructor review. Do not retry."
+            ),
         ) from exc
     try:
         idea = proposed_design(

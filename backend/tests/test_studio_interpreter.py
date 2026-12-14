@@ -99,9 +99,15 @@ async def test_public_quote_and_actual_charge_share_render_balance(isolated, mon
         dispatch.assert_awaited_once()
 
 
-@pytest.mark.parametrize("failure,balance,remaining", [
-    ("declined", 1000, 80), ("invalid", 1000, 72), ("timeout", 960, 40), ("overrun", 960, 0),
-])
+@pytest.mark.parametrize(
+    "failure,balance,remaining",
+    [
+        ("declined", 1000, 80),
+        ("invalid", 1000, 72),
+        ("timeout", 960, 40),
+        ("overrun", 960, 0),
+    ],
+)
 async def test_public_credits_survive_provider_failures(isolated, monkeypatch, failure, balance, remaining):
     f = isolated
     public_settings(monkeypatch, f.user)
@@ -157,8 +163,9 @@ async def test_public_cap_and_account_locks_across_users(isolated, monkeypatch):
     f = isolated
     config = public_settings(monkeypatch, f.user, 40)
     async with f.sessions() as db:
-        second = User(id=uuid.uuid4(), email=f"{uuid.uuid4()}@test.invalid", role="admin",
-                      full_name="QA", render_credits=45)
+        second = User(
+            id=uuid.uuid4(), email=f"{uuid.uuid4()}@test.invalid", role="admin", full_name="QA", render_credits=45
+        )
         db.add(second)
         await db.commit()
 

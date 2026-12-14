@@ -37,11 +37,13 @@ async def public_budget(db, user, at=None):
     at = at or datetime.now(timezone.utc)
     start, end = month_window(at)
     log = ApiUsageLog
-    total, overrun = (await db.execute(
-        select(func.sum(log.credits_used), func.count().filter(log.status == "overrun")).where(
-            log.operation == PUBLIC_DESIGN, log.created_at >= start, log.created_at < end
+    total, overrun = (
+        await db.execute(
+            select(func.sum(log.credits_used), func.count().filter(log.status == "overrun")).where(
+                log.operation == PUBLIC_DESIGN, log.created_at >= start, log.created_at < end
+            )
         )
-    )).one()
+    ).one()
     pending = await db.scalar(
         select(func.sum(log.credits_used)).where(
             log.user_id == user.id, log.operation == PUBLIC_DESIGN, log.status.in_(("held", "uncertain"))
@@ -79,8 +81,14 @@ async def reserve_public(db, user, credits, identifier, metadata):
         account.credits_reset_at = now
     account.render_credits = state["available"] - credits
     row = ApiUsageLog(
-        id=identifier, provider="openai", user_id=account.id, operation=PUBLIC_DESIGN, status="held",
-        credits_used=credits, created_at=now, metadata_={**metadata, "maximum": credits},
+        id=identifier,
+        provider="openai",
+        user_id=account.id,
+        operation=PUBLIC_DESIGN,
+        status="held",
+        credits_used=credits,
+        created_at=now,
+        metadata_={**metadata, "maximum": credits},
     )
     db.add(row)
     return row
