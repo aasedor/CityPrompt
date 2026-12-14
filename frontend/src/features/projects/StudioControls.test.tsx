@@ -2,8 +2,26 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEffect } from 'react';
-import { StudioSaveStatus, StudioToolSheet } from './StudioControls';
+import { StudioControls, StudioSaveStatus, StudioToolSheet } from './StudioControls';
 afterEach(()=>vi.unstubAllGlobals());
+
+describe('project tools', () => {
+  it('keeps layers and reporting in the 3D studio even with a legacy map handler', () => {
+    const props = {
+      layersOpen: false, onLayers: vi.fn(), onReport: vi.fn(), onTeam: vi.fn(),
+      onVersions: vi.fn(), onHelp: vi.fn(), onPlanMap: vi.fn(),
+    };
+    render(<StudioControls {...props} />);
+    expect(screen.queryByRole('button', { name: 'Plan map' })).not.toBeInTheDocument();
+    for (const [name, action] of [
+      ['Layers', props.onLayers], ['Planning report', props.onReport], ['Share', props.onTeam],
+      ['Versions', props.onVersions], ['Help', props.onHelp],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(action).toHaveBeenCalledOnce();
+    }
+  });
+});
 
 describe('drawing save recovery',()=>{
   it('keeps recovery visible before the tools even when compact tools are collapsed',()=>{
