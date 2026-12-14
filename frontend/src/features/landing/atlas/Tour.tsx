@@ -210,17 +210,6 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
     } else render.current?.draw(camera, compare ? split : 0);
   }, [camera, focus, compare, split, orthographic, ready, aspect, full]);
 
-  const orbit = (degrees: number, dx = 0, dy = 0) => {
-    showInfo(undefined);
-    hover(undefined);
-    setTarget(-1);
-    setCamera((c) => ({ ...c, yaw: (c.yaw + degrees + 360) % 360 }));
-    if (dx || dy) setFocus((f) => panFocus(f, frame, dx, dy));
-  };
-  function turn(degrees: number) {
-    if (orthographic) orbit(degrees);
-    else shift(degrees, 0);
-  }
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const pt = pointers.current.get(e.pointerId);
     if (!ready) return;
@@ -237,10 +226,11 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       const before = Math.hypot(pt.x - other.x, pt.y - other.y);
       const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
       if (after > 5 && before > 5) shift(0, 0, before / after);
-    } else if (orthographic) {
-      const dx = (e.clientX - pt.x) / w,
-        dy = (e.clientY - pt.y) / h;
-      orbit(e.shiftKey ? 0 : -dx * 180, e.shiftKey ? dx : 0, dy);
+    } else if (orthographic && e.shiftKey) {
+      showInfo(undefined);
+      hover(undefined);
+      setTarget(-1);
+      setFocus(panFocus(focus, frame, (e.clientX - pt.x) / w, (e.clientY - pt.y) / h));
     } else {
       shift(
         -Math.atan((2 * (e.clientX - pt.x) * fx) / w) / rad,
@@ -251,10 +241,10 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   }
   function key(e: KeyboardEvent) {
     const moves: Record<string, () => void> = {
-      ArrowLeft: () => turn(-10),
-      ArrowRight: () => turn(10),
-      ArrowUp: () => (orthographic ? orbit(0, 0, 0.085) : shift(0, 7)),
-      ArrowDown: () => (orthographic ? orbit(0, 0, -0.085) : shift(0, -7)),
+      ArrowLeft: () => shift(-10, 0),
+      ArrowRight: () => shift(10, 0),
+      ArrowUp: () => shift(0, 7),
+      ArrowDown: () => shift(0, -7),
       '+': () => shift(0, 0, 0.85),
       '=': () => shift(0, 0, 0.85),
       '-': () => shift(0, 0, 1.18),
@@ -273,7 +263,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
         ? projectSite(frame, mark.name)
         : project(camera, mark.yaw, mark.pitch, aspect)
       : null;
-  const bearing = Math.round(orthographic ? frame.yaw : camera.yaw) % 360;
+  const bearing = Math.round(camera.yaw) % 360;
   const content = (
     <div
       className={'cp-tour' + (full ? ' cp-full' : '')}
@@ -304,7 +294,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
         tabIndex={ready ? 0 : -1}
         aria-label={
           orthographic
-            ? 'Bow River isometric model. Drag horizontally to orbit or vertically to pan. Shift-drag to pan freely. Use arrow keys, plus and minus, or Home.'
+            ? 'Bow River isometric model. Drag or press arrow keys to look around. Shift-drag to pan freely. Use plus and minus to zoom. Home resets the view.'
             : 'Bow River panorama. Select a place to see its plan. Drag or press arrow keys to look around. Use plus and minus to zoom. Home resets the view.'
         }
         style={{ opacity: ready ? 1 : 0, cursor: hovered ? 'pointer' : undefined }}
@@ -466,7 +456,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       )}
       {ready ? (
         <div className="cp-views">
-          <button type="button" aria-label="Turn left" onClick={() => turn(-32)}>
+          <button type="button" aria-label="Turn left" onClick={() => shift(-32, 0)}>
             <ChevronLeft size={19} />
           </button>
           <select
@@ -491,7 +481,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
               </option>
             ))}
           </select>
-          <button type="button" aria-label="Turn right" onClick={() => turn(32)}>
+          <button type="button" aria-label="Turn right" onClick={() => shift(32, 0)}>
             <ChevronRight size={19} />
           </button>
         </div>
@@ -502,9 +492,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       )}
       {full && ready && !compare && !info && target === 0 && (
         <div className="cp-hint">
-          {orthographic
-            ? 'Drag sideways to orbit or vertically to pan'
-            : 'Drag or use arrow keys to look around'}
+          Drag or use arrow keys to look around
         </div>
       )}
       {ready && modelStatus === 'error' && (

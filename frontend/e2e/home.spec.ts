@@ -101,6 +101,43 @@ test('keeps both sides in Documentary if a district layer fails on a phone', asy
   await expect(split).toHaveValue('49');
 });
 
+test('the same drag, keyboard and turn controls keep both views on the same heading', async ({ page }) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Compare').click();
+  const picker = page.getByRole('combobox', { name: 'Look toward' });
+  const bearing = picker.locator('option:checked');
+  const slider = page.getByRole('slider');
+  await slider.press('ArrowRight');
+  const drag = async () => {
+    await picker.selectOption({ label: 'Overview' });
+    const canvas = page.getByLabel(/Bow River (panorama\.|isometric model)/);
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('Missing tour surface');
+    const y = box.y + box.height * 0.32;
+    await page.mouse.move(box.x + box.width * 0.4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(bearing).toHaveText(/^\d+°/);
+    return bearing.innerText();
+  };
+  const original = await drag();
+  expect(parseInt(original, 10)).toBeLessThan(232);
+  await button('Isometric').click();
+  const model = page.getByLabel(/Bow River isometric model/);
+  await expect(model).toBeVisible();
+  await expect(bearing).toHaveText(original);
+  expect(await drag()).toEqual(original);
+  await model.press('ArrowLeft');
+  await button('Turn right').click();
+  const next = parseInt(original, 10) - 10 + 32;
+  await expect(bearing).toHaveText(`${next}° · Look toward`);
+  await button('Documentary').click();
+  await expect(bearing).toHaveText(`${next}° · Look toward`);
+  await expect(slider).toHaveValue('51');
+});
+
 test('isometric orbits actual geometry and exposes the matching plan', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Isometric', exact: true }).click();
