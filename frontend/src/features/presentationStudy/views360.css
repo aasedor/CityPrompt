@@ -243,6 +243,15 @@
   color: #4a6063;
   font-size: 13px;
 }
+.v360 .v360-confirm {
+  display: grid;
+  gap: 8px;
+}
+.v360 .v360-danger {
+  background: #fde2df;
+  border-color: #8a1c12;
+  color: #6b140c;
+}
 .v360 aside p.v360-change {
   background: #fff0c5;
   padding: 10px;

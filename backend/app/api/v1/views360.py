@@ -4,10 +4,11 @@ from datetime import datetime, timezone
 import hashlib
 from io import BytesIO
 import json
+import logging
 from typing import Literal
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
@@ -21,6 +22,7 @@ from app.core.security import check_project_permission, require_auth
 from app.models.models import Project, User
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 MAX_BYTES = 48 * 1024 * 1024
 MAX_VIEWS = 60
 INDEX = "saved_views360"
@@ -58,6 +60,19 @@ def validate_frames(data: bytes, sizes: list[int]) -> None:
                 image.load()
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
             raise HTTPException(422, "Invalid 360° frame") from exc
+
+
+def delete_frames(prefix: str) -> None:
+    """Best effort: an orphaned object is harmless once the index no longer lists it."""
+    client = _s3_client()
+    try:
+        for ext in (".bin", ".jpg"):
+            try:
+                client.delete_object(Bucket=get_settings().s3_bucket_name, Key=prefix + ext)
+            except Exception:  # Storage cleanup must not undo a committed delete.
+                logger.warning("Could not delete 360 view object %s%s", prefix, ext, exc_info=True)
+    finally:
+        client.close()
 
 
 def store_frames(prefix: str, data: bytes, thumbnail_size: int) -> None:
@@ -142,3 +157,30 @@ async def save_view(
     project.metadata_ = {**(project.metadata_ or {}), INDEX: [result, *items]}
     await db.flush()
     return result
+
+
+FILES = "/api/v1/files/"
+
+
+@router.delete("/{project_id}/views360/{view_id}", status_code=204)
+async def delete_view(
+    project_id: uuid.UUID,
+    view_id: uuid.UUID,
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    """Remove a saved view and its frames. Repeating the request is harmless."""
+    await check_project_permission(project_id, user, db, required="editor")
+    project, items = await _index(project_id, db, lock=True)
+    removed = [item for item in items if item["id"] == str(view_id)]
+    if removed:
+        project.metadata_ = {**(project.metadata_ or {}), INDEX: [item for item in items if item not in removed]}
+        await db.commit()
+        # Only this view's own content-addressed objects, never a path taken on trust.
+        own = f"projects/{project_id}/views360/{view_id}/"
+        for item in removed:
+            url = str(item.get("frames_url", ""))
+            prefix = url.removeprefix(FILES).removesuffix(".bin")
+            if url.startswith(FILES + own) and url.endswith(".bin") and "/" not in prefix.removeprefix(own):
+                await run_in_threadpool(delete_frames, prefix)
+    return Response(status_code=204)

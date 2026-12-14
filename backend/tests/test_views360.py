@@ -104,3 +104,51 @@ def test_rejects_incorrect_format_or_dimensions(package):
     wrong = jpeg((400, 301))
     with pytest.raises(HTTPException):
         views.validate_frames(wrong + data[sizes[0] :], [len(wrong), *sizes[1:]])
+
+
+@pytest.mark.asyncio
+async def test_delete_frees_a_slot_and_removes_only_its_own_frames(world, package, monkeypatch):
+    project, db, _storage, permission = world
+    info, data = package
+    deleted = Mock()
+    monkeypatch.setattr(views, "delete_frames", deleted)
+    user = object()
+    monkeypatch.setattr(views, "MAX_VIEWS", 2)
+    kept = await views.save_view(project.id, uuid4(), json.dumps(info), UploadFile(BytesIO(data)), user, db)
+    gone_id = uuid4()
+    gone = await views.save_view(project.id, gone_id, json.dumps(info), UploadFile(BytesIO(data)), user, db)
+    with pytest.raises(HTTPException) as full:
+        await views.save_view(project.id, uuid4(), json.dumps(info), UploadFile(BytesIO(data)), user, db)
+    assert full.value.status_code == 409
+
+    await views.delete_view(project.id, gone_id, user, db)
+    permission.assert_called_with(project.id, user, db, required="editor")
+    assert project.metadata_[views.INDEX] == [kept]
+    deleted.assert_called_once_with(gone["frames_url"].removeprefix("/api/v1/files/").removesuffix(".bin"))
+    assert project.metadata_["saved_renders"] == [{"id": "keep"}]
+    # Repeating the delete, or deleting an unknown view, changes nothing.
+    await views.delete_view(project.id, gone_id, user, db)
+    deleted.assert_called_once()
+    await views.save_view(project.id, uuid4(), json.dumps(info), UploadFile(BytesIO(data)), user, db)
+    assert len(project.metadata_[views.INDEX]) == 2
+
+
+@pytest.mark.asyncio
+async def test_delete_needs_editor_and_ignores_foreign_storage_paths(world, monkeypatch):
+    project, db, _storage, permission = world
+    deleted = Mock()
+    monkeypatch.setattr(views, "delete_frames", deleted)
+    view_id = uuid4()
+    other = uuid4()
+    project.metadata_[views.INDEX] = [
+        {"id": str(view_id), "frames_url": f"/api/v1/files/projects/{other}/views360/{view_id}/abc.bin"}
+    ]
+    permission.side_effect = HTTPException(403)
+    with pytest.raises(HTTPException) as forbidden:
+        await views.delete_view(project.id, view_id, object(), db)
+    assert forbidden.value.status_code == 403
+    assert len(project.metadata_[views.INDEX]) == 1
+    permission.side_effect = None
+    await views.delete_view(project.id, view_id, object(), db)
+    assert project.metadata_[views.INDEX] == []
+    deleted.assert_not_called()

@@ -28,6 +28,7 @@ export function useViews360(
   const [noCrypto, setNoCrypto] = useState(false);
   const [notice, setNotice] = useState<Saved360>();
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const controller = useRef<AbortController>();
   const key = useMemo(
     () => designKey(zones, buildings, detailsRevision),
@@ -147,7 +148,8 @@ export function useViews360(
               ? 'Design changed during capture. Please try again.'
               : e instanceof Error && !('isAxiosError' in e)
                 ? e.message
-                : 'Could not save this view. Check your connection and Project Renders before retrying.',
+                : (serverDetail(e) ??
+                  'Could not save this view. Check your connection and Project Renders before retrying.'),
         });
       void queryClient.invalidateQueries({ queryKey: scope });
     } finally {
@@ -155,6 +157,21 @@ export function useViews360(
         controller.current = undefined;
         setBusy(false);
       }
+    }
+  }
+  /** Delete a saved view for the whole project. Throws when the server refuses. */
+  async function remove(item: Saved360) {
+    if (!id || controller.current || removing) return false;
+    setRemoving(true);
+    try {
+      await api.delete(PROJECT_VIEWS(id) + '/' + item.id);
+      await queryClient.cancelQueries({ queryKey: scope });
+      queryClient.setQueryData<Saved360[]>(scope, (old) => (old ?? []).filter((x) => x.id !== item.id));
+      setSelected((open) => (open?.id === item.id ? undefined : open));
+      setNotice((shown) => (shown?.id === item.id ? undefined : shown));
+      return true;
+    } finally {
+      setRemoving(false);
     }
   }
   return {
@@ -174,6 +191,8 @@ export function useViews360(
     notice,
     setNotice,
     generate,
+    remove,
+    removing,
     cancel: () => {
       if (controller.current) controller.current.abort();
       else setJob(undefined);
@@ -181,3 +200,11 @@ export function useViews360(
   };
 }
 export type Views360 = ReturnType<typeof useViews360>;
+
+/** A short server explanation, such as the project's 360° storage limit. */
+export function serverDetail(error: unknown): string | undefined {
+  const detail = (error as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
+  return detail && [409, 413, 422].includes(detail.status ?? 0) && typeof detail.data?.detail === 'string'
+    ? detail.data.detail
+    : undefined;
+}

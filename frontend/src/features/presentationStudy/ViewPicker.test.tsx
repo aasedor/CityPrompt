@@ -98,3 +98,24 @@ it('does not reuse a prior pin when Add new view is pressed or generate during a
   click(submit);
   expect(data.generate).not.toHaveBeenCalled();
 });
+it('deletes a saved view only after confirmation and reports a failed delete', async () => {
+  const data = launch([latest]);
+  const remove = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(true);
+  Object.assign(data, { remove, removing: false });
+  click('Delete view');
+  expect(remove).not.toHaveBeenCalled();
+  click('Keep view');
+  expect(screen.queryByRole('group', { name: 'Confirm delete' })).toBeNull();
+  click('Delete view');
+  click('Yes, delete');
+  expect(remove).toHaveBeenCalledWith(latest);
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  click('Yes, delete');
+  expect(remove).toHaveBeenCalledTimes(2);
+  await vi.waitFor(() => expect(screen.queryByRole('group', { name: 'Confirm delete' })).toBeNull());
+});
+it('offers no delete to viewers', () => {
+  const data = { views: [latest], design: 'current', open: vi.fn(), generate: vi.fn(), setLive: vi.fn() } as unknown as Views360;
+  render(<ViewPicker source={source} title="My project" data={data} onClose={vi.fn()} reason="" canEdit={false} />);
+  expect(screen.queryByRole('button', { name: 'Delete view' })).toBeNull();
+});

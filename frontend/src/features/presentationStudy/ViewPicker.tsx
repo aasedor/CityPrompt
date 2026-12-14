@@ -54,6 +54,8 @@ export default function ViewPicker({
   );
   const [height, setHeight] = useState(initial?.altitude ?? suggestion.height);
   const [redo, setRedo] = useState(!!initial);
+  const [confirmDelete, setConfirmDelete] = useState<string>();
+  const [deleteError, setDeleteError] = useState('');
   const selected = draft ?? current;
   const busy = data.busy;
   const drag = useRef<{ x: number; y: number; start: View; dragged: boolean }>();
@@ -374,6 +376,48 @@ export default function ViewPicker({
                 >
                   Regenerate view
                 </button>
+              )}
+              {canEdit &&
+                (confirmDelete === current.id ? (
+                  <div role="group" aria-label="Confirm delete" className="v360-confirm">
+                    <p>
+                      Delete view {number(current)} for everyone in this project? Its images can't be recovered.
+                    </p>
+                    <button
+                      className="v360-danger"
+                      disabled={data.removing}
+                      onClick={() => {
+                        setDeleteError('');
+                        data.remove(current).then(
+                          (done) => {
+                            if (!done) return;
+                            setConfirmDelete(undefined);
+                            setPicked(undefined);
+                          },
+                          () => setDeleteError('Could not delete this view. Check your connection and try again.'),
+                        );
+                      }}
+                    >
+                      {data.removing ? 'Deleting…' : 'Yes, delete'}
+                    </button>
+                    <button disabled={data.removing} onClick={() => setConfirmDelete(undefined)}>
+                      Keep view
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setDeleteError('');
+                      setConfirmDelete(current.id);
+                    }}
+                  >
+                    Delete view
+                  </button>
+                ))}
+              {deleteError && (
+                <p role="alert" className="v360-change">
+                  {deleteError}
+                </p>
               )}
             </section>
           )}
