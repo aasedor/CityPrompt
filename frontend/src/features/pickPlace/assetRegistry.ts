@@ -271,12 +271,18 @@ export function individualStarterHome(asset: CatalogueAsset): CatalogueAsset {
 
 // Local review fixtures retain their saved identity, but do not offer a new
 // placement in hosted builds until the exact model has a runtime binding.
+const reviewOnly = new Set(validation.entries
+  .filter(row => row.domain === 'building' && row.binding === 'fixed-native-review')
+  .map(row => row.placement_id));
+
+/** Deliberately excluded placements are not missing catalogue registrations. */
+export function validationEntriesForBuild(hosted: boolean) {
+  return hosted ? validation.entries.filter(row => !reviewOnly.has(row.placement_id)) : validation.entries;
+}
+
 export function validationAssetsForBuild(hosted: boolean): CatalogueAsset[] {
   const assets = validation.assets as CatalogueAsset[];
   if (!hosted) return assets;
-  const reviewOnly = new Set(validation.entries
-    .filter(row => row.domain === 'building' && row.binding === 'fixed-native-review')
-    .map(row => row.placement_id));
   return assets.map(asset => reviewOnly.has(asset.id) ? { ...asset, readiness: 'candidate' } : asset);
 }
 

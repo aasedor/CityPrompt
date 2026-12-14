@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOGUE_ASSETS, isPlaceable, validateRegistry, validationAssetsForBuild } from './assetRegistry';
+import { CATALOGUE_ASSETS, isPlaceable, validateRegistry, validationAssetsForBuild, validationEntriesForBuild } from './assetRegistry';
 import { CANONICAL_CHOICES, CLASSROOM_CHOICES } from './canonicalCatalogue';
 import roster from '@/data/validationCatalogue.json';
 import expansion from '@/data/classroomExpansion.json';
@@ -34,6 +34,8 @@ describe('exact local validation catalogue', () => {
     const local = validationAssetsForBuild(false);
     const held = roster.entries.filter(row => row.domain === 'building' && row.binding === 'fixed-native-review');
     expect(held.length).toBeGreaterThan(0);
+    expect(validationEntriesForBuild(false)).toEqual(roster.entries);
+    expect(validationEntriesForBuild(true)).toEqual(roster.entries.filter(row => !held.includes(row)));
     for (const row of held) {
       const before = local.find(asset => asset.id === row.placement_id)!;
       const after = hosted.find(asset => asset.id === row.placement_id)!;
