@@ -398,6 +398,32 @@ test.describe('Integrated project workspace', () => {
     expect(await countInGlb()).toBe(5);
   });
 
+  test('keeps section selection thin and deletes a figure independently of the street', async ({page}) => {
+    await page.goto('/projects/proj-1');
+    await revealPlanningTools(page);
+    await page.getByRole('button',{name:'Streets',exact:true}).click();
+    await page.getByRole('button',{name:'Custom cross-section',exact:true}).click();
+    const editor=page.getByRole('dialog',{name:'Custom cross-section'});
+    const cars=editor.getByRole('button',{name:/Swap Car in Travel lane/i});
+    await expect(cars).toHaveCount(2);
+    await cars.first().click();
+    await expect(cars.first()).toHaveCSS('outline-style','none');
+    const ring=cars.first().locator('[data-pick-ring]');
+    await expect(ring).toHaveCSS('vector-effect','non-scaling-stroke');
+    await expect(ring).toHaveCSS('visibility','visible');
+    await expect(ring).toHaveCSS('fill','none');
+    await page.keyboard.press('Delete');
+    await expect(cars).toHaveCount(1);
+    const lanes=editor.getByLabel('Street bands',{exact:true}).getByRole('button',{name:/^Travel lane/});
+    await expect(lanes).toHaveCount(2);
+    await lanes.first().click();
+    await editor.getByRole('button',{name:'Restore illustration'}).click();
+    await expect(cars).toHaveCount(2);
+    await editor.getByRole('button',{name:'Add details',exact:true}).click();
+    await editor.getByLabel('Search furnishings').fill('batting cage');
+    await expect(editor.getByText('No matching details')).toBeVisible();
+  });
+
   test('reverses one selected SUV and restores its forward elevation',async({page})=>{
     await page.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
     await page.goto('/projects/proj-1');await revealPlanningTools(page);
@@ -425,7 +451,7 @@ test.describe('Integrated project workspace', () => {
     await expect(lanes.nth(1)).toHaveAttribute('aria-label',other!);
     await editor.getByRole('button',{name:/Swap Car in Travel lane/i}).click();
     await editor.getByRole('button',{name:'↓ Reverse',exact:true}).click();
-    await expect(editor.locator('image[role="button"][href$="sedan-reverse.webp"]')).toHaveCount(1);
+    await expect(editor.getByRole('button',{name:/Swap Car in Travel lane/i}).locator('image[href$="sedan-reverse.webp"]')).toHaveCount(1);
     await expect(image).toHaveAttribute('href',front!);
     await editor.getByText('Comparison and export',{exact:true}).click();
     const pending=page.waitForEvent('download');

@@ -1,4 +1,4 @@
-import {sectionDetails, groundBounds, validPlacement, type Placement, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
+import {sectionDetails, sectionOnly, groundBounds, validPlacement, type Placement, detailCentre, type PlacedDetail} from './sectionDetailCatalogue';
 import type { SiteZoneProperties } from '@/types';
 
 export const CUSTOM_STREET_ID = 'custom_street_section_v1';
@@ -47,6 +47,7 @@ export interface SectionBand {
   raised?: boolean;
   turn?: boolean;
   figureId?: string;
+  hideFigure?: boolean;
   details?: PlacedDetail[];
   fixture?: Fixture;
   fixturePlacement?: Placement;
@@ -92,18 +93,19 @@ export function fixtureOffset(b: SectionBand) {
   const space = b.fixture ? Math.max(0, (b.width - fixtureSizes[b.fixture].width) / 2) : 0;
   return Math.max(-space, Math.min(space, b.fixtureOffset ?? 0));
 }
-export function clearWidth(b: SectionBand) {
-  const occupied = (b.details ?? []).map(d => {
+export function clearStrip(b: SectionBand) {
+  const occupied = (b.details ?? []).filter(d=>!sectionOnly(d.id)).map(d => {
     const centre = detailCentre(d,b.width);
     const [left,right]=groundBounds(d.id);
     return [centre+left,centre+right];
   });
   const defaultPlant=b.type==='boulevard'?'aspen':b.type==='median'?'grass':b.type==='setback'?'bearberry':undefined;
-  if(b.figureId){
-    const [left,right]=groundBounds(b.figureId);
-    const centre=detailCentre({id:b.figureId,position:.5},b.width);
+  const figure=b.figureId ?? (b.type==='buffer' && !b.hideFigure ? 'detail-street-bollard' : undefined);
+  if(figure && !sectionOnly(figure)){
+    const [left,right]=groundBounds(figure);
+    const centre=detailCentre({id:figure,position:.5},b.width);
     occupied.push([centre+left,centre+right]);
-  } else if(defaultPlant){
+  } else if(!b.hideFigure && !b.figureId && defaultPlant){
     const base=fixtureSizes[defaultPlant].width;
     occupied.push([(b.width-base)/2,(b.width+base)/2]);
   }
@@ -111,12 +113,18 @@ export function clearWidth(b: SectionBand) {
     const x=b.width/2+fixtureOffset(b), half=fixtureSizes[b.fixture].width/2;
     occupied.push([x-half,x+half]);
   }
-  let end=0, widest=0;
+  let end=0, widest=0, start=0;
   for(const [left,right] of occupied.sort((a,b)=>a[0]-b[0])) {
-    widest=Math.max(widest,left-end);
+    if(left-end>widest) {
+      widest=left-end;
+      start=end;
+    }
     end=Math.max(end,right);
   }
-  return Math.max(widest,b.width-end);
+  return b.width-end>widest ? {start:end,width:b.width-end} : {start,width:widest};
+}
+export function clearWidth(b: SectionBand) {
+  return clearStrip(b).width;
 }
 export function validBands(value: unknown): value is SectionBand[] {
   return (
@@ -136,6 +144,7 @@ export function validBands(value: unknown): value is SectionBand[] {
         (b.turn === undefined || (b.type === 'travel_lane' && typeof b.turn === 'boolean')) &&
         (b.raised === undefined || typeof b.raised === 'boolean') &&
         (b.figureId === undefined || sectionDetails.has(b.figureId)) &&
+        (b.hideFigure === undefined || (typeof b.hideFigure === 'boolean' && !(b.hideFigure && b.figureId))) &&
         (b.details === undefined || (Array.isArray(b.details) && b.details.length <= 12 &&
           b.details.every((d: PlacedDetail) => d && sectionDetails.has(d.id) && Number.isFinite(d.position) && d.position >= 0 && d.position <= 1 && validPlacement(d.placement)))) &&
         validPlacement(b.fixturePlacement) &&

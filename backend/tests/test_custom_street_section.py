@@ -32,6 +32,17 @@ def custom_properties():
     }
 
 
+def test_deleted_illustration_persists_without_removing_the_band():
+    props = custom_properties()
+    band = props["custom_street_section"]["bands"][0]
+    band["hideFigure"] = True
+    validate_custom_street("road", props)
+    assert band["hideFigure"] and band["width"] == 2
+    band["hideFigure"] = "yes"
+    with pytest.raises(ValueError):
+        validate_custom_street("road", props)
+
+
 def test_same_width_edit_changes_compiled_identity():
     props = custom_properties()
     validate_custom_street("road", props)

@@ -1,5 +1,5 @@
 import { blockPoints, furnishingLayout } from './furnishingLayout';
-import { sectionDetails, groundWidth, detailCentre, type Placement, swapFamily } from './sectionDetailCatalogue';
+import { sectionDetails, sectionOnly, groundWidth, detailCentre, type Placement, swapFamily } from './sectionDetailCatalogue';
 import { SectionDetailTray } from './SectionDetailTray';
 import { useRef, useMemo, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -166,12 +166,27 @@ export function CustomSectionEditor({
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function swap(type: Part) {
-    patchBand({type, figureId:undefined, direction: directionAllowed(type) ? band.direction : undefined,
+    patchBand({type, figureId:undefined, hideFigure:undefined, direction: directionAllowed(type) ? band.direction : undefined,
       turn: type === 'travel_lane' ? band.turn : undefined});
     setShowSwaps(false);
   }
   function patchBand(patch: Partial<SectionBand>) {
     setSection({ ...section, bands: bands.map((b, i) => (i === active ? { ...b, ...patch } : b)) });
+  }
+  function removeBand() {
+    if (setSection({ ...section, bands: bands.filter((_, i) => active !== i) })) {
+      select(Math.max(0, active - 1));
+      inspect(false);
+    }
+  }
+  function removeSelected() {
+    if (!band) return;
+    if (picked?.band === active) {
+      if (picked.slot === 'figure') patchBand({ figureId: undefined, hideFigure: true });
+      else if (picked.slot === 'fixture')
+        patchBand({ fixture: undefined, fixtureOffset: undefined, fixturePlacement: undefined });
+      else patchBand({ details: band.details?.filter((_, i) => i !== picked.slot) });
+    } else if (inspecting) removeBand();
   }
   function lock(kind: 'curb' | 'centreline' | 'property') {
     const metres = kind === 'property' ? design.rightOfWay : sectionWidth(bands.slice(0, active + 1));
@@ -273,7 +288,13 @@ export function CustomSectionEditor({
   );
   return (
     <StudioDialog title="Custom cross-section" onClose={onClose}>
-      <div className="space-y-5 p-4 text-slate-900 sm:p-6">
+      <div className="space-y-5 p-4 text-slate-900 sm:p-6" onKeyDown={event => {
+        if (event.key !== 'Delete' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          (event.target as Element).closest('input, textarea, select, [contenteditable]')) return;
+        event.stopPropagation();
+        event.preventDefault();
+        if (!event.repeat) removeSelected();
+      }}>
         {projectId && (
           <ProjectStreetDesigns key={documentKey} project={projectId} design={design} onOpen={openDesign} />
         )}
@@ -446,7 +467,7 @@ export function CustomSectionEditor({
               Undo
             </button>
           </div>
-          {bands.some((b) => b.type === 'boulevard' && !b.figureId) && (
+          {bands.some((b) => b.type === 'boulevard' && !b.figureId && !b.hideFigure) && (
             <label className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-stone-50 px-3 py-2 text-sm">
               <span className="font-semibold">
                 Trembling aspen <i className="font-normal text-slate-600">Populus tremuloides</i>
@@ -469,6 +490,7 @@ export function CustomSectionEditor({
                 style={{ aspectRatio: span / frame.height }}
               >
                 <StreetSectionDrawing
+                  selected={picked}
                   bands={bands}
                   active={active}
                   frame={frame}
@@ -577,6 +599,7 @@ export function CustomSectionEditor({
               <div className="flex flex-wrap gap-2">
                 {laneDirections}
                 {picked.slot==='figure' && band.figureId && <button type="button" className={control} onClick={()=>patchBand({figureId:undefined})}>Restore original</button>}
+                <button type="button" className={control+' text-red-800'} onClick={removeSelected}>Delete</button>
                 <button type="button" className={control} onClick={()=>pick(undefined)}>Done</button>
               </div></div>
             {movable && <p className="text-sm">Drag ↔ to move · Ground-level clear strip {clearWidth(band).toFixed(2)} m</p>}
@@ -587,6 +610,8 @@ export function CustomSectionEditor({
               <strong className="text-sm">{sectionParts[band.type].label} · {band.width} m</strong>
               {laneDirections}
               <button type="button" aria-expanded={showSwaps} className={control} onClick={()=>setShowSwaps(!showSwaps)}>Swap component</button>
+              {band.hideFigure && <button type="button" className={control} onClick={()=>patchBand({hideFigure:undefined})}>Restore illustration</button>}
+              <button type="button" className={control+' text-red-800'} onClick={removeBand}>Delete component</button>
               <button type="button" className={control} onClick={()=>{inspect(false);setShowSwaps(false);}}>Done</button>
             </div>
             {showSwaps && <div className="mt-2 flex flex-wrap gap-1.5">
@@ -598,13 +623,16 @@ export function CustomSectionEditor({
           {bands.some((b) => b.type === 'median' || b.type === 'setback') && (
             <p className="px-3 pt-2 text-xs text-slate-700">
               {[
-                bands.some((b) => b.type === 'median' && !b.figureId) && 'Median · Blue grama grass',
-                bands.some((b) => b.type === 'setback' && !b.figureId) && 'Setback · Common bearberry',
+                bands.some((b) => b.type === 'median' && !b.figureId && !b.hideFigure) && 'Median · Blue grama grass',
+                bands.some((b) => b.type === 'setback' && !b.figureId && !b.hideFigure) && 'Setback · Common bearberry',
               ]
                 .filter(Boolean)
                 .join('　/　')}
             </p>
           )}
+          <p className="px-3 pt-2 text-xs text-slate-600">
+            People and vehicles show scale here only. Planting and street furniture appear in 3D.
+          </p>
           {advice.some(Boolean) && (
             <ul
               aria-label="Component width feedback"
@@ -661,7 +689,7 @@ export function CustomSectionEditor({
             {!!band.details?.length && <div className="w-full space-y-1" aria-label="Placed furnishings">
               {band.details.map((d,i)=><div key={i} className="flex flex-wrap items-center gap-3 text-sm">
                 <strong>{sectionDetails.get(d.id)!.label}</strong>
-                {placementControls(d.placement,placement=>patchBand({details:band.details!.map((item,j)=>i===j?{...item,placement}:item)}))}
+                {sectionOnly(d.id) ? 'Section only' : placementControls(d.placement,placement=>patchBand({details:band.details!.map((item,j)=>i===j?{...item,placement}:item)}))}
                 <button type="button" className={control} aria-label={'Move '+sectionDetails.get(d.id)!.label} onClick={()=>{pick({band:active,slot:i,label:sectionDetails.get(d.id)!.label,family:swapFamily(sectionDetails.get(d.id)!)});drag.surface.current?.scrollIntoView({block:'center'});}}>Move</button>
                 {groundWidth(d.id)>band.width && <span>Wider than component</span>}
                 <button type="button" aria-label={'Remove '+sectionDetails.get(d.id)!.label} className="min-h-9 underline" onClick={()=>patchBand({details:band.details!.filter((_,j)=>j!==i)})}>Remove</button>
@@ -780,9 +808,13 @@ export function CustomSectionEditor({
                 aria-label="Furniture or planting"
                 className={control}
                 value={band.fixture ?? ''}
-                onChange={(e) =>
-                  patchBand({ fixture: (e.target.value as Fixture) || undefined, fixtureOffset: 0, fixturePlacement:e.target.value?{key:crypto.randomUUID(),spacing:0}:undefined })
-                }
+                onChange={(e) => {
+                  const fixture = (e.target.value as Fixture) || undefined;
+                  const edge = fixture && (band.type==='sidewalk' || band.type==='multi_use_pathway')
+                    ? Math.max(0,(band.width-fixtureSizes[fixture].width)/2) : 0;
+                  patchBand({ fixture, fixtureOffset:active<bands.length/2 ? edge : -edge,
+                    fixturePlacement:fixture?{key:crypto.randomUUID(),spacing:0}:undefined });
+                }}
               >
                 <option value="">None</option>
                 {Object.entries(fixtureSizes).map(([key, f]) => (
@@ -823,10 +855,7 @@ export function CustomSectionEditor({
             </button>
             <button
               className={control}
-              onClick={() => {
-                if (setSection({ ...section, bands: bands.filter((_, i) => active !== i) }))
-                  select(Math.max(0, active - 1));
-              }}
+              onClick={removeBand}
             >
               Remove
             </button>
