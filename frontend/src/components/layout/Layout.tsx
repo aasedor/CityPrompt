@@ -76,10 +76,33 @@ export function Layout() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2">
             <img src="/images/city-prompt-logo.png" alt="City Prompt" className="h-9 w-9 dark:invert sm:h-10 sm:w-10" />
-            <span className="text-sm font-black uppercase text-[#151515] sm:text-base">City Prompt</span>
+            <span className="hidden text-sm font-black uppercase text-[#151515] min-[365px]:inline sm:text-base">City Prompt</span>
           </Link>
 
-          <nav className="hidden items-center gap-3 sm:flex">
+          {isAuthenticated && user && (
+            <div
+              role="status"
+              aria-label="Available credits"
+              title={canAdmin ? "Creator credits. Image renders are exempt for this account." : "Available for images and AI designs"}
+              className={`ml-auto mr-3 flex shrink-0 items-center gap-1.5 rounded-full border-2 border-[#151515] px-2 py-1 text-xs sm:px-3 font-black uppercase shadow-[3px_3px_0_0_#151515] ${
+                renderCredits <= 0
+                  ? 'bg-red-50 text-red-600'
+                  : renderCredits <= 100
+                    ? 'bg-[#f2b84b] text-[#151515]'
+                    : 'bg-[#c9ff3d] text-[#151515]'
+              }`}
+            >
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5">
+                <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <text x="8" y="11.5" textAnchor="middle" fontSize="9" fontWeight="bold">
+                  C
+                </text>
+              </svg>
+              {renderCredits.toLocaleString('en-CA')} credits
+            </div>
+          )}
+
+          <nav className="hidden items-center gap-3 lg:flex">
             {showProjectsNav && (
               <Link to="/projects" className={navLinkClassName}>
                 Projects
@@ -96,26 +119,6 @@ export function Layout() {
                 <BarChart3 size={14} />
                 Analytics
               </Link>
-            )}
-
-            {isAuthenticated && user && !canAdmin && (
-              <div
-                className={`flex items-center gap-1.5 rounded-full border-2 border-[#151515] px-3 py-1 text-xs font-black uppercase shadow-[3px_3px_0_0_#151515] ${
-                  renderCredits <= 0
-                    ? 'bg-red-50 text-red-600'
-                    : renderCredits <= 100
-                      ? 'bg-[#f2b84b] text-[#151515]'
-                      : 'bg-[#c9ff3d] text-[#151515]'
-                }`}
-              >
-                <svg viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5">
-                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <text x="8" y="11.5" textAnchor="middle" fontSize="9" fontWeight="bold">
-                    T
-                  </text>
-                </svg>
-                {renderCredits.toLocaleString()} tokens
-              </div>
             )}
 
             <ThemeToggle />
@@ -175,7 +178,7 @@ export function Layout() {
 
           <button
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="rounded-full border-2 border-[#151515] bg-white p-2 text-[#151515] shadow-[3px_3px_0_0_#151515] transition hover:bg-[#c9ff3d] sm:hidden"
+            className="rounded-full border-2 border-[#151515] bg-white p-2 text-[#151515] shadow-[3px_3px_0_0_#151515] transition hover:bg-[#c9ff3d] lg:hidden"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -183,7 +186,7 @@ export function Layout() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t-2 border-[#151515] bg-[#fff9ec]/95 px-4 pb-4 pt-2 backdrop-blur-xl sm:hidden">
+          <div className="border-t-2 border-[#151515] bg-[#fff9ec]/95 px-4 pb-4 pt-2 backdrop-blur-xl lg:hidden">
             {showProjectsNav && (
               <Link to="/projects" onClick={() => setMobileMenuOpen(false)} className={`block ${mobileLinkClassName}`}>
                 Projects
