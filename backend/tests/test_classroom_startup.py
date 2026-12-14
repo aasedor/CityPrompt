@@ -103,27 +103,46 @@ async def test_unreviewed_starter_receipt_cannot_qualify_classroom_release(monke
 
 @pytest.mark.asyncio
 async def test_qualified_receipt_is_bound_to_the_reviewed_picker_and_live_api_streets(monkeypatch, tmp_path):
-    frozen = json.loads((Path(__file__).parents[2] / "seed/classroom-release/starter-v2.json").read_text(encoding="utf-8"))
+    frozen = json.loads(
+        (Path(__file__).parents[2] / "seed/classroom-release/starter-v2.json").read_text(encoding="utf-8")
+    )
     packaged = tmp_path / "classroomReleaseStarterV2.json"
     packaged.write_text(json.dumps(frozen), encoding="utf-8")
     monkeypatch.setattr(readiness, "PACKAGED_ROSTER", packaged, raising=False)
     native = [row for row in frozen["entries"] if row["representation"] == "native-modules"]
-    runtime = [{key: row[key] for key in ("domain", "archetypeId", "variantId", "representation", "revision")} for row in native]
-    recipes = [dict(id=row["variantId"], sourceArchetypeId=row["archetypeId"], sourceRecipeSha256=row["revision"]) for row in native]
+    runtime = [
+        {key: row[key] for key in ("domain", "archetypeId", "variantId", "representation", "revision")}
+        for row in native
+    ]
+    recipes = [
+        dict(id=row["variantId"], sourceArchetypeId=row["archetypeId"], sourceRecipeSha256=row["revision"])
+        for row in native
+    ]
     monkeypatch.setattr(readiness, "native_street_roster", lambda: {"entries": runtime}, raising=False)
     monkeypatch.setattr(readiness, "load_native_street_rows", lambda: recipes, raising=False)
     receipt = {
-        "schema": "cityprompt.classroom-preflight@2", "release": frozen["releaseId"],
-        "command": "preflight", "errors": [], "runtime_reviews_required": True,
+        "schema": "cityprompt.classroom-preflight@2",
+        "release": frozen["releaseId"],
+        "command": "preflight",
+        "errors": [],
+        "runtime_reviews_required": True,
         "roster_sha256": hashlib.sha256((json.dumps(frozen, indent=2, ensure_ascii=False) + "\n").encode()).hexdigest(),
         "dependencies": [dict(row, status="verified") for row in frozen["dependencies"]],
-        "picker_bindings": [{key: row[key] for key in ("domain", "archetypeId", "variantId", "placementId", "revision", "method")} for row in frozen["entries"]],
-        "api_native_recipes_sha256": hashlib.sha256(json.dumps(recipes, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "picker_bindings": [
+            {key: row[key] for key in ("domain", "archetypeId", "variantId", "placementId", "revision", "method")}
+            for row in frozen["entries"]
+        ],
+        "api_native_recipes_sha256": hashlib.sha256(
+            json.dumps(recipes, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
     }
     path = tmp_path / "receipt.json"
     path.write_text(json.dumps(receipt), encoding="utf-8")
-    monkeypatch.setattr(readiness, "get_settings", lambda: SimpleNamespace(
-        classroom_release=True, direct_3d_jobs_enabled=True, classroom_asset_receipt=str(path)))
+    monkeypatch.setattr(
+        readiness,
+        "get_settings",
+        lambda: SimpleNamespace(classroom_release=True, direct_3d_jobs_enabled=True, classroom_asset_receipt=str(path)),
+    )
     assert await readiness.assets_ready() is None
 
     for field, bad_value in (("revision", "replacement"), ("archetypeId", "another_street")):

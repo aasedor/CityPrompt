@@ -13,15 +13,30 @@ from app.services.student_report import scoped_zones
 _DISTRICT = {"Calgary district examples", "Land-use screening", "Study district screening", "District source"}
 _BUILDING = {"Use", "Size", "Building type", "Catalogue category", "Design reference"} | _DISTRICT
 _PARK = {
-    "Type and drawn area", "Drawn park area", "Amenities", "Planned amenities",
-    "Walking connections", "Authored access points",
+    "Type and drawn area",
+    "Drawn park area",
+    "Amenities",
+    "Planned amenities",
+    "Walking connections",
+    "Authored access points",
 } | _DISTRICT
 _STREET = {
-    "Road classification", "Design type", "Right-of-way", "Section width", "Route length",
-    "Drawn placement area", "Street features", "Base section",
+    "Road classification",
+    "Design type",
+    "Right-of-way",
+    "Section width",
+    "Route length",
+    "Drawn placement area",
+    "Street features",
+    "Base section",
 }
-_ALLOWED = {"building": _BUILDING, "residential": _BUILDING, "development_area": _BUILDING,
-            "green_space": _PARK, "road": _STREET}
+_ALLOWED = {
+    "building": _BUILDING,
+    "residential": _BUILDING,
+    "development_area": _BUILDING,
+    "green_space": _PARK,
+    "road": _STREET,
+}
 
 
 def _utc(value: datetime) -> datetime:
@@ -39,6 +54,7 @@ def _traffic(properties: dict, section: int | None) -> list[dict]:
         return []
     if type(amount) not in (int, float) or not isfinite(amount) or amount < 0:
         return []
+
     # Match the editor's whole-vehicle rounding, including half vehicles.
     def formatted(number: Decimal) -> str:
         return f"{number.to_integral_value(rounding=ROUND_HALF_UP):,}"
@@ -49,7 +65,10 @@ def _traffic(properties: dict, section: int | None) -> list[dict]:
             return []
         label = "Estimated approach capacity"
         rate = f"≈ {formatted(value * Decimal(str(green)) / 100)} veh/h"
-        detail = {"label": "Signal scenario", "value": f"{formatted(value)} veh/h of green × {green:g}% effective green"}
+        detail = {
+            "label": "Signal scenario",
+            "value": f"{formatted(value)} veh/h of green × {green:g}% effective green",
+        }
     else:
         labels = {"study": "Study capacity", "count": "Observed traffic", "daily": "Average weekday traffic"}
         if not isinstance(kind, str) or kind not in labels or not isinstance(source, str) or not source.strip():

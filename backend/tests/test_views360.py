@@ -1,4 +1,5 @@
 """The index is per project and append-only, with independent paired frames."""
+
 from io import BytesIO
 import json
 from types import SimpleNamespace
@@ -23,9 +24,17 @@ def jpeg(size):
 def package():
     images = [jpeg((400, 300))] + [jpeg((1536, 1536))] * 12 + [jpeg((1440, 1080))] * 48
     info = dict(
-        version=1, longitude=-114, latitude=51, elevation=1032, altitude=120,
-        span=400, bearing=315, style="documentary", design="2" * 64,
-        attribution="Google Maps", sizes=list(map(len, images)),
+        version=1,
+        longitude=-114,
+        latitude=51,
+        elevation=1032,
+        altitude=120,
+        span=400,
+        bearing=315,
+        style="documentary",
+        design="2" * 64,
+        attribution="Google Maps",
+        sizes=list(map(len, images)),
     )
     return info, b"".join(images)
 
@@ -79,7 +88,9 @@ async def test_no_assets_for_forbidden_or_incomplete_request(world, package):
     permission.side_effect = None
     for invalid in [dict(info, altitude=-5), dict(info, sizes=info["sizes"][:-1]), dict(info, image_url="/file"), info]:
         with pytest.raises(HTTPException) as invalid_request:
-            await views.save_view(project.id, uuid4(), json.dumps(invalid), UploadFile(BytesIO(data[:-1])), object(), db)
+            await views.save_view(
+                project.id, uuid4(), json.dumps(invalid), UploadFile(BytesIO(data[:-1])), object(), db
+            )
         assert invalid_request.value.status_code == 422
     storage.assert_not_called()
     assert views.INDEX not in project.metadata_
@@ -92,4 +103,4 @@ def test_rejects_incorrect_format_or_dimensions(package):
     sizes = info["sizes"]
     wrong = jpeg((400, 301))
     with pytest.raises(HTTPException):
-        views.validate_frames(wrong + data[sizes[0]:], [len(wrong), *sizes[1:]])
+        views.validate_frames(wrong + data[sizes[0] :], [len(wrong), *sizes[1:]])

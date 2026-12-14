@@ -75,9 +75,7 @@ def test_park_placement_and_rotation():
         dict(benches=-1),
     ]:
         with pytest.raises(ValueError):
-            validate_studio_zone(
-                "green_space", {"studio_design": {**park, **changes}}, ring
-            )
+            validate_studio_zone("green_space", {"studio_design": {**park, **changes}}, ring)
 
 
 @pytest.mark.asyncio
@@ -115,18 +113,12 @@ def test_design_revision_protection():
     props = {"studio_design": building, "user_generated_source_id": "source"}
     check_studio_revision(props, {**props, "rotation": 90})
     with pytest.raises(ValueError):
-        check_studio_revision(
-            props, {**props, "studio_design": {**building, "storeys": 7}}
-        )
+        check_studio_revision(props, {**props, "studio_design": {**building, "storeys": 7}})
     with pytest.raises(ValueError):
         check_studio_revision(props, {})
-    check_studio_revision(
-        {"studio_design": park}, {"studio_design": {**park, "trees": 1}}
-    )
+    check_studio_revision({"studio_design": park}, {"studio_design": {**park, "trees": 1}})
     with pytest.raises(ValueError):
-        check_studio_revision(
-            {"studio_design": park}, {"studio_design": {**park, "width": 35}}
-        )
+        check_studio_revision({"studio_design": park}, {"studio_design": {**park, "width": 35}})
 
 
 @pytest.mark.parametrize(
@@ -137,9 +129,7 @@ def test_design_revision_protection():
         (detailed, 25.52 * 16.81 * 5 - 2 * (25.52 / 7 - 0.48) * 1.5 * 4),
     ],
 )
-def test_creator_report_uses_matching_enclosed_floors_once_and_no_invented_units(
-    plan, area
-):
+def test_creator_report_uses_matching_enclosed_floors_once_and_no_invented_units(plan, area):
     from tests.test_student_report import zone, snapshot, values, rectangle
     from app.services.student_report import analyze_snapshot
 
@@ -172,9 +162,7 @@ def test_creator_report_uses_matching_enclosed_floors_once_and_no_invented_units
     assert result["building_count"] == 1
     assert result["residential_units"] is None
     assert result["gfa_m2"] == pytest.approx(area, abs=0.01)
-    assert (
-        "Creator estimate" in report["building_schedule"][0]["floor_area_m2"]["basis"]
-    )
+    assert "Creator estimate" in report["building_schedule"][0]["floor_area_m2"]["basis"]
     placed.properties["user_generated_source_id"] = "another revision"
     assert values(analyze_snapshot(snapshot([placed], [model])))["gfa_m2"] is None
 
@@ -208,12 +196,8 @@ def test_juniper_court_enclosure_and_limits():
         "storeys": 6,
         "balconyStyle": "projecting",
     }
-    meta = checked_building(
-        json.dumps(design), dict(width_m=34, depth_m=48, height_meters=22.8)
-    )
-    assert (
-        court_floor_area(GardenCourt.model_validate(meta["studio_design"])) == 4535.89
-    )
+    meta = checked_building(json.dumps(design), dict(width_m=34, depth_m=48, height_meters=22.8))
+    assert court_floor_area(GardenCourt.model_validate(meta["studio_design"])) == 4535.89
     for changes in (
         dict(width=25),
         dict(depth=17),

@@ -42,7 +42,10 @@ router = APIRouter(prefix="/student-reports", tags=["student reports"])
 
 
 async def _snapshot(
-    db: AsyncSession, project_id: uuid.UUID, zone_ids: list[str] | None, park_access: ParkAccessSnapshot | None = None,
+    db: AsyncSession,
+    project_id: uuid.UUID,
+    zone_ids: list[str] | None,
+    park_access: ParkAccessSnapshot | None = None,
     selections: list[PlanningSelection] | None = None,
 ) -> dict:
     project = (await db.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
@@ -124,8 +127,12 @@ def _plan_version(snapshot: dict) -> str:
             for key, value in snapshot.items()
             if key
             not in {
-                "park_access_snapshot", "planning_selections", "map_policy_sources", "comparison_findings",
-                "comparison_unavailable", "zone_display_names",
+                "park_access_snapshot",
+                "planning_selections",
+                "map_policy_sources",
+                "comparison_findings",
+                "comparison_unavailable",
+                "zone_display_names",
             }
         }
     )

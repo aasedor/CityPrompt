@@ -181,11 +181,16 @@ async def _active_site_boundary(
     """Select the main boundary, or the first additional parcel if it was removed."""
     active = SiteZone.is_active_boundary.is_(True)
     additional = SiteZone.properties["site_boundary_role"].as_string() == "additional"
-    statement = select(SiteZone).where(
-        SiteZone.project_id == project_id,
-        SiteZone.zone_type == "site_boundary",
-        or_(active, additional) if include_additional else active,
-    ).order_by(SiteZone.is_active_boundary.desc(), SiteZone.sort_order, SiteZone.created_at, SiteZone.id).limit(1)
+    statement = (
+        select(SiteZone)
+        .where(
+            SiteZone.project_id == project_id,
+            SiteZone.zone_type == "site_boundary",
+            or_(active, additional) if include_additional else active,
+        )
+        .order_by(SiteZone.is_active_boundary.desc(), SiteZone.sort_order, SiteZone.created_at, SiteZone.id)
+        .limit(1)
+    )
     if exclude_zone_id is not None:
         statement = statement.where(SiteZone.id != exclude_zone_id)
     if for_update:
@@ -196,8 +201,7 @@ async def _active_site_boundary(
 
 def _is_project_site_boundary(zone: SiteZone) -> bool:
     return zone.zone_type == "site_boundary" and (
-        getattr(zone, "is_active_boundary", False)
-        or (zone.properties or {}).get("site_boundary_role") == "additional"
+        getattr(zone, "is_active_boundary", False) or (zone.properties or {}).get("site_boundary_role") == "additional"
     )
 
 
@@ -252,7 +256,10 @@ def _assert_disjoint_site_boundary(candidate: Polygon, existing: list[SiteZone])
     for zone in existing:
         outline = zone.geometry if isinstance(zone.geometry, Polygon) else to_shape(zone.geometry)
         if candidate.relate_pattern(outline, "2********"):
-            raise HTTPException(status_code=409, detail="Site boundaries can share an edge. Draw this outline outside the other parcels.")
+            raise HTTPException(
+                status_code=409,
+                detail="Site boundaries can share an edge. Draw this outline outside the other parcels.",
+            )
 
 
 def _assert_optional_boundary_covers(
@@ -264,9 +271,16 @@ def _assert_optional_boundary_covers(
     properties: dict | None = None,
 ) -> None:
     """Enforce parcel containment only when the project owns a boundary."""
-    if active_boundary is not None and _boundary_for_candidate(
-        [active_boundary], candidate, zone_type=zone_type, properties=properties,
-    ) is None:
+    if (
+        active_boundary is not None
+        and _boundary_for_candidate(
+            [active_boundary],
+            candidate,
+            zone_type=zone_type,
+            properties=properties,
+        )
+        is None
+    ):
         raise HTTPException(status_code=409, detail=detail)
 
 
@@ -369,7 +383,8 @@ async def _assert_boundary_covers_existing_zones(
         try:
             shape = to_shape(existing.geometry)
             covered = any(
-                bounds.covers(shape) or public_road_connection_fits(existing.zone_type, existing.properties, shape, outline)
+                bounds.covers(shape)
+                or public_road_connection_fits(existing.zone_type, existing.properties, shape, outline)
                 for bounds, outline in buffered
             )
         except Exception:
@@ -958,7 +973,9 @@ async def _restore_zone_snapshot(
 
     snapshot_is_boundary = snapshot.get("zone_type") == "site_boundary"
     snapshot_is_active = bool(snapshot.get("is_active_boundary", snapshot_is_boundary)) and snapshot_is_boundary
-    snapshot_is_additional = snapshot_is_boundary and (snapshot.get("properties") or {}).get("site_boundary_role") == "additional"
+    snapshot_is_additional = (
+        snapshot_is_boundary and (snapshot.get("properties") or {}).get("site_boundary_role") == "additional"
+    )
     if snapshot_is_active:
         existing_boundary = await _active_site_boundary(
             db,
@@ -977,7 +994,9 @@ async def _restore_zone_snapshot(
         first = await _active_site_boundary(db, project_id, for_update=True)
         scope = [other for other in await _site_boundary_scope(db, project_id, first) if other.id != zone_id]
         if snapshot_is_additional and not scope:
-            raise HTTPException(status_code=409, detail="Restore the first site boundary before restoring another parcel.")
+            raise HTTPException(
+                status_code=409, detail="Restore the first site boundary before restoring another parcel."
+            )
         _assert_disjoint_site_boundary(wkt.loads(f"POLYGON(({coords_str}))"), scope)
 
     if zone:
@@ -1271,21 +1290,25 @@ async def create_zone(
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     candidate_polygon = Polygon(coords)
-    additional = zone_in.zone_type == "site_boundary" and (
-        zone_in.properties or {}
-    ).get("site_boundary_role") == "additional"
+    additional = (
+        zone_in.zone_type == "site_boundary" and (zone_in.properties or {}).get("site_boundary_role") == "additional"
+    )
     if zone_in.zone_type == "site_boundary":
         active_boundary = await _active_site_boundary(db, project_id, for_update=True)
         if additional:
             if active_boundary is None:
                 raise HTTPException(status_code=409, detail="Save the first site boundary before adding another.")
-            _assert_disjoint_site_boundary(candidate_polygon, await _site_boundary_scope(db, project_id, active_boundary))
+            _assert_disjoint_site_boundary(
+                candidate_polygon, await _site_boundary_scope(db, project_id, active_boundary)
+            )
         elif active_boundary is not None:
             raise HTTPException(status_code=409, detail="Use Add additional site boundary to draw another parcel.")
         else:
             await _assert_boundary_covers_existing_zones(db, project_id, candidate_polygon)
     else:
-        active_boundary = await _placement_boundary(db, project_id, candidate_polygon, zone_in.zone_type, zone_in.properties)
+        active_boundary = await _placement_boundary(
+            db, project_id, candidate_polygon, zone_in.zone_type, zone_in.properties
+        )
         _assert_optional_boundary_covers(
             active_boundary,
             candidate_polygon,
@@ -1565,8 +1588,11 @@ async def update_zone(
                 for key, value in (update_data["properties"] or {}).items()
                 if key not in _CREATE_REQUEST_FIELDS and key != "site_boundary_role"
             },
-            **{key: value for key, value in (zone.properties or {}).items()
-               if key in _CREATE_REQUEST_FIELDS or key == "site_boundary_role"},
+            **{
+                key: value
+                for key, value in (zone.properties or {}).items()
+                if key in _CREATE_REQUEST_FIELDS or key == "site_boundary_role"
+            },
         }
     if zone.zone_type == "road":
         try:
@@ -1607,12 +1633,18 @@ async def update_zone(
                     other = [boundary for boundary in scope if boundary.id != zone.id]
                     _assert_disjoint_site_boundary(candidate_polygon, other)
                 await _assert_boundary_covers_existing_zones(
-                    db, zone.project_id, candidate_polygon, exclude_zone_id=zone.id,
+                    db,
+                    zone.project_id,
+                    candidate_polygon,
+                    exclude_zone_id=zone.id,
                     other_boundaries=tuple(to_shape(boundary.geometry) for boundary in other),
                 )
             else:
                 active_boundary = await _placement_boundary(
-                    db, zone.project_id, candidate_polygon, requested_zone_type,
+                    db,
+                    zone.project_id,
+                    candidate_polygon,
+                    requested_zone_type,
                     update_data.get("properties", zone.properties),
                 )
                 _assert_optional_boundary_covers(
@@ -1638,7 +1670,11 @@ async def update_zone(
     ):
         candidate_polygon = to_shape(zone.geometry)
         active_boundary = await _placement_boundary(
-            db, zone.project_id, candidate_polygon, requested_zone_type, connection_properties,
+            db,
+            zone.project_id,
+            candidate_polygon,
+            requested_zone_type,
+            connection_properties,
         )
         _assert_optional_boundary_covers(
             active_boundary,
@@ -1650,19 +1686,31 @@ async def update_zone(
     native_properties = update_data.get("properties", zone.properties) or {}
     try:
         validate_fit(requested_zone_type, native_properties, updated_coordinates or before_snapshot["coordinates"])
-        if updated_coordinates and (native_properties.get("building_fit") or (zone.properties or {}).get("building_fit")):
+        if updated_coordinates and (
+            native_properties.get("building_fit") or (zone.properties or {}).get("building_fit")
+        ):
             await _assert_new_catalogue_building_clear(
-                db, zone.project_id, requested_zone_type, Polygon(updated_coordinates), native_properties, editing_id=zone.id
+                db,
+                zone.project_id,
+                requested_zone_type,
+                Polygon(updated_coordinates),
+                native_properties,
+                editing_id=zone.id,
             )
         validate_custom_street(requested_zone_type, native_properties)
         check_studio_revision(zone.properties or {}, native_properties)
         if native_properties.get("studio_design") is not None:
-            validate_studio_zone(requested_zone_type, native_properties, updated_coordinates or before_snapshot["coordinates"])
+            validate_studio_zone(
+                requested_zone_type, native_properties, updated_coordinates or before_snapshot["coordinates"]
+            )
         validate_brt_properties(native_properties)
         validate_tram_properties(native_properties)
         if is_native_tram(native_properties):
             tram_boundary = await _placement_boundary(
-                db, zone.project_id, to_shape(zone.geometry), zone.zone_type,
+                db,
+                zone.project_id,
+                to_shape(zone.geometry),
+                zone.zone_type,
                 update_data.get("properties", zone.properties),
             )
             validate_tram_ground(native_properties, tram_boundary.properties if tram_boundary else None)
@@ -1678,7 +1726,10 @@ async def update_zone(
             )
         if is_native_specialist(native_properties):
             specialist_boundary = await _placement_boundary(
-                db, zone.project_id, to_shape(zone.geometry), zone.zone_type,
+                db,
+                zone.project_id,
+                to_shape(zone.geometry),
+                zone.zone_type,
                 update_data.get("properties", zone.properties),
             )
             validate_specialist_ground(
@@ -1686,7 +1737,10 @@ async def update_zone(
             )
         if is_native_brt(native_properties):
             brt_boundary = await _placement_boundary(
-                db, zone.project_id, to_shape(zone.geometry), zone.zone_type,
+                db,
+                zone.project_id,
+                to_shape(zone.geometry),
+                zone.zone_type,
                 update_data.get("properties", zone.properties),
             )
             validate_brt_ground(native_properties, brt_boundary.properties if brt_boundary else None)
@@ -1696,7 +1750,10 @@ async def update_zone(
         try:
             plan_native_park(Polygon(updated_coordinates or before_snapshot["coordinates"]), native_properties)
             native_boundary = await _placement_boundary(
-                db, zone.project_id, to_shape(zone.geometry), zone.zone_type,
+                db,
+                zone.project_id,
+                to_shape(zone.geometry),
+                zone.zone_type,
                 update_data.get("properties", zone.properties),
             )
             _validate_park_ground(native_properties, native_boundary)
@@ -1705,7 +1762,10 @@ async def update_zone(
     if native_properties.get("pick_place_flexible_park") is not None:
         try:
             flexible_boundary = await _placement_boundary(
-                db, zone.project_id, to_shape(zone.geometry), zone.zone_type,
+                db,
+                zone.project_id,
+                to_shape(zone.geometry),
+                zone.zone_type,
                 update_data.get("properties", zone.properties),
             )
             _validate_flexible_park(
@@ -1870,7 +1930,10 @@ async def delete_zone(
         remaining = [to_shape(parcel.geometry) for parcel in scope if parcel.id != zone.id]
         if remaining:
             await _assert_boundary_covers_existing_zones(
-                db, zone.project_id, remaining[0], other_boundaries=tuple(remaining[1:]),
+                db,
+                zone.project_id,
+                remaining[0],
+                other_boundaries=tuple(remaining[1:]),
             )
 
     # Record history before deletion (skip during undo/redo)
@@ -3172,7 +3235,10 @@ async def boundary_analysis(
     await check_project_read_access(boundary.project_id, user, db, share_token)
     if boundary.zone_type != "site_boundary":
         raise HTTPException(status_code=400, detail="Zone is not a site_boundary")
-    if not getattr(boundary, "is_active_boundary", True) and (boundary.properties or {}).get("site_boundary_role") != "additional":
+    if (
+        not getattr(boundary, "is_active_boundary", True)
+        and (boundary.properties or {}).get("site_boundary_role") != "additional"
+    ):
         raise HTTPException(status_code=409, detail="Zone is not the active site boundary")
 
     # The site plan is a strict boundary-owned composition. Merely crossing the
@@ -3291,7 +3357,10 @@ async def generate_all(
             raise HTTPException(status_code=404, detail="Boundary zone not found")
         if boundary_zone.zone_type != "site_boundary":
             raise HTTPException(status_code=400, detail="Specified zone is not a site_boundary")
-        if not getattr(boundary_zone, "is_active_boundary", True) and (boundary_zone.properties or {}).get("site_boundary_role") != "additional":
+        if (
+            not getattr(boundary_zone, "is_active_boundary", True)
+            and (boundary_zone.properties or {}).get("site_boundary_role") != "additional"
+        ):
             raise HTTPException(status_code=409, detail="Specified zone is not the active site boundary")
         if boundary_zone.project_id != project_id:
             raise HTTPException(status_code=400, detail="Boundary zone does not belong to this project")

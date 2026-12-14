@@ -66,7 +66,9 @@ async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth)
     state = await studio_budget.budget(db, user)
     funded = state.pop("class_available") >= studio_interpreter.MAX_CREDITS
     return {
-        **state, "enabled": True, "funded": funded,
+        **state,
+        "enabled": True,
+        "funded": funded,
         "maximum": studio_interpreter.MAX_CREDITS,
         "form_choice": True,
         "sculpt_available": True,
@@ -99,9 +101,21 @@ async def studio_suggestion(
 
     await check_project_permission(project_id, user, db, required="editor")
     return await interpret(
-        db, user, project_id, request_id, design, brief, photos or [], maximum, model,
-        suggest_form=suggest_form, sculpt=sculpt, research=research, reverse=reverse,
-        target=target, marked_view=marked_view,
+        db,
+        user,
+        project_id,
+        request_id,
+        design,
+        brief,
+        photos or [],
+        maximum,
+        model,
+        suggest_form=suggest_form,
+        sculpt=sculpt,
+        research=research,
+        reverse=reverse,
+        target=target,
+        marked_view=marked_view,
     )
 
 
@@ -127,6 +141,7 @@ async def import_glb(
     measurements = await run_in_threadpool(inspect_glb, payload, units, target_height_m)
     if studio_design is not None:
         from app.services.studio_design import checked_building
+
         try:
             measurements = checked_building(studio_design, measurements)
         except ValueError as exc:

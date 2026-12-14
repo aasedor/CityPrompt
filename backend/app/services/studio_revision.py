@@ -17,9 +17,7 @@ class Target(BaseModel):
 
 class Change(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    feature: Literal[
-        "entrance", "base", "skin", "rhythm", "crown", "colour", "unsupported"
-    ]
+    feature: Literal["entrance", "base", "skin", "rhythm", "crown", "colour", "unsupported"]
     value: str = Field(max_length=32)
 
 
@@ -49,9 +47,7 @@ def configure(payload, design: SculptedBuilding, target: Target, brief, marked_v
             "change": brief,
         }
     )
-    content.insert(
-        1, {"type": "input_image", "detail": "low", "image_url": marked_view}
-    )
+    content.insert(1, {"type": "input_image", "detail": "low", "image_url": marked_view})
 
 
 def apply(design: SculptedBuilding, target: Target, result) -> SculptedBuilding:

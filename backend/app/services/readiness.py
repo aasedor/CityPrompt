@@ -91,7 +91,8 @@ async def assets_ready():
         or receipt.get("errors") != []
         or receipt.get("roster_sha256") != roster_hash
         or receipt.get("runtime_reviews_required") is not True
-        or len(recorded) != len(expected) or expected != verified
+        or len(recorded) != len(expected)
+        or expected != verified
         or picker_binding_errors(roster, receipt.get("picker_bindings", []))
         or any(row["review"]["runtime"] != "passed" for row in roster["entries"])
     ):

@@ -1206,15 +1206,29 @@ def plan_vertical_assembly(
         except ValueError as exc:
             raise AssemblyPlanningError(str(exc)) from exc
         width, depth = fit.dimensions("model")
-        if (request.native_home_plot or request.footprint_profile != "rectangle"
-                or request.target_width_m < width - 0.051 or request.target_depth_m < depth - 0.051):
+        if (
+            request.native_home_plot
+            or request.footprint_profile != "rectangle"
+            or request.target_width_m < width - 0.051
+            or request.target_depth_m < depth - 0.051
+        ):
             raise AssemblyPlanningError("The adjusted building needs a larger rectangular plot.")
         # The viewer splices the exact retained mesh. Keep the same model URL,
         # inventory fingerprint and unit transform in both preview and locked compile.
         modules = [
-            replace(m, width_m=width, depth_m=depth, height_m=fit.height, native_floors=fit.floors,
-                    min_floors=fit.floors, max_floors=fit.floors, occupied_storeys=fit.floors)
-            for m in modules if m.role == "assembled" and m.delivery_format == RLASM_ARCHITECTURAL_CLAY_FORMAT
+            replace(
+                m,
+                width_m=width,
+                depth_m=depth,
+                height_m=fit.height,
+                native_floors=fit.floors,
+                min_floors=fit.floors,
+                max_floors=fit.floors,
+                occupied_storeys=fit.floors,
+            )
+            for m in modules
+            if m.role == "assembled"
+            and m.delivery_format == RLASM_ARCHITECTURAL_CLAY_FORMAT
             and _matches_model_revision(m, fit.rule["revision"])
             and m.source_variant_id == fit.rule["variant"]
         ]

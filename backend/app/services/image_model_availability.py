@@ -65,7 +65,11 @@ async def get_image_model_availability(api_key: str, gemini_api_key: str = "") -
             return _cache[2]
         available, google = await asyncio.gather(_openai_availability(api_key), _google_availability(gemini_api_key))
         default_model = next(
-            (model for model in (SUNBURST_IMAGE_MODEL, FLARE_IMAGE_MODEL, LEGACY_FLARE_IMAGE_MODEL) if model in (available or ())),
+            (
+                model
+                for model in (SUNBURST_IMAGE_MODEL, FLARE_IMAGE_MODEL, LEGACY_FLARE_IMAGE_MODEL)
+                if model in (available or ())
+            ),
             DEFAULT_OPENAI_IMAGE_MODEL,
         )
         result = {

@@ -1,4 +1,5 @@
 """Immutable paired views. The project row owns the index, private storage owns the pixels."""
+
 from datetime import datetime, timezone
 import hashlib
 from io import BytesIO
@@ -48,7 +49,7 @@ def validate_frames(data: bytes, sizes: list[int]) -> None:
     offset = 0
     for index, length in enumerate(sizes):
         expected = (400, 300) if index == 0 else (1536, 1536) if index <= 12 else (1440, 1080)
-        frame = data[offset:offset + length]
+        frame = data[offset : offset + length]
         offset += length
         try:
             with Image.open(BytesIO(frame), formats=["JPEG"]) as image:
@@ -101,8 +102,12 @@ def existing(items, view_id, identity):
 
 @router.put("/{project_id}/views360/{view_id}")
 async def save_view(
-    project_id: uuid.UUID, view_id: uuid.UUID, manifest: str = Form(..., max_length=16384),
-    frames: UploadFile = File(...), user: User = Depends(require_auth), db: AsyncSession = Depends(get_db),
+    project_id: uuid.UUID,
+    view_id: uuid.UUID,
+    manifest: str = Form(..., max_length=16384),
+    frames: UploadFile = File(...),
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
 ):
     await check_project_permission(project_id, user, db, required="editor")
     try:
@@ -127,9 +132,12 @@ async def save_view(
     if result := existing(items, view_id, identity):
         return result
     result = {
-        **values, "id": str(view_id), "identity": identity,
+        **values,
+        "id": str(view_id),
+        "identity": identity,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "image_url": f"/api/v1/files/{prefix}.jpg", "frames_url": f"/api/v1/files/{prefix}.bin",
+        "image_url": f"/api/v1/files/{prefix}.jpg",
+        "frames_url": f"/api/v1/files/{prefix}.bin",
     }
     project.metadata_ = {**(project.metadata_ or {}), INDEX: [result, *items]}
     await db.flush()

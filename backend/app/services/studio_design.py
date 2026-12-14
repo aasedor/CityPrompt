@@ -114,9 +114,7 @@ class SculptedBuilding(DetailedBuilding, SculptureSpec):
         return self
 
 
-BUILDINGS = TypeAdapter(
-    StudioBuilding | DetailedBuilding | GardenCourt | SculptedBuilding
-)
+BUILDINGS = TypeAdapter(StudioBuilding | DetailedBuilding | GardenCourt | SculptedBuilding)
 
 
 def sculpted_sections(d: SculptedBuilding):
@@ -125,11 +123,7 @@ def sculpted_sections(d: SculptedBuilding):
     for v in d.volumes:
         count = max(1, math.floor(d.storeys * v.height / tallest + 0.5))
         w, b = d.width * v.width / 100, d.depth * v.depth / 100
-        pitch = (
-            1.55
-            if v.skin in ("curtain wall", "wrap balconies", "arched balconies")
-            else 3.1
-        )
+        pitch = 1.55 if v.skin in ("curtain wall", "wrap balconies", "arched balconies") else 3.1
         nx, nz = (max(2, math.floor(a / pitch + 0.5)) for a in (w, b))
         if v.plan == "box":
             edges = [(1, -1, nz), (1, 1, nx), (-1, 1, nz), (-1, -1, nx)]
@@ -168,12 +162,7 @@ def sculpted_sections(d: SculptedBuilding):
             cz = d.depth * v.z / 100 + b * blend(0, v.midZ, v.topZ) / 100
             phi = math.radians(t * v.twist)
             c, s = math.cos(phi) * scale, math.sin(phi) * scale
-            levels.append(
-                [
-                    (cx + w * x * c - b * z * s, cz + w * x * s + b * z * c)
-                    for x, z in points
-                ]
-            )
+            levels.append([(cx + w * x * c - b * z * s, cz + w * x * s + b * z * c) for x, z in points])
         yield v, count, levels
 
 
@@ -197,10 +186,7 @@ def sculpted_floor_area(d: SculptedBuilding) -> float:
                 ring = levels[1]
                 x, z = ring[0]
                 u, b = ring[len(ring) // 2]
-                ring = [
-                    ((x + u) * 0.18 + a * 0.64, (z + b) * 0.18 + c * 0.64)
-                    for a, c in ring
-                ]
+                ring = [((x + u) * 0.18 + a * 0.64, (z + b) * 0.18 + c * 0.64) for a, c in ring]
             plates.append(Polygon(ring))
         area += unary_union(plates).area * sx * sz
     return round(area, 2)
@@ -259,9 +245,7 @@ def validate_studio_zone(zone_type, properties, coordinates):
             raise ValueError("Choose one design for this site.")
         park = StudioPark.model_validate(design)
     except ValidationError as exc:
-        raise ValueError(
-            "Check the dimensions and options in the design creator."
-        ) from exc
+        raise ValueError("Check the dimensions and options in the design creator.") from exc
     # A park can move or rotate. Reshaping its parcel would detach it from the paths.
     ring = list(coordinates)
     if len(ring) == 5 and ring[0][:2] == ring[-1][:2]:
@@ -269,19 +253,11 @@ def validate_studio_zone(zone_type, properties, coordinates):
     if len(ring) != 4:
         raise ValueError("Use a rectangular footprint for this park.")
     east = 111320 * math.cos(math.radians(sum(p[1] for p in ring) / 4))
-    edges = [
-        ((b[0] - a[0]) * east, (b[1] - a[1]) * 111320)
-        for a, b in zip(ring, ring[1:] + ring[:1])
-    ]
+    edges = [((b[0] - a[0]) * east, (b[1] - a[1]) * 111320) for a, b in zip(ring, ring[1:] + ring[:1])]
     for i, ((dx, dy), length) in enumerate(zip(edges, [park.width, park.depth] * 2)):
         x, y = edges[(i + 1) % 4]
-        if (
-            abs(math.hypot(dx, dy) - length) > 0.30
-            or abs(dx * x + dy * y) > 0.01 * park.width * park.depth
-        ):
-            raise ValueError(
-                "Move or rotate this park. To change its dimensions, edit a copy in Create park."
-            )
+        if abs(math.hypot(dx, dy) - length) > 0.30 or abs(dx * x + dy * y) > 0.01 * park.width * park.depth:
+            raise ValueError("Move or rotate this park. To change its dimensions, edit a copy in Create park.")
 
 
 def checked_building(raw, measured):
@@ -289,24 +265,14 @@ def checked_building(raw, measured):
         d = BUILDINGS.validate_json(raw)
     except ValidationError as exc:
         raise ValueError("Check the building design settings.") from exc
-    expected = (
-        4.2 + 3.2 * (d.storeys - 1) + {"gable": 3, "flat": 0.6, "terrace": 2.6}[d.roof]
-    )
+    expected = 4.2 + 3.2 * (d.storeys - 1) + {"gable": 3, "flat": 0.6, "terrace": 2.6}[d.roof]
     if isinstance(d, SculptedBuilding):
-        expected += 2 * int(
-            any(
-                n == d.storeys and part.crown != "flat"
-                for part, n, _ in sculpted_sections(d)
-            )
-        )
+        expected += 2 * int(any(n == d.storeys and part.crown != "flat" for part, n, _ in sculpted_sections(d)))
     footprint = sorted((d.width, d.depth))
     if any(
-        abs(measured[k] - x) > 0.05
-        for k, x in zip(("width_m", "depth_m", "height_meters"), [*footprint, expected])
+        abs(measured[k] - x) > 0.05 for k, x in zip(("width_m", "depth_m", "height_meters"), [*footprint, expected])
     ):
-        raise ValueError(
-            "The saved model dimensions do not match its design. Please rebuild it."
-        )
+        raise ValueError("The saved model dimensions do not match its design. Please rebuild it.")
     # Keep frontage and depth in authoring order instead of short-axis order.
     return {
         **measured,
@@ -322,11 +288,7 @@ def studio_floor_area(properties: dict, model: dict) -> float | None:
     imported = specs.get("imported_glb") or {}
     marker = specs.get("user_generated_model") or {}
     source = properties.get("user_generated_source_id")
-    if (
-        not source
-        or source != marker.get("source_building_id")
-        or not imported.get("source_sha256")
-    ):
+    if not source or source != marker.get("source_building_id") or not imported.get("source_sha256"):
         return None
     try:
         d = BUILDINGS.validate_python(imported.get("studio_design"))
@@ -346,9 +308,7 @@ def studio_floor_area(properties: dict, model: dict) -> float | None:
     if isinstance(d, SculptedBuilding):
         return sculpted_floor_area(d)
     balconies = d.balconies and d.storeys > 1
-    recessed = (
-        balconies and isinstance(d, DetailedBuilding) and d.balconyStyle == "recessed"
-    )
+    recessed = balconies and isinstance(d, DetailedBuilding) and d.balconyStyle == "recessed"
     front = 1.55 if balconies and not recessed else 0.95
     width = d.width - 0.48
     area = width * (d.depth - front - 0.24) * d.storeys
@@ -366,16 +326,10 @@ def check_studio_revision(previous: dict, current: dict):
     new = current.get("studio_design")
     if old is None and new is None:
         return
-    if (
-        not isinstance(old, dict)
-        or not isinstance(new, dict)
-        or old.get("kind") != new.get("kind")
-    ):
+    if not isinstance(old, dict) or not isinstance(new, dict) or old.get("kind") != new.get("kind"):
         raise ValueError("Place a new design to change this model.")
     if old.get("kind") == "building":
-        if old != new or previous.get("user_generated_source_id") != current.get(
-            "user_generated_source_id"
-        ):
+        if old != new or previous.get("user_generated_source_id") != current.get("user_generated_source_id"):
             raise ValueError("Edit a copy to change a placed building.")
     elif any(old.get(key) != new.get(key) for key in ("width", "depth")):
         raise ValueError("Create a copy to resize this park.")

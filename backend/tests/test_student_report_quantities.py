@@ -73,7 +73,7 @@ def test_zero_is_valid_and_linked_unit_specs_are_used_once_instead_of_parent_zon
     result = values(analysis)
     assert result["residential_units"] == 12
     assert result["retail_units"] == 0
-    row, = analysis["building_schedule"]
+    (row,) = analysis["building_schedule"]
     assert row["dwellings"] == {"value": 12, "basis": "Recorded building count"}
     assert row["retail_units"] == {"value": 0, "basis": "Recorded building count"}
     assert "retail_units" in report_presentation(analysis, {})["metric_keys"]
@@ -176,26 +176,44 @@ def test_mixed_catalogue_and_import_report_shows_supported_building_quantities()
     assert totals["residential_units"] == 4
     assert totals["gfa_m2"] is None and totals["units_per_hectare"] is None
     assert totals["floor_area_ratio"] is None and totals["retail_units"] is None
-    assert analysis["building_schedule"] == [{
-        "id": str(model.id),
-        "name": "Charcoal Gable Fourplex",
-        "dwellings": {"value": 4, "basis": "Catalogue programme"},
-        "floor_area_m2": {"value": 450, "basis": "Catalogue estimate"},
-    }]
+    assert analysis["building_schedule"] == [
+        {
+            "id": str(model.id),
+            "name": "Charcoal Gable Fourplex",
+            "dwellings": {"value": 4, "basis": "Catalogue programme"},
+            "floor_area_m2": {"value": 450, "basis": "Catalogue estimate"},
+        }
+    ]
     assert "Riverbend test pavilion" in analysis["dwelling_count_note"]
     assert "complete the total" in analysis["dwelling_count_note"]
 
-    output = report_html(dict(
-        id="r", project_name="Riverbend", plan_version="v", created_at="today",
-        requested_by_name="Student", is_stale=False, analysis=analysis, decisions={},
-        response_revision=0,
-    ), plan, [])
+    output = report_html(
+        dict(
+            id="r",
+            project_name="Riverbend",
+            plan_version="v",
+            created_at="today",
+            requested_by_name="Student",
+            is_stale=False,
+            analysis=analysis,
+            decisions={},
+            response_revision=0,
+        ),
+        plan,
+        [],
+    )
     document = output.partition('<script type="application/json"')[0]
     assert "<h2>Building schedule</h2>" in document
     assert "450 m²" in document and "Catalogue programme" in document
     assert "Review development outside the site" in document
-    for unsupported in ("Retail units", "Floor area ratio", "Dwelling density", "Unavailable",
-                        "Parking and loading", "Setbacks and parcel coverage"):
+    for unsupported in (
+        "Retail units",
+        "Floor area ratio",
+        "Dwelling density",
+        "Unavailable",
+        "Parking and loading",
+        "Setbacks and parcel coverage",
+    ):
         assert unsupported not in document
 
 
@@ -213,7 +231,7 @@ def test_partial_dwelling_schedule_explains_a_missing_import_alongside_a_range()
     analysis = analyze_snapshot(snapshot([zone("site_boundary"), tower, imported]))
     assert values(analysis)["residential_units"] is None
     assert "planning_residential_units" not in values(analysis)
-    row, = analysis["building_schedule"]
+    (row,) = analysis["building_schedule"]
     assert row["dwellings"] == {"value": 93, "upper_value": 165, "basis": "Catalogue estimate"}
     assert "Unprogrammed import" in analysis["dwelling_count_note"]
 
@@ -274,20 +292,41 @@ def test_native_catalogue_report_combines_four_exact_revisions_without_measuring
     records = [
         ("clay_vancouver_balcony_podium_tower", "vancouverism_classic", "vancouverism-tower-podium-clay-v004", 16),
         ("claude_trial_slab_balcony_tower", "midcentury_concrete_slab", "clay-slab-balcony-tower-clay-v007", 13),
-        ("claude_student_residence_v004", "contemporary_curtainwall_biophilic", "clay-student-residence-tower-clay-v004", 12),
-        ("london_crescent_terrace_bath_stone", "london-crescent-terrace-bath-stone", "crescent-terrace-bath-stone-clay-v006", 3),
+        (
+            "claude_student_residence_v004",
+            "contemporary_curtainwall_biophilic",
+            "clay-student-residence-tower-clay-v004",
+            12,
+        ),
+        (
+            "london_crescent_terrace_bath_stone",
+            "london-crescent-terrace-bath-stone",
+            "crescent-terrace-bath-stone-clay-v006",
+            3,
+        ),
     ]
     zones = [zone("site_boundary")]
     for asset, variant, revision, floors in records:
-        zones.append(zone("building", pick_place_asset=asset, development_selected_variant_id=variant,
-                          pick_place_model_revision=revision, floor_count=floors, building_geometry_basis="placement_plot"))
+        zones.append(
+            zone(
+                "building",
+                pick_place_asset=asset,
+                development_selected_variant_id=variant,
+                pick_place_model_revision=revision,
+                floor_count=floors,
+                building_geometry_basis="placement_plot",
+            )
+        )
     analysis = analyze_snapshot(snapshot(zones))
     metrics = {row["key"]: row for row in analysis["metrics"]}
     assert metrics["planning_gfa_m2"]["value"] == 35704.32
     assert metrics["planning_gfa_ft2"]["value"] == pytest.approx(35704.32 * 10.7639104167, abs=0.01)
     # The slab tower's 48-home assumption belongs only in the planning estimate.
     assert metrics["residential_units"]["value"] == 18
-    assert (metrics["planning_residential_units"]["value"], metrics["planning_residential_units"]["upper_value"]) == (159, 231)
+    assert (metrics["planning_residential_units"]["value"], metrics["planning_residential_units"]["upper_value"]) == (
+        159,
+        231,
+    )
     hectares = metrics["site_area_m2"]["value"] / 10000
     assert metrics["planning_units_per_hectare"]["upper_value"] == pytest.approx(231 / hectares, abs=0.01)
     assert metrics["planning_floor_area_ratio"]["value"] == pytest.approx(35704.32 / (hectares * 10000), abs=0.01)
@@ -307,10 +346,13 @@ def test_report_contributions_keep_student_titles_and_name_unlabelled_catalogue_
         (None, {"unexpected": "object"}),
     ]:
         placement = zone(
-            "building", pick_place_asset="claude_student_residence_v004",
+            "building",
+            pick_place_asset="claude_student_residence_v004",
             development_selected_variant_id="contemporary_curtainwall_biophilic",
             pick_place_model_revision="clay-student-residence-tower-clay-v004",
-            floor_count=12, building_geometry_basis="placement_plot", development_archetype_label=catalogue_title,
+            floor_count=12,
+            building_geometry_basis="placement_plot",
+            development_archetype_label=catalogue_title,
         )
         placement.name = title
         buildings.append(placement)

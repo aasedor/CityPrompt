@@ -45,9 +45,7 @@ router = APIRouter()
 
 async def _landscape_model(settings: Settings) -> OpenAIImageModel:
     models = await get_image_model_availability(settings.openai_api_key, settings.gemini_api_key)
-    flare_available = any(
-        entry["id"] == FLARE_IMAGE_MODEL and entry["available"] is True for entry in models["models"]
-    )
+    flare_available = any(entry["id"] == FLARE_IMAGE_MODEL and entry["available"] is True for entry in models["models"])
     return FLARE_IMAGE_MODEL if flare_available else LEGACY_FLARE_IMAGE_MODEL
 
 

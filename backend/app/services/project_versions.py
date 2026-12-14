@@ -20,8 +20,20 @@ SNAPSHOT_SCHEMA = 1
 VERSIONED_METADATA_KEYS = ("scene_details", "street_designs")
 VERSIONED_REFERENCE_KINDS = frozenset({"zoning"})
 REFERENCE_LAYER_FIELDS = (
-    "name", "source_filename", "source_crs", "source_url", "description", "kind", "feature_collection",
-    "feature_count", "storage_bytes", "bounds", "warnings", "content_hash", "color", "opacity",
+    "name",
+    "source_filename",
+    "source_crs",
+    "source_url",
+    "description",
+    "kind",
+    "feature_collection",
+    "feature_count",
+    "storage_bytes",
+    "bounds",
+    "warnings",
+    "content_hash",
+    "color",
+    "opacity",
 )
 MAX_NAME = 120
 MAX_NOTE = 500
@@ -47,8 +59,11 @@ def build_snapshot(zone_snapshots: list[dict], metadata: dict | None, reference_
         "schema": SNAPSHOT_SCHEMA,
         "zones": copy.deepcopy(zone_snapshots),
         "metadata": {key: copy.deepcopy(meta[key]) for key in VERSIONED_METADATA_KEYS if key in meta},
-        "reference_layers": [reference_layer_record(layer) for layer in reference_layers
-                             if getattr(layer, "kind", None) in VERSIONED_REFERENCE_KINDS],
+        "reference_layers": [
+            reference_layer_record(layer)
+            for layer in reference_layers
+            if getattr(layer, "kind", None) in VERSIONED_REFERENCE_KINDS
+        ],
     }
 
 
@@ -83,7 +98,10 @@ def restored_metadata(current: dict | None, snapshot_metadata: dict) -> dict:
 def restore_order(zone_snapshots: list[dict]) -> list[dict]:
     """Inactive zones first and the active site boundary last, so an active
     boundary is never restored while another one still exists."""
-    return sorted(zone_snapshots, key=lambda zone: bool(zone.get("zone_type") == "site_boundary" and zone.get("is_active_boundary")))
+    return sorted(
+        zone_snapshots,
+        key=lambda zone: bool(zone.get("zone_type") == "site_boundary" and zone.get("is_active_boundary")),
+    )
 
 
 def zones_to_remove(current_zone_ids: list[str], zone_snapshots: list[dict]) -> list[str]:

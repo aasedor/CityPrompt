@@ -133,8 +133,14 @@ def fixed_catalogue_model_url(properties: dict[str, Any]) -> str | None:
         return None
     for key in ("height", "height_m"):
         value = properties.get(key, facts["dimensions_m"][2])
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isclose(
-            value, facts["dimensions_m"][2], abs_tol=0.05,
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isclose(
+                value,
+                facts["dimensions_m"][2],
+                abs_tol=0.05,
+            )
         ):
             return None
     return url
@@ -148,8 +154,14 @@ def _quantity_records() -> tuple[dict, ...]:
 def _matched_programme(properties: dict[str, Any]) -> tuple[dict, dict] | None:
     estimate = authored_estimate(properties)
     if estimate:
-        base = next((row for row in _quantity_records() if row["variant_id"] == estimate.rule["variant"]
-                     and row["revision"] == estimate.rule["revision"]), None)
+        base = next(
+            (
+                row
+                for row in _quantity_records()
+                if row["variant_id"] == estimate.rule["variant"] and row["revision"] == estimate.rule["revision"]
+            ),
+            None,
+        )
         if not base:
             return None
         return {"verified_storey_edit": True}, estimate.quantities(base)

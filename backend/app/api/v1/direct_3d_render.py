@@ -783,13 +783,24 @@ def _street_supports_v1_four_way_junction(zone: SiteZone) -> bool:
         return True
     raw_recipe = properties.get(PUBLIC_REALM_RECIPE_PROPERTY)
     section = _junction_catalogue_sections().get(str(properties.get("road_archetype_id", "")))
-    fixed_scene = properties.get("validation_fixed_fixture") or properties.get("court_only_native") or any(
-        str(properties.get(key, "")).startswith("claude_public_realm:") for key in ("public_realm_release_asset", "pick_place_asset")
+    fixed_scene = (
+        properties.get("validation_fixed_fixture")
+        or properties.get("court_only_native")
+        or any(
+            str(properties.get(key, "")).startswith("claude_public_realm:")
+            for key in ("public_realm_release_asset", "pick_place_asset")
+        )
     )
     variant = properties.get("road_selected_variant_id")
-    if (section and not fixed_scene and persisted_centerline and not raw_recipe and not properties.get("native_street_pilot_id")
-            and variant in section["variants"] and
-            (properties.get("pick_place_street_section") == variant or properties.get("width") == section["width"])):
+    if (
+        section
+        and not fixed_scene
+        and persisted_centerline
+        and not raw_recipe
+        and not properties.get("native_street_pilot_id")
+        and variant in section["variants"]
+        and (properties.get("pick_place_street_section") == variant or properties.get("width") == section["width"])
+    ):
         return True
     # The fixed 20 m catalogue collector has a metric section but no promoted
     # LEGO family yet. Accept only that exact fallback, never arbitrary legacy
@@ -1205,11 +1216,7 @@ def _street_sources_form_junction(
         grouped_arms: list[dict[str, float]] = []
         for arm in arms:
             matching = next(
-                (
-                    item
-                    for item in grouped_arms
-                    if _angle_distance(item["bearing"], float(arm["bearing"])) < 1e-7
-                ),
+                (item for item in grouped_arms if _angle_distance(item["bearing"], float(arm["bearing"])) < 1e-7),
                 None,
             )
             if matching is None:

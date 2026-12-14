@@ -15,13 +15,23 @@ def test_unchanged_native_validation_model_resolves_only_the_exact_catalogue_fil
     from app.services.model_contract import fixed_catalogue_model_url
 
     url = "/validation-assets/brick-v002/buff-brick-infill-clay-v002.glb"
-    properties = {**CURRENT, "validation_fixed_fixture": True, "validation_native_url": url,
-                  "height_m": 10.68, "floor_count": 3}
+    properties = {
+        **CURRENT,
+        "validation_fixed_fixture": True,
+        "validation_native_url": url,
+        "height_m": 10.68,
+        "floor_count": 3,
+    }
     assert fixed_catalogue_model_url(properties) == url
     for change in (
-        {"validation_native_url": "/other.glb"}, {"validation_fixed_fixture": False},
-        {"pick_place_model_revision": "other"}, {"development_selected_variant_id": "other"},
-        {"floors": 4}, {"height": 11}, {"building_footprint_scale": 1.2}, {"_plan_scenario": "A"},
+        {"validation_native_url": "/other.glb"},
+        {"validation_fixed_fixture": False},
+        {"pick_place_model_revision": "other"},
+        {"development_selected_variant_id": "other"},
+        {"floors": 4},
+        {"height": 11},
+        {"building_footprint_scale": 1.2},
+        {"_plan_scenario": "A"},
     ):
         assert fixed_catalogue_model_url({**properties, **change}) is None
 
@@ -45,8 +55,20 @@ def test_unchanged_native_levels_remain_eligible_in_older_fixed_placements():
     from app.services.model_contract import catalogue_planning_quantities
 
     for variant, revision, original, corrected, homes in (
-        ("contemporary_townhouse_timber_screen", "c7a40074d68f8e0d7429caa553ba767723192e8d0b1d7e54bc4db3cdb2ee2ab5", 2, 5, 1),
-        ("rndsqr_midrise_terraced_garden", "927bb882aad323702146db98c9095a4f798f101384c5af15901ff712724a0d47", 3, 4, 18),
+        (
+            "contemporary_townhouse_timber_screen",
+            "c7a40074d68f8e0d7429caa553ba767723192e8d0b1d7e54bc4db3cdb2ee2ab5",
+            2,
+            5,
+            1,
+        ),
+        (
+            "rndsqr_midrise_terraced_garden",
+            "927bb882aad323702146db98c9095a4f798f101384c5af15901ff712724a0d47",
+            3,
+            4,
+            18,
+        ),
     ):
         props = {
             "pick_place_asset": f"validation_{variant}",
@@ -58,7 +80,9 @@ def test_unchanged_native_levels_remain_eligible_in_older_fixed_placements():
         }
         assert native_model_facts(props)["storeys"] == corrected
         assert catalogue_dwellings(props) == homes
-        assert catalogue_planning_quantities({**props, "floor_count": corrected}) == catalogue_planning_quantities(props)
+        assert catalogue_planning_quantities({**props, "floor_count": corrected}) == catalogue_planning_quantities(
+            props
+        )
         assert catalogue_dwellings({**props, "floor_count": 7}) is None
         assert catalogue_dwellings({**props, "development_height_override_m": 25}) is None
         assert catalogue_dwellings({**props, "pick_place_model_revision": "unknown"}) is None
@@ -68,7 +92,13 @@ def test_corrected_fixed_floor_plates_match_old_and_new_saved_placements():
     from app.services.model_contract import catalogue_planning_quantities
 
     for variant, revision, old, current, area in (
-        ("minimalist_infill_brick_monolith", "97f91c15feddd9c2bf0595f61266aa08fa85cb140f70cd2271ff75d3a33f1de7", 2, 3, 750),
+        (
+            "minimalist_infill_brick_monolith",
+            "97f91c15feddd9c2bf0595f61266aa08fa85cb140f70cd2271ff75d3a33f1de7",
+            2,
+            3,
+            750,
+        ),
         ("cast_iron_italianate", "29ed79811ff9f9e89ce975a105835e8d425d33730fd0de187d85d034426a3e6f", 5, 3, 1872),
         ("beltline_brick_modern", "81d39f92f9f85aa769598bdcfbfe989a628ed52fd1e6da8c27660b6cbec66618", 4, 5, 4302.36),
     ):

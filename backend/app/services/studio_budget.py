@@ -21,18 +21,12 @@ LOCK = 23_140_785_570_749
 
 def enrolled(user):
     cohort = get_settings().studio_pilot_users
-    return bool(
-        cohort and user.id in cohort and user.role not in ("admin", "cofounder")
-    )
+    return bool(cohort and user.id in cohort and user.role not in ("admin", "cofounder"))
 
 
 def month_window(at):
-    start = at.astimezone(timezone.utc).replace(
-        day=1, hour=0, minute=0, second=0, microsecond=0
-    )
-    return start, start.replace(
-        year=start.year + (start.month == 12), month=start.month % 12 + 1
-    )
+    start = at.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return start, start.replace(year=start.year + (start.month == 12), month=start.month % 12 + 1)
 
 
 def funds(at):
@@ -52,8 +46,7 @@ async def budget(db, user, at=None):
                 func.sum(
                     case(
                         (
-                            (log.user_id == user.id)
-                            & (log.status != "refunded_pending"),
+                            (log.user_id == user.id) & (log.status != "refunded_pending"),
                             log.credits_used,
                         ),
                         else_=0,
@@ -62,8 +55,7 @@ async def budget(db, user, at=None):
                 func.sum(
                     case(
                         (
-                            (log.user_id == user.id)
-                            & (log.status.in_(("held", "uncertain"))),
+                            (log.user_id == user.id) & (log.status.in_(("held", "uncertain"))),
                             log.credits_used,
                         ),
                         else_=0,
@@ -109,9 +101,7 @@ async def reserve(db, user, operation, credits, identifier: UUID, metadata: dict
     await db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
     at = datetime.now(timezone.utc)
     if await db.get(ApiUsageLog, identifier) is not None:
-        raise HTTPException(
-            409, "This request was already received. No second request was sent."
-        )
+        raise HTTPException(409, "This request was already received. No second request was sent.")
     # If a provider outcome is uncertain, hold it for reconciliation. Never retry automatically.
     if operation == DESIGN and await db.scalar(
         select(ApiUsageLog.id)

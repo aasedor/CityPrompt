@@ -20,11 +20,18 @@ def upgrade():
     op.create_table(
         "project_versions",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("project_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "project_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("projects.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("name", sa.String(120), nullable=False),
         sa.Column("note", sa.Text(), nullable=True),
         sa.Column("kind", sa.String(16), nullable=False, server_default="manual"),
-        sa.Column("created_by", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "created_by", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("created_by_name", sa.String(255), nullable=False),
         sa.Column("zone_count", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("snapshot", postgresql.JSONB(), nullable=False),

@@ -38,9 +38,7 @@ def properties(row, floors, width=1, depth=1):
     )
 
 
-@pytest.mark.parametrize(
-    "r", [r for r in RULES if r.get("fixedHomes")], ids=lambda r: r["asset"]
-)
+@pytest.mark.parametrize("r", [r for r in RULES if r.get("fixedHomes")], ids=lambda r: r["asset"])
 def test_fitted_rows_retain_the_modelled_homes_in_the_report(r):
     original = properties(r, r["native"])
     original.pop("building_fit")
@@ -71,10 +69,7 @@ def test_rules_match_editor():
     path = Path(__file__).parents[2] / "frontend/src/data/catalogueFits.json"
     assert json.loads(path.read_text()) == RULES
     assert len({r["revision"] for r in RULES}) == len(RULES)
-    assert (
-        json.loads(path.with_name("catalogueStoreyEstimates.json").read_text())
-        == AUTHORED
-    )
+    assert json.loads(path.with_name("catalogueStoreyEstimates.json").read_text()) == AUTHORED
 
 
 @pytest.mark.parametrize("r", RULES, ids=lambda r: r["asset"])
@@ -92,9 +87,7 @@ def test_size_and_height_in_locked_plan(r):
         url = r["staticUrl"]
         p.update(validation_fixed_fixture=True, validation_native_url=url)
         assert fixed_catalogue_model_url(p) == url
-        assert not fixed_catalogue_model_url(
-            {**p, "validation_native_url": "/mismatch.glb"}
-        )
+        assert not fixed_catalogue_model_url({**p, "validation_native_url": "/mismatch.glb"})
         return
     variant = r["variant"]
     model = ModuleDescriptor(
@@ -146,9 +139,7 @@ def test_resized_apartments_estimated_once_and_house_stays_one_dwelling():
     p = properties(aspen, 6, 1.25, 0.75)
     assert catalogue_building_quantities(p) is None
     assert catalogue_planning_quantities(p)["estimated_dwellings_range"] == [23, 23]
-    report = values(
-        analyze_snapshot(snapshot([zone("site_boundary"), zone("building", **p)]))
-    )
+    report = values(analyze_snapshot(snapshot([zone("site_boundary"), zone("building", **p)])))
     assert report["planning_gfa_m2"] == 1755
     assert report["planning_residential_units"] == 23
     assert report["tallest_building_m"] == pytest.approx(20.35)
@@ -159,10 +150,7 @@ def test_resized_apartments_estimated_once_and_house_stays_one_dwelling():
     timber = next(r for r in RULES if r["key"] == "timber")
     townhouse = properties(timber, 6, 1.25, 1.25)
     assert catalogue_building_quantities(townhouse)["dwellings"] == 1
-    assert (
-        catalogue_planning_quantities(townhouse)["estimated_gross_floor_area_m2"]
-        == 1918
-    )
+    assert catalogue_planning_quantities(townhouse)["estimated_gross_floor_area_m2"] == 1918
     for bad in (
         dict(height_m=1),
         dict(floors=4),
@@ -190,7 +178,7 @@ def test_authored_estimates_require_consistent_programme_and_height(row):
         assert q["estimated_dwellings_range"] == [265, 470]
     if row["supported"]:
         p["floors"] = p["floor_count"] = row["min"] + 1
-        p["height"] = p["height_m"] = p["development_height_override_m"] = row[
-            "height"
-        ] + row["pitch"] * (p["floors"] - row["native"])
+        p["height"] = p["height_m"] = p["development_height_override_m"] = row["height"] + row["pitch"] * (
+            p["floors"] - row["native"]
+        )
         assert not catalogue_planning_quantities(p)

@@ -1399,9 +1399,7 @@ def test_paid_project_preflight_accepts_explicit_unfilled_site_and_still_checks_
 def test_paid_project_preflight_accepts_boundaryless_manual_scene_and_checks_sources(bind_capture_instances, park_role):
     building_id = uuid.uuid4()
     building = _compiled_zone("building", building_id=building_id, properties={"pick_place_asset": "infill_home"})
-    park = _compiled_zone(
-        "green_space", properties={"pick_place_asset": "neighbourhood_park", "_plan_role": park_role}
-    )
+    park = _compiled_zone("green_space", properties={"pick_place_asset": "neighbourhood_park", "_plan_role": park_role})
     zones = [building, park]
     request = _project_request(uuid.uuid4(), community_claims=_claims_for(zones))
     buildings = {str(building_id): _compiled_building(building_id)}
@@ -4818,7 +4816,9 @@ async def test_direct_endpoint_restores_student_credit_but_retains_unknown_provi
 async def test_unknown_provider_refund_is_once_only_and_preserves_global_cap():
     user = SimpleNamespace(role="editor", render_credits=87)
     reservation = SimpleNamespace(id=uuid.uuid4(), tokens_spent=13, prompt_preview="billing unknown")
-    db = SimpleNamespace(get=AsyncMock(return_value=None), refresh=AsyncMock(), add=MagicMock(), commit=AsyncMock(), rollback=AsyncMock())
+    db = SimpleNamespace(
+        get=AsyncMock(return_value=None), refresh=AsyncMock(), add=MagicMock(), commit=AsyncMock(), rollback=AsyncMock()
+    )
     for _ in range(2):
         await direct_api._refund_unknown_direct_render(db, user, reservation, token_cost=13, detail="HTTP 500")
     assert user.render_credits == 100

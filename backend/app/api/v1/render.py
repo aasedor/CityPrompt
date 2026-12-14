@@ -980,8 +980,11 @@ async def image_models(user: User = Depends(require_auth), db: AsyncSession = De
             and settings.direct_3d_street_view_context_enabled
             and settings.google_maps_api_key
         ),
-        "credit_balance": (await studio_budget.budget(db, user))["available"]
-        if studio_budget.enrolled(user) else effective_render_credit_balance(user),
+        "credit_balance": (
+            (await studio_budget.budget(db, user))["available"]
+            if studio_budget.enrolled(user)
+            else effective_render_credit_balance(user)
+        ),
         "credit_exempt": is_admin_or_above(user),
         "models": [
             {**model, "minimum_credit_cost": minimum_direct_3d_token_cost(model["id"])}

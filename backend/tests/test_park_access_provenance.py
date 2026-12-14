@@ -66,9 +66,7 @@ def inputs():
 @pytest.mark.parametrize("status", ["blocked", "unresolved"])
 def test_missing_walking_link_is_recorded_without_blocking_render_snapshot(status):
     req, zones, building, raw = inputs()
-    raw["parks"][0].update(
-        status=status, connections=[], paths=[], reason="No clear connection within 8 m."
-    )
+    raw["parks"][0].update(status=status, connections=[], paths=[], reason="No clear connection within 8 m.")
     req.park_access_snapshot = ParkAccessSnapshot.model_validate(raw)
 
     result = build_render_source_snapshot(req, zones, [building], captured_at="now")

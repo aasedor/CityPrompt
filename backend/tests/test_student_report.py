@@ -571,8 +571,7 @@ def test_mixed_footprint_and_native_plot_total_remains_explicitly_incomplete():
 
 def test_site_area_and_park_measurements_include_additional_parcels():
     primary = zone("site_boundary", rectangle(width=0.0004, height=0.0004))
-    additional = zone("site_boundary", rectangle(x=0.001, width=0.0004, height=0.0004),
-                      site_boundary_role="additional")
+    additional = zone("site_boundary", rectangle(x=0.001, width=0.0004, height=0.0004), site_boundary_role="additional")
     additional.is_active_boundary = False
     archived = zone("site_boundary", rectangle(x=0.005))
     archived.is_active_boundary = False
@@ -597,10 +596,12 @@ def test_multi_parcel_schedule_and_print_distinguish_site_totals_from_one_parcel
     plan = snapshot(rows)
     plan["site_assessment"] = {"roll_year": 2026, "property_count": 1, "full_property_assessed_total": 500000}
     home.updated_at = street.updated_at = datetime(2026, 12, 11, tzinfo=timezone.utc)
-    cards = StudentReportRequest(planning_selections=[
-        {"zone_id": str(row.id), "updated_at": row.updated_at, "facts": [{"label": label, "value": value}]}
-        for row, label, value in [(home, "Use", "Residential"), (street, "Road classification", "Collector")]
-    ])
+    cards = StudentReportRequest(
+        planning_selections=[
+            {"zone_id": str(row.id), "updated_at": row.updated_at, "facts": [{"label": label, "value": value}]}
+            for row, label, value in [(home, "Use", "Residential"), (street, "Road classification", "Collector")]
+        ]
+    )
     before = values(analyze_snapshot(plan))
     plan["planning_selections"] = bind_report_selections(cards.planning_selections, rows, plan)
     analysis = analyze_snapshot(plan)
@@ -609,8 +610,17 @@ def test_multi_parcel_schedule_and_print_distinguish_site_totals_from_one_parcel
     assert before["units_per_hectare"] == pytest.approx(4 * 10000 / before["site_area_m2"], abs=0.01)
     assert len(analysis["building_schedule"]) == 1
     assert analysis["street_schedule"][0]["facts"] == [{"label": "Road classification", "value": "Collector"}]
-    report = dict(id="review", project_name="Trial", plan_version=routes._plan_version(plan), created_at="2026-12-11",
-                  requested_by_name="Planner", is_stale=False, analysis=analysis, decisions={}, response_revision=0)
+    report = dict(
+        id="review",
+        project_name="Trial",
+        plan_version=routes._plan_version(plan),
+        created_at="2026-12-11",
+        requested_by_name="Planner",
+        is_stale=False,
+        analysis=analysis,
+        decisions={},
+        response_revision=0,
+    )
     output = report_html(report, plan, [])
     assert "Combined site area (2 parcels)" in output
     assert "Assessed value (primary parcel only)" in output
@@ -698,14 +708,10 @@ def test_building_report_links_unchecked_setbacks_and_parking_to_the_bylaw():
         item = findings[key]
         assert item["kind"] == "unresolved_question"
         assert item["observation"].startswith("Not checked.")
-        assert any(
-            source["url"].endswith(f"?part=3&div={division}") for source in item["sources"]
-        )
+        assert any(source["url"].endswith(f"?part=3&div={division}") for source in item["sources"])
 
     park_only = analyze_snapshot(snapshot([zone("site_boundary"), zone("green_space")]))
-    assert not {"setback-review", "parking-review"}.intersection(
-        item["id"] for item in park_only["findings"]
-    )
+    assert not {"setback-review", "parking-review"}.intersection(item["id"] for item in park_only["findings"])
 
 
 def test_findings_locate_outside_geometry_without_claiming_legal_conformance():
@@ -739,21 +745,39 @@ def test_policy_leads_preserve_passage_page_and_document_source():
     assert "does not establish" in finding["uncertainty"]
 
 
-@pytest.mark.parametrize("kind,expected", [
-    ("signal", "≈ 900 veh/h"), ("daily", "1,800 veh/day"), ("count", "1,800 veh/h"), ("study", "1,800 veh/h"),
-])
+@pytest.mark.parametrize(
+    "kind,expected",
+    [
+        ("signal", "≈ 900 veh/h"),
+        ("daily", "1,800 veh/day"),
+        ("count", "1,800 veh/h"),
+        ("study", "1,800 veh/h"),
+    ],
+)
 def test_street_schedule_uses_only_saved_traffic_for_the_matching_section(kind, expected):
     from app.schemas.student_report import StudentReportRequest
     from app.services.report_selections import bind_report_selections
 
-    road = zone("road", planning_traffic={
-        "kind": kind, "section": 301, "value": 1800, "green": 50,
-        "location": "East approach", "period": "AM", "source": "Study 2026",
-    })
+    road = zone(
+        "road",
+        planning_traffic={
+            "kind": kind,
+            "section": 301,
+            "value": 1800,
+            "green": 50,
+            "location": "East approach",
+            "period": "AM",
+            "source": "Study 2026",
+        },
+    )
     road.updated_at = datetime(2026, 12, 11, tzinfo=timezone.utc)
     plan = snapshot([road])
-    card = {"zone_id": str(road.id), "updated_at": road.updated_at.isoformat(), "traffic_section": 301,
-            "facts": [{"label": "Road classification", "value": "Collector"}]}
+    card = {
+        "zone_id": str(road.id),
+        "updated_at": road.updated_at.isoformat(),
+        "traffic_section": 301,
+        "facts": [{"label": "Road classification", "value": "Collector"}],
+    }
 
     def facts():
         request = StudentReportRequest(planning_selections=[card])
@@ -783,10 +807,17 @@ def test_selection_schedules_preserve_counts_scope_revisions_and_safe_print():
     plan["scope_zone_ids"] = [str(row.id) for row in rows[:3]]
 
     def card(row, label, value):
-        return {"zone_id": str(row.id), "updated_at": row.updated_at.isoformat(), "facts": [{"label": label, "value": value}]}
+        return {
+            "zone_id": str(row.id),
+            "updated_at": row.updated_at.isoformat(),
+            "facts": [{"label": label, "value": value}],
+        }
 
-    cards = [card(home, "Use", "Residential"), card(park, "Amenities", "Tennis court"),
-             card(road, "Road classification", "Collector <script>attack()</script>")]
+    cards = [
+        card(home, "Use", "Residential"),
+        card(park, "Amenities", "Tennis court"),
+        card(road, "Road classification", "Collector <script>attack()</script>"),
+    ]
     cards[0]["facts"].append({"label": "Calgary district examples", "value": "R-CG (review)"})
     request = StudentReportRequest(planning_selections=cards)
     previous = routes._plan_version(plan)
@@ -798,14 +829,27 @@ def test_selection_schedules_preserve_counts_scope_revisions_and_safe_print():
     assert analysis["building_schedule"][0]["facts"][0]["value"] == "Residential"
     assert analysis["park_schedule"][0]["facts"][0]["value"] == "Tennis court"
     assert len(analysis["street_schedule"]) == 1
-    report = dict(id="review", project_name="Trial", plan_version=previous, created_at="2026-12-11",
-                  requested_by_name="Planner", is_stale=False, analysis=analysis, decisions={}, response_revision=0)
+    report = dict(
+        id="review",
+        project_name="Trial",
+        plan_version=previous,
+        created_at="2026-12-11",
+        requested_by_name="Planner",
+        is_stale=False,
+        analysis=analysis,
+        decisions={},
+        response_revision=0,
+    )
     output = report_html(report, plan, [])
     assert "Park schedule" in output and "Tennis court" in output and "Street schedule" in output
     assert "online-land-use-bylaw.html" in output
     assert "Collector &lt;script&gt;" in output and "<script>attack()" not in output
-    for invalid in [cards + [cards[0]], [card(hidden, "Road classification", "Arterial")],
-                    [card(home, "Amenities", "Pool")], [{**cards[0], "updated_at": "2025-01-01T00:00:00Z"}]]:
+    for invalid in [
+        cards + [cards[0]],
+        [card(hidden, "Road classification", "Arterial")],
+        [card(home, "Amenities", "Pool")],
+        [{**cards[0], "updated_at": "2025-01-01T00:00:00Z"}],
+    ]:
         with pytest.raises(HTTPException) as error:
             bind_report_selections(StudentReportRequest(planning_selections=invalid).planning_selections, rows, plan)
         assert error.value.status_code in (409, 422)

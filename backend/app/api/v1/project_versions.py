@@ -68,31 +68,62 @@ async def _load_project(db: AsyncSession, project_id: uuid.UUID, *, lock: bool =
 
 
 async def _current_snapshot(db: AsyncSession, project: Project) -> dict:
-    zones = (await db.execute(select(SiteZone).where(SiteZone.project_id == project.id).order_by(SiteZone.sort_order))).scalars().all()
+    zones = (
+        (await db.execute(select(SiteZone).where(SiteZone.project_id == project.id).order_by(SiteZone.sort_order)))
+        .scalars()
+        .all()
+    )
     layers = (await db.execute(select(ReferenceLayer).where(ReferenceLayer.project_id == project.id))).scalars().all()
     return build_snapshot([_snapshot_from_zone(zone) for zone in zones], project.metadata_, list(layers))
 
 
-async def _save_version(db: AsyncSession, project: Project, user: User, *, name: str, note: str | None, kind: str,
-                        keep: ProjectVersion | None = None) -> ProjectVersion:
-    existing = (await db.execute(
-        select(ProjectVersion).where(ProjectVersion.project_id == project.id).order_by(ProjectVersion.created_at)
-    )).scalars().all()
+async def _save_version(
+    db: AsyncSession,
+    project: Project,
+    user: User,
+    *,
+    name: str,
+    note: str | None,
+    kind: str,
+    keep: ProjectVersion | None = None,
+) -> ProjectVersion:
+    existing = (
+        (
+            await db.execute(
+                select(ProjectVersion)
+                .where(ProjectVersion.project_id == project.id)
+                .order_by(ProjectVersion.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
     if len(existing) >= MAX_VERSIONS_PER_PROJECT:
         # Automatic backups make room for new saves, oldest first, so a full
         # history never blocks a restore or a safety backup. Named versions
         # are only removed by the owner.
-        automatic = sorted((row for row in existing if row.kind == "auto" and row is not keep), key=lambda row: row.created_at)
+        automatic = sorted(
+            (row for row in existing if row.kind == "auto" and row is not keep), key=lambda row: row.created_at
+        )
         surplus = len(existing) - MAX_VERSIONS_PER_PROJECT + 1
         if len(automatic) < surplus:
-            raise HTTPException(status_code=409, detail="This project has the maximum number of named versions. Ask the owner to delete old ones.")
+            raise HTTPException(
+                status_code=409,
+                detail="This project has the maximum number of named versions. Ask the owner to delete old ones.",
+            )
         for row in automatic[:surplus]:
             await db.delete(row)
     snapshot = await _current_snapshot(db, project)
     version = ProjectVersion(
-        id=uuid.uuid4(), project_id=project.id, name=name, note=note, kind=kind,
-        created_by=getattr(user, "id", None), created_by_name=_user_name(user),
-        zone_count=len(snapshot["zones"]), snapshot=snapshot,
+        id=uuid.uuid4(),
+        project_id=project.id,
+        name=name,
+        note=note,
+        kind=kind,
+        created_by=getattr(user, "id", None),
+        created_by_name=_user_name(user),
+        zone_count=len(snapshot["zones"]),
+        snapshot=snapshot,
     )
     db.add(version)
     await db.flush()
@@ -103,41 +134,56 @@ async def _save_version(db: AsyncSession, project: Project, user: User, *, name:
 @router.get("/{project_id}/versions")
 async def list_versions(project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
     permission = await check_project_permission(project_id, user, db, required="viewer")
-    rows = (await db.execute(
-        select(ProjectVersion).where(ProjectVersion.project_id == project_id).order_by(desc(ProjectVersion.created_at))
-    )).scalars().all()
-    return {"versions": [version_summary(row) for row in rows], "can_edit": permission in {"owner", "editor"},
-            "can_delete": permission == "owner"}
+    rows = (
+        (
+            await db.execute(
+                select(ProjectVersion)
+                .where(ProjectVersion.project_id == project_id)
+                .order_by(desc(ProjectVersion.created_at))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "versions": [version_summary(row) for row in rows],
+        "can_edit": permission in {"owner", "editor"},
+        "can_delete": permission == "owner",
+    }
 
 
 @router.get("/{project_id}/activity")
-async def project_activity(project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+async def project_activity(
+    project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)
+):
     """Lightweight change signal for saved drawings and scene detail edits.
 
     The studio polls this so a student sees when a teammate has changed the
     shared project and can reload before overwriting their work.
     """
     await check_project_permission(project_id, user, db, required="viewer")
-    rows = (await db.execute(
-        select(SiteZone.id, SiteZone.updated_at).where(SiteZone.project_id == project_id)
-    )).all()
+    rows = (await db.execute(select(SiteZone.id, SiteZone.updated_at).where(SiteZone.project_id == project_id))).all()
     detail_revision = Project.metadata_["scene_details"]["revision"].as_integer().label("scene_details_revision")
-    revision = (await db.execute(
-        select(detail_revision).where(Project.id == project_id)
-    )).scalar_one_or_none()
+    revision = (await db.execute(select(detail_revision).where(Project.id == project_id))).scalar_one_or_none()
     return {
-        "zones": [{"id": str(zone_id), "updated_at": updated_at.isoformat() if updated_at else None}
-                  for zone_id, updated_at in rows],
+        "zones": [
+            {"id": str(zone_id), "updated_at": updated_at.isoformat() if updated_at else None}
+            for zone_id, updated_at in rows
+        ],
         "details_revision": revision or 0,
     }
 
 
 @router.post("/{project_id}/versions", status_code=status.HTTP_201_CREATED)
-async def create_version(project_id: uuid.UUID, body: VersionCreate, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+async def create_version(
+    project_id: uuid.UUID, body: VersionCreate, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)
+):
     await check_project_permission(project_id, user, db, required="editor")
     project = await _load_project(db, project_id)
     fallback = "Automatic backup" if body.kind == "auto" else "Saved version"
-    version = await _save_version(db, project, user, name=clean_name(body.name, fallback), note=clean_note(body.note), kind=body.kind)
+    version = await _save_version(
+        db, project, user, name=clean_name(body.name, fallback), note=clean_note(body.note), kind=body.kind
+    )
     receipt = version_summary(version)
     # A cleanup may start as soon as this backup is acknowledged.
     await db.commit()
@@ -145,13 +191,17 @@ async def create_version(project_id: uuid.UUID, body: VersionCreate, user: User 
 
 
 @router.post("/{project_id}/versions/{version_id}/restore")
-async def restore_version(project_id: uuid.UUID, version_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+async def restore_version(
+    project_id: uuid.UUID, version_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)
+):
     await check_project_permission(project_id, user, db, required="editor")
     project = await _load_project(db, project_id, lock=True)
     await lock_residual_landscape_project(db, project_id)
-    version = (await db.execute(
-        select(ProjectVersion).where(ProjectVersion.id == version_id, ProjectVersion.project_id == project_id)
-    )).scalar_one_or_none()
+    version = (
+        await db.execute(
+            select(ProjectVersion).where(ProjectVersion.id == version_id, ProjectVersion.project_id == project_id)
+        )
+    ).scalar_one_or_none()
     if version is None:
         raise HTTPException(status_code=404, detail="Version not found")
     try:
@@ -159,16 +209,27 @@ async def restore_version(project_id: uuid.UUID, version_id: uuid.UUID, user: Us
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
-    backup = await _save_version(db, project, user, name=clean_name(f"Before restoring “{version.name}” · {_user_name(user)}", "Before restore"),
-                                 note=None, kind="auto", keep=version)
+    backup = await _save_version(
+        db,
+        project,
+        user,
+        name=clean_name(f"Before restoring “{version.name}” · {_user_name(user)}", "Before restore"),
+        note=None,
+        kind="auto",
+        keep=version,
+    )
 
     current = (await db.execute(select(SiteZone).where(SiteZone.project_id == project_id))).scalars().all()
     remove = set(zones_to_remove([str(zone.id) for zone in current], snapshot["zones"]))
     for zone in current:
         if str(zone.id) in remove:
             if zone.zone_type != "site_boundary":
-                await _invalidate_residual_landscape(db, project_id, changed_zone_id=zone.id,
-                                                     reason="Project version restored; rebuild Community 3D landscaping.")
+                await _invalidate_residual_landscape(
+                    db,
+                    project_id,
+                    changed_zone_id=zone.id,
+                    reason="Project version restored; rebuild Community 3D landscaping.",
+                )
             await db.delete(zone)
     await db.flush()
     # Zones present in both are updated in place; the active boundary goes last.
@@ -184,36 +245,57 @@ async def restore_version(project_id: uuid.UUID, version_id: uuid.UUID, user: Us
     await db.flush()
     for record in snapshot.get("reference_layers", []):
         db.add(ReferenceLayer(id=uuid.uuid4(), project_id=project_id, created_by=getattr(user, "id", None), **record))
-    receipt = {"restored": version_summary(version), "backup": version_summary(backup), "zone_count": len(snapshot["zones"])}
+    receipt = {
+        "restored": version_summary(version),
+        "backup": version_summary(backup),
+        "zone_count": len(snapshot["zones"]),
+    }
     # Publish the restored project and its automatic backup together before the client's refetch.
     await db.commit()
     return receipt
 
 
 @router.delete("/{project_id}/versions/{version_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_version(project_id: uuid.UUID, version_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+async def delete_version(
+    project_id: uuid.UUID, version_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)
+):
     permission = await check_project_permission(project_id, user, db, required="viewer")
     if permission != "owner":
         raise HTTPException(status_code=403, detail="Only the project owner can delete versions")
-    version = (await db.execute(
-        select(ProjectVersion).where(ProjectVersion.id == version_id, ProjectVersion.project_id == project_id)
-    )).scalar_one_or_none()
+    version = (
+        await db.execute(
+            select(ProjectVersion).where(ProjectVersion.id == version_id, ProjectVersion.project_id == project_id)
+        )
+    ).scalar_one_or_none()
     if version is None:
         raise HTTPException(status_code=404, detail="Version not found")
     await db.delete(version)
 
 
 @router.post("/{project_id}/copy", status_code=status.HTTP_201_CREATED)
-async def copy_project(project_id: uuid.UUID, body: ProjectCopyCreate, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+async def copy_project(
+    project_id: uuid.UUID,
+    body: ProjectCopyCreate,
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
     """Save as copy: an independent project owned by the requester, without shares."""
     await check_project_permission(project_id, user, db, required="editor")
     source = await _load_project(db, project_id)
     snapshot = await _current_snapshot(db, source)
     copy = Project(
-        id=uuid.uuid4(), name=clean_name(body.name, f"Copy of {source.name}")[:255], description=source.description,
-        location=source.location, site_boundary=source.site_boundary, status="draft",
-        metadata_=restored_metadata({k: v for k, v in (source.metadata_ or {}).items() if k == "address"}, snapshot["metadata"]),
-        construction_phases=source.construction_phases, default_style=source.default_style, owner_id=user.id,
+        id=uuid.uuid4(),
+        name=clean_name(body.name, f"Copy of {source.name}")[:255],
+        description=source.description,
+        location=source.location,
+        site_boundary=source.site_boundary,
+        status="draft",
+        metadata_=restored_metadata(
+            {k: v for k, v in (source.metadata_ or {}).items() if k == "address"}, snapshot["metadata"]
+        ),
+        construction_phases=source.construction_phases,
+        default_style=source.default_style,
+        owner_id=user.id,
     )
     db.add(copy)
     await db.flush()

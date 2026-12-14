@@ -5,6 +5,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+
 @lru_cache(maxsize=1)
 def _detail_ids():
     data = Path(__file__).resolve().parents[1] / "data"
@@ -54,11 +55,7 @@ def valid_custom_street(properties: dict) -> bool:
 
 
 def valid_section_document(section: dict, *, draft=False) -> bool:
-    if (
-        not isinstance(section, dict)
-        or type(section.get("version")) is not int
-        or section["version"] != 1
-    ):
+    if not isinstance(section, dict) or type(section.get("version")) is not int or section["version"] != 1:
         return False
     target = section.get("rightOfWay")
     if (
@@ -76,22 +73,13 @@ def valid_section_document(section: dict, *, draft=False) -> bool:
     ):
         return False
     stations, locks = section.get("stations", []), section.get("locks", [])
-    if (
-        not isinstance(stations, list)
-        or len(stations) > 12
-        or not isinstance(locks, list)
-        or len(locks) > 42
-    ):
+    if not isinstance(stations, list) or len(stations) > 12 or not isinstance(locks, list) or len(locks) > 42:
         return False
     previous = 0
     for station in stations:
-        if not isinstance(station, dict) or not _number(
-            station.get("at"), 0.001, 99.999
-        ):
+        if not isinstance(station, dict) or not _number(station.get("at"), 0.001, 99.999):
             return False
-        if station["at"] <= previous or not _bands(
-            station.get("bands"), target, draft=draft
-        ):
+        if station["at"] <= previous or not _bands(station.get("bands"), target, draft=draft):
             return False
         previous = station["at"]
     for lock in locks:
@@ -106,9 +94,7 @@ def valid_section_document(section: dict, *, draft=False) -> bool:
             if not math.isclose(pos, target, abs_tol=1e-7):
                 return False
         else:
-            if kind == "centreline" and not math.isclose(
-                pos, target / 2, abs_tol=0.005
-            ):
+            if kind == "centreline" and not math.isclose(pos, target / 2, abs_tol=0.005):
                 return False
             for item in [section, *stations]:
                 cumulative = 0
@@ -130,19 +116,18 @@ def _name(value):
 
 
 def _valid_placement(value):
-    return (isinstance(value, dict) and _name(value.get("key"))
-            and (_number(value.get("spacing"), 0, 0) or _number(value.get("spacing"), 1, 500)))
+    return (
+        isinstance(value, dict)
+        and _name(value.get("key"))
+        and (_number(value.get("spacing"), 0, 0) or _number(value.get("spacing"), 1, 500))
+    )
 
 
 def _bands(bands, width, *, draft=False):
     if not isinstance(bands, list) or not (0 if draft else 1) <= len(bands) <= 40:
         return False
     for band in bands:
-        if (
-            not isinstance(band, dict)
-            or not isinstance(band.get("type"), str)
-            or band["type"] not in BAND_TYPES
-        ):
+        if not isinstance(band, dict) or not isinstance(band.get("type"), str) or band["type"] not in BAND_TYPES:
             return False
         if not _number(band.get("width"), 0.1, 100):
             return False
@@ -151,24 +136,27 @@ def _bands(bands, width, *, draft=False):
         if "fixturePlacement" in band and not _valid_placement(band["fixturePlacement"]):
             return False
         details = band.get("details", [])
-        if not isinstance(details, list) or len(details) > 12 or any(
-            not isinstance(item, dict) or not isinstance(item.get("id"), str)
-            or item["id"] not in _detail_ids() or not _number(item.get("position"), 0, 1)
-            or ("placement" in item and not _valid_placement(item["placement"]))
-            for item in details
+        if (
+            not isinstance(details, list)
+            or len(details) > 12
+            or any(
+                not isinstance(item, dict)
+                or not isinstance(item.get("id"), str)
+                or item["id"] not in _detail_ids()
+                or not _number(item.get("position"), 0, 1)
+                or ("placement" in item and not _valid_placement(item["placement"]))
+                for item in details
+            )
         ):
             return False
         if "finish" in band and band["finish"] not in ("asphalt", "concrete", "clay_pavers", "stone_pavers"):
             return False
         if "direction" in band and (
-            band["type"]
-            not in ("cycle_track", "travel_lane", "transit_lane", "multi_use_pathway")
+            band["type"] not in ("cycle_track", "travel_lane", "transit_lane", "multi_use_pathway")
             or band["direction"] not in ("forward", "reverse", "both")
         ):
             return False
-        if "turn" in band and (
-            band["type"] != "travel_lane" or type(band["turn"]) is not bool
-        ):
+        if "turn" in band and (band["type"] != "travel_lane" or type(band["turn"]) is not bool):
             return False
         if "raised" in band and type(band["raised"]) is not bool:
             return False
@@ -194,9 +182,7 @@ def validate_custom_street(zone_type: str, properties: dict | None) -> None:
     ):
         return
     if zone_type != "road" or not valid_custom_street(props):
-        raise ValueError(
-            "Custom street bands must fill the right-of-way and use a supported section definition."
-        )
+        raise ValueError("Custom street bands must fill the right-of-way and use a supported section definition.")
 
 
 class StreetDesignConflict(ValueError):
@@ -209,7 +195,5 @@ def save_design_revision(records: dict, key: str, revision: int, design: dict) -
         return current
     previous = current["revision"] if current else 0
     if revision != previous:
-        raise StreetDesignConflict(
-            "This design has newer changes. Reopen it or save a copy."
-        )
+        raise StreetDesignConflict("This design has newer changes. Reopen it or save a copy.")
     return {"id": key, "revision": previous + 1, "design": design}

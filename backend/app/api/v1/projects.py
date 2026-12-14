@@ -243,15 +243,10 @@ async def save_street_design(
 ):
     await check_project_permission(project_id, user, db, required="editor")
     if not valid_section_document(payload.design, draft=True):
-        raise HTTPException(
-            status_code=422, detail="The street design contains unsupported dimensions or settings."
-        )
+        raise HTTPException(status_code=422, detail="The street design contains unsupported dimensions or settings.")
     project = (
         await db.execute(
-            select(Project)
-            .where(Project.id == project_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
+            select(Project).where(Project.id == project_id).with_for_update().execution_options(populate_existing=True)
         )
     ).scalar_one()
     metadata = dict(project.metadata_ or {})

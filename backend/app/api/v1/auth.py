@@ -50,6 +50,7 @@ router = APIRouter()
 
 async def _account_view(db, user):
     from app.services import studio_budget
+
     profile = UserResponse.model_validate(user)
     if studio_budget.enrolled(user):
         profile.render_credits = (await studio_budget.budget(db, user))["available"]

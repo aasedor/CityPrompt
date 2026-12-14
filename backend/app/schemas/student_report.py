@@ -81,11 +81,29 @@ class PolicyMapEvidence(BaseModel):
 class SelectionFact(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     label: Literal[
-        "Use", "Size", "Building type", "Catalogue category", "Design reference",
-        "Type and drawn area", "Drawn park area", "Amenities", "Planned amenities", "Walking connections",
-        "Authored access points", "Calgary district examples", "Land-use screening", "Study district screening",
-        "District source", "Road classification", "Design type", "Right-of-way", "Section width", "Route length",
-        "Drawn placement area", "Street features", "Base section",
+        "Use",
+        "Size",
+        "Building type",
+        "Catalogue category",
+        "Design reference",
+        "Type and drawn area",
+        "Drawn park area",
+        "Amenities",
+        "Planned amenities",
+        "Walking connections",
+        "Authored access points",
+        "Calgary district examples",
+        "Land-use screening",
+        "Study district screening",
+        "District source",
+        "Road classification",
+        "Design type",
+        "Right-of-way",
+        "Section width",
+        "Route length",
+        "Drawn placement area",
+        "Street features",
+        "Base section",
     ]
     value: str = Field(min_length=1, max_length=1000)
 

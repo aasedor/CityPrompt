@@ -129,7 +129,10 @@ async def test_landscape_quotes_the_available_flare_version(default, expected, m
     monkeypatch.setattr(endpoint, "get_settings", lambda: settings)
 
     async def availability(*_):
-        return {"default_model": default, "models": [{"id": "gpt-image-2.6-flare", "available": default.startswith("gpt-image-2.6")}]}
+        return {
+            "default_model": default,
+            "models": [{"id": "gpt-image-2.6-flare", "available": default.startswith("gpt-image-2.6")}],
+        }
 
     monkeypatch.setattr(endpoint, "get_image_model_availability", availability)
     options = await endpoint.landscape_options(SimpleNamespace())

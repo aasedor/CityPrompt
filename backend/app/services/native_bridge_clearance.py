@@ -46,26 +46,36 @@ def _ground_approaches(profile, length, properties):
         # vertical alignment (arterial 60 km/h / collector, pp. 29 / 63).
         # Same proposed datum, cap and source clear widths as roadBridgeAccess.ts.
         road_class = properties.get("bridge_approach_road_class", "collector")
-        limits = {"collector": .08, "arterial_60": .06}
+        limits = {"collector": 0.08, "arterial_60": 0.06}
         banks = properties.get("bridge_bank_offsets_m", [0, 0])
         if not isinstance(road_class, str) or road_class not in limits:
             raise ValueError("Choose a supported approach road class.")
-        if not isinstance(banks, list) or len(banks) != 2 or any(
-            isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n) or not 0 <= n <= 20 for n in banks
+        if (
+            not isinstance(banks, list)
+            or len(banks) != 2
+            or any(
+                isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n) or not 0 <= n <= 20
+                for n in banks
+            )
         ):
             raise ValueError("Choose a proposed bank offset from 0 to 20 m for each end.")
         grade = limits[road_class]
         deck = properties.get("bridge_deck_height_m", bridge["deckHeightM"])
-        if isinstance(deck, bool) or not isinstance(deck, (int, float)) or not math.isfinite(deck) or not .1 <= deck <= bridge["deckHeightM"]:
+        if (
+            isinstance(deck, bool)
+            or not isinstance(deck, (int, float))
+            or not math.isfinite(deck)
+            or not 0.1 <= deck <= bridge["deckHeightM"]
+        ):
             raise ValueError("Keep the proposed deck between the prepared road finish and the source bridge height.")
         inner, outer = _ROAD_FOOTWAYS[profile["id"]]
         sides = (inner + outer) / 2
         approaches = []
         for direction, station, bank in ((-1, 0, banks[0]), (1, length, banks[1])):
-            rise = abs(deck + .15 - bank - _GROUND_FINISH_M)
-            runs = max(1, math.ceil((rise + .015) / (9 * grade + .015) - 1e-9))
-            walk_run = (rise - (runs - 1) * .015) / grade + (runs - 1) * 1.5
-            road_run = abs(deck - bank - .1) / grade
+            rise = abs(deck + 0.15 - bank - _GROUND_FINISH_M)
+            runs = max(1, math.ceil((rise + 0.015) / (9 * grade + 0.015) - 1e-9))
+            walk_run = (rise - (runs - 1) * 0.015) / grade + (runs - 1) * 1.5
+            road_run = abs(deck - bank - 0.1) / grade
             foot = station + direction * (max(walk_run, road_run) + _CONNECTION_LANDING_M)
             approaches.append(GroundApproach(direction, foot, 0, 2 * outer, "road"))
             approaches.extend(GroundApproach(direction, foot, side, outer - inner) for side in (-sides, sides))
@@ -79,9 +89,9 @@ def _ground_approaches(profile, length, properties):
             before, after = next((a, b) for a, b in zip(path, path[1:]) if a[2] < _GROUND_FINISH_M <= b[2])
             fraction = (_GROUND_FINISH_M - before[2]) / (after[2] - before[2])
             lateral = before[0] + fraction * (after[0] - before[0])
-            approaches.append(GroundApproach(
-                direction, station + direction * _CONNECTION_LANDING_M, lateral, bridge["clearWidthM"]
-            ))
+            approaches.append(
+                GroundApproach(direction, station + direction * _CONNECTION_LANDING_M, lateral, bridge["clearWidthM"])
+            )
         return approaches
     approaches = []
     for direction, station, part in ((-1, 0, "bridge_left_end"), (1, length, "bridge_right_end")):
@@ -97,9 +107,11 @@ def _ground_approaches(profile, length, properties):
         # City of Calgary Bridge Design Guidelines (2024), §4.3, printed p. 13.
         run = 12 * abs(tread["points"][0][2] - _GROUND_FINISH_M)
         extension = max(0, outer_tread + run) + _CONNECTION_LANDING_M
-        approaches.append(GroundApproach(
-            direction, station + direction * extension, (min(across) + max(across)) / 2, max(across) - min(across)
-        ))
+        approaches.append(
+            GroundApproach(
+                direction, station + direction * extension, (min(across) + max(across)) / 2, max(across) - min(across)
+            )
+        )
     return approaches
 
 
@@ -119,12 +131,12 @@ def _metric_route(route, has_approaches):
 
 
 def _corridor(ux, uy, half_width, start, end):
-    return Polygon([
-        (ux * station - uy * across, uy * station + ux * across)
-        for station, across in (
-            (start, -half_width), (start, half_width), (end, half_width), (end, -half_width)
-        )
-    ])
+    return Polygon(
+        [
+            (ux * station - uy * across, uy * station + ux * across)
+            for station, across in ((start, -half_width), (start, half_width), (end, half_width), (end, -half_width))
+        ]
+    )
 
 
 def validate_modular_bridge_footprint(geometry, properties):
@@ -151,12 +163,23 @@ def _path_meets_landing(approaches, overlap, local, ux, uy, half_width, other_pr
     width = surface_path_width(other_properties)
     kind = "path" if width is not None else "road"
     if kind == "road":
-        if (is_native_specialist(other_properties) or not other_properties.get("road_archetype_id")
-                or other_properties.get("lane_count") == 0 or other_properties.get("validation_fixed_fixture")):
+        if (
+            is_native_specialist(other_properties)
+            or not other_properties.get("road_archetype_id")
+            or other_properties.get("lane_count") == 0
+            or other_properties.get("validation_fixed_fixture")
+        ):
             return False
         width = other_properties.get("width")
     route = other_properties.get("plan_centerline")
-    if isinstance(width, bool) or not isinstance(width, (float, int)) or not math.isfinite(width) or width <= 0 or not isinstance(route, list) or len(route) < 2:
+    if (
+        isinstance(width, bool)
+        or not isinstance(width, (float, int))
+        or not math.isfinite(width)
+        or width <= 0
+        or not isinstance(route, list)
+        or len(route) < 2
+    ):
         return False
 
     def position(point):
@@ -164,11 +187,11 @@ def _path_meets_landing(approaches, overlap, local, ux, uy, half_width, other_pr
         return x * ux + y * uy, x * uy - y * ux
 
     for direction, station, lateral, clear_width, port_kind in approaches:
-        if kind != port_kind or width > clear_width + .02:
+        if kind != port_kind or width > clear_width + 0.02:
             continue
         inner = station - direction * _CONNECTION_LANDING_M
         landing = _corridor(ux, uy, half_width, station, inner)
-        if not landing.buffer(.02).covers(overlap):
+        if not landing.buffer(0.02).covers(overlap):
             continue
         for point, adjacent in ((route[0], route[1]), (route[-1], route[-2])):
             try:
@@ -177,8 +200,8 @@ def _path_meets_landing(approaches, overlap, local, ux, uy, half_width, other_pr
             except (ValueError, TypeError, IndexError, KeyError):
                 continue
             outward = direction * (next_along - along)
-            if math.hypot(along - station, across - lateral) <= .02 and (
-                outward > 0 and outward >= .97 * math.hypot(outward, next_across - across)
+            if math.hypot(along - station, across - lateral) <= 0.02 and (
+                outward > 0 and outward >= 0.97 * math.hypot(outward, next_across - across)
             ):
                 return True
     return False
@@ -190,13 +213,19 @@ def _validate_bridge_pair(bridge_coordinates, bridge_properties, other_coordinat
     has_approaches = _has_ground_approaches(bridge_properties, profile)
     local, length, ux, uy = _metric_route(bridge_properties["plan_centerline"], has_approaches)
     half = profile["widthM"] / 2
-    occupied = Polygon([local(point) for point in bridge_coordinates]) if has_approaches else _corridor(ux, uy, half, 0, length)
+    occupied = (
+        Polygon([local(point) for point in bridge_coordinates])
+        if has_approaches
+        else _corridor(ux, uy, half, 0, length)
+    )
     other = Polygon([local(point) for point in other_coordinates])
     overlap = occupied.intersection(other)
     if overlap.area <= _AREA_TOLERANCE_M2:
         return  # Shared ground endpoints and touching footprint edges stay usable.
     if has_approaches:
-        if _path_meets_landing(_ground_approaches(profile, length, bridge_properties), overlap, local, ux, uy, half, other_properties):
+        if _path_meets_landing(
+            _ground_approaches(profile, length, bridge_properties), overlap, local, ux, uy, half, other_properties
+        ):
             return
         raise ValueError("Keep other routes clear of this bridge. Connect at its matching ground-level landing.")
     if profile["program"]["adapter"] == "source-span-bridge-v1":

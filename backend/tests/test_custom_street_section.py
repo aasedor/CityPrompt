@@ -40,9 +40,7 @@ def test_same_width_edit_changes_compiled_identity():
     changed = deepcopy(props)
     changed["custom_street_section"]["bands"].reverse()
     shape = box(-114.1, 51, -114.09, 51.0001)
-    assert community_3d_source_hash("road", shape, props) != community_3d_source_hash(
-        "road", shape, changed
-    )
+    assert community_3d_source_hash("road", shape, props) != community_3d_source_hash("road", shape, changed)
 
 
 def test_compiled_marker_accepts_only_the_exact_custom_street_identity():
@@ -130,8 +128,7 @@ def test_catalogue_furnishings_use_known_ids_and_normalized_drop_positions():
 def test_furnishing_spacing_survives_project_validation(spacing, valid):
     props = custom_properties()
     band = props["custom_street_section"]["bands"][1]
-    band["details"] = [{"id": "detail-bus-shelter", "position": 0.7,
-                        "placement": {"key": "stop", "spacing": spacing}}]
+    band["details"] = [{"id": "detail-bus-shelter", "position": 0.7, "placement": {"key": "stop", "spacing": spacing}}]
     if valid:
         validate_custom_street("road", props)
     else:

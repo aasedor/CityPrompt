@@ -68,10 +68,7 @@ def test_month_budget_and_prices():
         (10000, 3000, 40),
         (20000, 8000, 96),
     ]:
-        assert (
-            ai.usage_charge({"input_tokens": token_in, "output_tokens": token_out})[1]
-            == total
-        )
+        assert ai.usage_charge({"input_tokens": token_in, "output_tokens": token_out})[1] == total
     assert ai.usage_charge(
         {
             "input_tokens": 1000,
@@ -92,14 +89,10 @@ def test_month_budget_and_prices():
 def test_suggestions_preserve_the_court_and_its_roof_and_balcony_geometry():
     plan = {**detailed, "form": "garden court", "balconyStyle": "projecting"}
     design = ai.TYPE.validate_python(plan)
-    fields = ai.request_body(design, "timber", [])["text"]["format"]["schema"][
-        "properties"
-    ]
+    fields = ai.request_body(design, "timber", [])["text"]["format"]["schema"]["properties"]
     assert not {"form", "roof", "balconyStyle"}.intersection(fields)
     editable = {k: plan[k] for k in fields}
-    draft = ai.proposed_design(
-        design, provider({**editable, "cladding": "timber"}).json()
-    )
+    draft = ai.proposed_design(design, provider({**editable, "cladding": "timber"}).json())
     assert draft.form == "garden court" and draft.cladding == "timber"
     with pytest.raises(ValueError):
         ai.proposed_design(design, provider({**editable, "roof": "gable"}).json())
@@ -107,9 +100,7 @@ def test_suggestions_preserve_the_court_and_its_roof_and_balcony_geometry():
 
 def test_optional_form_choice_can_go_both_ways_without_changing_measurements():
     block = ai.TYPE.validate_python(detailed)
-    schema = ai.request_body(block, "match the shape", [], suggest_form=True)["text"][
-        "format"
-    ]["schema"]
+    schema = ai.request_body(block, "match the shape", [], suggest_form=True)["text"]["format"]["schema"]
     assert schema["properties"]["form"]["enum"] == ["straight block", "garden court"]
     assert not ai.LOCKED.intersection(schema["properties"])
     court_options = {
@@ -125,16 +116,12 @@ def test_optional_form_choice_can_go_both_ways_without_changing_measurements():
         block.storeys,
     )
     original = {**options(detailed), "form": "straight block"}
-    assert (
-        ai.proposed_design(court, provider(original).json(), suggest_form=True) == block
-    )
+    assert ai.proposed_design(court, provider(original).json(), suggest_form=True) == block
     with pytest.raises(ValueError):
         ai.proposed_design(block, provider(court_options).json())
     for bad in [{"form": "tower"}, {"storeys": 7}, {"width": 51}, {"form": None}]:
         with pytest.raises(ValueError):
-            ai.proposed_design(
-                block, provider({**court_options, **bad}).json(), suggest_form=True
-            )
+            ai.proposed_design(block, provider({**court_options, **bad}).json(), suggest_form=True)
 
 
 @pytest.mark.asyncio
@@ -174,9 +161,7 @@ def test_custom_shape_preserves_dimensions_and_measures_the_union(monkeypatch):
 
     settings(monkeypatch, SimpleNamespace(id=uuid.uuid4()))
     plan = ai.TYPE.validate_python(detailed)
-    body = ai.request_body(
-        plan, "Glazed atrium", ["data:image/jpeg;base64,abc"], sculpt=True
-    )
+    body = ai.request_body(plan, "Glazed atrium", ["data:image/jpeg;base64,abc"], sculpt=True)
     assert body["store"] is False
     assert body["text"]["format"]["schema"]["properties"]["volumes"]["maxItems"] == 4
     assert body["input"][0]["content"][1]["type"] == "input_image"
@@ -228,9 +213,7 @@ def test_custom_shape_preserves_dimensions_and_measures_the_union(monkeypatch):
     assert idea.name == plan.name and idea.storeys == plan.storeys
     assert idea.form == "sculpted"
     assert sculpted_floor_area(idea) == 855.03
-    imported = checked_building(
-        idea.model_dump_json(), dict(width_m=18, depth_m=26, height_meters=19.6)
-    )
+    imported = checked_building(idea.model_dump_json(), dict(width_m=18, depth_m=26, height_meters=19.6))
     assert imported["studio_design"] == idea.model_dump()
     for illegal in [
         dict(width=50),
@@ -244,12 +227,8 @@ def test_custom_shape_preserves_dimensions_and_measures_the_union(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("draft", "suggest_form"), [(park, False), (building, False), (detailed, True)]
-)
-async def test_custom_shape_rejects_invalid_requests_before_charging(
-    monkeypatch, draft, suggest_form
-):
+@pytest.mark.parametrize(("draft", "suggest_form"), [(park, False), (building, False), (detailed, True)])
+async def test_custom_shape_rejects_invalid_requests_before_charging(monkeypatch, draft, suggest_form):
     user = SimpleNamespace(id=uuid.uuid4(), role="student")
     settings(monkeypatch, user)
     reserve = AsyncMock()
@@ -282,9 +261,7 @@ async def test_reverse_uses_a_dedicated_service_and_only_clean_image_bytes(monke
                     {
                         "webDetection": {
                             "webEntities": [{"description": "Gallery"}],
-                            "pagesWithMatchingImages": [
-                                {"url": "https://untrusted.invalid"}
-                            ],
+                            "pagesWithMatchingImages": [{"url": "https://untrusted.invalid"}],
                         }
                     }
                 ]
@@ -292,9 +269,7 @@ async def test_reverse_uses_a_dedicated_service_and_only_clean_image_bytes(monke
         )
     )
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
-    assert await ai.refs.reverse_labels(
-        "data:image/jpeg;base64,photo", "dedicated"
-    ) == ["Gallery"]
+    assert await ai.refs.reverse_labels("data:image/jpeg;base64,photo", "dedicated") == ["Gallery"]
     assert post.await_args.kwargs["headers"] == {"X-Goog-Api-Key": "dedicated"}
     assert post.await_args.kwargs["json"] == {
         "requests": [
@@ -330,28 +305,20 @@ def test_reference_candidates_must_be_search_thumbnails_and_confident():
         "Museum",
         [("https://example.org/view", thumb)],
     )
-    reply["output"][0]["content"][0]["text"] = json.dumps(
-        {"landmark": "Museum", "confident": False}
-    )
+    reply["output"][0]["content"][0]["text"] = json.dumps({"landmark": "Museum", "confident": False})
     assert ai.refs.candidates(reply) == ("", [])
 
 
 @pytest.mark.asyncio
-async def test_automatic_reference_search_uses_one_reservation_and_only_returned_sources(
-    isolated, monkeypatch
-):
+async def test_automatic_reference_search_uses_one_reservation_and_only_returned_sources(isolated, monkeypatch):
     f = isolated
     settings(monkeypatch, f.user)
     lookup = provider({"landmark": "Museum", "confident": True})
     body = lookup.json()
-    body["output"].append(
-        {"type": "web_search_call", "status": "completed", "results": []}
-    )
+    body["output"].append({"type": "web_search_call", "status": "completed", "results": []})
     search = httpx.Response(200, request=lookup.request, json=body)
     refs = [ai.refs.Reference("https://example.org/a", "data:image/jpeg;base64,aaa")]
-    monkeypatch.setattr(
-        ai.refs, "download_views", AsyncMock(return_value=("Museum", refs))
-    )
+    monkeypatch.setattr(ai.refs, "download_views", AsyncMock(return_value=("Museum", refs)))
     reverse = AsyncMock()
     monkeypatch.setattr(ai.refs, "reverse_labels", reverse)
     view = dict(number=1, view="side", feature="Repeated bays")
@@ -447,9 +414,7 @@ def sample_sculpture():
     )
     return ai.proposed_design(
         ai.TYPE.validate_python({**detailed, "storeys": 10}),
-        provider(
-            dict(use="mixed use", entry="centre", volumes=[part, {**part, "x": 70}])
-        ).json(),
+        provider(dict(use="mixed use", entry="centre", volumes=[part, {**part, "x": 70}])).json(),
         sculpt=True,
     )
 
@@ -461,9 +426,7 @@ def test_circled_changes_are_confined_to_the_picked_part_and_roundtrip():
     target = ai.studio_revision.Target(wing=1, level=1, bearing=175)
 
     def revise(feature, value):
-        return ai.studio_revision.apply(
-            model, target, dict(feature=feature, value=value)
-        )
+        return ai.studio_revision.apply(model, target, dict(feature=feature, value=value))
 
     for feature, value in (
         ("skin", "punched"),
@@ -488,12 +451,7 @@ def test_circled_changes_are_confined_to_the_picked_part_and_roundtrip():
         dict(width_m=model.depth, depth_m=model.width, height_meters=35.6),
     )
     assert ai.TYPE.validate_python(info["studio_design"]) == updated
-    assert (
-        ai.studio_revision.apply(
-            updated, target, dict(feature="entrance", value="remove")
-        )
-        == model
-    )
+    assert ai.studio_revision.apply(updated, target, dict(feature="entrance", value="remove")) == model
     for feature, value in (
         ("height", "30"),
         ("unsupported", ""),
@@ -505,9 +463,7 @@ def test_circled_changes_are_confined_to_the_picked_part_and_roundtrip():
 
 
 @pytest.mark.asyncio
-async def test_revision_validates_before_charging_and_sends_only_one_marked_request(
-    isolated, monkeypatch
-):
+async def test_revision_validates_before_charging_and_sends_only_one_marked_request(isolated, monkeypatch):
     f = isolated
     settings(monkeypatch, f.user)
     dispatch = AsyncMock(
@@ -560,9 +516,7 @@ async def test_revision_validates_before_charging_and_sends_only_one_marked_requ
         assert duplicate.value.status_code == 409 and dispatch.await_count == 1
         with pytest.raises(HTTPException, match="Credits released"):
             await ai.interpret(*args[:3], uuid.uuid4(), *args[4:], **options)
-        assert await db.scalar(
-            select(ApiUsageLog).where(ApiUsageLog.status == "refunded_pending")
-        )
+        assert await db.scalar(select(ApiUsageLog).where(ApiUsageLog.status == "refunded_pending"))
 
 
 def test_reference_privacy():
@@ -587,9 +541,7 @@ def test_only_editable_parameters_are_returned(plan):
     assert payload["store"] is False and "tools" not in payload
     schema = payload["text"]["format"]["schema"]
     assert set(schema["properties"]) == set(schema["required"]) == set(options(plan))
-    assert (
-        ai.proposed_design(design, provider(options(plan)).json()).model_dump() == plan
-    )
+    assert ai.proposed_design(design, provider(options(plan)).json()).model_dump() == plan
     for override in (
         dict(width=44),
         dict(kind="building"),
@@ -630,20 +582,14 @@ async def test_closed_unless_enrolled_and_quoted(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_quote_matches_provider_and_ledger_and_rejects_stale_models(
-    isolated, monkeypatch
-):
+async def test_quote_matches_provider_and_ledger_and_rejects_stale_models(isolated, monkeypatch):
     from app.api.v1 import model_library
 
     f = isolated
     config = settings(monkeypatch, f.user)
     config.studio_astra_model = "gpt-6.2-astra"
     monkeypatch.setattr(model_library, "get_settings", lambda: config)
-    dispatch = AsyncMock(
-        return_value=provider(
-            options(detailed), {"input_tokens": 659, "output_tokens": 78}
-        )
-    )
+    dispatch = AsyncMock(return_value=provider(options(detailed), {"input_tokens": 659, "output_tokens": 78}))
     monkeypatch.setattr(ai, "dispatch", dispatch)
     monkeypatch.setattr(model_library, "check_project_permission", AsyncMock())
     async with f.sessions() as db:
@@ -712,9 +658,7 @@ async def test_interpret_and_render_share_one_allowance(isolated, monkeypatch):
         )
         assert (await ledger.budget(db, user))["available"] == 0
         assert user.render_credits == 1000
-        await direct._refund_direct_reservation(
-            db, user, image, unknown=True, detail="test"
-        )
+        await direct._refund_direct_reservation(db, user, image, unknown=True, detail="test")
         state = await ledger.budget(db, user)
         assert state["available"] == 792 and state["class_available"] == 39200
         assert user.render_credits == 1000
@@ -753,17 +697,13 @@ async def test_race_for_last_credits_and_class_limit(isolated, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_unavailable_model_releases_hold_and_keeps_provider_details_private(
-    isolated, monkeypatch
-):
+async def test_unavailable_model_releases_hold_and_keeps_provider_details_private(isolated, monkeypatch):
     f = isolated
     settings(monkeypatch, f.user)
     dispatch = AsyncMock(
         return_value=httpx.Response(
             403,
-            json={
-                "error": {"message": "private project ID", "code": "model_not_found"}
-            },
+            json={"error": {"message": "private project ID", "code": "model_not_found"}},
         )
     )
     monkeypatch.setattr(ai, "dispatch", dispatch)
@@ -819,42 +759,28 @@ async def test_uncertain_provider_holds_once(isolated, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_future_periods_require_new_approval_and_overrun_pauses_funding(
-    isolated, monkeypatch
-):
+async def test_future_periods_require_new_approval_and_overrun_pauses_funding(isolated, monkeypatch):
     f = isolated
     config = settings(monkeypatch, f.user)
     monkeypatch.setattr(
         ai,
         "dispatch",
-        AsyncMock(
-            return_value=provider(
-                options(park), {"input_tokens": 20000, "output_tokens": 1500}
-            )
-        ),
+        AsyncMock(return_value=provider(options(park), {"input_tokens": 20000, "output_tokens": 1500})),
     )
     async with f.sessions() as db:
-        result = await ai.interpret(
-            db, f.user, f.project.id, uuid.uuid4(), json.dumps(park), "garden", [], 40
-        )
+        result = await ai.interpret(db, f.user, f.project.id, uuid.uuid4(), json.dumps(park), "garden", [], 40)
         assert result["charged"] == 40
         state = await ledger.budget(db, f.user)
         assert state["available"] == 760 and state["class_available"] == 0
         next_month = await ledger.budget(db, f.user, state["resets"])
         assert next_month["available"] == 800 and next_month["class_available"] == 0
         config.studio_funded_month = state["resets"].strftime("%Y-%m")
-        assert (await ledger.budget(db, f.user, state["resets"]))[
-            "class_available"
-        ] == 40000
+        assert (await ledger.budget(db, f.user, state["resets"]))["class_available"] == 40000
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "activity,cost,jobs", [(ledger.IMAGE, 100, 8), (ledger.DESIGN, 40, 20)]
-)
-async def test_spend_entire_allowance_in_either_activity(
-    isolated, monkeypatch, activity, cost, jobs
-):
+@pytest.mark.parametrize("activity,cost,jobs", [(ledger.IMAGE, 100, 8), (ledger.DESIGN, 40, 20)])
+async def test_spend_entire_allowance_in_either_activity(isolated, monkeypatch, activity, cost, jobs):
     f = isolated
     settings(monkeypatch, f.user)
     async with f.sessions() as db:

@@ -1832,7 +1832,9 @@ async def _building_for_source_plot(
 
 
 async def _place_fixed_catalogue_model(
-    db: AsyncSession, zone: SiteZone, model_url: str,
+    db: AsyncSession,
+    zone: SiteZone,
+    model_url: str,
 ) -> tuple[Building, bool]:
     building, created = await _building_for_source_plot(db, zone)
     building.model_url = model_url
@@ -1850,7 +1852,8 @@ async def _place_fixed_catalogue_model(
 
 
 async def _place_planned_massing_on_zone(
-    db: AsyncSession, zone: SiteZone,
+    db: AsyncSession,
+    zone: SiteZone,
 ) -> tuple[Building, bool]:
     """Persist the source footprint for a building without a detailed model."""
     building, created = await _building_for_source_plot(db, zone)

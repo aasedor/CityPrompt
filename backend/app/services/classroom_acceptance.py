@@ -33,8 +33,10 @@ def api_native_evidence(roster, allowlist, recipes):
     errors = binding_errors(expected, allowlist, NATIVE_FIELDS, "API native street roster")
     selected = {row["variantId"] for row in expected}
     rows = sorted((row for row in recipes if row["id"] in selected), key=lambda row: row["id"])
-    identities = [{"variantId": row["id"], "archetypeId": row["sourceArchetypeId"],
-                   "revision": row["sourceRecipeSha256"]} for row in rows]
+    identities = [
+        {"variantId": row["id"], "archetypeId": row["sourceArchetypeId"], "revision": row["sourceRecipeSha256"]}
+        for row in rows
+    ]
     errors.extend(binding_errors(expected, identities, ("archetypeId", "revision"), "API native street recipe"))
     digest = hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return errors, digest

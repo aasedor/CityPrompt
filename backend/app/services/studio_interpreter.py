@@ -27,9 +27,7 @@ from app.services.studio_design import (
 MAX_CREDITS = 40
 MAX_BYTES = 5 * 1024 * 1024
 LOCKED = {"version", "kind", "name", "storeys", "width", "depth"}
-TYPE = TypeAdapter(
-    StudioBuilding | DetailedBuilding | GardenCourt | SculptedBuilding | StudioPark
-)
+TYPE = TypeAdapter(StudioBuilding | DetailedBuilding | GardenCourt | SculptedBuilding | StudioPark)
 
 
 def locked_fields(design):
@@ -64,13 +62,9 @@ def pixel_reference(data):
             rgb.info.clear()
             output = BytesIO()
             rgb.save(output, format="JPEG", quality=85)
-            return "data:image/jpeg;base64," + base64.b64encode(
-                output.getvalue()
-            ).decode("ascii")
+            return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
     except (Image.DecompressionBombError, OSError, ValueError) as exc:
-        raise HTTPException(
-            422, "Choose single JPG, PNG or WebP photos up to 5 MB and 20 megapixels."
-        ) from exc
+        raise HTTPException(422, "Choose single JPG, PNG or WebP photos up to 5 MB and 20 megapixels.") from exc
 
 
 def can_choose_form(design):
@@ -94,11 +88,7 @@ def can_choose_form(design):
 def editable_fields(design, suggest_form):
     schema = DetailedBuilding if suggest_form else type(design)
     locked = LOCKED if suggest_form else locked_fields(design)
-    fields = {
-        k: v
-        for k, v in schema.model_json_schema()["properties"].items()
-        if k not in locked
-    }
+    fields = {k: v for k, v in schema.model_json_schema()["properties"].items() if k not in locked}
     if suggest_form:
         fields["form"] = {"type": "string", "enum": ["straight block", "garden court"]}
     return fields
@@ -154,9 +144,7 @@ def request_body(design, brief, photos, *, suggest_form=False, sculpt=False):
         prompt = json.dumps(
             {
                 "brief": brief,
-                "site": design.model_dump(
-                    include={"width", "depth", "storeys", "use", "entry"}
-                ),
+                "site": design.model_dump(include={"width", "depth", "storeys", "use", "entry"}),
             },
             ensure_ascii=False,
         )
@@ -185,10 +173,7 @@ def request_body(design, brief, photos, *, suggest_form=False, sculpt=False):
                 "role": "user",
                 "content": [
                     {"type": "input_text", "text": prompt},
-                    *(
-                        {"type": "input_image", "image_url": photo, "detail": "low"}
-                        for photo in photos
-                    ),
+                    *({"type": "input_image", "image_url": photo, "detail": "low"} for photo in photos),
                 ],
             }
         ],
@@ -249,9 +234,7 @@ def proposed_design(
                 "eaves": "simple",
             }
         )
-    if not isinstance(result, dict) or set(result) != set(
-        editable_fields(design, suggest_form)
-    ):
+    if not isinstance(result, dict) or set(result) != set(editable_fields(design, suggest_form)):
         raise ValueError
     if suggest_form:
         if not can_choose_form(design):
@@ -289,9 +272,7 @@ def usage_charge(usage):
         or incoming + outgoing == 0
     ):
         raise ValueError
-    cost = (
-        (incoming - cached - written) * 80 + cached * 4 + written * 100 + outgoing * 400
-    )
+    cost = (incoming - cached - written) * 80 + cached * 4 + written * 100 + outgoing * 400
     return cost, math.ceil(cost / 50_000)
 
 
@@ -325,9 +306,7 @@ async def interpret(
     if not enabled(user):
         raise HTTPException(403, "AI suggestions are not enabled for this account.")
     if maximum != MAX_CREDITS or quoted_model != get_settings().studio_astra_model:
-        raise HTTPException(
-            409, "The model or price changed. Reopen the creator to review it."
-        )
+        raise HTTPException(409, "The model or price changed. Reopen the creator to review it.")
     if len(files) > 4 or len(brief) > 900 or not (brief.strip() or files):
         raise HTTPException(422, "Describe your idea or add up to four photos.")
     vision_key = getattr(get_settings(), "studio_vision_api_key", "")
@@ -337,15 +316,11 @@ async def interpret(
             "Reference search needs a custom shape and a shared photo with Astra 6.3.",
         )
     if reverse and (not research or not vision_key):
-        raise HTTPException(
-            422, "Reverse search is unavailable. Use reference search without Google."
-        )
+        raise HTTPException(422, "Reverse search is unavailable. Use reference search without Google.")
     try:
         design = TYPE.validate_json(raw)
     except ValidationError as exc:
-        raise HTTPException(
-            422, "Check the design settings before requesting a suggestion."
-        ) from exc
+        raise HTTPException(422, "Check the design settings before requesting a suggestion.") from exc
     if (sculpt and (suggest_form or not isinstance(design, DetailedBuilding))) or (
         isinstance(design, SculptedBuilding) and not sculpt
     ):
@@ -366,15 +341,10 @@ async def interpret(
             or not target
             or marked_view is None
         ):
-            raise HTTPException(
-                422, "Circle a part of a generated building and describe the change."
-            )
+            raise HTTPException(422, "Circle a part of a generated building and describe the change.")
         try:
             selection = studio_revision.Target.model_validate_json(target)
-            if (
-                selection.wing >= len(design.volumes)
-                or selection.level > design.storeys
-            ):
+            if selection.wing >= len(design.volumes) or selection.level > design.storeys:
                 raise ValueError
         except ValueError as exc:
             raise HTTPException(422, "Select a part of the current model.") from exc
@@ -382,13 +352,9 @@ async def interpret(
     for photo in files:
         data = await photo.read(MAX_BYTES + 1)
         photos.append(await run_in_threadpool(pixel_reference, data))
-    payload = request_body(
-        design, brief, photos, suggest_form=suggest_form, sculpt=sculpt
-    )
+    payload = request_body(design, brief, photos, suggest_form=suggest_form, sculpt=sculpt)
     if selection:
-        image = await run_in_threadpool(
-            pixel_reference, await marked_view.read(MAX_BYTES + 1)
-        )
+        image = await run_in_threadpool(pixel_reference, await marked_view.read(MAX_BYTES + 1))
         studio_revision.configure(payload, design, selection, brief, image)
     identifier = uuid.uuid5(user.id, "design/" + str(request_id))
     row = await studio_budget.reserve(
@@ -427,9 +393,7 @@ async def interpret(
                     "The selected AI model is unavailable for this project. "
                     "No credits used. Keep editing or ask your instructor to check model access.",
                 )
-            raise HTTPException(
-                503, "Suggestion was declined before generation. No credits used."
-            )
+            raise HTTPException(503, "Suggestion was declined before generation. No credits used.")
         response.raise_for_status()
         return response.json()
 
@@ -464,9 +428,7 @@ async def interpret(
             lookup = await send(refs.discovery_request(quoted_model, photos[0], hints))
             lookup_usage = lookup["usage"]
             calls = sum(
-                item.get("type") == "web_search_call"
-                and item.get("status") == "completed"
-                for item in lookup["output"]
+                item.get("type") == "web_search_call" and item.get("status") == "completed" for item in lookup["output"]
             )
             lookup_cost = usage_charge(lookup_usage)[0] + calls * refs.WEB_CALL
             row.metadata_ = {
@@ -478,9 +440,7 @@ async def interpret(
             row.input_tokens = lookup_usage["input_tokens"]
             row.output_tokens = lookup_usage["output_tokens"]
             if lookup_cost > maximum * 50_000 - 800_000:
-                row.status = (
-                    "overrun" if lookup_cost > maximum * 50_000 else "refunded_pending"
-                )
+                row.status = "overrun" if lookup_cost > maximum * 50_000 else "refunded_pending"
                 row.credits_used = math.ceil(lookup_cost / 50_000)
                 await db.commit()
                 raise HTTPException(
@@ -498,15 +458,12 @@ async def interpret(
             **row.metadata_,
             "provider_cost_tenths_micro_usd": cost,
             "input_details": {
-                k: usage.get("input_tokens_details", {}).get(k, 0)
-                for k in ("cached_tokens", "cache_write_tokens")
+                k: usage.get("input_tokens_details", {}).get(k, 0) for k in ("cached_tokens", "cache_write_tokens")
             },
         }
         row.task_id = str(result.get("id", ""))[:100]
         row.input_tokens = usage["input_tokens"] + lookup_usage.get("input_tokens", 0)
-        row.output_tokens = usage["output_tokens"] + lookup_usage.get(
-            "output_tokens", 0
-        )
+        row.output_tokens = usage["output_tokens"] + lookup_usage.get("output_tokens", 0)
     except (
         httpx.HTTPError,
         KeyError,
@@ -544,9 +501,7 @@ async def interpret(
                 422,
                 "No change could be applied. Credits released. Try one entrance, roof, base, facade or colour change.",
             ) from exc
-        raise HTTPException(
-            502, "No usable suggestion was returned. Your credits were released."
-        ) from exc
+        raise HTTPException(502, "No usable suggestion was returned. Your credits were released.") from exc
     row.status = "charged" if credits <= maximum else "overrun"
     row.credits_used = min(maximum, credits)
     await db.commit()

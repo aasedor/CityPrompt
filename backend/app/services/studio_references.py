@@ -156,10 +156,7 @@ def candidates(result):
             return "", []
         urls = []
         for item in result["output"]:
-            if (
-                item.get("type") != "web_search_call"
-                or item.get("status") != "completed"
-            ):
+            if item.get("type") != "web_search_call" or item.get("status") != "completed":
                 continue
             for row in item.get("results") or []:
                 if row.get("type") != "image_result":
@@ -195,25 +192,23 @@ async def download_views(result, clean_image, limit):
         async def fetch(source, url):
             try:
                 async with client.stream("GET", url) as reply:
-                    if reply.status_code != 200 or reply.headers.get(
-                        "content-type", ""
-                    ).split(";")[0] not in ("image/jpeg", "image/png", "image/webp"):
+                    if reply.status_code != 200 or reply.headers.get("content-type", "").split(";")[0] not in (
+                        "image/jpeg",
+                        "image/png",
+                        "image/webp",
+                    ):
                         return None
                     buf = bytearray()
                     async for data in reply.aiter_bytes():
                         if len(buf) + len(data) > limit:
                             return None
                         buf.extend(data)
-                    return Reference(
-                        source, await run_in_threadpool(clean_image, bytes(buf))
-                    )
+                    return Reference(source, await run_in_threadpool(clean_image, bytes(buf)))
             except (httpx.HTTPError, HTTPException, ValueError, OSError):
                 return None
 
         try:
-            items = await asyncio.wait_for(
-                asyncio.gather(*(fetch(*pair) for pair in urls)), timeout=10
-            )
+            items = await asyncio.wait_for(asyncio.gather(*(fetch(*pair) for pair in urls)), timeout=10)
         except TimeoutError:
             return "", []
     unique = {v.image: v for v in items if v}
@@ -235,9 +230,7 @@ def add_views(payload, landmark, views):
         "language. Avoid markdown. The user's requested changes and locked dimensions always win."
     )
     content = payload["input"][0]["content"]
-    content.append(
-        {"type": "input_text", "text": json.dumps({"unverified_landmark": landmark})}
-    )
+    content.append({"type": "input_text", "text": json.dumps({"unverified_landmark": landmark})})
     for n, v in enumerate(views, 1):
         content.extend(
             [
@@ -251,16 +244,10 @@ def review(spec, landmark, views):
     kept = []
     seen = set()
     for v in spec.views:
-        if (
-            v.number > len(views)
-            or v.number in seen
-            or any(row["view"] == v.view for row in kept)
-        ):
+        if v.number > len(views) or v.number in seen or any(row["view"] == v.view for row in kept):
             continue
         seen.add(v.number)
-        kept.append(
-            {"view": v.view, "feature": v.feature, "source": views[v.number - 1].source}
-        )
+        kept.append({"view": v.view, "feature": v.feature, "source": views[v.number - 1].source})
     return {
         "landmark": landmark if kept else "",
         "checked": len(views),

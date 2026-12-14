@@ -59,7 +59,9 @@ class MemoryDB:
 
     def _matches(self, row, clause):
         if isinstance(clause, BinaryExpression) and clause.operator in OPS:
-            value = clause.right.value if isinstance(clause.right, BindParameter) else getattr(clause.right, "value", None)
+            value = (
+                clause.right.value if isinstance(clause.right, BindParameter) else getattr(clause.right, "value", None)
+            )
             return OPS[clause.operator](getattr(row, clause.left.key), value)
         if isinstance(clause, BinaryExpression) and getattr(clause.operator, "__name__", "") == "in_op":
             return getattr(row, clause.left.key) in (clause.right.value or [])
@@ -67,12 +69,21 @@ class MemoryDB:
 
     async def execute(self, statement):
         entity = statement.column_descriptions[0]["entity"]
-        rows = [row for row in self.rows.get(entity, []) if all(self._matches(row, c) for c in self._criteria(statement.whereclause))]
+        rows = [
+            row
+            for row in self.rows.get(entity, [])
+            if all(self._matches(row, c) for c in self._criteria(statement.whereclause))
+        ]
         if len(statement.column_descriptions) > 1:
             return Result([tuple(getattr(row, d["name"]) for d in statement.column_descriptions) for row in rows])
         if entity is Project and statement.column_descriptions[0]["name"] == "scene_details_revision":
             return Result([((row.metadata_ or {}).get("scene_details") or {}).get("revision") for row in rows])
-        if statement.column_descriptions[0]["name"] == "id" and statement.column_descriptions[0].get("expr") is not None and entity is not None and statement.column_descriptions[0]["type"].__class__.__name__ == "UUID":
+        if (
+            statement.column_descriptions[0]["name"] == "id"
+            and statement.column_descriptions[0].get("expr") is not None
+            and entity is not None
+            and statement.column_descriptions[0]["type"].__class__.__name__ == "UUID"
+        ):
             rows = [row.id for row in rows]
         return Result(rows)
 
@@ -103,10 +114,21 @@ def square(lng, lat, d=0.001):
 def make_zone(project_id, zone_type="building", lng=-114.07, active=False, props=None, name=None):
     coords = square(lng, 50.95)
     ring = ", ".join(f"{x} {y}" for x, y in coords + [coords[0]])
-    return SiteZone(id=uuid.uuid4(), project_id=project_id, name=name, zone_type=zone_type,
-                    geometry=WKTElement(f"POLYGON(({ring}))", srid=4326), color="#888888", properties=props or {},
-                    is_active_boundary=active, sort_order=0, building_id=None, building_ids=None,
-                    created_at=datetime.now(timezone.utc), updated_at=datetime.now(timezone.utc))
+    return SiteZone(
+        id=uuid.uuid4(),
+        project_id=project_id,
+        name=name,
+        zone_type=zone_type,
+        geometry=WKTElement(f"POLYGON(({ring}))", srid=4326),
+        color="#888888",
+        properties=props or {},
+        is_active_boundary=active,
+        sort_order=0,
+        building_id=None,
+        building_ids=None,
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
 
 
 class User:
@@ -120,21 +142,62 @@ class User:
 def world(monkeypatch):
     db = MemoryDB()
     owner = User("Owner")
-    project = Project(id=uuid.uuid4(), name="Group 3", owner_id=owner.id, status="draft",
-                      metadata_={"address": "Anderson", "saved_renders": ["r1"], "scene_details": {"version": 1, "revision": 4, "benches": [{"id": "b1"}]},
-                                 "street_designs": {"d1": {"id": "d1"}}})
+    project = Project(
+        id=uuid.uuid4(),
+        name="Group 3",
+        owner_id=owner.id,
+        status="draft",
+        metadata_={
+            "address": "Anderson",
+            "saved_renders": ["r1"],
+            "scene_details": {"version": 1, "revision": 4, "benches": [{"id": "b1"}]},
+            "street_designs": {"d1": {"id": "d1"}},
+        },
+    )
     db.rows[Project].append(project)
     boundary = make_zone(project.id, "site_boundary", active=True, name="Site")
     building = make_zone(project.id, "building", lng=-114.069, name="Tower")
     db.rows[SiteZone] += [boundary, building]
-    db.rows[ReferenceLayer].append(ReferenceLayer(
-        id=uuid.uuid4(), project_id=project.id, name="Proposed land use", source_filename="study.geojson", source_crs="EPSG:4326",
-        source_url=None, description=None, kind="zoning", feature_collection={"type": "FeatureCollection", "features": []},
-        feature_count=0, storage_bytes=10, bounds=[0, 0, 0, 0], warnings=[], content_hash="h1", color="#7c3aed", opacity=0.8))
-    db.rows[ReferenceLayer].append(ReferenceLayer(
-        id=uuid.uuid4(), project_id=project.id, name="Imported parcels", source_filename="parcels.zip", source_crs="EPSG:3776",
-        source_url=None, description=None, kind="reference", feature_collection={"type": "FeatureCollection", "features": []},
-        feature_count=0, storage_bytes=10, bounds=[0, 0, 0, 0], warnings=[], content_hash="h2", color="#7c3aed", opacity=0.8))
+    db.rows[ReferenceLayer].append(
+        ReferenceLayer(
+            id=uuid.uuid4(),
+            project_id=project.id,
+            name="Proposed land use",
+            source_filename="study.geojson",
+            source_crs="EPSG:4326",
+            source_url=None,
+            description=None,
+            kind="zoning",
+            feature_collection={"type": "FeatureCollection", "features": []},
+            feature_count=0,
+            storage_bytes=10,
+            bounds=[0, 0, 0, 0],
+            warnings=[],
+            content_hash="h1",
+            color="#7c3aed",
+            opacity=0.8,
+        )
+    )
+    db.rows[ReferenceLayer].append(
+        ReferenceLayer(
+            id=uuid.uuid4(),
+            project_id=project.id,
+            name="Imported parcels",
+            source_filename="parcels.zip",
+            source_crs="EPSG:3776",
+            source_url=None,
+            description=None,
+            kind="reference",
+            feature_collection={"type": "FeatureCollection", "features": []},
+            feature_count=0,
+            storage_bytes=10,
+            bounds=[0, 0, 0, 0],
+            warnings=[],
+            content_hash="h2",
+            color="#7c3aed",
+            opacity=0.8,
+        )
+    )
     roles = {}
 
     async def permission(project_id, user, _db, required="viewer"):
@@ -156,26 +219,44 @@ def world(monkeypatch):
     monkeypatch.setattr(site_zones, "lock_residual_landscape_project", no_lock)
     monkeypatch.setattr(api, "_invalidate_residual_landscape", invalidate)
     monkeypatch.setattr(site_zones, "_invalidate_residual_landscape", invalidate)
-    return {"db": db, "project": project, "owner": owner, "roles": roles, "boundary": boundary, "building": building, "invalidated": invalidated}
+    return {
+        "db": db,
+        "project": project,
+        "owner": owner,
+        "roles": roles,
+        "boundary": boundary,
+        "building": building,
+        "invalidated": invalidated,
+    }
 
 
 def test_snapshot_keeps_design_only():
-    snapshot = service.build_snapshot([{"id": "z"}], {"scene_details": {"revision": 2}, "street_designs": {}, "saved_renders": ["x"], "address": "A"},
-                                      [type("L", (), {"kind": "reference"})(), type("L", (), {**{f: f for f in service.REFERENCE_LAYER_FIELDS}, "kind": "zoning"})()])
+    snapshot = service.build_snapshot(
+        [{"id": "z"}],
+        {"scene_details": {"revision": 2}, "street_designs": {}, "saved_renders": ["x"], "address": "A"},
+        [
+            type("L", (), {"kind": "reference"})(),
+            type("L", (), {**{f: f for f in service.REFERENCE_LAYER_FIELDS}, "kind": "zoning"})(),
+        ],
+    )
     assert set(snapshot["metadata"]) == {"scene_details", "street_designs"}
     assert len(snapshot["reference_layers"]) == 1
 
 
 def test_restored_metadata_keeps_renders_and_bumps_detail_revision():
-    merged = service.restored_metadata({"saved_renders": ["r"], "scene_details": {"revision": 9}, "street_designs": {"new": {}}},
-                                       {"scene_details": {"version": 1, "revision": 3, "benches": []}})
+    merged = service.restored_metadata(
+        {"saved_renders": ["r"], "scene_details": {"revision": 9}, "street_designs": {"new": {}}},
+        {"scene_details": {"version": 1, "revision": 3, "benches": []}},
+    )
     assert merged["saved_renders"] == ["r"]
     assert merged["scene_details"]["revision"] == 10
     assert "street_designs" not in merged
 
 
 def test_active_boundary_restores_last():
-    order = service.restore_order([{"zone_type": "site_boundary", "is_active_boundary": True}, {"zone_type": "building"}])
+    order = service.restore_order(
+        [{"zone_type": "site_boundary", "is_active_boundary": True}, {"zone_type": "building"}]
+    )
     assert order[-1]["zone_type"] == "site_boundary"
 
 
@@ -190,7 +271,11 @@ async def test_save_change_and_restore_round_trip(world):
     db.rows[SiteZone].append(make_zone(project.id, "green_space", lng=-114.068, name="Park"))
     world["boundary"].name = "Renamed"
     await db.delete(next(layer for layer in db.rows[ReferenceLayer] if layer.kind == "zoning"))
-    project.metadata_ = {**project.metadata_, "scene_details": {"version": 1, "revision": 7, "benches": []}, "saved_renders": ["r1", "r2"]}
+    project.metadata_ = {
+        **project.metadata_,
+        "scene_details": {"version": 1, "revision": 7, "benches": []},
+        "saved_renders": ["r1", "r2"],
+    }
 
     result = await api.restore_version(project.id, uuid.UUID(saved["id"]), owner, db)
     zones = {zone.name: zone for zone in db.rows[SiteZone]}
