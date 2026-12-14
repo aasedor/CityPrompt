@@ -87,9 +87,82 @@ it('starts a funded creator with just the reference, brief and submit, with no d
   expect(api.post).not.toHaveBeenCalled();
 });
 
+it.each(['building', 'park'] as const)('keeps a new %s blank while checking credits and if offline', async (kind) => {
+  vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'));
+  render(<DesignCreator {...props()} kind={kind} />);
+  expect(screen.getByText('Checking credits…')).toBeVisible();
+  expect(screen.queryByText('3D preview')).toBeNull();
+  expect(await screen.findByText(/Could not check credits/)).toBeVisible();
+  expect(screen.queryByText('3D preview')).toBeNull();
+  expect(screen.queryByText('Place ' + kind)).toBeNull();
+  expect(screen.queryByLabelText('Building form')).toBeNull();
+  expect(screen.queryByLabelText('Design name')).toBeNull();
+  fireEvent.click(screen.getByText(/Edit settings manually/));
+  expect(screen.getByText('3D preview')).toBeVisible();
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+it('distinguishes a site cap from the signed-in user’s balance', async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({
+    data: {
+      enabled: true, public_credits: true, sculpt_available: true, funded: false,
+      maximum: 40, pending: 0, available: 250,
+    },
+  });
+  render(<DesignCreator {...props()} kind="building" />);
+  fireEvent.change(screen.getByLabelText('Describe your building'), { target: { value: '10 storeys' } });
+  expect(await screen.findByText(/monthly site limit/)).toBeVisible();
+  expect(screen.getByText('250 credits available')).toBeVisible();
+  expect(screen.getByRole('button', { name: /Submit · up to/ })).toBeDisabled();
+  expect(screen.queryByText('3D preview')).toBeNull();
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+it('submits a park photo and brief directly, then places only the reviewed result', async () => {
+  const p = props();
+  const quote = {
+    enabled: true, park_generation: true, public_credits: true, funded: true, maximum: 40,
+    pending: 0, available: 100, resets: '2027-01-01',
+  };
+  vi.mocked(api.get).mockResolvedValueOnce({ data: quote }).mockResolvedValueOnce({ data: { ...quote, available: 91 } });
+  const park = { ...defaults.park, width: 50, depth: 38, trees: 8 };
+  vi.mocked(api.post).mockResolvedValueOnce({ data: { design: park, charged: 9 } });
+  vi.mocked(referenceColours).mockResolvedValue(['#c6ecac']);
+  const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:park');
+  const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  try {
+    render(<DesignCreator {...p} kind="park" />);
+    const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
+    expect(submit).toBeDisabled();
+    expect(screen.queryByText('Place park')).toBeNull();
+    expect(screen.queryByLabelText('Centre')).toBeNull();
+    const file = new File(['fixture'], 'park.jpg', { type: 'image/jpeg' });
+    await userEvent.upload(screen.getByLabelText('Reference photos'), file);
+    fireEvent.change(screen.getByLabelText('Describe your park'), { target: { value: '50 by 38 m, 8 trees' } });
+    expect(screen.queryByText('3D preview')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    expect(await screen.findByText('Review your model')).toBeVisible();
+    expect(await screen.findByText('91 credits available')).toBeVisible();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    const sent = vi.mocked(api.post).mock.calls[0][1] as FormData;
+    expect(sent.getAll('photos')).toHaveLength(1);
+    expect(sent.has('sculpt')).toBe(false);
+    expect(JSON.parse(String(sent.get('design')))).toMatchObject({ width: 50, depth: 38 });
+    expect(p.onPark).not.toHaveBeenCalled();
+    expect(screen.queryByText('Undo change')).toBeNull();
+    fireEvent.click(screen.getByText('Place park'));
+    expect(p.onPark).toHaveBeenCalledExactlyOnceWith(park);
+  } finally {
+    createUrl.mockRestore();
+    revokeUrl.mockRestore();
+  }
+});
+
 it('requires deliberate confirmation and imports the reviewed building once', async () => {
   const p = props();
   render(<DesignCreator {...p} kind="building" />);
+  fireEvent.click(screen.getByText(/Edit settings manually/));
   fireEvent.change(screen.getByLabelText('Describe your building'), {
     target: { value: '6 storeys, 30 by 18 m, office' },
   });
@@ -117,6 +190,7 @@ it('requires deliberate confirmation and imports the reviewed building once', as
 it('reopens a device design for its project, with no model upload or duplicate placement', () => {
   const p = props();
   render(<DesignCreator {...p} kind="park" />);
+  fireEvent.click(screen.getByText(/Edit settings manually/));
   fireEvent.change(screen.getByLabelText('Centre'), { target: { value: 'playground' } });
   fireEvent.click(screen.getByText('Save on device'));
   expect(p.onPark).not.toHaveBeenCalled();
@@ -137,6 +211,7 @@ it('keeps the picked photo visible, marks the chosen colour and clears the input
   const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
   try {
     render(<DesignCreator {...props()} kind="building" />);
+    fireEvent.click(screen.getByText(/Edit settings manually/));
     fireEvent.click(screen.getByText('Add reference photos or sample colours'));
     const input = screen.getByLabelText('Reference photos') as HTMLInputElement;
     const file = new File(['fixture'], 'apartment.png', { type: 'image/png' });
@@ -175,6 +250,7 @@ it('lists equivalent device and project copies once, preserving distinct designs
   localStorage.setItem(key, JSON.stringify([d, dbCopy, { ...d, entry: 'right' }]));
   const zones = [{ properties: { studio_design: dbCopy } }] as unknown as SiteZone[];
   render(<DesignCreator {...props()} zones={zones} kind="building" />);
+  fireEvent.click(screen.getByText(/Edit settings manually/));
   expect(screen.getAllByRole('option', { name: /Terrace House/ })).toHaveLength(2);
   fireEvent.click(screen.getByText('Save on device'));
   expect(JSON.parse(localStorage.getItem(key)!)).toEqual([d, { ...d, entry: 'right' }]);
@@ -224,6 +300,7 @@ it.each(['building', 'park'] as const)(
         : { ...defaults.park, trees: 9, beds: false };
     vi.mocked(api.post).mockResolvedValueOnce({ data: { design: next, charged: 2 } });
     render(<DesignCreator {...p} kind={kind} />);
+    fireEvent.click(screen.getByText(/Edit settings manually/));
     fireEvent.change(screen.getByLabelText('Describe your ' + kind), {
       target: { value: 'Match the reference' },
     });

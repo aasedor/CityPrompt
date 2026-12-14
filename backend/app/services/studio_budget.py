@@ -1,4 +1,4 @@
-"""Opt-in classroom credit pilot. One centrally funded UTC month at a time.
+"""Creator reservations. Keep the classroom allocation separate from public credits.
 
 The dedicated allocation must exclude other API usage. All active services and
 workers must share the same roster and funding. No automatic funding or rollover.
@@ -11,17 +11,89 @@ from fastapi import HTTPException
 from sqlalchemy import case, func, select, text
 
 from app.core.config import get_settings
-from app.models.models import ApiUsageLog
+from app.core.render_credits import effective_render_credit_balance
+from app.core.security import is_admin_or_above
+from app.models.models import ApiUsageLog, User
 
 MONTHLY_CREDITS = 800
 DESIGN = "student_design"
 IMAGE = "student_image"
+PUBLIC_DESIGN = "public_design"
 LOCK = 23_140_785_570_749
 
 
 def enrolled(user):
     cohort = get_settings().studio_pilot_users
     return bool(cohort and user.id in cohort and user.role not in ("admin", "cofounder"))
+
+
+def public_limit():
+    settings = get_settings()
+    return 0 if settings.classroom_release else getattr(settings, "studio_public_monthly_credits", 0)
+
+
+async def public_budget(db, user, at=None):
+    """Account balance already includes all holds. Never reset it on a read."""
+    at = at or datetime.now(timezone.utc)
+    start, end = month_window(at)
+    log = ApiUsageLog
+    total, overrun = (await db.execute(
+        select(func.sum(log.credits_used), func.count().filter(log.status == "overrun")).where(
+            log.operation == PUBLIC_DESIGN, log.created_at >= start, log.created_at < end
+        )
+    )).one()
+    pending = await db.scalar(
+        select(func.sum(log.credits_used)).where(
+            log.user_id == user.id, log.operation == PUBLIC_DESIGN, log.status.in_(("held", "uncertain"))
+        )
+    )
+    return {
+        "available": effective_render_credit_balance(user, at=at),
+        "pending": int(pending or 0),
+        "resets": end,
+        "class_available": 0 if overrun else max(0, public_limit() - int(total or 0)),
+    }
+
+
+async def reserve_public(db, user, credits, identifier, metadata):
+    """Serialize the monthly cap, then lock the same account row used for images."""
+    if not public_limit() or credits <= 0:
+        raise HTTPException(403, "Paid creation is not enabled.")
+    await db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
+    if await db.get(ApiUsageLog, identifier) is not None:
+        raise HTTPException(409, "This request was already received. No second request was sent.")
+    account = await db.get(User, user.id, with_for_update=True, populate_existing=True)
+    if not account or not account.is_active:
+        raise HTTPException(403, "Account unavailable.")
+    now = datetime.now(timezone.utc)
+    state = await public_budget(db, account, now)
+    if state["pending"]:
+        raise HTTPException(409, "Your previous creation request is still pending.")
+    if state["class_available"] < credits:
+        raise HTTPException(403, "The monthly site limit for AI creation has been reached.")
+    if state["available"] < credits:
+        raise HTTPException(403, "Insufficient credits for this model.")
+    if not is_admin_or_above(account) and (
+        account.credits_reset_at is None or (now - account.credits_reset_at).days >= 7
+    ):
+        account.credits_reset_at = now
+    account.render_credits = state["available"] - credits
+    row = ApiUsageLog(
+        id=identifier, provider="openai", user_id=account.id, operation=PUBLIC_DESIGN, status="held",
+        credits_used=credits, created_at=now, metadata_={**metadata, "maximum": credits},
+    )
+    db.add(row)
+    return row
+
+
+async def finish_design(db, row):
+    """Return only unused credits in the same allowance period. Uncertain jobs remain held."""
+    if row.operation == PUBLIC_DESIGN and row.status != "uncertain":
+        account = await db.get(User, row.user_id, with_for_update=True, populate_existing=True)
+        if account and (not account.credits_reset_at or account.credits_reset_at <= row.created_at):
+            charged = int(row.credits_used) if row.status in ("charged", "overrun") else 0
+            account.render_credits += row.metadata_["maximum"] - charged
+    await db.commit()
 
 
 def month_window(at):

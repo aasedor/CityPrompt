@@ -104,6 +104,8 @@ class Settings(BaseSettings):
     studio_funded_month: str = ""
     studio_funded_credits: int = Field(default=0, ge=0)
     studio_astra_enabled: bool = False
+    # Independent opt-in for the standard site. Zero leaves paid creation disabled.
+    studio_public_monthly_credits: int = Field(default=0, ge=0)
     # Dedicated opt-in key. Map tiles and login credentials are never used for image search.
     studio_vision_api_key: str = Field(default="", repr=False)
     # Only allow reviewed short-context rates. The classroom explicitly chooses

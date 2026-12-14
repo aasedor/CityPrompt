@@ -189,14 +189,16 @@ export function DesignCreator({
   const [colours, palette] = useState<string[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
   const [mode, setMode] = useState<'manual' | 'generate' | 'revise'>('manual');
-  const [manual, showManual] = useState(false);
+  const [manual, showManual] = useState(!!initial);
+  const [source, setSource] = useState<'blank' | 'loaded' | 'generated'>(initial ? 'loaded' : 'blank');
   const [editing, setEditing] = useState(false);
   const [mark, setMark] = useState<Mark>();
   const [history, remember] = useState<{ before: Design; after: Design }>();
   const quick = mode !== 'manual';
-  const settings = !quick || manual;
+  const settings = manual;
   const [newPrompt, showPrompt] = useState(false);
-  const review = quick && isSculpted(d) && !editing && !newPrompt;
+  const generated = isSculpted(d) || source === 'generated';
+  const review = quick && generated && !editing && !newPrompt;
   const endEdit = useCallback(() => {
     setMark(undefined);
     setEditing(false);
@@ -209,7 +211,7 @@ export function DesignCreator({
     say('');
   };
   const [comparison, compare] = useState<Design>();
-  const start = quick && !manual && !initial && !isSculpted(d) && !comparison;
+  const start = !manual && source === 'blank' && !comparison;
   const [suggested, showSuggested] = useState(true);
   const displayed = (suggested && comparison) || d;
   const originalFocus = useRef<HTMLElement | null>(null);
@@ -225,6 +227,7 @@ export function DesignCreator({
   }, [comparison]);
   function applySuggestion(idea: Design) {
     compare(undefined);
+    setSource('loaded');
     set(idea);
     say('Applied the suggestion. Check the preview before placing.');
     fail('');
@@ -568,6 +571,7 @@ export function DesignCreator({
                   if (e.target.value !== '') {
                     const chosen = library[Number(e.target.value)];
                     set(chosen);
+                    setSource('loaded');
                     showManual(!isSculpted(chosen));
                     showPrompt(false);
                     remember(undefined);
@@ -619,7 +623,7 @@ export function DesignCreator({
                   maxLength={900}
                   placeholder={
                     kind === 'building'
-                      ? quick
+                      ? quick || start
                         ? 'Like the photo, but only 10 storeys tall'
                         : '6 storeys, 48 × 34 m, mixed-use garden court, pale brick and timber eaves'
                       : '40 × 36 m park, 12 trees, 4 benches, loop, pavilion'
@@ -746,6 +750,8 @@ export function DesignCreator({
               </details>
             </div>
             <StudioSuggestion
+              start={start}
+              fixedFootprint={!!onUpdatePark}
               review={review}
               onReady={setMode}
               sampling={sampling}
@@ -753,7 +759,8 @@ export function DesignCreator({
               mark={mark}
               cancelEdit={endEdit}
               onResult={(draft, charge) => {
-                remember({ before: d, after: draft });
+                remember(start ? undefined : { before: d, after: draft });
+                setSource('generated');
                 showPrompt(false);
                 set(draft);
                 endEdit();
@@ -775,7 +782,7 @@ export function DesignCreator({
               }}
             />
           </div>
-          {quick && isSculpted(d) && !editing && (
+          {quick && generated && !editing && (
             <button
               type="button"
               className="block text-sm font-bold text-teal-900 underline"
@@ -784,7 +791,7 @@ export function DesignCreator({
               {newPrompt ? 'Back to model' : 'Create a new version from a description'}
             </button>
           )}
-          {quick && !editing && (
+          {!editing && (
             <button
               type="button"
               className="block text-sm font-bold text-teal-900 underline"

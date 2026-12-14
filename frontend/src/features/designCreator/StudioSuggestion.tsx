@@ -14,6 +14,8 @@ type Quote = {
   funded: boolean;
   form_choice?: boolean;
   sculpt_available?: boolean;
+  park_generation?: boolean;
+  public_credits?: boolean;
   revision_available?: boolean;
   research_available?: boolean;
   reverse_available?: boolean;
@@ -25,6 +27,8 @@ type Research = {
   check: string;
 };
 type Props = {
+  start?: boolean;
+  fixedFootprint?: boolean;
   onReady?: (mode: 'manual' | 'generate' | 'revise') => void;
   onResult?: (d: Design, charge: number) => void;
   editing?: boolean;
@@ -79,6 +83,8 @@ export function suggestionChanges(original: Design, proposed: Design) {
     .map(([key, value]) => ({ key, before: before[key], value }));
 }
 export function StudioSuggestion({
+  start,
+  fixedFootprint,
   design,
   brief,
   projectId,
@@ -95,6 +101,7 @@ export function StudioSuggestion({
   sampling,
 }: Props) {
   const [quote, setQuote] = useState<Quote>();
+  const [offline, setOffline] = useState(false);
   const [idea, propose] = useState<{ design: Design; charged: number; research?: Research }>();
   const [waiting, wait] = useState(false);
   const [warning, warn] = useState('');
@@ -114,6 +121,7 @@ export function StudioSuggestion({
       .get<Quote>(path + 'quote')
       .then(({ data }) => {
         if (!current) return;
+        setOffline(false);
         setQuote(data);
         if (data.enabled) {
           const state = useAuthStore.getState();
@@ -122,8 +130,9 @@ export function StudioSuggestion({
         }
       })
       .catch(() => {
-        if (current && refresh > 0)
-          warn('The credit balance could not be refreshed. Reopen the creator before another request.');
+        if (!current) return;
+        setOffline(true);
+        warn('The credit balance could not be refreshed. Reopen the creator before another request.');
       });
     return () => {
       current = false;
@@ -146,23 +155,32 @@ export function StudioSuggestion({
   useEffect(() => {
     if (!editing) setChange('');
   }, [editing]);
-  const available =
+  const sculpt =
     !!quote?.enabled && !!quote.sculpt_available && design.kind === 'building' && design.version === 2;
+  const available = sculpt || (!!quote?.enabled && !!quote.park_generation && design.kind === 'park');
   useEffect(() => {
-    onReady?.(!available ? 'manual' : quote?.revision_available ? 'revise' : 'generate');
-  }, [available, quote?.revision_available, onReady]);
-  if (!quote?.enabled) return null;
+    onReady?.(!available ? 'manual' : sculpt && quote?.revision_available ? 'revise' : 'generate');
+  }, [available, sculpt, quote?.revision_available, onReady]);
+  if (!quote?.enabled)
+    return start ? (
+      <p role="status" className="mt-3 text-sm text-slate-700">
+        {offline
+          ? 'Could not check credits. Reopen the creator to try again or use the free manual controls.'
+          : quote
+            ? 'AI creation is unavailable here. You can still design manually for free.'
+            : 'Checking credits…'}
+      </p>
+    ) : null;
   // Earlier servers offered only 6.3 and omitted the model from the quote.
   const model = quote.model ?? 'gpt-6.3-astra';
   const enough = quote.funded && quote.available >= quote.maximum && !quote.pending;
   const selected = available || include ? photos : [];
   const formAvailable =
     quote.form_choice && design.kind === 'building' && design.version === 2 && fitsCourt(design);
-  const sculpt = available;
   const canResearch = !editing && sculpt && !!quote.research_available && selected.length > 0;
   const research = canResearch && search;
   // Size changes in the brief must work even without first clicking Apply description.
-  const parsed = sculpt && !editing ? readBrief(design, brief) : undefined;
+  const parsed = available && !editing ? readBrief(design, brief) : undefined;
   const dimensions = parsed?.design;
   const request =
     dimensions?.kind === 'building' && design.kind === 'building'
@@ -174,8 +192,12 @@ export function StudioSuggestion({
           use: dimensions.use,
           entry: dimensions.entry,
         }
-      : design;
+      : dimensions?.kind === 'park' && !fixedFootprint
+        ? dimensions
+        : design;
   const sizeErrors = parsed?.issues.filter((v) => /^(Storeys|Width|Depth|Use metres)/.test(v)) ?? [];
+  if (fixedFootprint && dimensions && (dimensions.width !== design.width || dimensions.depth !== design.depth))
+    sizeErrors.push('To change the size, start a copy from Create park.');
   const allowForm = formAvailable && suggestForm && !sculpt;
   const canSend =
     enough &&
@@ -226,7 +248,7 @@ export function StudioSuggestion({
         (draft.kind === 'building' && request.kind === 'building' && draft.storeys !== request.storeys)
       )
         throw Error();
-      if (sculpt && onResult) {
+      if (available && onResult) {
         setReceipt(result.data.research ? { design: draft, research: result.data.research } : undefined);
         onResult(draft, result.data.charged);
       } else propose({ design: draft, charged: result.data.charged, research: result.data.research });
@@ -261,7 +283,8 @@ export function StudioSuggestion({
         {(!available || quote.pending > 0) && (
           <>
             {' '}
-            · {quote.pending} pending · Resets {quote.resets.slice(0, 10)} UTC
+            · {quote.pending} pending
+            {!quote.public_credits && ' · Resets ' + quote.resets.slice(0, 10) + ' UTC'}
           </>
         )}
       </p>
@@ -457,9 +480,13 @@ export function StudioSuggestion({
           {(!available || !enough) && (
             <p className="text-xs">
               {quote.pending
-                ? 'A previous suggestion is pending. Ask your instructor to check it before trying again.'
+                ? quote.public_credits
+                  ? 'A previous request is pending. Check your balance before trying again.'
+                  : 'A previous suggestion is pending. Ask your instructor to check it before trying again.'
                 : !quote.funded
-                  ? 'Class funding unavailable.'
+                  ? quote.public_credits
+                    ? 'The monthly site limit for AI creation has been reached.'
+                    : 'Class funding unavailable.'
                   : !enough
                     ? 'Insufficient credits.'
                     : 'At least ' + (quote.available - quote.maximum) + ' credits will remain.'}{' '}

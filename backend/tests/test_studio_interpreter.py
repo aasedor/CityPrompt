@@ -60,6 +60,127 @@ def options(plan):
     return {k: v for k, v in plan.items() if k not in ai.LOCKED}
 
 
+def public_settings(monkeypatch, user, cap=80):
+    config = settings(monkeypatch, user)
+    config.classroom_release = False
+    config.studio_astra_enabled = False
+    config.studio_pilot_users.clear()
+    config.studio_public_monthly_credits = cap
+    return config
+
+
+async def test_public_quote_and_actual_charge_share_render_balance(isolated, monkeypatch):
+    from app.api.v1 import model_library
+
+    f = isolated
+    config = public_settings(monkeypatch, f.user, 0)
+    monkeypatch.setattr(model_library, "get_settings", lambda: config)
+    monkeypatch.setattr(model_library, "check_project_permission", AsyncMock())
+    dispatch = AsyncMock(return_value=provider({**options(park), "trees": 20}))
+    monkeypatch.setattr(ai, "dispatch", dispatch)
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        assert await model_library.studio_quote(f.project.id, user, db) == {"enabled": False}
+        config.studio_public_monthly_credits = 40
+        quote = await model_library.studio_quote(f.project.id, user, db)
+        assert quote["enabled"] and quote["funded"] and quote["public_credits"]
+        assert quote["sculpt_available"] and quote["park_generation"] and not quote["research_available"]
+        args = (db, user, f.project.id, uuid.uuid4(), json.dumps(park), "more trees", [], 40)
+        answer = await ai.interpret(*args)
+        assert answer["charged"] == 8 and user.render_credits == 992
+        quote = await model_library.studio_quote(f.project.id, user, db)
+        assert quote["available"] == 992 and not quote["funded"]
+        with pytest.raises(HTTPException) as duplicate:
+            await ai.interpret(*args)
+        assert duplicate.value.status_code == 409
+        with pytest.raises(HTTPException) as limit:
+            await ai.interpret(db, user, f.project.id, uuid.uuid4(), json.dumps(park), "more", [], 40)
+        assert limit.value.status_code == 403
+        dispatch.assert_awaited_once()
+
+
+@pytest.mark.parametrize("failure,balance,remaining", [
+    ("declined", 1000, 80), ("invalid", 1000, 72), ("timeout", 960, 40), ("overrun", 960, 0),
+])
+async def test_public_credits_survive_provider_failures(isolated, monkeypatch, failure, balance, remaining):
+    f = isolated
+    public_settings(monkeypatch, f.user)
+    dispatch = AsyncMock()
+    if failure == "declined":
+        dispatch.return_value = httpx.Response(429)
+    elif failure == "timeout":
+        dispatch.side_effect = httpx.ReadTimeout("test")
+    elif failure == "overrun":
+        dispatch.return_value = provider(options(park), {"input_tokens": 20000, "output_tokens": 1500})
+    else:
+        dispatch.return_value = provider({"bad": True})
+    monkeypatch.setattr(ai, "dispatch", dispatch)
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        args = (db, user, f.project.id, uuid.uuid4(), json.dumps(park), "garden", [], 40)
+        if failure == "overrun":
+            assert (await ai.interpret(*args))["charged"] == 40
+        else:
+            with pytest.raises(HTTPException):
+                await ai.interpret(*args)
+        await db.refresh(user)
+        state = await ledger.public_budget(db, user)
+        assert state["available"] == user.render_credits == balance
+        assert state["class_available"] == remaining
+        assert state["pending"] == (40 if failure == "timeout" else 0)
+
+
+async def test_public_account_must_cover_maximum_and_no_extra_search(isolated, monkeypatch):
+    f = isolated
+    config = public_settings(monkeypatch, f.user)
+    dispatch = AsyncMock()
+    monkeypatch.setattr(ai, "dispatch", dispatch)
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        user.render_credits = 39
+        user.credits_reset_at = datetime.now(timezone.utc)
+        await db.commit()
+        args = (db, user, f.project.id, uuid.uuid4(), json.dumps(park), "garden", [], 40)
+        with pytest.raises(HTTPException) as insufficient:
+            await ai.interpret(*args)
+        assert insufficient.value.status_code == 403 and user.render_credits == 39
+        with pytest.raises(HTTPException) as unauthorised:
+            await ai.interpret(*args, research=True)
+        assert unauthorised.value.status_code == 422
+        config.openai_api_key = ""
+        assert not ai.enabled(user)
+        assert (await ledger.public_budget(db, user))["class_available"] == 80
+        dispatch.assert_not_awaited()
+
+
+async def test_public_cap_and_account_locks_across_users(isolated, monkeypatch):
+    f = isolated
+    config = public_settings(monkeypatch, f.user, 40)
+    async with f.sessions() as db:
+        second = User(id=uuid.uuid4(), email=f"{uuid.uuid4()}@test.invalid", role="admin",
+                      full_name="QA", render_credits=45)
+        db.add(second)
+        await db.commit()
+
+    async def attempt(user):
+        async with f.sessions() as db:
+            try:
+                await ledger.reserve_public(db, user, 40, uuid.uuid4(), {})
+                await db.commit()
+                return 200
+            except HTTPException as exc:
+                return exc.status_code
+
+    assert sorted(await asyncio.gather(attempt(f.user), attempt(second))) == [200, 403]
+    config.studio_public_monthly_credits = 200
+    assert sorted(await asyncio.gather(attempt(f.user), attempt(second))) == [200, 409]
+    async with f.sessions() as db:
+        assert (await db.get(User, second.id)).render_credits == 5
+        assert (await db.get(User, f.user.id)).render_credits == 960
+        assert (await ledger.public_budget(db, f.user))["class_available"] == 120
+        assert not ledger.enrolled(f.user)
+
+
 def test_month_budget_and_prices():
     a, b = ledger.month_window(datetime(2026, 12, 30, tzinfo=timezone.utc))
     assert (a.day, b.month, b.year) == (1, 1, 2027)
