@@ -1,0 +1,185 @@
+{
+  "candidate": "vancouver-special-1970s-clay-v006",
+  "title": "Original 1970s",
+  "method": "RLASM v6.1 clay-first",
+  "representation_kind": "architectural_clay",
+  "archetype_id": "vancouver_special",
+  "variant_id": "special_original_1970s",
+  "variant_index": 0,
+  "state": "prework",
+  "keeper_claimed": false,
+  "runtime_seed_allowed": false,
+  "sources": [
+    {
+      "role": "front",
+      "repo_path": "frontend/public/archetypes/buildings/vancouver-special/variant_0.png",
+      "bytes": 1198511,
+      "sha256": "d35ea463c540674c43ba6c8d2162a7dfad9b21be7d4924dbd008054519bf7a28"
+    },
+    {
+      "role": "oblique",
+      "repo_path": "frontend/public/archetypes/buildings/vancouver-special/variant_0_angle_60.jpg",
+      "bytes": 869740,
+      "sha256": "052e9e31318baf4bf7e87f6b0e5145554646ce8908145baf91209ae160863236"
+    },
+    {
+      "role": "top",
+      "repo_path": "frontend/public/archetypes/buildings/vancouver-special/variant_0_angle_90.jpg",
+      "bytes": 846284,
+      "sha256": "4eb1722a8e99aee70058e16088affb1097b1cd6e18de1d3165dab7ee76d96c19"
+    }
+  ],
+  "gate_a": {
+    "front_oblique_top_coherent": true,
+    "note": "The street view, oblique and roof view show one building: the same corner lot, brick ground floor, balcony, front stair, side door and shallow front gable."
+  },
+  "measurement_contract": {
+    "dimensions_m": {
+      "width": 11.5,
+      "depth": 12.5,
+      "bay_forward": 0.3,
+      "bay_to_x": 4.4,
+      "ground_floor": 0.82,
+      "brick_top": 3.2,
+      "upper_floor": 3.45,
+      "wall_plate": 6.1,
+      "eave_top": 6.4,
+      "ridge": 7.564,
+      "overhang": 0.6,
+      "pitch": "2.2 in 12",
+      "balcony": {
+        "from_x": 4.4,
+        "to_x": 11.5,
+        "depth": 0.95,
+        "deck": 3.4
+      }
+    },
+    "storeys": 2,
+    "storey_policy": "fixed_authored_assembly",
+    "dwellings": 1,
+    "scale_basis": "No image carries a scale. One pinhole camera per image was fitted by least squares to 14 points in the street view and 11 in the oblique, sharing one set of house dimensions, with the front door frame taken as 2.1 m tall (RMS 9.3 px and 14.6 px). The fit fixes the width to depth ratio well and the overall size only loosely; the size whose storey heights come out as ordinary (2.4 m clear on each floor) is the one built. See camera_note in cameras.json.",
+    "source_measurements": {
+      "front": [
+        "Street view from across the street, east of the house, at eye level: the street front recedes to the left and the east side to the right.",
+        "Ground floor in brick from grade to about 3.2 m: a three-pane window, a white panel door between glazed sidelights under coach lamps, and a wide three-pane window, each with a rowlock sill.",
+        "Concrete landing at the door, about 0.8 m up, with a picket guard; four steps run down east along the brick.",
+        "Upper storey in smooth cream stucco. Its west bay, with a three-light window (narrow, wide, narrow), stands a little in front of the brick with a return at its east end; east of it the wall stands on the brick plane, with a single window and three-panel sliding doors behind a shallow balcony with a picket rail on a white slab.",
+        "Very shallow front gable with wide eaves and five exposed outlookers under the rake; tan fascia; dark shingles.",
+        "East side: stucco over an exposed concrete foundation about 0.9 m high, two upper windows, one lower window, a glazed side door toward the back with a lamp, a landing and steps with a picket rail; downpipes at the front and back corners."
+      ],
+      "oblique": [
+        "High view from the south-east over the corner.",
+        "The west bay of the upper storey projects, with a lit return face at its east end; the balcony runs from that return to the east corner, about 1 m deep in front of the set-back wall, and its east end rail meets the wall.",
+        "The front stair runs east along the brick from the landing; the walk runs from its foot to the street.",
+        "The roof is one shallow gable from front to back, with the ridge over the middle and wide eaves on the sides.",
+        "A concrete walk runs along the east side from the street to the foot of the side door steps, which run down toward the front."
+      ],
+      "top": [
+        "Steep view from above, street at the bottom, side street on the right. The ridge runs front to back over the middle of the roof.",
+        "The balcony and the front stair show in front of the front rake: the view is tilted toward the street, so lower parts appear further south than they are."
+      ]
+    },
+    "source_conflicts": [
+      "Proportion. The roof view dissents: on its own it fits a house about 10.2 m deep, wider than deep (independent review of v006). The street view, scaled by the front door, fits best at about 12.35 m and the oblique agrees; built 11.5 by 12.5 m from those two views.",
+      "Size. The catalogue suggests 10 by 12 m and allows up to 13 by 15 m. The fit with ordinary storey heights gives 11.5 by 12.5 m, inside the allowed range; a 10 m wide fit makes the upper storey 2.2 m tall.",
+      "Side stair direction. In the street view the side rail seems to fall toward the back, but the treads stand in front of the door; the oblique shows the treads running down toward the front, where the side walk meets them. Built toward the front.",
+      "Balcony depth. A direct fit of the balcony corners on a flat upper front gave about 0.2 m. The independent review of v004 found the cause: only the west bay projects, and the balcony stands in front of a wall on the brick plane, its west end meeting the bay. The east end rail in the oblique measures about 1 m. Built 0.95 m in front of the set-back wall.",
+      "Roof pitch. The fitted cameras were first read as 3 in 12; the independent review of v004 traced the rake in the street view at about 2.2 in 12 with the eaves and upper openings about 0.2 m higher. Built 2.2 in 12 with the upper datums raised 0.2 m."
+    ],
+    "hidden_assumptions": [
+      "The back and west faces are not shown. The back has two upper windows, a lower window and a glazed back door with a landing and steps; the west face has two windows on each storey. Inferred.",
+      "Brick is on the street front only, as both views show; the sides and back are stucco over the concrete foundation.",
+      "Interiors are schematic: a stair from the ground floor to the upper floor, ground-floor rooms behind the brick, and upstairs a living room across the front with bedrooms behind.",
+      "Downpipes stand at all four corners of the side walls; the street view shows the two on the east side.",
+      "People, cars, planting, fences, the lawn, the street and the neighbours belong to the site and are not in the model; only the concrete walks are."
+    ]
+  },
+  "roof_contract": {
+    "form": "front gable at 2.2 in 12, ridge front to back over the middle, eaves 0.6 m out on every side",
+    "weathering": "one closed roof; boxed soffits with a fascia and gutter at the side eaves; the rakes show the deck underside on five outlookers; downpipes at the corners"
+  },
+  "material_contract": {
+    "profile": "texture-free source-palette architectural clay",
+    "generic_texture_fallback": false,
+    "roles": {
+      "walk": "#a9a59d",
+      "concrete": "#b9b4aa",
+      "brick": "#a2603f",
+      "mortar": "#c8b49f",
+      "stucco": "#ebe6dc",
+      "fascia": "#9a8264",
+      "frame": "#6a6157",
+      "door": "#f1eee7",
+      "rail": "#bdb8ae",
+      "gutter": "#6f6b66",
+      "fixture": "#2f2c29",
+      "deck": "#a8a59f",
+      "roofing": "#56524e",
+      "shingle_line": "#403d3a",
+      "floor": "#8a7258",
+      "interior": "#d9d3c7",
+      "glass": "#3d464f"
+    },
+    "note": "mortar bed and head joints on the brick and shingle course lines on the roof are thin geometry strips; stucco texture is left out"
+  },
+  "identity_contract": [
+    "two-storey box on grade with a very shallow front gable and wide eaves",
+    "brick ground floor on the street front, cream stucco above and on the sides",
+    "west bay of the upper storey standing slightly forward of the brick, with a three-light window",
+    "shallow balcony with a picket rail in front of sliding doors, from the bay to the east corner",
+    "raised entry: landing and steps running along the brick, front door offset from the middle with sidelights",
+    "exposed outlookers under the front rake",
+    "side door with its own landing and steps on the side-street face"
+  ],
+  "programme_contract": {
+    "dwellings": 1,
+    "street_doors": 1,
+    "side_doors": 1,
+    "back_doors": 1
+  },
+  "contact_contract": {
+    "base_datum_m": 0.0,
+    "lowest_geometry_m": 0.0,
+    "threshold_rise_m": 0.825,
+    "ground": "concrete walks 20 mm high to the front and along the east side, concrete landings and steps; nothing below grade"
+  },
+  "camera_roster": [
+    "front",
+    "front_corner",
+    "aerial",
+    "top",
+    "left_side",
+    "right_side",
+    "rear",
+    "rear_side",
+    "facade_close",
+    "architecture_close",
+    "glass_close",
+    "entrance_contact",
+    "side_entrance",
+    "roof_contact",
+    "soffit_contact",
+    "balcony_contact",
+    "match_front",
+    "match_oblique",
+    "match_top"
+  ],
+  "mandatory_review_views": [
+    "front.png",
+    "front_corner.png",
+    "aerial.png",
+    "top.png",
+    "left_side.png",
+    "right_side.png",
+    "rear.png",
+    "rear_side.png",
+    "facade_close.png",
+    "architecture_close.png",
+    "glass_close.png",
+    "entrance_contact.png",
+    "side_entrance.png",
+    "roof_contact.png",
+    "soffit_contact.png",
+    "balcony_contact.png"
+  ]
+}

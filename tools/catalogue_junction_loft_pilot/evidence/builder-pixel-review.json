@@ -1,0 +1,56 @@
+{
+ "candidate": "junction-red-brick-loft-clay-v004",
+ "model_sha256": "a776d77e181c3e0f5ba935e371237064d22b967226aa439d03db4b4a166a5039",
+ "reviewer": "builder (the agent session that wrote the generator)",
+ "builder_visual_review": "pass",
+ "independent_approval": "pass: evidence/independent-review-v004.json (architectural_clay_pass, 0 P0, 0 P1, 7 P2)",
+ "views_inspected": {
+  "v003": [
+   "boards/phone-street.png",
+   "boards/phone-oblique.png",
+   "boards/phone-construction.png",
+   "renders/facade_close.png",
+   "renders/arch_close.png",
+   "renders/window_close.png",
+   "renders/entrance_contact.png",
+   "renders/corner_close.png",
+   "renders/pergola_close.png",
+   "renders/roof_contact.png"
+  ],
+  "v004": [
+   "boards/phone-street.png",
+   "boards/phone-roof.png",
+   "boards/phone-construction.png",
+   "renders/entrance_contact.png",
+   "renders/corner_close.png",
+   "renders/pergola_close.png",
+   "renders/match_oblique.png",
+   "renders/aerial.png",
+   "renders/rear_side.png",
+   "renders/match_top.png (zoomed at the south-east roof corner)"
+  ]
+ },
+ "iterations": [
+  "v001: first build. The oblique camera was fitted to five corners with the frontage held at the catalogue 36 m (depth 28.7 m, parapet 14.75 m, RMS 10.3 px); the street camera to the six front pilasters (RMS 7.9 px). The pilasters were plain boxes and read as smooth orange stripes.",
+  "v002: bed joints on every pilaster face; a deeper red brick and darker mortar, closer to the references; the top view widened to keep the whole model in frame.",
+  "v003: the tests found the interior beam ends reaching 20 mm into a side-street window reveal; the beams now run on the side-street pier lines, clear of every window.",
+  "v004: answers the v003 independent refusal (evidence/independent-review-v003.json). P1-01: the west wall's interior face now stops at the top-floor ceiling and inside the end walls, so nothing lies in the parapet's inner face or reaches the back face. P1-02: each door opening is built as a door: a pair of leaves with their own stiles, top rails, solid kick panels, glass and glazing bars, fixed lights beside the street pairs on the same kick panels with bars at the leaves' heights, a transom bar and a transom light or fanlight above; no window grid or glass crosses a leaf. P2s: the piers rise through the frieze to the coping with corbel tables in the wall brick between them and a coping that overhangs them (P2-01); the addition and pergola move about 2 m west, to 1.2 m and 0.75 m from the west wall, as the roof view shows (P2-03); five posts and rafters 0.10 by 0.30 m at 1.2 m on a ledger 50 mm below the slab soffit, stopping 10 mm short of the slab edge (P2-04); a stone base returning round every pier, the corner pier as an L outside the walls, and the four corner notches closed (P2-06); a 0.6 m roof build-up over the top-floor ceiling (P2-07); a raised floor in the addition and a framed louvre and panel joints on the enclosure (part of P2-08). A builder coplanar scan finds no same-facing overlap between roles; the paving has no underside and the thresholds run 20 mm past the inner wall face so that nothing shares their planes. The corner pier was a solid block reaching 0.55 m into the building; rising to the coping it showed above the roof, and it is now an L outside the walls."
+ ],
+ "findings": [
+  "Street view: six bays between piers that now rise to the coping, the segmental arches with rowlock rings, the glazed door pairs in the second and fifth bays with fixed lights either side, the steel windows with central mullions, lintels and sills land on their counterparts.",
+  "Entrances (entrance_contact): the kick panels and the bars of the fixed lights and the leaves line up; the transom bar runs over the leaves and the fanlight bars continue the leaf lines into the arch.",
+  "Roof view: the addition now starts about 0.7 m from the west parapet and the pergola about 0.3 m from it, as in the reference; about 24 rafters and five posts.",
+  "Oblique and aerial: the west parapet's inner face is plain brick; no lines show through the roof.",
+  "Not modelled on purpose: the tree, the bicycle, trucks, the rail yard and the neighbours, including the lower building against the west wall."
+ ],
+ "open_notes": [
+  "P2-02 left open: seven side-street bays, read from the oblique; an independent count found six wider windows. The street view cannot settle it.",
+  "P2-05 left open: head joints only on the ground floor of the street faces, and the 10 mm mortar strips alias into moire at overview distance, most on the blank west wall.",
+  "P2-08 in part: the addition's walls are still single planes and there is no stair or lift head on the roof.",
+  "The back face is inferred; the west face is a blank party wall.",
+  "Independent review of v004 (P2, open): the rooftop addition reads about 2.1 m north of the roof reference, the pergola about 1 m deep and the enclosure about 2 m long at its north end (JL4-P2-04).",
+  "Independent review of v004 (P2, open): the pergola knee braces are square-cut, touching the beam at one corner and crossing the post face (JL4-P2-05).",
+  "Independent review of v004 (P2, open): the stone base-course skin is open at the top, leaving a 3 cm slot against the brick (JL4-P2-06).",
+  "Independent review of v004 (P2, open): faint girder lines through the roof in the east aerial under the review renderer's anti-aliasing; check in the runtime renderer (JL4-P2-07)."
+ ]
+}

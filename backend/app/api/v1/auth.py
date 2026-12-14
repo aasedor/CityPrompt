@@ -48,6 +48,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+async def _account_view(db, user):
+    from app.services import studio_budget
+
+    profile = UserResponse.model_validate(user)
+    if studio_budget.enrolled(user):
+        profile.render_credits = (await studio_budget.budget(db, user))["available"]
+    return profile
+
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     user_in: UserCreate,
@@ -119,7 +128,7 @@ async def login(
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
-        user=UserResponse.model_validate(user),
+        user=await _account_view(db, user),
     )
 
 
@@ -187,16 +196,17 @@ async def refresh_token(
     return TokenResponse(
         access_token=access_token,
         refresh_token=new_refresh_token,
-        user=UserResponse.model_validate(user),
+        user=await _account_view(db, user),
     )
 
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(
     user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
 ):
     """Get the profile of the currently authenticated user. Requires a valid access token."""
-    return user
+    return await _account_view(db, user)
 
 
 @router.post("/change-password", response_model=MessageResponse)

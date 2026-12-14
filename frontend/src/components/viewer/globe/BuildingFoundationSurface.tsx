@@ -10,12 +10,12 @@ import type { SiteZone } from '@/types';
 import type { FootprintFrame } from './buildingPlacement';
 import { metersPerDegLon, METERS_PER_DEG_LAT } from '../mapEngine/geoUtils';
 
-const GroundFinish = createContext<{ boundary: SiteZone; zones: SiteZone[]; texture: THREE.Texture | null } | null>(null);
+const GroundFinish = createContext<{ boundary: SiteZone; texture: THREE.Texture | null } | null>(null);
 function PreparedGroundFinish({ boundary, zones, children }: { boundary: SiteZone; zones: SiteZone[]; children: ReactNode }) {
   const recipe = getResidualLandscapeRecipe(boundary);
   const texture = useSiteLandscapeTexture(boundary, recipe, true, zones);
   useEffect(() => texture ? retainResourceForDeferredDisposal(texture, t => t.dispose()) : undefined, [texture]);
-  const value = useMemo(() => ({ boundary, zones, texture }), [boundary, zones, texture]);
+  const value = useMemo(() => ({ boundary, texture }), [boundary, texture]);
   return <GroundFinish.Provider value={value}>{children}</GroundFinish.Provider>;
 }
 export function BuildingLandscapeSurfaceProvider({ zones, children }: { zones: SiteZone[]; children: ReactNode }) {
@@ -26,7 +26,10 @@ export function BuildingLandscapeSurfaceProvider({ zones, children }: { zones: S
 /** Authored ground receives the same finish only on an explicitly prepared site. */
 export function useBuildingLandscapeGround(zone: SiteZone | undefined) {
   const ground = useContext(GroundFinish);
-  return ground && zone && resolvePreparedSiteTerrainForZone(zone, ground.zones, 0) !== null ? ground : null;
+  // The provider has already selected the active boundary. An edit to another
+  // street cannot change this building's containment in that same boundary.
+  return useMemo(() => ground && zone && resolvePreparedSiteTerrainForZone(zone, [ground.boundary], 0) !== null
+    ? ground : null, [ground, zone]);
 }
 
 /** Keep taller retaining faces concrete. Ground cover follows horizontal caps
@@ -56,10 +59,10 @@ export function landscapedFoundationGeometry(source: THREE.BufferGeometry, cover
 export function BuildingFoundationSurface({ geometry, renderOrder, userData, frame, zone }: {
   geometry: THREE.BufferGeometry; renderOrder: number; userData?: Record<string, unknown>; frame?: FootprintFrame; zone?: SiteZone;
 }) {
-  const ground = useContext(GroundFinish);
-  const matched = ground && frame && zone && resolvePreparedSiteTerrainForZone(zone, ground.zones, 0) !== null ? ground : null;
+  const ground = useBuildingLandscapeGround(zone);
+  const matched = frame ? ground : null;
   const resources = useMemo(() => {
-    const result = { geometry: landscapedFoundationGeometry(geometry, Boolean(matched)), texture: createSitePreparationTexture('building-foundation', 128, 'grass') };
+    const result = { geometry: landscapedFoundationGeometry(geometry, Boolean(matched)), texture: matched?.texture ? null : createSitePreparationTexture('building-foundation', 128, 'grass') };
     if (matched && frame) {
       const bounds = residualLandscapeBounds(matched.boundary.coordinates), recipe = getResidualLandscapeRecipe(matched.boundary);
       const east = metersPerDegLon(frame.centroidLat), width = (bounds.east - bounds.west) * east,
@@ -72,7 +75,7 @@ export function BuildingFoundationSurface({ geometry, renderOrder, userData, fra
     }
     return result;
   }, [geometry, matched, frame]);
-  useEffect(() => retainResourceForDeferredDisposal(resources, r => { r.geometry.dispose(); r.texture.dispose(); }), [resources]);
+  useEffect(() => retainResourceForDeferredDisposal(resources, r => { r.geometry.dispose(); r.texture?.dispose(); }), [resources]);
   return <mesh name="landscaped-building-foundation" geometry={resources.geometry} renderOrder={renderOrder} userData={userData}>
     <meshStandardMaterial attach="material-0" color="#8f8c84" roughness={.95} side={THREE.DoubleSide}/>
     <meshStandardMaterial attach="material-1" map={matched?.texture ?? resources.texture} roughness={1} side={THREE.DoubleSide}/>

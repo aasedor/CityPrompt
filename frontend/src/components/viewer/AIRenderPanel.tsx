@@ -518,7 +518,7 @@ export function AIRenderPanel({ mapRef, onPreviewsReady, onClearOverlay, siteZon
               <div className="space-y-1.5">
                 <p className="font-semibold text-amber-400">Not enough tokens</p>
                 <p className="text-xs text-amber-400/80">
-                  You don't have enough tokens for this render. Your 1,000 weekly tokens reset every 7 days.
+                  You don't have enough credits for this render.
                 </p>
                 <p className="text-xs text-amber-400/60">
                   Tokens remaining: <span className="font-bold">{credits}</span>
@@ -609,7 +609,7 @@ export function AIRenderPanel({ mapRef, onPreviewsReady, onClearOverlay, siteZon
         {/* ── Generate buttons with summary ─────────────────────────────── */}
         {outOfCredits && (
           <div className="rounded-lg bg-red-500/10 px-3 py-2 text-center text-xs text-red-400">
-            Not enough tokens. Your 1,000 weekly tokens will reset soon.
+            You don't have enough credits for this render.
           </div>
         )}
         <div className="flex gap-2">

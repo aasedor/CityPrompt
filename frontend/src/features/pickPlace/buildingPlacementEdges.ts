@@ -11,7 +11,7 @@ type PlacedZone = Pick<SiteZone, 'coordinates' | 'properties'> & Partial<Pick<Si
  * Unknown revisions, repeated houses and custom footprints retain their plot. */
 export function buildingEdgeContract(zone: PlacedZone) {
   const p=zone.properties;
-  if (!p || p.native_plot_axes!==true || p.native_home_plot===true || zone.coordinates.length!==4
+  if (!p || p.building_fit || p.native_plot_axes!==true || p.native_home_plot===true || zone.coordinates.length!==4
     || (zone.zone_type && !['building','residential'].includes(zone.zone_type))) return null;
   // Custom/legacy quadrilaterals are not necessarily the rectangular native frame.
   const ring=zone.coordinates, east=metersPerDegLon(ring[0][1]);

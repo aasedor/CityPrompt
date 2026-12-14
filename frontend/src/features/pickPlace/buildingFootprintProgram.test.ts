@@ -9,6 +9,14 @@ const pilotIds = [
 ] as const;
 
 describe('authored low-rise footprint programs', () => {
+  it('sends the exact native bungalow footprint to the placement planner at unit scale', () => {
+    const asset = placeAsset('trial_postwar_bungalow');
+    expect(placementPlanRequest(asset, asset.width, asset.depth)).toMatchObject({
+      target_width_m: 10.898324012756348,
+      target_depth_m: 16.050000190734863,
+    });
+  });
+
   it('retains full source dimensions for a unit-scale tower target independently of its larger plot',()=>{
     const tower=placeAsset('showcase_tower');
     expect(footprintProgramTarget(tower.footprintProgram!)).toEqual({widthM:32.779998779296875,depthM:29.31721782684326,scale:1});

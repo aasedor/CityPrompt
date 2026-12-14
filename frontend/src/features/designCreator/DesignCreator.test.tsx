@@ -1,0 +1,264 @@
+import '@testing-library/jest-dom/vitest';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { DesignCreator } from './DesignCreator';
+import { defaults, type ParkPlan } from './design';
+import { PlacementPalette } from '../pickPlace/PlacementPalette';
+import { api, modelLibraryApi } from '@/services/api';
+import type { SiteZone } from '@/types';
+import { referenceColours, samplePatch } from './reference';
+
+vi.mock('./reference', () => ({ referenceColours: vi.fn(), samplePatch: vi.fn() }));
+vi.mock('./preview', () => ({
+  Preview: () => <div>3D preview</div>,
+  exportDesign: async () => new File(['GLB'], 'studio.glb', { type: 'model/gltf-binary' }),
+}));
+vi.mock('@/store', async (original) => ({
+  ...(await original<typeof import('@/store')>()),
+  useAuthStore: Object.assign((read: (s: unknown) => unknown) => read({ user: { id: 'qa' } }), {
+    getState: () => ({ user: { id: 'qa' }, setUser: vi.fn() }),
+  }),
+}));
+vi.mock('@/services/api', async (original) => ({
+  ...(await original<typeof import('@/services/api')>()),
+  api: { get: vi.fn().mockResolvedValue({ data: { enabled: false } }), post: vi.fn() },
+  modelLibraryApi: { importGlb: vi.fn().mockResolvedValue({ id: 'model' }) },
+}));
+const props = () => ({ projectId: 'p1', zones: [], onPark: vi.fn(), onClose: vi.fn(), onBuilding: vi.fn() });
+afterEach(() => {
+  cleanup();
+  vi.mocked(api.get).mockResolvedValue({ data: { enabled: false } });
+  vi.unstubAllEnvs();
+  localStorage.clear();
+  vi.clearAllMocks();
+});
+
+it('keeps both creators behind the switch and preserves Import building', () => {
+  const palette = (
+    <PlacementPalette
+      projectId="p1"
+      selected={null}
+      onPick={vi.fn()}
+      onPickPark={vi.fn()}
+      onPickCanonical={vi.fn()}
+      onPickGenerated={vi.fn()}
+      onCancel={vi.fn()}
+      status="ready"
+      message=""
+      onRetry={vi.fn()}
+    />
+  );
+  vi.stubEnv('VITE_DESIGN_CREATOR', '0');
+  render(palette);
+  expect(screen.queryByText('Create building')).toBeNull();
+  expect(screen.getByText('Import building')).toBeVisible();
+  cleanup();
+  vi.stubEnv('VITE_DESIGN_CREATOR', '1');
+  render(palette);
+  expect(screen.getByText('Create park')).toBeVisible();
+  expect(screen.getByText('Create building')).toBeVisible();
+});
+
+it('starts a funded creator with just the reference, brief and submit, with no default building to place', async () => {
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      enabled: true,
+      funded: true,
+      sculpt_available: true,
+      revision_available: true,
+      maximum: 40,
+      pending: 0,
+      available: 800,
+      resets: '2027-01-01',
+    },
+  });
+  render(<DesignCreator {...props()} kind="building" />);
+  const submit = await screen.findByRole('button', { name: /Submit · up to/ });
+  expect(submit).toBeDisabled();
+  expect(screen.getByRole('button', { name: /Upload a reference/ })).toBeVisible();
+  expect(screen.queryByText('3D preview')).toBeNull();
+  expect(screen.queryByText('Place building')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Describe your building'), { target: { value: '10 storeys' } });
+  expect(submit).toBeEnabled();
+  expect(screen.getByText(/10 storeys ·/)).toBeVisible();
+  fireEvent.click(screen.getByText(/Edit settings manually/));
+  expect(screen.getByText('Place building')).toBeEnabled();
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+it('requires deliberate confirmation and imports the reviewed building once', async () => {
+  const p = props();
+  render(<DesignCreator {...p} kind="building" />);
+  fireEvent.change(screen.getByLabelText('Describe your building'), {
+    target: { value: '6 storeys, 30 by 18 m, office' },
+  });
+  fireEvent.click(screen.getByText('Apply description'));
+  expect(modelLibraryApi.importGlb).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText(/Storeys/), { target: { value: 10 } });
+  expect(screen.getByText('Place building')).toBeEnabled();
+  fireEvent.change(screen.getByLabelText(/Storeys/), { target: { value: 20 } });
+  expect(screen.getByText('Place building')).toBeEnabled();
+  fireEvent.change(screen.getByLabelText(/Storeys/), { target: { value: 21 } });
+  expect(screen.getByText('Place building')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/Storeys/), { target: { value: 6 } });
+  fireEvent.click(screen.getByText('Place building'));
+  await waitFor(() => expect(p.onBuilding).toHaveBeenCalledWith({ id: 'model' }));
+  expect(modelLibraryApi.importGlb).toHaveBeenCalledExactlyOnceWith(
+    'p1',
+    expect.any(File),
+    'Terrace House',
+    'metres',
+    undefined,
+    expect.objectContaining({ storeys: 6, width: 30, depth: 18, use: 'office' }),
+  );
+});
+
+it('reopens a device design for its project, with no model upload or duplicate placement', () => {
+  const p = props();
+  render(<DesignCreator {...p} kind="park" />);
+  fireEvent.change(screen.getByLabelText('Centre'), { target: { value: 'playground' } });
+  fireEvent.click(screen.getByText('Save on device'));
+  expect(p.onPark).not.toHaveBeenCalled();
+  cleanup();
+  render(<DesignCreator {...p} projectId="other" kind="park" />);
+  expect(screen.queryByLabelText(/Start from a saved/)).toBeNull();
+  cleanup();
+  render(<DesignCreator {...p} kind="park" />);
+  fireEvent.change(screen.getByLabelText(/Start from a saved/), { target: { value: '0' } });
+  fireEvent.click(screen.getByText('Place park'));
+  expect(p.onPark).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ centre: 'playground' }));
+  expect(modelLibraryApi.importGlb).not.toHaveBeenCalled();
+});
+
+it('keeps the picked photo visible, marks the chosen colour and clears the input on removal', async () => {
+  vi.mocked(referenceColours).mockResolvedValue(['#8e8d8e', '#51504f']);
+  const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+  const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  try {
+    render(<DesignCreator {...props()} kind="building" />);
+    fireEvent.click(screen.getByText('Add reference photos or sample colours'));
+    const input = screen.getByLabelText('Reference photos') as HTMLInputElement;
+    const file = new File(['fixture'], 'apartment.png', { type: 'image/png' });
+    await userEvent.upload(input, file);
+    const swatch = await screen.findByRole('button', { name: 'Use #8e8d8e' });
+    expect(input.value).toContain(file.name);
+    expect(screen.getByAltText('Reference 1')).toBeVisible();
+    fireEvent.click(swatch);
+    expect(swatch).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Facade')).toHaveValue('#8e8d8e');
+    const picker = screen.getByRole('button', { name: 'Pick colour from reference 1' });
+    vi.mocked(samplePatch).mockReturnValue('#89827f');
+    picker.focus();
+    await userEvent.keyboard('{ArrowRight}{ArrowUp}{Enter}');
+    expect(samplePatch).toHaveBeenCalledWith(screen.getByAltText('Reference 1'), 0.525, 0.475);
+    expect(screen.getByLabelText('Facade')).toHaveValue('#89827f');
+    vi.mocked(samplePatch).mockReturnValue(null);
+    fireEvent.click(picker);
+    expect(screen.getByText(/Choose an opaque area/)).toBeVisible();
+    expect(screen.getByLabelText('Facade')).toHaveValue('#89827f');
+    fireEvent.click(screen.getByText('Remove photos (1)'));
+    expect(input.value).toBe('');
+    expect(screen.queryByAltText('Reference 1')).toBeNull();
+    expect(revokeUrl).toHaveBeenCalledWith('blob:test');
+    expect(modelLibraryApi.importGlb).not.toHaveBeenCalled();
+  } finally {
+    createUrl.mockRestore();
+    revokeUrl.mockRestore();
+  }
+});
+
+it('lists equivalent device and project copies once, preserving distinct designs with the same name', () => {
+  const key = 'cityprompt:creator:v1:qa:p1:building';
+  const d = defaults.building;
+  const dbCopy = Object.fromEntries(Object.entries({ ...d, colour: d.colour.toUpperCase() }).reverse());
+  localStorage.setItem(key, JSON.stringify([d, dbCopy, { ...d, entry: 'right' }]));
+  const zones = [{ properties: { studio_design: dbCopy } }] as unknown as SiteZone[];
+  render(<DesignCreator {...props()} zones={zones} kind="building" />);
+  expect(screen.getAllByRole('option', { name: /Terrace House/ })).toHaveLength(2);
+  fireEvent.click(screen.getByText('Save on device'));
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([d, { ...d, entry: 'right' }]);
+});
+
+it('opens older buildings unchanged and adds detailed materials only to the edited copy', () => {
+  const key = 'cityprompt:creator:v1:qa:p1:building';
+  const old = {
+    version: 1,
+    kind: 'building',
+    name: 'Earlier concept',
+    width: 32,
+    depth: 16,
+    colour: '#787878',
+    storeys: 4,
+    use: 'residential',
+    roof: 'flat',
+    entry: 'right',
+    balconies: true,
+  };
+  localStorage.setItem(key, JSON.stringify([old]));
+  render(<DesignCreator {...props()} kind="building" />);
+  fireEvent.change(screen.getByLabelText(/Start from a saved/), { target: { value: '0' } });
+  expect(screen.queryByLabelText('Cladding')).toBeNull();
+  fireEvent.click(screen.getByText(/Add architectural details/));
+  fireEvent.change(screen.getByLabelText('Cladding'), { target: { value: 'brick' } });
+  fireEvent.change(screen.getByLabelText('Balconies'), { target: { value: 'recessed' } });
+  fireEvent.change(screen.getByLabelText('Roof edge'), { target: { value: 'timber' } });
+  fireEvent.click(screen.getByText('Save on device'));
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([
+    { ...old, version: 2, cladding: 'brick', balconyStyle: 'recessed', eaves: 'timber' },
+    old,
+  ]);
+  expect(modelLibraryApi.importGlb).not.toHaveBeenCalled();
+});
+
+it.each(['building', 'park'] as const)(
+  'compares a %s without changing it or paying a second time',
+  async (kind) => {
+    const p = props();
+    vi.mocked(api.get).mockResolvedValue({
+      data: { enabled: true, funded: true, maximum: 40, pending: 0, available: 800, resets: '2027-01-01' },
+    });
+    const next =
+      kind === 'building'
+        ? { ...defaults.building, roof: 'flat', balconyStyle: 'recessed' }
+        : { ...defaults.park, trees: 9, beds: false };
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { design: next, charged: 2 } });
+    render(<DesignCreator {...p} kind={kind} />);
+    fireEvent.change(screen.getByLabelText('Describe your ' + kind), {
+      target: { value: 'Match the reference' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Get suggestion/ }));
+    const original = kind === 'building' ? /19.6 m high/ : /16 trees/;
+    const suggested = kind === 'building' ? /17.6 m high/ : /9 trees/;
+    const open = await screen.findByRole('button', { name: 'Compare in 3D' });
+    fireEvent.click(open);
+    expect(screen.getByText(suggested)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Place ' + kind })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'My design' }));
+    expect(screen.getByText(original)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Suggestion' }));
+    expect(screen.getByText(suggested)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(p.onClose).not.toHaveBeenCalled();
+    expect(screen.getByText(original)).toBeVisible();
+    fireEvent.click(open);
+    fireEvent.click(screen.getByRole('button', { name: 'Use suggestion' }));
+    expect(screen.getByText(suggested)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Place ' + kind })).toBeEnabled();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(modelLibraryApi.importGlb).not.toHaveBeenCalled();
+    expect(p.onPark).not.toHaveBeenCalled();
+  },
+);
+
+it('edits a placed park in place and keeps the footprint fixed', async () => {
+  const p = props(),
+    save = vi.fn().mockResolvedValue(undefined);
+  render(<DesignCreator {...p} kind="park" initial={defaults.park as ParkPlan} onUpdatePark={save} />);
+  expect(screen.getByLabelText(/Width/)).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/Trees/), { target: { value: '12' } });
+  fireEvent.click(screen.getByText('Update park'));
+  await waitFor(() => expect(p.onClose).toHaveBeenCalledTimes(1));
+  expect(save).toHaveBeenCalledWith({ ...defaults.park, trees: 12 });
+  expect(p.onPark).not.toHaveBeenCalled();
+});

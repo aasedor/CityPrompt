@@ -5,21 +5,43 @@ import beltlineIndex from './data/beltlinePlanIndex.json';
 import { localDesignations, type DesignationReference } from './localDesignations';
 import { loadRileyPolicy, type PolicySnapshot, type PolicyPreferences, readPolicyPreferences } from './rileyPolicy';
 import { loadPolicySnapshot } from './policySnapshotLoader';
+import type { RileyDesignation } from './rileyDesignations';
+import { RIVERS_DISTRICT_MAPS, RIVERS_DISTRICT_PLAN_ID } from './riversDistrictPlans';
 
-type PlanIndex = Omit<PolicySnapshot, 'features'> & {
-  id: string; name: string; title: string; edition: string; source: string; pageUrl: string;
-  mapLabel?: string; mapNumber?: number; limitations?: string; sourceNotice?: string;
-  mapPage: number; references: DesignationReference[]; alignmentChecks: number; alignmentMaxMetres: number;
+export type LocalPolicyMap = {
+  id: string; name: string; title: string; edition: string; source: string; snapshot: string;
+  mapLabel?: string; mapNumber?: number; limitations?: string; sourceNotice?: string; conceptual?: true;
+  mapPage: number; alignmentChecks: number; alignmentMaxMetres: number;
+  designations: RileyDesignation[]; limitedScaleBylaw?: string;
 };
-export const LOCAL_AREA_PLANS = ([...index, ...beltlineIndex] as unknown as PlanIndex[]).map(plan => ({ ...plan, designations: localDesignations(plan.id, plan.references) }));
+type PlanIndex = Omit<LocalPolicyMap, 'designations' | 'limitedScaleBylaw'> & Pick<PolicySnapshot, 'bounds' | 'boundary'> & {
+  pageUrl: string; references: DesignationReference[];
+};
+// Council adopted these six amendments on the last day of the 9–16 November hearing.
+const limitedScaleBylaws: Partial<Record<string, string>> = {
+  'north-hill': '38P2026',
+  'east-calgary': '39P2026',
+  riley: '40P2026',
+  'south-shaganappi': '41P2026',
+  chinook: '42P2026',
+  'west-elbow': '43P2026',
+};
+export const LIMITED_SCALE_DATE = '16 November 2026';
+export const LIMITED_SCALE_SOURCE = 'https://www.calgary.ca/planning/local-area/lap-limited-scale-policy.html';
+export const LOCAL_AREA_PLANS = ([...index, ...beltlineIndex] as unknown as PlanIndex[]).map(plan => ({
+  ...plan, limitedScaleBylaw: limitedScaleBylaws[plan.id], designations: localDesignations(plan.id, plan.references),
+}));
 export type LocalAreaPlan = typeof LOCAL_AREA_PLANS[number];
 export const localAreaPlan = (id: string) => LOCAL_AREA_PLANS.find(plan => plan.id === id);
-export type LocalPolicyPreferences = PolicyPreferences & { planId: string };
+export const isLocalPolicyPlanChoice = (id: string) => id === 'auto' || id === RIVERS_DISTRICT_PLAN_ID || Boolean(localAreaPlan(id));
+export type LocalPolicyPreferences = PolicyPreferences & { planId: string; riversMapId?: string };
 export function readLocalPolicyPreferences(raw: string | null): LocalPolicyPreferences {
   const basic = readPolicyPreferences(raw);
   try {
-    const saved = JSON.parse(raw ?? 'null') as { planId?: unknown } | null;
-    return { ...basic, planId: typeof saved?.planId === 'string' && localAreaPlan(saved.planId) ? saved.planId : 'auto' };
+    const saved = JSON.parse(raw ?? 'null') as { planId?: unknown; riversMapId?: unknown } | null;
+    const planId = typeof saved?.planId === 'string' && isLocalPolicyPlanChoice(saved.planId) ? saved.planId : 'auto';
+    const riversMapId = RIVERS_DISTRICT_MAPS.find(map => map.mapId === saved?.riversMapId)?.mapId;
+    return riversMapId ? { ...basic, planId, riversMapId } : { ...basic, planId };
   } catch { return { ...basic, planId: 'auto' }; }
 }
 

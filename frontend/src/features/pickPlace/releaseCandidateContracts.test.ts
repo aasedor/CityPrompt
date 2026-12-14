@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SiteZone } from '@/types';
 import { assetForZone, placeAsset, placementPlanRequest, placementProperties } from './catalogue';
 import type { PlacementDraft } from './GlobePlacementPreview';
+import { buildingEditLabel } from './catalogueFit';
 import { PlacementControls } from './PlacementControls';
 import { ReshapePanel } from './ReshapePanel';
 import { rectangleAt, rectangleDimensions } from './geometry';
@@ -89,7 +90,8 @@ describe('release candidate native placement contracts (not browser acceptance)'
       render(createElement(DraftHarness, { assetId: asset.id }));
       expect(screen.queryByLabelText('Placement width')).toBeNull();
       expect(screen.queryByLabelText('Placement depth')).toBeNull();
-      expect(screen.getByRole('status').textContent).toContain('Fixed-size model');
+      const edits = buildingEditLabel(asset);
+      expect(screen.getByRole('status').textContent).toContain(edits ? 'after placement to change ' + edits : 'Fixed-size model');
       fireEvent.keyDown(window, { key: 'q' });
       expect(draftValue()).toMatchObject({ assetId: asset.id, width: asset.width, depth: asset.depth, degrees: 15 });
       change('Placement degrees', -90);

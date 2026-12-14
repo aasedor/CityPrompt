@@ -12,6 +12,7 @@ import { deriveCityPromptWorkflow } from '@/features/workflow/cityPromptWorkflow
 import { advanceDerivedZoneRevision } from '@/store/undoActions';
 import { representationNotice } from './representationNotice';
 import { nativeBuildingContract, nativeBuildingUrl } from './nativeBuildingContract';
+import { standaloneNativeBuildingBinding } from './validationNativeBuildingBinding';
 import { buildingAssetRevision, retryBuildingAssets } from './buildingAssetRecovery';
 import { automaticSiteTreesEnabled } from '@/features/siteLandscape/automaticSiteTrees';
 
@@ -23,11 +24,11 @@ const physicalScopeZone = (zone: SiteZone) => zone.zone_type !== 'site_boundary'
 // Additional authored inputs from residual_landscape.community_3d_source_properties.
 // Compilation metadata, asset URLs, timestamps and Building linkage stay excluded.
 const customSourceFields = new Set([
-  '_plan_role', '_saved_layout', 'native_plot_axes', 'unit_count', 'facade_material',
+  '_plan_role', '_saved_layout', 'native_plot_axes', 'building_fit', 'unit_count', 'facade_material',
   'secondary_material', 'roof_style', 'roof_material', 'description_text',
   'planting_structure', 'tree_density', 'skate_spectator_edge', 'paving_type',
   'planting_type', 'water_features', 'street_role', 'lane_count', 'surface_type',
-  'material', 'plan_centerline', 'generation_style_inputs',
+  'material', 'custom_street_section', 'plan_centerline', 'generation_style_inputs',
 ]);
 
 export function authoredPlacementKey(zones: SiteZone[], includeRuntimeEntrance = true): string {
@@ -83,7 +84,7 @@ export function useAutomatic3D(projectId: string | undefined, zones: SiteZone[],
     && !(zone.zone_type === 'building' && nativeBuildingUrl(zone)));
   const hasInstalledMassingUpgrade = candidates.some(zone => zone.zone_type === 'building'
     && getCommunity3DMeta(zone)?.generator === 'planned_massing' && nativeBuildingContract(zone)
-    && !nativeBuildingUrl(zone));
+    && (!nativeBuildingUrl(zone) || Boolean(standaloneNativeBuildingBinding(zone))));
 
   useEffect(() => {
     const hiddenLayers = new Set<string>(JSON.parse(visibilityKey));
@@ -166,7 +167,13 @@ export function useAutomatic3D(projectId: string | undefined, zones: SiteZone[],
           if (state.current === run) { setStatus('updating'); setMessage(''); }
         } else {
           run.failed = key;
-          if (state.current === run) { setStatus('error'); setMessage(getApiErrorMessage(error)); }
+          if (state.current === run) {
+            const detail = getApiErrorMessage(error);
+            setStatus('error');
+            setMessage(/\bLEGO\b/i.test(detail)
+              ? 'The detailed building model could not be verified for this saved design. Reload the project, then retry the 3D update.'
+              : detail);
+          }
         }
       } finally {
         run.busy = false;
@@ -178,6 +185,26 @@ export function useAutomatic3D(projectId: string | undefined, zones: SiteZone[],
 
   const currentAssetError = assetError?.projectId === projectId && zones.some(zone=>zone.id===assetError?.zoneId && (assetError.kind==='street'?nativeStreetRevision(zone):assetError.kind==='building'?buildingAssetRevision(zone):JSON.stringify(zone.properties?.green_space_native_layout ?? null))===assetError.revision) ? assetError : null;
   const visibleStatus = currentAssetError ? 'error' : eligible && !compiled && candidates.length > 0 && status !== 'error' ? 'updating' : status;
-  return { status: visibility?.comparingPlans ? 'error' : visibleStatus, message: visibility?.comparingPlans ? 'Choose one scenario in Layers to update its 3D scene.' : currentAssetError?.message ?? (visibleStatus === 'updating' ? 'Your placed objects are being updated.' : visibleStatus === 'ready' ? representationNotice(candidates) : message), busy: !visibility?.comparingPlans && visibleStatus === 'updating', canRefreshDetail,
-    retry: () => { setAssetError(null); clearFailedNativeParkLoads(); clearFailedNativeStreetLoads(); retryBuildingAssets(); state.current.failed = ''; state.current.completed = ''; state.current.force = true; setAttempt(value => value + 1); } };
+  const sceneMessage = currentAssetError?.message ?? (visibleStatus === 'updating'
+    ? 'Your placed objects are being updated.'
+    : visibleStatus === 'ready' ? representationNotice(candidates) : message);
+  return {
+    status: visibility?.comparingPlans ? 'error' : visibleStatus,
+    message: visibility?.comparingPlans ? 'Choose one scenario in Layers to update its 3D scene.' : sceneMessage,
+    ...(import.meta.env.VITE_SHADOW_STUDY === '1' ? {
+      sceneError: visibleStatus === 'error' ? sceneMessage || 'The 3D update could not finish.' : null,
+    } : {}),
+    busy: !visibility?.comparingPlans && visibleStatus === 'updating',
+    canRefreshDetail,
+    retry: () => {
+      setAssetError(null);
+      clearFailedNativeParkLoads();
+      clearFailedNativeStreetLoads();
+      retryBuildingAssets();
+      state.current.failed = '';
+      state.current.completed = '';
+      state.current.force = true;
+      setAttempt(value => value + 1);
+    },
+  };
 }

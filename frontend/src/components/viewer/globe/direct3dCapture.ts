@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { StudyTime } from '@/features/presentationStudy/solarPosition';
 import { inheritTileSpatialMask } from './TileSpatialMaskPlugin';
 import type { ParkAccessSnapshot } from './parkAccessConnections';
 import type { SharedSiteGroundSnapshot } from './sharedSiteGround';
@@ -200,8 +201,11 @@ export interface Direct3DCaptureOptions {
   /** A Street View reference can support a view facing away from the proposal. */
   allowEmptyProposal?: boolean;
   includeGeometryPasses?: boolean;
+  designShadowTime?: StudyTime;
   /** Globe captures require actual drawn context, not a sky-only coarse tile. */
   minVisibleContextCoverage?: number;
+  /** Downward-looking views should be filled with the site and city, not sky. */
+  requireGroundCoverage?: boolean;
 }
 
 interface CaptureAnalysis {
@@ -966,6 +970,47 @@ function captureCameraManifest(camera: THREE.Camera): Direct3DCameraManifest {
   };
 }
 
+export interface EditorFrame {
+  imageUrl: string;
+  width: number;
+  height: number;
+  camera: Direct3DCameraManifest;
+}
+
+/** Capture one native frame without computing provider geometry passes. */
+export function captureEditorFrame(
+  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, requireGroundCoverage: boolean, hideProposal = false,
+  maxLongEdge = 1600,
+): EditorFrame {
+  assertContextAvailable(renderer);
+  camera.updateMatrixWorld(true);
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const { width, height } = computeDirect3DCaptureSize(size.x, size.y, maxLongEdge);
+  const renderables = collectRenderableSnapshots(scene);
+  const state = snapshotRenderer(renderer, scene);
+  const target = createCaptureTarget(renderer, width, height, 'beauty');
+  try {
+    for (const { object, excluded, role } of renderables) {
+      if (excluded || (hideProposal && role)) object.visible = false;
+    }
+    renderer.autoClear = true;
+    renderer.setRenderTarget(target);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, width, height);
+    renderer.render(scene, camera);
+    const pixels = readTargetPixels(renderer, target, width, height);
+    assertBeautyPlausible(pixels, width, height);
+    if (requireGroundCoverage && scene.background instanceof THREE.Color) {
+      validateDirect3DBackgroundCoverage(pixels, scene.background);
+    }
+    return { imageUrl: rgbaToPngDataUrl(flipRgbaRows(pixels, width, height), width, height),
+      width, height, camera: captureCameraManifest(camera) };
+  } finally {
+    restoreCaptureState(renderer, scene, state, renderables);
+    target.dispose();
+  }
+}
+
 function closestProposalRole(red: number, green: number, blue: number): Direct3DProposalRole {
   let bestRole: Direct3DProposalRole = DIRECT_3D_PROPOSAL_ROLES[0];
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -1205,6 +1250,28 @@ function assertBeautyPlausible(pixels: Uint8Array, width: number, height: number
       'invalid_beauty',
       'The current 3D frame is blank or incomplete. Wait for the globe to finish loading, then try again.',
     );
+  }
+}
+
+export function validateDirect3DBackgroundCoverage(pixels: Uint8Array, background: THREE.Color): void {
+  const hex = background.getHex(THREE.SRGBColorSpace);
+  const red = (hex >> 16) & 255;
+  const green = (hex >> 8) & 255;
+  const blue = hex & 255;
+  let blank = 0;
+  let samples = 0;
+  const step = 4 * Math.max(1, Math.floor(pixels.length / (4 * 4096)));
+  for (let index = 0; index < pixels.length; index += step) {
+    if (pixels[index + 3] < 128 || (
+      Math.abs(pixels[index] - red) <= 2
+      && Math.abs(pixels[index + 1] - green) <= 2
+      && Math.abs(pixels[index + 2] - blue) <= 2
+    )) blank++;
+    samples++;
+  }
+  if (!samples || blank * 2 > samples) {
+    throw new Direct3DCaptureError('invalid_beauty',
+      'Most of this view is still background. Keep the camera still while the surrounding 3D map loads.');
   }
 }
 
@@ -1628,6 +1695,7 @@ export async function captureDirect3DScene(
   scene: THREE.Scene,
   camera: THREE.Camera,
   options: Direct3DCaptureOptions = {},
+  lightBeauty?: (draw: () => void) => void,
 ): Promise<Direct3DCaptureBundle> {
   assertContextAvailable(renderer);
   camera.updateMatrixWorld(true);
@@ -1684,9 +1752,14 @@ export async function captureDirect3DScene(
     renderer.setRenderTarget(beautyTarget);
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, width, height);
-    renderer.render(scene, camera);
+    const drawBeauty = () => renderer.render(scene, camera);
+    if (lightBeauty) lightBeauty(drawBeauty);
+    else drawBeauty();
     const beautyBottomUp = readTargetPixels(renderer, beautyTarget, width, height);
     assertBeautyPlausible(beautyBottomUp, width, height);
+    if (options.requireGroundCoverage && scene.background instanceof THREE.Color) {
+      validateDirect3DBackgroundCoverage(beautyBottomUp, scene.background);
+    }
     const beautyImageBase64 = rgbaToPngDataUrl(
       flipRgbaRows(beautyBottomUp, width, height),
       width,

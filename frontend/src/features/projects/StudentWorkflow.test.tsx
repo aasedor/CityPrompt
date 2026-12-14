@@ -27,6 +27,19 @@ describe('student workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Draw site boundary' }));
     expect(onSite).toHaveBeenCalledOnce();
   });
+  it('offers another boundary in Site after the first boundary is saved', () => {
+    const onAddSiteBoundary = vi.fn();
+    const actions = { onSite: vi.fn(), onDesign: vi.fn(), onImage: vi.fn(), onVideo: vi.fn(),
+      onRefreshLandscape: vi.fn(), onAddSiteBoundary };
+    const { rerender } = render(<StudentStepPanel step="site" hasSite={false}
+      canRender={false} renderReason="" {...actions} />);
+    expect(screen.queryByRole('button', { name: 'Add additional site boundary' })).not.toBeInTheDocument();
+    rerender(<StudentStepPanel step="site" hasSite canRender={false} renderReason="" {...actions} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add additional site boundary' }));
+    expect(onAddSiteBoundary).toHaveBeenCalledOnce();
+    rerender(<StudentStepPanel step="present" hasSite canRender={false} renderReason="" {...actions} />);
+    expect(screen.queryByRole('button', { name: 'Add additional site boundary' })).not.toBeInTheDocument();
+  });
   it('explains unavailable capture without triggering either paid pipeline', async () => {
     const onImage = vi.fn(), onVideo = vi.fn();
     render(<StudentStepPanel step="present" hasSite canRender={false} renderReason="The scene is still saving."

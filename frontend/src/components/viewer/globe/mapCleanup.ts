@@ -40,3 +40,15 @@ export function readMapCleanupBoxes(zones: readonly SiteZone[]): MapCleanupBox[]
     });
   return validMapCleanupBoxes(values);
 }
+
+const sameBox = (a: MapCleanupBox, b: MapCleanupBox) => a.id === b.id
+  && (['lng', 'lat', 'altitude', 'width', 'depth', 'height', 'yaw'] as const).every(key => a[key] === b[key]);
+
+/**
+ * True when a change hides map content that was visible before: a new box, an
+ * edited box, or a restored box being hidden again. Restoring or removing a box
+ * only brings the map back, so it needs no automatic version.
+ */
+export function cleanupHidesMore(previous: readonly MapCleanupBox[], next: readonly MapCleanupBox[]): boolean {
+  return next.some(box => box.enabled && !previous.some(old => old.enabled && sameBox(old, box)));
+}

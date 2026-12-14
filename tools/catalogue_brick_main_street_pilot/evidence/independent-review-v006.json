@@ -1,0 +1,123 @@
+{
+  "schema": "cityprompt.rlasm-independent-review@1",
+  "candidate": "brick-main-street-victorian-clay-v006",
+  "archetype_id": "historical_brick_main_street",
+  "variant_id": "historical_brick_victorian",
+  "variant_index": 0,
+  "variant_label": "Victorian Polychrome",
+  "model_path": "artifacts/bm/v006/brick-main-street-victorian-clay-v006.glb",
+  "model_sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
+  "model_bytes": 2211116,
+  "model_triangles": 43641,
+  "reviewer": "Independent AI reviewer with no builder context. Opened: the candidate GLB artifacts/bm/v006/brick-main-street-victorian-clay-v006.glb (hash, size and triangle count verified, parsed directly); the three locked references frontend/public/archetypes/buildings/historical_brick_main_street/variant_0.png, variant_0_angle_60.jpg and variant_0_angle_90.jpg (hashes verified); docs/RLASM_LATEST_METHOD.md; the historical_brick_main_street entry of frontend/src/data/buildingArchetypes.json through a read-only isolated Python load (never written); tools/catalogue_brick_main_street_pilot/review.html (read its source and drove it with my own Playwright script); one builder board, artifacts/bm/v006/boards/phone-construction.png, treated as a claim only; the scripts in artifacts/bm/v005/independent-review/scripts/ (load_glb.py reused unchanged; the coplanar scanner, inventory, geometry and floater checks and the Playwright driver adapted). Listed but not opened: the directory listings of tools/catalogue_brick_main_street_pilot/, artifacts/bm/, artifacts/bm/v006/, artifacts/bm/v006/boards/, the builder renders in artifacts/bm/v006/renders/ and artifacts/bm/v005/independent-review/renders/. Did not open: build.py, verify.py, boards.py, render.cjs, cameras.json, the test file, README.md, candidate.json, prework-manifest.json and the evidence/ and integration/ folders in tools/catalogue_brick_main_street_pilot/; any build-report.json, prework-manifest.json or delivery-verification.json under artifacts/bm/; any builder render; the other builder boards; the v004 and v005 review records; artifacts/jl/. Every finding rests on my own renders and direct measurement of the GLB; all working files are under artifacts/bm/v006/independent-review/.",
+  "reviewed_utc": "2026-12-06T01:15:14Z",
+  "method": "RLASM 6.1",
+  "scope": "Holistic RLASM 6.1 architectural-clay review of the exact v006 GLB against the three locked references. Covers identity, massing, proportion, roof topology, construction plausibility, contacts, openings, material morphology, optics and close-up finish, at phone scale (own 1080 x 1920 board, crops/phone_board_ref_vs_model.png) and close range. Includes a full-GLB coplanar scan at 1 mm (same- and opposite-facing), sub-millimetre jitter flicker tests, PnP-fitted reference views, and re-checks of all seven v005 findings. Excludes runtime integration, terrain fit, keeper status and publication.",
+  "holistic_review_performed": true,
+  "decision": "architectural_clay_pass",
+  "architectural_clay_pass": true,
+  "keeper_approval": false,
+  "runtime_approval": false,
+  "publication_approval": false,
+  "unresolved_p0": 0,
+  "unresolved_p1": 0,
+  "unresolved_p2": 7,
+  "counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 7,
+    "prior_resolved": 3,
+    "prior_improved": 2,
+    "prior_open": 2,
+    "new_findings": 3
+  },
+  "summary": "Decision: architectural_clay_pass with 0 P0, 0 P1 and 7 P2. Identity, massing and roof topology hold against all three references at phone scale and in fitted views: a 15 x 18 m two-storey block (bounds x -0.36..15.003, y -2.5..18.08, z 0..11.35; grade at z 0, paving to 0.02, ground floor 0.15, shopfront head 4.65, parapet brick to 9.65, coping 9.98, pedestal caps 10.48, chimney cap 11.35) in red brick banded with cream, a green cast-iron shopfront for two shops with lacework arches over the recessed entries, six round-arched upper windows (pair, single, single, pair; centres x 1.9, 3.35, 5.75, 9.25, 11.65, 13.1) with glass set back 135 mm and rooms behind, frieze, cornice, parapet with three pedestals, a banded lane wall with three arched ground and two flat upper windows and a chimney, and an L of hipped corrugated roofs round a deck with skylights, hatch, vents and a brick upstand. PnP fits: street mean 7.0 px (max 14.1), oblique 7.73 px (best depth 18-19 m, height scale 1.0-1.1), roof 1.58 px with deck edges and chimney within about 10 px. No floaters, no degenerate or flipped triangles, no images or textures; the full 1 mm coplanar scan leaves only hidden cross-material same-facing contacts (shopfront/paving undersides at z 0, iron/shopfront tops at z 3.45, a 20 mm paving end strip at x 15) plus one visible pair (BM6-P2-05). Prior findings: BM5-P1-01 resolved (no shopfront/partition overlap on x = 7.4 below the head; kerb, street and far jitter tests show edge-only change). BM5-P2-01 open (BM6-P2-01). BM5-P2-02 open for the doors, improved for the skylights, which now have a curb (BM6-P2-02). BM5-P2-03 resolved (nothing but 3 mm mortar passes x = 15.00), but the fix created a new visible coplanar pair at the SE pedestal (BM6-P2-05). BM5-P2-04 improved: each arch rib is one continuous piece and the seams are gone; the lacework is still bars and rings (BM6-P2-03). BM5-P2-05 open (BM6-P2-04). BM5-P2-06 resolved (cappings and equipment are mid-grey). Closest call: BM6-P2-05 is a real same-facing flicker; I rate it P2, not P1, because it covers 0.075 m2, sits 9.65-9.80 m above grade on the party-wall face and is invisible at phone scale, whereas BM5-P1-01 covered 2.8 m2 at eye level behind the main display glass. It must be fixed in any next version. Reference conflicts, not findings: the street view shows the first ~9 m of the lane wall blank while the oblique shows lane windows from about 9.2-9.7 m back; the model follows the oblique and its window fractions along the wall (ground 0.15/0.30/0.44, upper 0.22/0.39) match it closely. The street view places the chimney about 9 m back while the roof view places it at y 6.6-7.9; the model follows the roof view. This record is an architectural-clay review only. It grants no keeper, runtime or publication approval.",
+  "prior_findings": [
+    {
+      "id": "BM5-P1-01",
+      "status": "resolved",
+      "evidence": "planefaces.py on x = 7.400: the -x-facing CLAY_SHOPFRONT lobby return covers y 0.35-1.20, z 0-3.45 and the CLAY_INTERIOR partition starts at z 3.45; there is no same-facing overlap below the head, and the 1 mm cross-material same-facing scan (measurements/coplanar_samefacing_crossmat_1mm.txt, 45 pairs, 0.943 m2) has no pair on x = 7.4. Jitter tests through the left shop's east display glass, with camera offsets of 0.3-0.7 mm (measurements/flicker.json): f_kerb_x74 430 px >40 levels, f_street_x74 105 px, f_far_x74 66 px, all on silhouette edges (crops/flickerdiff_f_kerb_x74.png, _street_, _far_); no area flicker."
+    },
+    {
+      "id": "BM5-P2-01",
+      "status": "open",
+      "evidence": "measurements/mortar.json: perpend joints exist only on the lane wall (x = -0.003, 8,958 tris, z 0.347-4.613). The front upper wall (y = -0.003, 3,300 bed tris, z 4.869-9.581), the party wall (x = 15.003, 736 bed tris) and the rear wall (y = 18.003, 3,874 bed tris) have bed joints only, at 76 mm pitch, all 3 mm proud. renders/c_brick_front_close.png reads as horizontal siding, x 350-1560 px, with no head joints; renders/k_lane_perpend_line.png shows perpends ending abruptly at row y ~568 px (z ~4.6 m); renders/phone/p_rear_ne.png shows strong concentric moire across the east wall (~215-560 x 270-700 px) and rear wall (~560-885 x 285-700 px). Carried as BM6-P2-01."
+    },
+    {
+      "id": "BM5-P2-02",
+      "status": "improved",
+      "evidence": "Doors still open: measurements/glass_backing.json, the left shop door glass (x 3.07-3.83, y 1.499, z 1.0-2.3) and both lobby door panes (x 8.22-8.73 and 8.97-9.48, y 1.199) lie 1 mm in front of solid CLAY_SHOPFRONT over their full area; both rear door panes (y 17.881) lie 1 mm in front of CLAY_FRAME. renders/k_lobby_door_glass.png shows a solid green leaf with a sheen. Skylights improved: a raised metal curb now exists (e.g. x 4.39-5.93, y 7.80-9.20, z 9.44-10.09), but measurements/skylight_backing.json shows all rays from both glazings hit solid CLAY_METAL 5.0 mm below. Carried as BM6-P2-02."
+    },
+    {
+      "id": "BM5-P2-03",
+      "status": "resolved",
+      "evidence": "measurements/bounds_check.txt and inventory.txt: the only geometry beyond x = 15.000 is CLAY_MORTAR at 15.003 (736 tris); pilaster, pedestal, coping and cornice all stop at 15.000 (renders/c_east_end_return.png, c_east_shopfront_end.png). Regression from the fix: the SE coping end face and pedestal east face are now coplanar and same-facing at x = 15.000 and flicker. Raised as BM6-P2-05."
+    },
+    {
+      "id": "BM5-P2-04",
+      "status": "improved",
+      "evidence": "Seams resolved: comps.py on CLAY_IRON gives one welded 260-triangle rib per arch (x 7.860-9.770 and 9.882-11.938, z 2.83-3.445), and renders/c_arch_left.png and c_arch_right.png show no hairline seams. Lacework still open: the spandrels are built from 12-triangle bar boxes (e.g. x 9.659-9.681, z 2.989-3.450) and small box segments forming rings (e.g. x 9.567-9.682, z 3.14-3.37). Carried as BM6-P2-03."
+    },
+    {
+      "id": "BM5-P2-05",
+      "status": "open",
+      "evidence": "Both rear corners end with brick to z 9.65 and a 0.5 x 0.5 m stone coping block at z 9.65-9.98 (x -0.05..0.45 and 14.5..15.0, y 17.55-18.05), with nothing above, while the roof reference shows pier caps there (crops/ref_top_rear_left_x8.png, ref_top_rear_right_x8.png); renders/k_rear_pier_nw_low.png. Carried as BM6-P2-04."
+    },
+    {
+      "id": "BM5-P2-06",
+      "status": "resolved",
+      "evidence": "measurements/roof_tone.json and renders/c_ridge_tone.png: ridge and hip cappings and roof equipment are mid-grey (CLAY_METAL base colour 0.32/0.31/0.29 linear) and match the reference roof tone in crops/fit_top_blend.png; no near-white strips remain in renders/w_top_ortho.png or the phone views."
+    }
+  ],
+  "findings": [
+    {
+      "id": "BM6-P2-01",
+      "severity": "P2",
+      "title": "Brick mortar is bed joints only above the lane ground floor; reads as siding close up and moires on the east and rear walls",
+      "evidence": "measurements/mortar.json: perpends only on the lane wall at x = -0.003, z 0.347-4.613 (8,958 tris). Bed-only, 76 mm pitch, 3 mm proud: front upper wall y = -0.003 (3,300 tris, z 4.869-9.581), party wall x = 15.003 (736 tris), rear wall y = 18.003 (3,874 tris, z 0.309-9.586). renders/c_brick_front_close.png: continuous bed lines at about 45, 115, 190, 262 and 335 px across x 350-1560 px with no head joints. renders/k_lane_perpend_line.png: perpends stop at y ~568 px (z ~4.6 m). renders/phone/p_rear_ne.png (1080 x 810): concentric moire across the east wall (~215-560 x 270-700 px) and rear wall (~560-885 x 285-700 px); also visible at the bottom right of crops/phone_board_ref_vs_model.png. The street and front-corner phone views are clean.",
+      "required_change": "Carry running-bond perpends over every brick face, including the front upper wall, party wall, rear and parapets, or move mortar to a flush, low-contrast treatment. Reduce the mortar's contrast and projection (3 mm proud to flush or recessed) so 76 mm coursing does not alias at phone scale. Re-check p_rear_ne-type views for moire."
+    },
+    {
+      "id": "BM6-P2-02",
+      "severity": "P2",
+      "title": "Door glazing is a film over solid leaves; skylight glazing sits 5 mm over solid metal",
+      "evidence": "measurements/glass_backing.json: left shop door glass x 3.07-3.83, y 1.499, z 1.0-2.3 (0.99 m2) is 1 mm in front of solid CLAY_SHOPFRONT over its full area; lobby door panes x 8.22-8.73 and 8.97-9.48, y 1.199, z 1.0-2.3 (0.66 m2 each) likewise; rear door panes x 1.3-2.1 and 12.9-13.7, y 17.881, z 1.9-2.25 are 1 mm in front of CLAY_FRAME. measurements/skylight_backing.json: all rays from both skylight glazings (x 4.51-5.87, y 7.87-9.13, z 9.59-10.07 and x 9.67-10.63, y 5.11-6.57, z 9.34-9.86) hit CLAY_METAL at 5.0 mm. renders/k_lobby_door_glass.png shows a dark green solid leaf with a sheen; renders/k_valley_junction.png shows the skylights as flat grey plates in curbs (~0-455 x 455-800 px and ~1250-1600 x 270-470 px).",
+      "required_change": "Cut each glazed door panel through the leaf so a void or interior shows behind the glass. Under each skylight, replace the solid metal plate with a void, lit well or glazing-bar frame so it reads as glazing."
+    },
+    {
+      "id": "BM6-P2-03",
+      "severity": "P2",
+      "title": "Shopfront lacework is bars and rings, not filigree",
+      "evidence": "CLAY_IRON spandrel infill (comps.py, x 7.86-11.94, z 2.83-3.45) is made of 12-triangle bar boxes about 22 x 20 mm (e.g. x 9.659-9.681, y -0.06..-0.04, z 2.989-3.450) and rings built from small box segments (e.g. x 9.567-9.682, z 3.14-3.37). In crops/fit_street_facade_compare.png the reference spandrels (~250-400 x 600-650 px and ~580-780 x 615-650 px) are dense pierced filigree; the model's (~1215-1360 x 590-640 px and ~1540-1740 x 610-650 px) read as sparse vertical bars with hoops. The arch ribs themselves are now continuous and seam-free.",
+      "required_change": "Replace the bar-and-ring infill with a pierced lacework panel (a perforated plate or a denser scroll pattern) that matches the reference's spandrel density at kerb distance."
+    },
+    {
+      "id": "BM6-P2-04",
+      "severity": "P2",
+      "title": "Rear-corner piers with rounded caps are missing",
+      "evidence": "At (0, 18) and (15, 18) the parapet ends with brick to z 9.65 and a 0.5 x 0.5 m CLAY_STONE coping block at z 9.65-9.98 (x -0.05..0.45 and 14.5..15.0, y 17.55-18.05), with nothing above. The three front pedestals rise to z 10.48 with rounded caps. The roof reference shows pier caps at both rear corners (crops/ref_top_rear_left_x8.png, ref_top_rear_right_x8.png). renders/k_rear_pier_nw_low.png shows only the raised coping block.",
+      "required_change": "Add brick piers with rounded stone caps at both rear corners, scaled from the roof reference, so they are visible from the rear and in the aerial views."
+    },
+    {
+      "id": "BM6-P2-05",
+      "severity": "P2",
+      "title": "New coplanar flicker at the SE pedestal on x = 15.00 (regression from the BM5-P2-03 fix)",
+      "evidence": "measurements/coplanar_samefacing_crossmat_1mm.txt: the CLAY_STONE coping end face and the CLAY_BRICK pedestal east face both lie on x = 15.000, both face +x, with 0 mm separation over y -0.05..0.40, z 9.65-9.80 (5 pairs, 0.075 m2 summed overlap). Jitter test with camera offsets of 0.3-0.7 mm (measurements/flicker.json): f_east_ped 7,399 px change >40 levels (4,636 >80), a solid block at ~805-905 x 440-510 px in renders/flicker/f_east_ped_0..3.png (crops/flickerdiff_f_east_ped.png, crops/east_pedestal_coping_x15.png). From 40 m (f_east_ped_far, 686 px >40), cream stone speckles through the brick at ~755-865 x 560-615 px in renders/flicker/f_east_ped_far_1.png. Not visible in renders/phone/p_front_corner_se.png. Rated P2 rather than P1 for its 0.075 m2 area, its 9.65 m height and its party-wall position, against BM5-P1-01's 2.8 m2 at eye level behind the main display glass.",
+      "required_change": "Remove the shared plane: either stop the coping 5-10 mm short of x = 15.00 against the pedestal, or let the pedestal own the full end and cut the coping back. Then re-run the 1 mm same-facing scan until no visible cross-material pair remains."
+    },
+    {
+      "id": "BM6-P2-06",
+      "severity": "P2",
+      "title": "Black slot in the shopfront head above the right shop's column",
+      "evidence": "Above the iron column (centre x 9.825, capital block x 9.685-9.965, z 2.65-2.85), the CLAY_IRON head plates stop at x 9.73 and resume at 9.92 (z 3.41-3.45). The CLAY_SHOPFRONT head plate above has a matching gap: its end faces at x 9.73 (+x) and 9.92 (-x), z 3.45-3.50, y -0.02..0.35. The result is a 0.19 x 0.09 m opening onto the dark ceiling void, a black notch in renders/c_shop_right.png at ~555-590 x 300-318 px (crops/column_head_notch_kerb.png, crops/column_head_notch_close.png).",
+      "required_change": "Run the iron head plate and the shopfront head plate continuously across x 9.73-9.92, or add a column-head block that closes the gap, so the column visibly carries the head."
+    },
+    {
+      "id": "BM6-P2-07",
+      "severity": "P2",
+      "title": "Crown and dressings simplified at close range; colonnette bases overhang",
+      "evidence": "The parapet sunk panels are 14 CLAY_BRICK_DARK recesses, each 0.20 x 0.30 m (z 9.05-9.35), at 0.90 m pitch and 50 mm deep. They read as a row of slots in renders/phone/p_street.png (~345-520 x 205-235 px and ~560-735 x 225-265 px). The reference parapet (crops/ref_street_left_top_x5.png) has long horizontal sunk panels about 1.5-2 m wide, with small square panels beside the pedestals. The reference's scroll consoles and rosette frieze (crops/fit_street_facade_compare.png ~60-560 x 140-230 px) are rendered as plain blocks, dentils and discs (~1020-1500 x 140-260 px). The colonnette bases (x 2.475-2.775 and 12.225-12.525, y -0.28..0.00, z 5.30-5.44) project 0.28 m, but the sills below project 0.07 m and the cream band 0.12 m, so 0.16-0.21 m of each base overhangs nothing (renders/k_colonnette_base.png, k_colonnette_base_side.png).",
+      "required_change": "Replace the parapet slots with long sunk panels at source scale, plus square end panels. Give the frieze-end and pilaster-head consoles a scroll profile. Trim the colonnette bases to the sill projection, or seat them on a corbel."
+    }
+  ]
+}

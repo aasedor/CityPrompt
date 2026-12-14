@@ -319,6 +319,44 @@
   background: var(--ink);
   color: var(--paper);
 }
+.student-landing .study-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.student-landing .study-views button {
+  border: 1px solid #15151545;
+  color: #151515;
+  background: transparent;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.student-landing .study-views button[aria-pressed="true"] {
+  background: #151515;
+  color: var(--paper);
+}
+.student-landing .study-views button span {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  margin-right: 5px;
+}
+.student-landing .study-views button[aria-pressed="true"] span {
+  color: #c4fc43;
+}
+.student-landing .study-views + figure .pair-image img {
+  aspect-ratio: 128 / 73;
+}
+.student-landing .study-credit {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
 .student-landing .pair-image {
   background: #e5dfd1;
   position: relative;
@@ -1021,4 +1059,27 @@
 }
 .student-landing .hero-story .hero-copy {
   max-width: 490px;
+}
+.student-landing .study-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: right;
+}
+.student-landing .hero[data-aerial-study]:after {
+  background: linear-gradient(90deg, #07130fcc, #07130f85 28%, transparent 58%),
+    linear-gradient(0deg, #07130f59, transparent 45%);
+}
+@media (max-width: 760px) {
+  .student-landing .hero[data-aerial-study] { background: #15231f; }
+  .student-landing .hero[data-aerial-study]>img {
+    height: 475px;
+    object-position: 35% 50%;
+  }
+  .student-landing .hero[data-aerial-study]:after {
+    background: linear-gradient(180deg, #0a141d99, #0a141d66 150px, #0a141d88 275px, #15231f 475px);
+  }
+  .student-landing .study-link { max-width: 45%; }
 }

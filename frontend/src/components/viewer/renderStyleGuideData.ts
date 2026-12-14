@@ -1,4 +1,15 @@
+import aerialManifest from './aerialRenderStyleExamples.json';
+import { aerialStudy } from '@/features/landing/aerialStudy';
+
 export interface RenderStyleOption { id: string; label: string }
+export type RenderStyleExampleView = 'aerial' | 'street';
+export interface RenderStyleExample {
+  image: string;
+  source: string;
+  view: string;
+  aerial?: string | null;
+}
+
 interface StyleDirection { summary: string; goodFor: string }
 
 /** Reader-facing descriptions of the established treatments. These are not
@@ -42,8 +53,49 @@ export const RENDER_STYLE_EXAMPLES = [
   {id:'charcoal',label:'Charcoal',view:'Closer building view',image:'/render-style-examples/charcoal-output.png',source:'/render-style-examples/charcoal-source.png'},
 ] as const;
 
+const GUIDE_DIRECTORY = '/render-style-examples/guide';
+const AERIAL_DIRECTORY = GUIDE_DIRECTORY + '/aerial';
+const aerialGuide: {
+  sources: Readonly<Record<string, {file: string; label: string}>>;
+  styles: readonly {id: string; file: string; cameraSource: string}[];
+} = aerialManifest;
+
+export function guideExample(style: string, exampleView: RenderStyleExampleView): RenderStyleExample | null {
+  if (exampleView === 'aerial') {
+    const study = aerialStudy?.views.find(view => view.style === style);
+    if (study && aerialStudy) return {
+      image: study.image, source: study.source,
+      view: `${aerialStudy.project} · ${study.title} · AI concept under review`,
+    };
+    const entry = aerialGuide.styles.find(item => item.id === style);
+    if (!entry) return null;
+    const source = aerialGuide.sources[entry.cameraSource];
+    return source ? {
+      image: AERIAL_DIRECTORY + '/' + entry.file,
+      source: AERIAL_DIRECTORY + '/' + source.file,
+      view: source.label,
+    } : null;
+  }
+  const id = style === 'human-scale' ? 'photorealistic' : style === 'clay-model' ? 'clay-maquette' : style;
+  if (!Object.prototype.hasOwnProperty.call(RENDER_STYLE_DIRECTIONS, id)) return null;
+  const plan = ['site-plan', 'site-plan-photo', 'blueprint', 'site-plan-watercolor'].includes(id);
+  const movie = id === 'movie-still';
+  const source = movie ? 'movie-source' : plan ? 'quay-plan' : 'quay-street';
+  return {
+    image: GUIDE_DIRECTORY + '/' + id + '.webp',
+    source: GUIDE_DIRECTORY + '/' + source + '.webp',
+    aerial: ['isometric', 'clay-maquette'].includes(id) ? GUIDE_DIRECTORY + '/quay-aerial.webp' : null,
+    view: movie ? 'Tsukiji Exchange Courts · Garden Court, eye level'
+      : plan ? 'Albert Quay Works · North-up plan' : 'Albert Quay Works · Quay Garden Walk, eye level',
+  };
+}
+
+export interface StyleGroup { label: string; ids: readonly string[] }
+
 export interface RenderStyleGuideProps {
   styles: readonly RenderStyleOption[]; selectedStyle: string;
+  exampleView: RenderStyleExampleView;
+  groups?: readonly StyleGroup[];
   onStyle: (id: string) => void;
   isStyleDisabled?: (id: string) => boolean;
   styleHint?: (id: string) => string | undefined;

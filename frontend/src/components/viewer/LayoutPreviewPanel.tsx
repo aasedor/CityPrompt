@@ -71,7 +71,7 @@ export function LayoutPreviewPanel({ zone, onApplied, referenceContext, siblingZ
       const detail = getApiErrorMessage(err, 'Unknown error');
       console.error(`Preview render failed for option ${idx}:`, detail, err);
       setFailedIndices((prev) => new Set(prev).add(idx));
-      toast.error(`Preview ${idx + 1}: ${detail}`, { duration: 8000 });
+      toast.error(`Preview ${idx + 1}: ${detail}`);
     } finally {
       setRenderingIndices((prev) => {
         const next = new Set(prev);

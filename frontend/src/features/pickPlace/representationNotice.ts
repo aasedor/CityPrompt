@@ -1,3 +1,4 @@
+import { readCustomSection } from './customStreetSection';
 import type { SiteZone } from '@/types';
 import { getCommunity3DMeta } from '@/features/community3d/community3d';
 import { isParkTrio } from '@/components/viewer/globe/parkTrioLayout';
@@ -10,7 +11,7 @@ export function representationNotice(zones: SiteZone[]): string {
     && !(zone.zone_type === 'building' && nativeBuildingUrl(zone))).length;
   // These exact, explicitly selected layouts own their browser geometry even
   // when the server has no external asset family. Keep genuine fallbacks visible.
-  const fallbackZones = zones.filter(zone => Boolean(zone.properties?.public_realm_fallback));
+  const fallbackZones = zones.filter(zone => Boolean(zone.properties?.public_realm_fallback) && !readCustomSection(zone.properties));
   const adaptive = fallbackZones.filter(zone => isParkTrio(zone) || isNeighborhoodParkPilot(zone)).length;
   const publicRealm = fallbackZones.length - adaptive;
   return [

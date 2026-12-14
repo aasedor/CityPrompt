@@ -17,6 +17,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
@@ -227,6 +228,7 @@ interface VideoCaptureProfile {
 }
 
 interface PreparedVideoRequest {
+  source_scene?: 'editor_live_v1' | 'authored_flat_v1';
   project_id: string;
   provider: VideoProvider;
   seedance_reference_mode: SeedanceReferenceMode;
@@ -279,14 +281,13 @@ interface VideoGeneratePanelProps {
   peopleDirection?: string;
   detailsRevision?: number;
   projectId: string;
-  canvas: HTMLCanvasElement | null;
   siteZones: SiteZone[];
   buildings: Building[];
-  waitForTilesSettled?: () => Promise<boolean>;
   onBeforeCapture?: () => Promise<void>;
   captureAerialFrame?: () => Promise<string | null>;
   captureRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
   onVideoSaved?: (attempt: VideoAttempt) => void;
+  presentTools?: ReactNode;
   onClose: () => void;
 }
 
@@ -328,52 +329,17 @@ async function normalizeImageFrame(
   return output.toDataURL('image/jpeg', 0.94);
 }
 
-async function captureSceneFrame(
-  canvas: HTMLCanvasElement,
-  quality: VideoRenderQuality,
-): Promise<string> {
-  const profile = videoRenderQualityProfile(quality);
-  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  const output = document.createElement('canvas');
-  output.width = profile.outputWidth;
-  output.height = profile.outputHeight;
-  const context = output.getContext('2d');
-  if (!context) throw new Error('This browser cannot prepare a video frame.');
-
-  const sourceWidth = canvas.width;
-  const sourceHeight = canvas.height;
-  if (sourceWidth < 640 || sourceHeight < 640) {
-    throw new Error('Keep the globe visible at a larger size before opening Video Render.');
-  }
-  const sourceAspect = sourceWidth / sourceHeight;
-  const targetAspect = profile.outputWidth / profile.outputHeight;
-  let sx = 0;
-  let sy = 0;
-  let sw = sourceWidth;
-  let sh = sourceHeight;
-  if (sourceAspect > targetAspect) {
-    sw = sourceHeight * targetAspect;
-    sx = (sourceWidth - sw) / 2;
-  } else {
-    sh = sourceWidth / targetAspect;
-    sy = (sourceHeight - sh) / 2;
-  }
-  context.drawImage(canvas, sx, sy, sw, sh, 0, 0, profile.outputWidth, profile.outputHeight);
-  return output.toDataURL('image/jpeg', 0.94);
-}
-
 export function VideoGeneratePanel({
   peopleDirection = '',
   detailsRevision,
   projectId,
-  canvas,
   siteZones,
   buildings,
-  waitForTilesSettled,
   onBeforeCapture,
   captureAerialFrame,
   captureRouteControls,
   onVideoSaved,
+  presentTools,
   onClose,
 }: VideoGeneratePanelProps) {
   const [sourceFrame, setSourceFrame] = useState<string | null>(null);
@@ -460,6 +426,9 @@ export function VideoGeneratePanel({
   }, [pendingAppearanceRestore, appearanceSignature, routeCaptureSignature, setRouteControls]);
   const restoreAppearanceSource = useCallback((source: unknown, guide: PhotographicGuide) => {
     const request = source as PreparedVideoRequest;
+    if (request?.source_scene === 'authored_flat_v1') {
+      setError('This recording was made without the surrounding 3D map. Prepare a new free route preview.'); return;
+    }
     if (request?.project_id !== projectId || request.provider !== 'omni' || request.control_mode !== 'preview_video'
       || !request.preview_video_base64 || !request.route_points?.length) {
       setError('The saved original route could not be restored. No video was requested.'); return;
@@ -546,7 +515,11 @@ export function VideoGeneratePanel({
 
   const capture = useCallback(async (quality = renderQuality) => {
     const sequence = ++captureSequence.current;
-    if (!canvas && !captureAerialFrame) {
+    setSourceFrame(null);
+    setRouteControls(null);
+    setPreflight(null);
+    setPrepared(null);
+    if (!captureAerialFrame) {
       if (sequence === captureSequence.current) {
         setError('The 3D globe is still starting. Close Video Render and try again in a moment.');
         setIsCapturing(false);
@@ -557,23 +530,15 @@ export function VideoGeneratePanel({
     setError(null);
     try {
       await onBeforeCapture?.();
-      const settled = await waitForTilesSettled?.();
-      if (settled === false) {
-        toast('Captured the visible site; distant background tiles are still refining.', { icon: '◌' });
-      }
-      const directCapture = await captureAerialFrame?.();
-      const captured = directCapture
-        ? await normalizeImageFrame(
-            directCapture.startsWith('data:') ? directCapture : `data:image/png;base64,${directCapture}`,
-            quality,
-          )
-        : await captureSceneFrame(canvas!, quality);
+      const directCapture = await captureAerialFrame();
+      if (!directCapture) throw new Error('The authored site view is unavailable. Wait for the models to load and capture it again.');
+      const captured = await normalizeImageFrame(
+        directCapture.startsWith('data:') ? directCapture : `data:image/png;base64,${directCapture}`,
+        quality,
+      );
       if (sequence === captureSequence.current) {
         setSourceFrame(captured);
         setSourceCaptureVersion(version => version + 1);
-        setRouteControls(null);
-        setPreflight(null);
-        setPrepared(null);
       }
     } catch (captureError) {
       if (sequence === captureSequence.current) {
@@ -582,7 +547,7 @@ export function VideoGeneratePanel({
     } finally {
       if (sequence === captureSequence.current) setIsCapturing(false);
     }
-  }, [canvas, captureAerialFrame, onBeforeCapture, renderQuality, waitForTilesSettled, setRouteControls]);
+  }, [captureAerialFrame, onBeforeCapture, renderQuality, setRouteControls]);
 
   const selectMotion = useCallback((nextMotion: MotionId) => {
     setMotion(nextMotion);
@@ -688,7 +653,7 @@ export function VideoGeneratePanel({
     }
 
     const sceneBrief = provider === 'internal_enhance'
-      ? `${sceneContract.text}\nSOURCE POLICY: The deterministic City Prompt route preview already contains the approved render-locked GLB skins, open-space assets, context buildings, and exact camera timing. Restore only detail present in those pixels. Do not synthesize or reinterpret any object.`
+      ? `${sceneContract.text}\nSOURCE POLICY: The deterministic City Prompt route preview already contains the approved render-locked GLB skins, open-space assets and exact camera timing. Restore only detail present in those pixels. Do not synthesize or reinterpret any object.`
       : controlMode === 'multi_keyframe'
       ? `${sceneContract.text}\nSOURCE POLICY: The ordered City Prompt route images are the only visual authorities. They depict one unchanged scene along the exact desired path. Do not restyle, relight, beautify, materialize, reinterpret, or add detail.`
       : controlMode === 'preview_video'
@@ -722,6 +687,7 @@ export function VideoGeneratePanel({
         : [];
     return {
       project_id: projectId,
+      source_scene: 'editor_live_v1',
       provider,
       seedance_reference_mode: seedanceReferenceMode,
       internal_enhance_quality: internalEnhanceQuality,
@@ -1011,6 +977,9 @@ export function VideoGeneratePanel({
             <X size={19} />
           </button>
         </header>
+        {import.meta.env.VITE_SHADOW_STUDY === '1' && presentTools && !isGenerating && !isCancelling && <nav aria-label="Present toolbar" className="shrink-0 border-b border-slate-300 p-2">
+          <div className="sm:max-w-52">{presentTools}</div>
+        </nav>}
 
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1.65fr)_minmax(330px,0.75fr)] lg:overflow-hidden">
           <section className="flex min-h-[430px] flex-col border-b-2 border-[#151515] bg-[#0d1718] p-3 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r-2 lg:p-5">
@@ -1183,7 +1152,7 @@ export function VideoGeneratePanel({
                     ))}
                   </div>
                   <p className="mt-1.5 text-[8px] font-semibold leading-relaxed text-[#151515]/45">
-                    High Quality performs a complete dry traversal, holds Google context tiles, renders at 1440p, and downsamples to 1080p before any local or API animation step.
+                    High Quality renders your design at 1440p and downsamples the route to 1080p.
                   </p>
                 </div>
 
@@ -1198,13 +1167,13 @@ export function VideoGeneratePanel({
                     <p className="mt-1 text-[10px] font-semibold leading-relaxed text-[#151515]/55">
                       {provider === 'omni' && controlMode === 'preview_video'
                         ? 'The source guides the camera and layout. Omni targets live-action architectural footage with lifelike materials, lighting and planting. Optional scene details can add activity. Review every result for design changes.'
-                        : 'The captured pixels lock authored massing, roofs, courtyards, facade rhythm, materials, lighting, Google context buildings, and open-space program. City Prompt adds no moving traffic or pedestrians; any baked Google context remains part of the captured surroundings.'}
+                        : 'The captured pixels lock authored massing, roofs, courtyards, facade rhythm, materials, lighting, and open-space program.'}
                     </p>
                     <p className="mt-1 text-[10px] font-bold leading-relaxed text-[#151515]/55">
                       {provider === 'internal_enhance'
                         ? motion === 'street_walkby'
-                          ? 'Internal Enhance processes the deterministic route locally. Original GLBs, PBR skins, open-space assets, vegetation, and lighting remain authoritative inside the proposal; captured Google Tiles remain the surrounding context.'
-                          : 'Internal Enhance processes the deterministic route video locally. Its captured render-locked building skins, open-space assets, Google context, geometry, and timing remain authoritative.'
+                          ? 'Internal Enhance processes the deterministic route locally. The source contains the authored models, open spaces, vegetation and lighting.'
+                          : 'Internal Enhance processes the deterministic route video locally. Its captured render-locked building skins, open-space assets, geometry, and timing remain authoritative.'
                         : provider === 'seedance_mini'
                         ? seedanceReferenceMode === 'preview_plus_keyframes'
                           ? 'Seedance receives the exact City Prompt route preview plus three chronological geometry checkpoints.'

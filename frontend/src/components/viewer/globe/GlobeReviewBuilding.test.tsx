@@ -1,6 +1,9 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
+import * as civic from '@/features/pickPlace/civicDestinations';
+import waterparks from '@/data/localWaterparks.json';
 import type { SiteZone } from '@/types';
 import type { SharedSiteGroundState } from './SharedSiteGroundProvider';
 import { GlobeReviewBuilding, reviewBuildingPointerHit } from './GlobeReviewBuilding';
@@ -8,10 +11,14 @@ import { BuildingEntranceApproaches } from './BuildingEntranceApproaches';
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 
 const mocks = vi.hoisted(() => ({ gltf: vi.fn(), display: vi.fn(), verified: vi.fn(),
+  position: vi.fn(), frame: vi.fn(),
   readWalking: vi.fn(), mountWalking: vi.fn(), mountInspection: vi.fn() }));
 vi.mock('@/features/legoAssembly/buildingInspection', () => ({ mountBuildingInspection: mocks.mountInspection }));
 vi.mock('@react-three/drei', () => ({ useGLTF: mocks.gltf }));
-vi.mock('@react-three/fiber', () => ({useThree: (select: (state: {gl: object})=>unknown)=>select({gl:{}})}));
+vi.mock('@react-three/fiber', () => ({
+  useThree: (select: (state: {gl: object; camera: object}) => unknown) => select({gl: {}, camera: {getWorldPosition: mocks.position}}),
+  useFrame: (handler: (...args: unknown[]) => void) => mocks.frame.mockImplementation(handler),
+}));
 vi.mock('@/lib/ktx2GltfLoader', () => ({createKtx2LoaderExtension:()=>()=>{}}));
 vi.mock('3d-tiles-renderer/r3f', () => ({ EastNorthUpFrame: ({ children, height }: { children: React.ReactNode; height: number }) =>
   <div data-testid="frame" data-height={height}>{children}</div> }));
@@ -40,11 +47,51 @@ function setup() {
   mocks.verified.mockReturnValue(ground()); mocks.readWalking.mockReturnValue({version:2});
   const unmountWalking = vi.fn(); mocks.mountWalking.mockReturnValue(unmountWalking);
   const unmountInspection = vi.fn(); mocks.mountInspection.mockReturnValue(unmountInspection);
-  return { unmountWalking, unmountInspection, report:vi.fn(), props:{zone,zones:[zone],terrainHeight:999} };
+  return { scene, unmountWalking, unmountInspection, report:vi.fn(), props:{zone,zones:[zone],terrainHeight:999} };
 }
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('review GLB ground lifecycle', () => {
+  it('keeps the displayed civic model while its closer detail downloads', async () => {
+    const {props, scene} = setup();
+    const destination = {...waterparks.models[1], modules: []} as unknown as civic.CivicDestination;
+    const lookup = vi.spyOn(civic, 'civicDestinationForZone').mockReturnValue(destination);
+    let distance = 400;
+    mocks.position.mockImplementation((position: THREE.Vector3) => {
+      WGS84_ELLIPSOID.getCartographicToPosition(51 * Math.PI/180, -114 * Math.PI/180, 1000, position);
+      position.x += distance;
+      return position;
+    });
+    let finish!: () => void;
+    const loading = new Promise<void>(resolve => { finish = resolve; });
+    const detailedScene = scene.clone();
+    detailedScene.children[0].name = 'near-detail-pool-deck';
+    let detailed = false;
+    mocks.gltf.mockImplementation(url => {
+      if (url === destination.lodUrls['0'] && !detailed) throw loading;
+      return {scene: url === destination.lodUrls['0'] ? detailedScene : scene};
+    });
+    try {
+      const view = render(<GlobeReviewBuilding {...props}/>);
+      const visibleModel = () => view.container.querySelector('group[name="review-building-loaded"]');
+      const initial = visibleModel();
+      expect(initial).toBeTruthy();
+      expect(mocks.gltf).toHaveBeenCalledWith(destination.lodUrls['1'], true, true, expect.any(Function));
+      distance = 120;
+      act(() => { mocks.frame({camera: {getWorldPosition: mocks.position}}, 1); });
+      expect(mocks.gltf).toHaveBeenCalledWith(destination.lodUrls['0'], true, true, expect.any(Function));
+      expect(view.container.querySelector('mesh[name="review-building-loading"]')).toBeNull();
+      expect(visibleModel()).toBe(initial);
+      await act(async () => { detailed = true; finish(); await loading; });
+      expect(visibleModel()).toBeTruthy();
+      const inspections = mocks.mountInspection.mock.calls;
+      const inspected = inspections[inspections.length - 1][2] as THREE.Object3D;
+      expect(inspected.getObjectByName('near-detail-pool-deck')).toBeTruthy();
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it('keeps unavailable local revisions capture-blocked without loading a substitute GLB', () => {
     const {props,report} = setup(); mocks.gltf.mockClear();
     const stale = {...zone, properties:{...zone.properties, validation_fixed_fixture:true,

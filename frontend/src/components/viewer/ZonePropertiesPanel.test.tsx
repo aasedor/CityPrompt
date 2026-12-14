@@ -612,6 +612,30 @@ describe('ZonePropertiesPanel site ground', () => {
   beforeEach(() => Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: vi.fn() }));
   afterEach(cleanup);
 
+  it('displays the saved site measurement used by the planning report', () => {
+    const zone = { ...siteBoundaryZone(), site_area_m2: 8288.92 };
+    renderPanel(<ZonePropertiesPanel zone={zone} onUpdate={vi.fn()} onDelete={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('Site area').nextElementSibling).toHaveTextContent(
+      `${zone.site_area_m2.toLocaleString(undefined, { maximumFractionDigits: 2 })} m²`,
+    );
+  });
+
+  it('distinguishes a selected parcel from the combined area, excluding archived boundaries', () => {
+    const primary = { ...siteBoundaryZone(), is_active_boundary: true, site_area_m2: 1200 };
+    const archived = { ...primary, id: 'old', is_active_boundary: false, site_area_m2: 9000 };
+    const additional = { ...archived, id: 'extra', site_area_m2: 800, properties: { site_boundary_role: 'additional' as const } };
+    const props = { onUpdate: vi.fn(), onDelete: vi.fn(), onClose: vi.fn() };
+    const allZones = [primary, archived, additional];
+    renderPanel(<ZonePropertiesPanel zone={additional} allZones={allZones} {...props} />);
+    expect(screen.getByText('Parcel area').nextElementSibling).toHaveTextContent('800 m²');
+    cleanup();
+    renderPanel(<ZonePropertiesPanel zone={primary} allZones={allZones} {...props} />);
+    expect(screen.getByText('Parcel area').nextElementSibling).toHaveTextContent((1200).toLocaleString());
+    cleanup();
+    renderPanel(<ZonePropertiesPanel zone={primary} allZones={[primary, archived]} {...props} />);
+    expect(screen.getByText('Site area')).toBeInTheDocument();
+  });
+
   it.each([0, 45, 100])('saves %s percent boundary opacity without changing the ground mode or level', (percentage) => {
     const zone = { ...siteBoundaryZone(), properties: { community_3d_mask_existing_tiles: true, terrain_elevation_m: 1035 } };
     const onUpdate = vi.fn();

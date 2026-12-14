@@ -26,6 +26,7 @@ from geoalchemy2.shape import to_shape
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.custom_street_section import valid_custom_street
 from app.api.v1.render import (
     _WEEKLY_TOKEN_ALLOWANCE,
     _enforce_global_daily_render_cap,
@@ -33,6 +34,7 @@ from app.api.v1.render import (
     persist_render_to_gallery,
 )
 from app.core.config import get_settings
+from app.services import studio_budget
 from app.core.image_models import image_provider_key, NANO_BANANA_MODEL
 from app.core.database import get_db
 from app.core.security import check_project_permission, is_admin_or_above, require_auth
@@ -42,6 +44,7 @@ from app.services.render_attempt_storage import write_evidence
 from app.schemas.direct_3d_render import Direct3DRenderRequest, Direct3DRenderResponse, Direct3DJunctionTopology
 from app.services.community_3d_scope import (
     Community3DScopeError,
+    has_legacy_plan_roles,
     physical_community_3d_zones,
     resolve_community_3d_scope,
 )
@@ -455,8 +458,10 @@ def _validate_direct_3d_project_zones(
         # Manual placement compiles without a parcel or residual landscape.
         # A generated plan, however, may have lost its previously compiled
         # boundary. Keep rejecting that case instead of silently dropping fill.
-        has_plan_context = any(
-            any((zone.properties or {}).get(key) for key in ("_plan_role", "_plan_snapshot_id", "_plan_scenario"))
+        # Individual role labels also describe manually placed parks and
+        # finishes. Legacy plans require the same role pattern as compilation.
+        has_plan_context = has_legacy_plan_roles(physical_zones) or any(
+            (zone.properties or {}).get("_plan_snapshot_id") or (zone.properties or {}).get("_plan_scenario")
             for zone in physical_zones
         )
         if req.residual_landscape_claim is not None or (len(physical_zones) > 1 and has_plan_context):
@@ -686,6 +691,8 @@ def _collapse_straight_street_stations(
 
 def _effective_street_width(zone: SiteZone) -> float:
     properties = zone.properties or {}
+    if valid_custom_street(properties):
+        return float(properties["width"])
     native_width = _local_trial_street_width(zone)
     if native_width is not None:
         return native_width
@@ -743,6 +750,12 @@ def _local_trial_street_width(zone: SiteZone) -> float | None:
     return _local_trial_street_registry().get(asset_id) if isinstance(asset_id, str) else None
 
 
+@lru_cache(maxsize=1)
+def _junction_catalogue_sections() -> dict:
+    path = Path(__file__).resolve().parents[2] / "data" / "junction_street_sections.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def _street_supports_v1_four_way_junction(zone: SiteZone) -> bool:
     """Mirror the browser's executable street-axis eligibility, fail closed."""
 
@@ -766,9 +779,29 @@ def _street_supports_v1_four_way_junction(zone: SiteZone) -> bool:
             return False
         if "_plan_snapshot_id" in properties or "_imported_from" in properties:
             return False
-    if _local_trial_street_width(zone) is not None:
+    if valid_custom_street(properties) or _local_trial_street_width(zone) is not None:
         return True
     raw_recipe = properties.get(PUBLIC_REALM_RECIPE_PROPERTY)
+    section = _junction_catalogue_sections().get(str(properties.get("road_archetype_id", "")))
+    fixed_scene = (
+        properties.get("validation_fixed_fixture")
+        or properties.get("court_only_native")
+        or any(
+            str(properties.get(key, "")).startswith("claude_public_realm:")
+            for key in ("public_realm_release_asset", "pick_place_asset")
+        )
+    )
+    variant = properties.get("road_selected_variant_id")
+    if (
+        section
+        and not fixed_scene
+        and persisted_centerline
+        and not raw_recipe
+        and not properties.get("native_street_pilot_id")
+        and variant in section["variants"]
+        and (properties.get("pick_place_street_section") == variant or properties.get("width") == section["width"])
+    ):
+        return True
     # The fixed 20 m catalogue collector has a metric section but no promoted
     # LEGO family yet. Accept only that exact fallback, never arbitrary legacy
     # roads. The capture inventory separately verifies its compiled source hash.
@@ -991,7 +1024,7 @@ def _street_sources_form_junction(
                         first_bearing,
                         second_bearing,
                     )
-                    if crossing_angle < math.pi / 6 - 1e-4:
+                    if crossing_angle < 1e-7:
                         continue
                     intersection = _segment_intersection(
                         first_start,
@@ -1157,8 +1190,9 @@ def _street_sources_form_junction(
             end = points[segment_index + 1]  # type: ignore[index]
             bearing = math.atan2(end[1] - start[1], end[0] - start[0])
             length = math.hypot(end[0] - start[0], end[1] - start[1])
-            at_first_end = segment_index == 0 and (best[2] * length < 2 if topology else best[2] < 0.08)
-            at_last_end = segment_index == len(points) - 2 and ((1 - best[2]) * length < 2 if topology else best[2] > 0.92)  # type: ignore[arg-type]
+            endpoint_tolerance = 2 if topology else min(2, length * 0.08)
+            at_first_end = segment_index == 0 and best[2] * length < endpoint_tolerance
+            at_last_end = segment_index == len(points) - 2 and (1 - best[2]) * length < endpoint_tolerance  # type: ignore[arg-type]
             if not at_last_end:
                 arms.append(
                     {
@@ -1182,11 +1216,7 @@ def _street_sources_form_junction(
         grouped_arms: list[dict[str, float]] = []
         for arm in arms:
             matching = next(
-                (
-                    item
-                    for item in grouped_arms
-                    if _angle_distance(item["bearing"], float(arm["bearing"])) < math.pi / 9
-                ),
+                (item for item in grouped_arms if _angle_distance(item["bearing"], float(arm["bearing"])) < 1e-7),
                 None,
             )
             if matching is None:
@@ -1205,27 +1235,27 @@ def _street_sources_form_junction(
         orientations: list[float] = []
         for arm in grouped_arms:
             orientation = _undirected_angle(arm["bearing"])
-            if not any(_undirected_angle_distance(existing, orientation) < math.pi / 12 for existing in orientations):
+            if not any(_undirected_angle_distance(existing, orientation) < 1e-7 for existing in orientations):
                 orientations.append(orientation)
         if len(orientations) != 2:
             continue
         separation = _undirected_angle_distance(orientations[0], orientations[1])
         if topology is not None:
             sine = math.sin(separation)
-            if sine < 0.5 - 1e-4:
+            if sine < 1e-7:
                 continue
             if not (bend_inside_node and flush_pedestrian) and any(
                 arm["reach"] + 0.01
                 < max(
                     other["width"] / 2 + 4
                     for other in grouped_arms
-                    if _undirected_angle_distance(arm["bearing"], other["bearing"]) >= math.pi / 6
+                    if _undirected_angle_distance(arm["bearing"], other["bearing"]) >= 1e-7
                 )
                 / sine
                 for arm in grouped_arms
             ):
                 continue
-            # The compiled renderer owns 30–150 degree section joins as well
+            # The compiled renderer owns non-collinear section joins as well
             # as square T/X nodes. The server must independently accept that
             # same bounded geometry or a valid skew capture always 409s.
             # Require every authored arm to stay straight at the anchor; a
@@ -1236,7 +1266,7 @@ def _street_sources_form_junction(
                 for arm in arms
             ):
                 return True
-        elif math.pi / 6 <= separation <= math.pi * 5 / 6:
+        elif separation >= 1e-7:
             return True
     return False
 
@@ -1606,7 +1636,10 @@ async def _reserve_direct_render(
             )
             await _enforce_global_daily_render_cap(db, token_cost, daily_cap)
 
-        if not is_admin_or_above(user):
+        audit_id = uuid.uuid4()
+        if studio_budget.enrolled(user):
+            await studio_budget.reserve(db, user, studio_budget.IMAGE, token_cost, audit_id, {"model": model})
+        elif not is_admin_or_above(user):
             await db.refresh(user, with_for_update=True)
             now = datetime.now(timezone.utc)
             if user.credits_reset_at is None or (now - user.credits_reset_at).days >= 7:
@@ -1624,7 +1657,7 @@ async def _reserve_direct_render(
             db.add(user)
 
         reservation = RenderAuditLog(
-            id=uuid.uuid4(),
+            id=audit_id,
             user_id=user.id,
             user_email=user.email,
             model=model,
@@ -1677,7 +1710,7 @@ async def _refund_direct_reservation(db, user, reservation, *, unknown: bool, de
             await db.commit()
             return
         # Use the server's reservation amount, never a caller-supplied refund.
-        if not is_admin_or_above(user):
+        if not is_admin_or_above(user) and not await studio_budget.refund_image(db, reservation, unknown):
             await db.refresh(user, with_for_update=True)
             user.render_credits += reservation.tokens_spent
             db.add(user)

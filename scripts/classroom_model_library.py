@@ -17,7 +17,11 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.classroom_release import SOURCE, validate, inspect_dependency
+from scripts.classroom_release import validate, inspect_dependency
+
+# This installer owns the original library paths for saved v1 projects. The
+# current picker also uses static revisions with independent content hashes.
+SOURCE = Path("seed/classroom-release/starter-v1.json")
 
 
 def load_bindings(root=ROOT):

@@ -93,7 +93,7 @@ export function buildBuildingEntranceApproach(input: {
     for (let i=0;i<treadCount;i++) {
       const from = (section.startM+(section.endM-section.startM)*i/treadCount)/length;
       const to = (section.startM+(section.endM-section.startM)*(i+1)/treadCount)/length;
-      const pad = resolveBuildingGroundContact([footprint(at(from),at(to))],lng,lat,ground);
+      const pad = resolveBuildingGroundContact([footprint(at(from),at(to))],lng,lat,ground,{capAtWallTop:true});
       if (pad.status !== 'ready') return fail('incomplete_footprint_ground');
       const top = section.kind === 'flight'
         ? startHeightM+rise*(rise>=0 ? i+1 : i)/count

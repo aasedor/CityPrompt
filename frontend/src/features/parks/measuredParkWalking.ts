@@ -25,6 +25,7 @@ export function measuredParkWalking(layout: NativeParkLayout, loadedScene?: THRE
   scene.updateWorldMatrix(true, true);
   const inverse = scene.matrixWorld.clone().invert(), triangles: number[][][] = [], hazards: number[][][] = [], barriers: number[][] = [];
   const surfaces = new Set(layout.walkSurfaceMaterials ?? ['paving', 'grass', 'sand']);
+  const datum = layout.gradeDatumM ?? 0;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), normal = new THREE.Vector3(), edge = new THREE.Vector3();
   scene.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return;
@@ -37,9 +38,9 @@ export function measuredParkWalking(layout: NativeParkLayout, loadedScene?: THRE
       c.fromBufferAttribute(positions, index ? index.getX(i + 2) : i + 2).applyMatrix4(matrix);
       const group = g.groups.find(group => i >= group.start && i < group.start + group.count);
       const name = materials[materials.length === 1 ? 0 : group?.materialIndex ?? 0]?.name ?? '';
-      const low = Math.min(a.y, b.y, c.y), high = Math.max(a.y, b.y, c.y);
+      const low = Math.min(a.y, b.y, c.y) - datum, high = Math.max(a.y, b.y, c.y) - datum;
       normal.subVectors(b, a).cross(edge.subVectors(c, a)).normalize();
-      const points = [a, b, c].map(p => [p.x, -p.z, p.y]);
+      const points = [a, b, c].map(p => [p.x, -p.z, p.y - datum]);
       if (normal.y > .8 && /water/i.test(name))
         hazards.push(points.map(p => [p[0], p[1], Math.max(0, p[2])]));
       if (low > 2 || high < -.4) continue;
@@ -51,7 +52,9 @@ export function measuredParkWalking(layout: NativeParkLayout, loadedScene?: THRE
     }
   });
   const n: ParkWalkingNetwork = { version: 2, groundFloorOnly: true, waterClearanceM: .02, triangles, hazards, barriers, obstacles: [], routes: [], entrance: [], maxStepM: .2 };
-  const entry = nearestParkWalkPoint(n, 0, -layout.depthM / 2 + .6);
+  const declared = layout.gradeDatumM === undefined ? undefined : layout.entrances[0];
+  const arrivalX = declared && 'arrivalX' in declared && typeof declared.arrivalX === 'number' ? declared.arrivalX : declared?.x ?? 0;
+  const entry = nearestParkWalkPoint(n, arrivalX, declared?.arrivalY ?? -layout.depthM / 2 + .6);
   const result = entry ? { ...n, entrance: entry } : null;
   const entries = cached ?? new Map();
   entries.set(cacheKey, result); cache.set(scene, entries); return result;

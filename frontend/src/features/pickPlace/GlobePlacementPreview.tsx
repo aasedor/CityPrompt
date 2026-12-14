@@ -30,7 +30,10 @@ import { streetFacingDegrees } from './streetFacing';
 import { nativePlacementPreviewUrl } from './nativePlacementPreview';
 import { buildingEdgeContract } from './buildingPlacementEdges';
 
+import { StudioModel } from '../designCreator/StudioModel';
+
 export interface PlacementDraft {
+  park?: import('../designCreator/design').ParkPlan;
   assetId: PlaceAssetId; width: number; depth: number; degrees: number;
   generatedModel?: UserGeneratedBuilding;
   faceStreet?: boolean;
@@ -90,7 +93,7 @@ export function GlobePlacementPreview({ draft, zones, onStatusChange, onRotation
   const dirty=useRef(true), last=useRef(0);
   const lastCamera=useRef(new THREE.Matrix4());
   const [surface,setSurface]=useState<{lng:number;lat:number;height:number}|null>(null);
-  const asset=draft.generatedModel?null:placeAsset(draft.assetId);
+  const asset=draft.generatedModel||draft.park?null:placeAsset(draft.assetId);
   const nativePark=nativeParkLayouts.find(p=>p.id===asset?.properties.green_space_native_layout_id);
   const projectId=zones[0]?.project_id;
   const nativePreviewUrl=nativePlacementPreviewUrl(asset);
@@ -118,7 +121,7 @@ export function GlobePlacementPreview({ draft, zones, onStatusChange, onRotation
     setSurface({lng:geo.lon*180/Math.PI,lat:geo.lat*180/Math.PI,height:WGS84_ELLIPSOID.getPositionElevation(hit)});
   });
   // Composition is fixed in local metres; cursor movement only translates its frame.
-  const previewZone=useMemo(()=>({id:'placement-preview',zone_type:asset?.zoneType??'building',
+  const previewZone=useMemo(()=>({id:'placement-preview',zone_type:draft.park?'green_space':asset?.zoneType??'building',
     coordinates:rectangleAt([ORIGIN.lng,ORIGIN.lat],draft.width,draft.depth),
     properties:placementDraftProperties(draft)} as SiteZone),[asset,draft]);
   const previewShape = useMemo(() => {
@@ -150,7 +153,8 @@ export function GlobePlacementPreview({ draft, zones, onStatusChange, onRotation
         <meshBasicMaterial color={invalid?'#ef4444':'#c9ff3d'} transparent opacity={.3} side={THREE.DoubleSide} depthWrite={false}/>
       </mesh>
       <PreviewFallback key={draft.assetId} fallback={fallback}><Suspense fallback={fallback}>
-        {draft.generatedModel ? <GeneratedModelPreview model={draft.generatedModel} width={draft.width} depth={draft.depth}/>
+        {draft.park ? <group rotation={[Math.PI/2,0,0]}><StudioModel design={draft.park}/></group>
+          : draft.generatedModel ? <GeneratedModelPreview model={draft.generatedModel} width={draft.width} depth={draft.depth}/>
           : asset?.zoneType==='building' && nativePreviewUrl
             ? <ReviewFixture url={nativePreviewUrl} assetId={asset.id}/>
           : asset?.zoneType==='building' ? plan ? plan.instances.map((instance,index)=><group key={`${instance.asset_id}-${index}`}

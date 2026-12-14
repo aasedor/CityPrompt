@@ -1395,10 +1395,11 @@ def test_paid_project_preflight_accepts_explicit_unfilled_site_and_still_checks_
 
 
 @pytest.mark.parametrize("bind_capture_instances", [True, False])
-def test_paid_project_preflight_accepts_boundaryless_manual_scene_and_checks_sources(bind_capture_instances):
+@pytest.mark.parametrize("park_role", [None, "open_space"])
+def test_paid_project_preflight_accepts_boundaryless_manual_scene_and_checks_sources(bind_capture_instances, park_role):
     building_id = uuid.uuid4()
     building = _compiled_zone("building", building_id=building_id, properties={"pick_place_asset": "infill_home"})
-    park = _compiled_zone("green_space", properties={"pick_place_asset": "neighbourhood_park"})
+    park = _compiled_zone("green_space", properties={"pick_place_asset": "neighbourhood_park", "_plan_role": park_role})
     zones = [building, park]
     request = _project_request(uuid.uuid4(), community_claims=_claims_for(zones))
     buildings = {str(building_id): _compiled_building(building_id)}
@@ -1722,7 +1723,11 @@ def test_paid_project_preflight_rejects_partial_visible_plan_layer():
     assert exc_info.value.detail["billed"] is False
 
 
-def test_paid_project_preflight_rejects_unrepresented_or_boundaryless_multi_zone_plan():
+@pytest.mark.parametrize(
+    "building_plan_properties",
+    [{"_plan_role": "building"}, {"_plan_snapshot_id": "snapshot"}, {"_plan_scenario": "city_policy"}],
+)
+def test_paid_project_preflight_rejects_unrepresented_or_boundaryless_multi_zone_plan(building_plan_properties):
     project_id = uuid.uuid4()
     boundary_id = uuid.uuid4()
     source_hash = "e" * 64
@@ -1769,7 +1774,7 @@ def test_paid_project_preflight_rejects_unrepresented_or_boundaryless_multi_zone
         {str(building_id): _compiled_building(building_id)},
     )
     multi_zones = [
-        _compiled_zone("building", building_id=building_id),
+        _compiled_zone("building", building_id=building_id, properties=building_plan_properties),
         _compiled_zone("green_space", properties={"_plan_role": "open_space"}),
     ]
     with pytest.raises(HTTPException, match="no longer has"):
@@ -4811,7 +4816,9 @@ async def test_direct_endpoint_restores_student_credit_but_retains_unknown_provi
 async def test_unknown_provider_refund_is_once_only_and_preserves_global_cap():
     user = SimpleNamespace(role="editor", render_credits=87)
     reservation = SimpleNamespace(id=uuid.uuid4(), tokens_spent=13, prompt_preview="billing unknown")
-    db = SimpleNamespace(refresh=AsyncMock(), add=MagicMock(), commit=AsyncMock(), rollback=AsyncMock())
+    db = SimpleNamespace(
+        get=AsyncMock(return_value=None), refresh=AsyncMock(), add=MagicMock(), commit=AsyncMock(), rollback=AsyncMock()
+    )
     for _ in range(2):
         await direct_api._refund_unknown_direct_render(db, user, reservation, token_cost=13, detail="HTTP 500")
     assert user.render_credits == 100
@@ -4884,6 +4891,7 @@ async def test_unproduced_refund_restores_credit_and_releases_cap_tokens():
         prompt_preview="[Direct 3D reserved] test",
     )
     db = SimpleNamespace(
+        get=AsyncMock(return_value=None),
         refresh=AsyncMock(),
         add=MagicMock(),
         commit=AsyncMock(),
@@ -5283,7 +5291,7 @@ def test_connected_junction_keeps_public_road_connection_as_one_authored_arm():
     assert direct_api._validate_junction_topology(streets, streets, topology)
 
 
-@pytest.mark.parametrize("change", ["count", "anchor", "source_revision", "skew"])
+@pytest.mark.parametrize("change", ["count", "anchor", "source_revision", "short_skew"])
 def test_connected_junction_rejects_false_or_stale_claims_before_generation(change):
     streets = _tee_street_zones()
     topology = _junction_topology(streets)
@@ -5294,7 +5302,7 @@ def test_connected_junction_rejects_false_or_stale_claims_before_generation(chan
     elif change == "source_revision":
         streets[0].properties["community_3d"]["source_hash"] = "f" * 64
     else:
-        streets[1].properties["plan_centerline"][1][0] += 0.003
+        streets[1].properties["plan_centerline"][1] = [-114.0799, 51.04001]
     request = _connected_junction_request(streets, topology)
     with pytest.raises(HTTPException, match="topology, anchor, or source revision") as error:
         direct_api._bind_instance_manifest_to_server_zones(request, streets, streets)

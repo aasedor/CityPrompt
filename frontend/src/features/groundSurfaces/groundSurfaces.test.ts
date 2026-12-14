@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import type {SiteZone} from '@/types';
 import {rectangleAt,placementProblem} from '@/features/pickPlace/geometry';
-import {GROUND_SURFACES,groundSurfaceFor,groundSurfaceProblem,groundSurfaceProperties} from './groundSurfaces';
+import {GROUND_SURFACES,groundSurfaceFor,groundSurfaceProblem,groundSurfaceProperties,offsetGroundSurface} from './groundSurfaces';
 
 const coords=rectangleAt([-114,51],30,30);
 const zone={id:'surface',zone_type:'development_area',coordinates:coords,properties:groundSurfaceProperties('black_pavers')} as SiteZone;
@@ -26,4 +26,13 @@ describe('student ground surface polygons',()=>{
     expect(groundSurfaceProblem(rectangleAt([-114,51],150,150),boundary)).toContain('boundary');
     expect(groundSurfaceProblem([coords[0],coords[2],coords[1],coords[3]],boundary)).not.toBeNull();
   });
+});
+it('offsets copies a few metres inside the project and rejects a full-site copy', () => {
+  const coordinates = [[-114.07,51.04],[-114.0699,51.04],[-114.0699,51.0401],[-114.07,51.0401]];
+  const boundary = { coordinates: [[-114.071,51.039],[-114.069,51.039],[-114.069,51.041],[-114.071,51.041]] } as SiteZone;
+  const moved = offsetGroundSurface(coordinates,boundary,4)!;
+  expect(groundSurfaceProblem(moved,boundary)).toBeNull();
+  expect((51.04-moved[0][1])*111320).toBeCloseTo(4,1);
+  expect(moved[1][0]-moved[0][0]).toBeCloseTo(coordinates[1][0]-coordinates[0][0],9);
+  expect(offsetGroundSurface(boundary.coordinates,boundary,4)).toBeNull();
 });

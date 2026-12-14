@@ -1,0 +1,95 @@
+{
+  "candidate": "wte-ski-slope-clay-v010",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/ski-slope/v010 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "a1398ea088f1120fc0207044562592a8725c0ead68fa2dd787a39b032e38af83",
+  "model_bytes": 4702036,
+  "delivered_bounds_gltf_m": [
+    [
+      -99.5,
+      0.0,
+      -51.7
+    ],
+    [
+      83.5,
+      100.0,
+      59.3
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 183.0,
+    "depth": 111.0,
+    "height": 100.0
+  },
+  "heights_m": {
+    "summit_parapet": 80.2,
+    "low_end_parapet": 39.5,
+    "wing_roof": 29.8,
+    "lower_terrace": 66.956,
+    "upper_terrace": 71.056,
+    "stack": 100.0
+  },
+  "runtime": {
+    "path": "wte-ski-slope-clay-v010.glb",
+    "bytes": 4702036,
+    "sha256": "a1398ea088f1120fc0207044562592a8725c0ead68fa2dd787a39b032e38af83",
+    "meshes": 31,
+    "materials": 31,
+    "textures": 0,
+    "images": 0,
+    "triangles": 66915
+  },
+  "entrances": {
+    "visitor entrance": 1,
+    "loading door": 2
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them. Two service doors lead from the wing roof into the low end.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pass",
+    "decision": "architectural_clay_pass",
+    "file": "evidence/independent-review-v010.json",
+    "sha256": "c19eb572a6bbb08e6f58bf24db01ee2e062a980c29d2d89f78b0a8bab40cc7e8",
+    "reviewed_utc": "2026-11-22T22:27:47Z",
+    "counts": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 3
+    },
+    "open_p2": [
+      "V1: The festoon lines are flat ribbons without lamps",
+      "V2: Hidden coplanar contact faces",
+      "V3: A one-pixel edge crack along the junction of the wing roof and the main wall"
+    ],
+    "previous": [
+      {
+        "candidate": "wte-ski-slope-clay-v007",
+        "decision": "architectural_clay_refused",
+        "counts": {
+          "P0": 0,
+          "P1": 4,
+          "P2": 5
+        },
+        "file": "evidence/independent-review-v007.json"
+      },
+      {
+        "candidate": "wte-ski-slope-clay-v009",
+        "decision": "architectural_clay_pass",
+        "counts": {
+          "P0": 0,
+          "P1": 0,
+          "P2": 5
+        },
+        "file": "evidence/independent-review-v009.json",
+        "note": "v010 answers its five P2 notes"
+      }
+    ],
+    "note": "Asset review only. No keeper, runtime or publication approval."
+  },
+  "gate_a": "accepted by a person on 2026-11-23: variant_0.png is a grey render of the old LEGO model and stays excluded; the oblique and roof views govern (integration/promotion.json, human_decisions)"
+}

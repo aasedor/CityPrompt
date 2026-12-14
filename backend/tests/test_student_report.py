@@ -7,11 +7,14 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
+from geoalchemy2.shape import from_shape
 from pydantic import ValidationError
 from shapely.geometry import Polygon, mapping
 
 from app.api.v1 import student_reports as routes
+from app.api.v1.site_zones import _zone_to_response
 from app.models.student_report import StudentPlanningReport
+from app.schemas.schemas import SiteZoneResponse
 from app.schemas.student_report import StudentDecisionRequest
 from app.services.student_report import (
     analyze_snapshot,
@@ -57,6 +60,20 @@ def snapshot(zones, buildings=None, references=None):
 
 def values(analysis):
     return {metric["key"]: metric["value"] for metric in analysis["metrics"]}
+
+
+def test_report_site_area_matches_the_boundary_api_measurement():
+    boundary = zone("site_boundary", rectangle(width=0.0013, height=0.0011))
+    boundary.geometry = from_shape(boundary.geometry, srid=4326)
+    boundary.project_id = uuid.uuid4()
+    boundary.color = "#8b5cf6"
+    boundary.sort_order = 0
+    boundary.created_at = boundary.updated_at = datetime(2026, 12, 10, tzinfo=timezone.utc)
+
+    editor_boundary = SiteZoneResponse.model_validate(_zone_to_response(boundary)).model_dump()
+    site_area = values(analyze_snapshot(snapshot([boundary])))["site_area_m2"]
+    assert site_area > 0
+    assert editor_boundary.get("site_area_m2") == site_area
 
 
 def test_report_includes_saved_assessment_with_provenance_and_excludes_changed_site():
@@ -110,7 +127,7 @@ def test_report_includes_saved_assessment_with_provenance_and_excludes_changed_s
         [],
     )
     assert assessment["source_url"] in rendered
-    assert "350000" in rendered
+    assert "350,000 CAD" in rendered
     boundary.geometry = rectangle(x=0.001)
     changed = build_snapshot(project, [boundary], [], [], None)
     assert changed.get("site_assessment") is None
@@ -549,7 +566,65 @@ def test_mixed_footprint_and_native_plot_total_remains_explicitly_incomplete():
     assert metrics["gfa_m2"] == pytest.approx(metrics["building_footprint_m2"] * 3, abs=0.02)
     gfa = next(metric for metric in report["metrics"] if metric["key"] == "gfa_m2")
     assert "incomplete" in gfa["label"]
-    assert report["method_version"] == "student-review-v2-placement-plots"
+    assert report["method_version"] == "student-review-v3-catalogue-estimates"
+
+
+def test_site_area_and_park_measurements_include_additional_parcels():
+    primary = zone("site_boundary", rectangle(width=0.0004, height=0.0004))
+    additional = zone("site_boundary", rectangle(x=0.001, width=0.0004, height=0.0004), site_boundary_role="additional")
+    additional.is_active_boundary = False
+    archived = zone("site_boundary", rectangle(x=0.005))
+    archived.is_active_boundary = False
+    park = zone("green_space", rectangle(x=0.0011, y=0.0001, width=0.0002, height=0.0002))
+    single = values(analyze_snapshot(snapshot([primary])))
+    both = values(analyze_snapshot(snapshot([primary, additional, archived, park])))
+    assert both["site_area_m2"] == pytest.approx(single["site_area_m2"] * 2, rel=0.001)
+    assert both["park_area_m2"] > 200
+
+
+def test_multi_parcel_schedule_and_print_distinguish_site_totals_from_one_parcel_assessment():
+    from app.schemas.student_report import StudentReportRequest
+    from app.services.report_selections import bind_report_selections
+
+    primary = zone("site_boundary")
+    extra = zone("site_boundary", rectangle(x=0.002), site_boundary_role="additional")
+    archived = zone("site_boundary", rectangle(x=0.004))
+    extra.is_active_boundary = archived.is_active_boundary = False
+    home = zone("residential", rectangle(x=0.0021, width=0.0002, height=0.0002), unit_count=4, floors=2)
+    street = zone("road", rectangle(x=0.0024, width=0.0001))
+    rows = [primary, extra, archived, home, street]
+    plan = snapshot(rows)
+    plan["site_assessment"] = {"roll_year": 2026, "property_count": 1, "full_property_assessed_total": 500000}
+    home.updated_at = street.updated_at = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    cards = StudentReportRequest(
+        planning_selections=[
+            {"zone_id": str(row.id), "updated_at": row.updated_at, "facts": [{"label": label, "value": value}]}
+            for row, label, value in [(home, "Use", "Residential"), (street, "Road classification", "Collector")]
+        ]
+    )
+    before = values(analyze_snapshot(plan))
+    plan["planning_selections"] = bind_report_selections(cards.planning_selections, rows, plan)
+    analysis = analyze_snapshot(plan)
+    assert values(analysis) == before
+    assert before["residential_units"] == 4
+    assert before["units_per_hectare"] == pytest.approx(4 * 10000 / before["site_area_m2"], abs=0.01)
+    assert len(analysis["building_schedule"]) == 1
+    assert analysis["street_schedule"][0]["facts"] == [{"label": "Road classification", "value": "Collector"}]
+    report = dict(
+        id="review",
+        project_name="Trial",
+        plan_version=routes._plan_version(plan),
+        created_at="2026-12-11",
+        requested_by_name="Planner",
+        is_stale=False,
+        analysis=analysis,
+        decisions={},
+        response_revision=0,
+    )
+    output = report_html(report, plan, [])
+    assert "Combined site area (2 parcels)" in output
+    assert "Assessed value (primary parcel only)" in output
+    assert "Collector" in output and "veh/h" not in output
 
 
 def test_park_union_preserves_holes_and_excludes_reference_layers():
@@ -625,6 +700,20 @@ def test_reference_attributes_are_site_scoped_and_do_not_change_proposal_metrics
     assert values(analysis)["proposal_zones"] == 0
 
 
+def test_building_report_links_unchecked_setbacks_and_parking_to_the_bylaw():
+    report = analyze_snapshot(snapshot([zone("site_boundary"), zone("building")]))
+    findings = {item["id"]: item for item in report["findings"]}
+
+    for key, division in (("setback-review", 1), ("parking-review", 6)):
+        item = findings[key]
+        assert item["kind"] == "unresolved_question"
+        assert item["observation"].startswith("Not checked.")
+        assert any(source["url"].endswith(f"?part=3&div={division}") for source in item["sources"])
+
+    park_only = analyze_snapshot(snapshot([zone("site_boundary"), zone("green_space")]))
+    assert not {"setback-review", "parking-review"}.intersection(item["id"] for item in park_only["findings"])
+
+
 def test_findings_locate_outside_geometry_without_claiming_legal_conformance():
     outside = zone("building", rectangle(x=0.0009), floors=4)
     report = analyze_snapshot(snapshot([zone("site_boundary"), outside]))
@@ -654,6 +743,118 @@ def test_policy_leads_preserve_passage_page_and_document_source():
     assert sources[0]["excerpt"] == records[0].text
     finding = next(f for f in analyze_snapshot(snapshot([]), sources)["findings"] if f["id"] == "city-documents")
     assert "does not establish" in finding["uncertainty"]
+
+
+@pytest.mark.parametrize(
+    "kind,expected",
+    [
+        ("signal", "≈ 900 veh/h"),
+        ("daily", "1,800 veh/day"),
+        ("count", "1,800 veh/h"),
+        ("study", "1,800 veh/h"),
+    ],
+)
+def test_street_schedule_uses_only_saved_traffic_for_the_matching_section(kind, expected):
+    from app.schemas.student_report import StudentReportRequest
+    from app.services.report_selections import bind_report_selections
+
+    road = zone(
+        "road",
+        planning_traffic={
+            "kind": kind,
+            "section": 301,
+            "value": 1800,
+            "green": 50,
+            "location": "East approach",
+            "period": "AM",
+            "source": "Study 2026",
+        },
+    )
+    road.updated_at = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    plan = snapshot([road])
+    card = {
+        "zone_id": str(road.id),
+        "updated_at": road.updated_at.isoformat(),
+        "traffic_section": 301,
+        "facts": [{"label": "Road classification", "value": "Collector"}],
+    }
+
+    def facts():
+        request = StudentReportRequest(planning_selections=[card])
+        return bind_report_selections(request.planning_selections, [road], plan)[str(road.id)]
+
+    assert facts()[1]["value"] == f"{expected} · East approach · AM"
+    assert facts()[2]["value"] == ("1,800 veh/h of green × 50% effective green" if kind == "signal" else "Study 2026")
+    plan["planning_selections"] = {str(road.id): facts()}
+    urls = [s.get("url", "") for f in analyze_snapshot(plan)["findings"] for s in f["sources"]]
+    assert any("ops.fhwa.dot.gov" in url for url in urls) == (kind == "signal")
+    card["traffic_section"] = 302
+    assert facts() == card["facts"]
+
+
+def test_selection_schedules_preserve_counts_scope_revisions_and_safe_print():
+    from app.schemas.student_report import StudentReportRequest
+    from app.services.report_selections import bind_report_selections
+
+    home = zone("residential", unit_count=4, floors=2)
+    park = zone("green_space")
+    road = zone("road")
+    hidden = zone("road")
+    rows = [home, park, road, hidden]
+    for row in rows:
+        row.updated_at = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    plan = snapshot(rows)
+    plan["scope_zone_ids"] = [str(row.id) for row in rows[:3]]
+
+    def card(row, label, value):
+        return {
+            "zone_id": str(row.id),
+            "updated_at": row.updated_at.isoformat(),
+            "facts": [{"label": label, "value": value}],
+        }
+
+    cards = [
+        card(home, "Use", "Residential"),
+        card(park, "Amenities", "Tennis court"),
+        card(road, "Road classification", "Collector <script>attack()</script>"),
+    ]
+    cards[0]["facts"].append({"label": "Calgary district examples", "value": "R-CG (review)"})
+    request = StudentReportRequest(planning_selections=cards)
+    previous = routes._plan_version(plan)
+    plan["planning_selections"] = bind_report_selections(request.planning_selections, rows, plan)
+    assert routes._plan_version(plan) == previous
+    analysis = analyze_snapshot(plan)
+    assert len(analysis["building_schedule"]) == 1
+    assert analysis["building_schedule"][0]["dwellings"]["value"] == 4
+    assert analysis["building_schedule"][0]["facts"][0]["value"] == "Residential"
+    assert analysis["park_schedule"][0]["facts"][0]["value"] == "Tennis court"
+    assert len(analysis["street_schedule"]) == 1
+    report = dict(
+        id="review",
+        project_name="Trial",
+        plan_version=previous,
+        created_at="2026-12-11",
+        requested_by_name="Planner",
+        is_stale=False,
+        analysis=analysis,
+        decisions={},
+        response_revision=0,
+    )
+    output = report_html(report, plan, [])
+    assert "Park schedule" in output and "Tennis court" in output and "Street schedule" in output
+    assert "online-land-use-bylaw.html" in output
+    assert "Collector &lt;script&gt;" in output and "<script>attack()" not in output
+    for invalid in [
+        cards + [cards[0]],
+        [card(hidden, "Road classification", "Arterial")],
+        [card(home, "Amenities", "Pool")],
+        [{**cards[0], "updated_at": "2025-01-01T00:00:00Z"}],
+    ]:
+        with pytest.raises(HTTPException) as error:
+            bind_report_selections(StudentReportRequest(planning_selections=invalid).planning_selections, rows, plan)
+        assert error.value.status_code in (409, 422)
+    with pytest.raises(ValidationError):
+        StudentReportRequest(planning_selections=[card(home, "Dwellings", "400")])
 
 
 def test_export_preserves_authors_reasoning_snapshot_and_staleness_without_executing_markup():
@@ -694,6 +895,47 @@ def test_export_preserves_authors_reasoning_snapshot_and_staleness_without_execu
     assert "Our reason &lt;script&gt;" in output
     assert "Student-proposed zoning" in output and "Apartment model" in output
     assert "<script>district()</script>" not in output
+
+
+def test_printable_report_lists_a_repeated_source_once_and_keeps_its_evidence():
+    plan = snapshot([zone("site_boundary"), zone("building")])
+    analysis = analyze_snapshot(plan)
+    source = {
+        "title": "Calgary R-CG use and height screening",
+        "url": "https://example.test/bylaw",
+        "page": 12,
+        "excerpt": "Use and height screening rules.",
+    }
+    earlier, answered = analysis["findings"][:2]
+    earlier["sources"] = [source]
+    answered["sources"] = [source, {**source, "excerpt": "Review lot coverage separately."}]
+    report = {
+        "id": "report-id",
+        "project_name": plan["project_name"],
+        "plan_version": digest(plan),
+        "created_at": "2026-12-10",
+        "requested_by_name": "Student",
+        "response_revision": 1,
+        "is_stale": False,
+        "analysis": analysis,
+        "decisions": {
+            answered["id"]: {
+                "choice": "adapt",
+                "rationale": "Check the site layout against this finding.",
+                "follow_through": "",
+                "author_name": "Student",
+                "updated_at": "2026-12-10",
+            },
+        },
+    }
+
+    output = report_html(report, plan, [])
+    assert output.count("<h2>Sources</h2>") == 1
+    assert output.count('href="https://example.test/bylaw"') == 1
+    assert output.count(source["excerpt"]) == 1
+    assert "Review lot coverage separately." in output
+    assert 'href="#report-source-1"' in output
+    assert 'id="report-source-1"' in output
 
 
 def test_student_cannot_submit_blank_or_automatically_invented_reasoning():

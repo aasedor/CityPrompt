@@ -24,6 +24,11 @@ export async function collectPolicyMapEvidence(coordinates: number[][], zones?: 
     try {
       const selection = selectPolicySite(await loadLocalAreaPlan(plan.id), coordinates);
       const categories = new Set(selection.features.map(feature => feature.properties.category));
+      const sourceFor = (designation: (typeof plan.designations)[number]): ReportSource => ({
+        title: `${plan.title}: ${designation.name}`, url: plan.source,
+        page: designation.page, section: designation.section,
+        excerpt: `${plan.edition} · map snapshot ${plan.snapshot}. ${designation.summary} ${designation.considerations.join(' ')} ${plan.mapLabel ?? 'Urban Form'} is policy context, not statutory zoning or a compliance verdict.`,
+      });
       if (comparison) for (const zone of comparison.comparisonObjects(zones!)) {
         for (const designation of plan.designations) {
           const polygons = selection.features.filter(feature => feature.properties.category === designation.name).map(feature => feature.geometry.coordinates);
@@ -35,15 +40,10 @@ export async function collectPolicyMapEvidence(coordinates: number[][], zones?: 
             group:'local_plan',status:result.status,
             expected:`${plan.title} · ${designation.name}. ${designation.summary}`,
             proposed:`${comparison.describeProposal(zone).description} Approximately ${(coverage*100).toFixed(0)}% of its placement plot intersects this designation.`,
-          }, result.reason, [{title:`${plan.title}: ${designation.name}`,url:plan.source,page:designation.page,section:designation.section,
-            excerpt:`${plan.edition}. ${designation.summary} ${designation.considerations.join(' ')}`} ]));
+          }, result.reason, [sourceFor(designation)]));
         }
       }
-      return plan.designations.filter(item => categories.has(item.name)).map(designation => ({
-        title: `${plan.title}: ${designation.name}`, url: plan.source,
-        page: designation.page, section: designation.section,
-        excerpt: `${plan.edition} · map snapshot ${plan.snapshot}. ${designation.summary} ${designation.considerations.join(' ')} ${plan.mapLabel ?? 'Urban Form'} is policy context, not statutory zoning or a compliance verdict.`,
-      }));
+      return plan.designations.filter(item => categories.has(item.name)).map(sourceFor);
     } catch {
       return [{ title: `${plan.title}: map evidence unavailable`, url: plan.source,
         excerpt: `${plan.edition}. The map could not be loaded for this report; consult the linked plan. No designation has been inferred.` }];

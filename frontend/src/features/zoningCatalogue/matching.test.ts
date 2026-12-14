@@ -11,7 +11,7 @@ import validation from '@/data/validationCatalogue.json';
 // Named standalone revisions already belong to the Claude release roster.
 const texturedRelease = validation.entries.filter(entry => entry.standalone_native && !entry.model_revision)
   .map(entry => ({ asset_id: entry.placement_id, variant_id: entry.variant_id, candidate: entry.sha256 }));
-const unclassifiedRelease = [...release.entries, ...texturedRelease];
+const releaseCohort = [...release.entries, ...texturedRelease];
 
 const zone = (designation: string): ZoneInspection => ({ id: 'z', label: designation, source: 'Test', district: { designation } });
 const model = (variant: string) => ZONING_CATALOGUE_BUILDINGS.find(a => a.model.variantId === variant)!;
@@ -22,30 +22,54 @@ describe('catalogue zoning screening', () => {
     expect(ZONING_CATALOGUE_BUILDINGS).toHaveLength(34 + OCTOBER_BUILDING_ASSETS.length + COMMUNITY_BUILDING_ASSETS.length
       + FINAL_FIVE_BUILDING_ASSETS.length + CLAUDE_FIVE_TRIAL_ASSETS.length + PARKADE_BUILDING_ASSETS.length
       + CLAUDE_BUILDING_RELEASE_ASSETS.length + LOCAL_TOWER_ASSETS.length + texturedRelease.length);
-    const releaseIds = new Set([...unclassifiedRelease.map(entry => entry.asset_id), ...LOCAL_TOWER_ASSETS.map(asset => asset.id)]);
-    const reviewed = ZONING_CATALOGUE_BUILDINGS.filter(asset => !releaseIds.has(asset.id));
-    expect(Object.keys(BUILDING_PROGRAMS).sort()).toEqual(reviewed.map(a => a.model.variantId).sort());
-    for (const a of reviewed) expect(BUILDING_PROGRAMS[a.model.variantId].revision).toBe(a.model.revision);
+    for (const asset of ZONING_CATALOGUE_BUILDINGS) {
+      expect(BUILDING_PROGRAMS[asset.model.variantId]).toMatchObject({ revision: asset.model.revision });
+    }
     expect(Object.keys(DISTRICT_RULES).sort()).toEqual(catalogue.districts.map(d => d.code).sort());
   });
-  it('keeps the exact release revisions unclassified until their occupancy is reviewed', () => {
+  it('binds release programmes to exact revisions and refuses stale identities', () => {
     expect(release.entries).toHaveLength(27);
     expect(CLAUDE_BUILDING_RELEASE_ASSETS.map(asset => asset.id).sort())
       .toEqual(release.entries.map(entry => entry.asset_id).sort());
     expect(texturedRelease.map(entry => entry.asset_id).sort()).toEqual([
       'rlasm_folded_roof_market_hall', 'rlasm_passage_tower', 'rlasm_terraced_science_centre',
     ]);
-    for (const entry of unclassifiedRelease) {
+    for (const entry of releaseCohort) {
       const asset = ZONING_CATALOGUE_BUILDINGS.find(candidate => candidate.id === entry.asset_id)!;
       expect(asset).toMatchObject({ readiness: 'ready', model: { variantId: entry.variant_id, revision: entry.candidate } });
-      expect(BUILDING_PROGRAMS[entry.variant_id]).toBeUndefined();
-      for (const code of Object.keys(DISTRICT_RULES)) {
-        const match = matchBuilding(asset, zone(code));
-        expect(match).toMatchObject({ status: 'review', program: undefined, uses: [] });
-        expect(match.reasons).toContain('This exact model revision needs a use classification.');
-        expect(match.height).toBe(asset.nativeDimensions![2]);
+      const program = BUILDING_PROGRAMS[entry.variant_id];
+      expect(program).toMatchObject({ revision: entry.candidate, assumption: expect.any(String) });
+      expect(program.components.length || program.review).toBeTruthy();
+      const stale = { ...asset, model: { ...asset.model, revision: 'other' } };
+      expect(matchBuilding(stale, zone('R-CG'))).toMatchObject({ status: 'review', program: undefined, uses: [] });
+    }
+  });
+  it('includes non-retail and industrial uses and keeps uncertain operations under review', () => {
+    expect(result('regional_hospital_contemporary_teaching', 'S-CI').uses).toContainEqual(
+      expect.objectContaining({ use: 'Hospital', category: 'discretionary', section: '1055(1)' }));
+    expect(result('cmu_dock_utilitarian', 'I-G').uses[0]?.use).toBe('General Industrial – Light');
+    expect(result('ctrain_downtown_platform', 'R-CG')).toMatchObject({
+      status: 'review', uses: [{ use: 'Public Transit System', section: '134(1)(b)' }],
+    });
+    expect(result('senior_garden_courtyard', 'M-H2')).toMatchObject({ status: 'review', uses: [] });
+    for (const program of Object.values(BUILDING_PROGRAMS)) {
+      for (const component of program.components) {
+        expect(Object.values(DISTRICT_RULES).some(d => d.rules.some(r => component.includes(r.use))), component.join('/')).toBe(true);
       }
     }
+  });
+  it('retains conditions on supplemental uses and separates them from unconditional approvals', () => {
+    const rules = (code: string, name: string) => DISTRICT_RULES[code].rules.filter(r => r.use === name);
+    for (const code of ['R-CG', 'H-GO', 'R-2M', 'R-G']) {
+      expect(rules(code, 'Child Care Service')).toEqual([
+        expect.objectContaining({ category: 'discretionary', review: expect.stringContaining('existing') }),
+      ]);
+    }
+    expect(rules('S-TUC', 'Storage Yard')).toEqual([
+      expect.objectContaining({ category: 'discretionary', review: expect.stringContaining('1094(3)') }),
+    ]);
+    expect(result('ctrain_downtown_platform', 'R-CG').limit).toBeUndefined();
+    expect(result('final-health-centre-v1', 'C-COR1').status).toBe('review');
   });
   it('keeps all five parkade revisions available but explicitly unclassified for zoning', () => {
     expect(PARKADE_BUILDING_ASSETS).toHaveLength(5);
@@ -190,6 +214,16 @@ describe('catalogue zoning screening', () => {
     expect(school.uses).toEqual([expect.objectContaining({ use: 'Post-secondary Learning Institution' })]);
     expect(school.program?.components.flat()).not.toContain('School – Private');
     expect(result('brewery_crystal_brewhouse', 'CC-X').program?.conditions?.join(' ')).toContain('150 m²');
+  });
+  it('matches the brewhouse and campus to their defined uses in the district lists', () => {
+    for (const [district, section] of [['CC-X', '1164(3)'], ['CC-COR', '1181(3)'], ['C-C1', '740(3)']]) {
+      expect(result('brewery_crystal_brewhouse', district).uses).toContainEqual(
+        expect.objectContaining({ use: 'Brewery, Winery and Distillery', category: 'discretionary', definition: '156.1', section }),
+      );
+    }
+    expect(result('biophilic_mass_timber_campus', 'CR20-C20/R20').uses).toContainEqual(
+      expect.objectContaining({ use: 'Post-secondary Learning Institution', category: 'discretionary', definition: '263', section: '1307(3)' }),
+    );
   });
   it('does not confirm a known passenger station from a café or infrastructure-sounding district', () => {
     for (const code of Object.keys(DISTRICT_RULES)) {

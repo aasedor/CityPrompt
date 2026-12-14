@@ -7,7 +7,8 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Literal
+from uuid import UUID
 
 from dotenv import dotenv_values
 from pydantic import Field, model_validator
@@ -98,6 +99,16 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     render_git_commit: str = ""
     classroom_release: bool = False
+    # Opt-in, dedicated classroom allocation. No cohort, funding or paid creator by default.
+    studio_pilot_users: frozenset[UUID] = frozenset()
+    studio_funded_month: str = ""
+    studio_funded_credits: int = Field(default=0, ge=0)
+    studio_astra_enabled: bool = False
+    # Dedicated opt-in key. Map tiles and login credentials are never used for image search.
+    studio_vision_api_key: str = Field(default="", repr=False)
+    # Only allow reviewed short-context rates. The classroom explicitly chooses
+    # the model, with no automatic retry or substitution after an API error.
+    studio_astra_model: Literal["gpt-6.3-astra", "gpt-6.2-astra"] = "gpt-6.3-astra"
     classroom_asset_receipt: str = ""
 
     @property
@@ -305,6 +316,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate_render_queue(self) -> "Settings":
+        if (self.studio_pilot_users or self.studio_astra_enabled) and not self.classroom_release:
+            raise ValueError("The student credit pilot requires CLASSROOM_RELEASE")
         if self.classroom_release:
             if not self.direct_3d_jobs_enabled:
                 raise ValueError("CLASSROOM_RELEASE requires DIRECT_3D_JOBS_ENABLED")

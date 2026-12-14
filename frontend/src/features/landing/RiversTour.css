@@ -1,0 +1,37 @@
+.student-landing .hero-actions { flex-wrap: wrap; }
+.student-landing .rivers-tour { padding-block: clamp(42px, 6vw, 88px); scroll-margin-top: 42px; }
+.rivers-tour header { display: flex; align-items: end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 28px; }
+.student-landing .rivers-tour h2 { margin-top: 12px; font-size: clamp(2.2rem, 4.4vw, 4.6rem); line-height: 1.04; }
+.rivers-tour header a { border-bottom: 1px solid; padding-block: 10px; font-weight: 700; }
+.rivers-tour header a span { margin-left: 8px; }
+.rivers-exhibit { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(288px, 1fr); gap: 20px; }
+.rivers-stage { color: white; display: grid; align-items: end; min-height: 338px; overflow: hidden; position: relative; border-radius: 19px; background: #193e36; }
+.rivers-stage > img { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; }
+.rivers-stage > div { position: relative; display: flex; gap: 16px; align-items: end; justify-content: space-between; padding: 82px 6% 5%; color: white; background: linear-gradient(transparent, #031710d9); }
+.rivers-stage strong { display: block; font: 700 clamp(1.8rem, 3vw, 3.5rem)/1.12 Manrope, sans-serif; letter-spacing: -.04em; }
+.rivers-stage small { display: block; margin-bottom: 6px; font-size: .94rem; }
+.rivers-stage span { border-radius: 60px; padding: 15px 19px; background: var(--lime); color: var(--ink); font-weight: 700; white-space: nowrap; }
+.rivers-stage:hover span { background: white; }
+.rivers-choices { display: grid; gap: 10px; }
+.student-landing .rivers-choices button { min-width: 0; display: flex; gap: 16px; align-items: center; border: 1px solid #15151538; padding: 10px; background: transparent; border-radius: 16px; text-align: left; font-size: 17px; font-weight: 700; color: var(--ink); }
+.rivers-choices img { width: 30%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 9px; }
+.rivers-choices small { display: block; color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 3px; }
+.student-landing .rivers-choices button:hover { border-color: var(--ink); }
+.student-landing .rivers-choices [aria-pressed=true] { background: #eaffb5; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.student-landing .rivers-tour :focus-visible { outline: 3px solid #1068a5; outline-offset: 3px; }
+.student-landing .rivers-credit { color: var(--muted); font-size: 14px; line-height: 1.5; margin-top: 18px; max-width: 85ch; }
+@media (max-width: 920px) {
+  .rivers-exhibit { grid-template-columns: 1fr; gap: 12px; }
+  .rivers-stage { min-height: 0; aspect-ratio: 1.6; }
+  .rivers-choices { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 610px) {
+  .rivers-tour header { gap: 7px; margin-bottom: 16px; }
+  .rivers-stage { aspect-ratio: 1.22; }
+  .rivers-stage > div { display: block; padding: 60px 18px 20px; }
+  .rivers-stage span { display: inline-block; margin-top: 12px; padding: 10px 14px; font-size: 14px; }
+  .rivers-choices { gap: 6px; }
+  .student-landing .rivers-choices button { flex-direction: column; align-items: start; gap: 7px; padding: 8px; font-size: 14px; }
+  .rivers-choices small { display: none; }
+  .rivers-choices img { width: 100%; aspect-ratio: 2.4; }
+}

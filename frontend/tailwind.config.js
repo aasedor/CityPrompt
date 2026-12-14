@@ -1,6 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
+  // Colours use inline alpha modifiers (e.g. bg-black/50). Omit unused
+  // legacy *-opacity utilities and their per-colour custom properties.
+  corePlugins: { backgroundOpacity: false, borderOpacity: false, textOpacity: false },
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {

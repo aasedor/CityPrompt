@@ -1,0 +1,650 @@
+{
+  "narrow_residential_street": {
+    "width": 12,
+    "variants": [
+      "narrow_residential_street_v0",
+      "narrow_residential_street_v1",
+      "narrow_residential_street_v2",
+      "narrow_residential_street_v3"
+    ]
+  },
+  "suburban_residential_street": {
+    "width": 16,
+    "variants": [
+      "suburban_residential_street_v0",
+      "suburban_residential_street_v1",
+      "suburban_residential_street_v2",
+      "suburban_residential_street_v3"
+    ]
+  },
+  "collector_road": {
+    "width": 20,
+    "variants": [
+      "collector_road_v0",
+      "collector_road_v1",
+      "collector_road_v2",
+      "collector_road_v3"
+    ]
+  },
+  "arterial_boulevard": {
+    "width": 30,
+    "variants": [
+      "arterial_boulevard_v0",
+      "arterial_boulevard_v1",
+      "arterial_boulevard_v2",
+      "arterial_boulevard_v3"
+    ]
+  },
+  "back_alley_service_lane": {
+    "width": 5,
+    "variants": [
+      "back_alley_service_lane_v0",
+      "back_alley_service_lane_v1",
+      "back_alley_service_lane_v2",
+      "back_alley_service_lane_v3"
+    ]
+  },
+  "separated_bike_lane": {
+    "width": 3.5,
+    "variants": [
+      "separated_bike_lane_v0",
+      "separated_bike_lane_v1",
+      "separated_bike_lane_v2",
+      "separated_bike_lane_v3"
+    ]
+  },
+  "multi_use_trail": {
+    "width": 4,
+    "variants": [
+      "multi_use_trail_v0",
+      "multi_use_trail_v1",
+      "multi_use_trail_v2",
+      "multi_use_trail_v3"
+    ]
+  },
+  "pedestrian_promenade": {
+    "width": 12,
+    "variants": [
+      "pedestrian_promenade_v0",
+      "pedestrian_promenade_v1",
+      "pedestrian_promenade_v2",
+      "pedestrian_promenade_v3"
+    ]
+  },
+  "woonerf_shared_street": {
+    "width": 10,
+    "variants": [
+      "woonerf_shared_street_v0",
+      "woonerf_shared_street_v1",
+      "woonerf_shared_street_v2",
+      "woonerf_shared_street_v3"
+    ]
+  },
+  "main_street_complete": {
+    "width": 26,
+    "variants": [
+      "main_street_complete_v0",
+      "main_street_complete_v1",
+      "main_street_complete_v2",
+      "main_street_complete_v3"
+    ]
+  },
+  "campus_pedestrian_spine": {
+    "width": 8,
+    "variants": [
+      "campus_pedestrian_spine_v0",
+      "campus_pedestrian_spine_v1",
+      "campus_pedestrian_spine_v2",
+      "campus_pedestrian_spine_v3"
+    ]
+  },
+  "scenic_parkway": {
+    "width": 22,
+    "variants": [
+      "scenic_parkway_v0",
+      "scenic_parkway_v1",
+      "scenic_parkway_v2",
+      "scenic_parkway_v3"
+    ]
+  },
+  "riverfront_promenade": {
+    "width": 10,
+    "variants": [
+      "riverfront_promenade_v0",
+      "riverfront_promenade_v1",
+      "riverfront_promenade_v2",
+      "riverfront_promenade_v3"
+    ]
+  },
+  "downtown_thoroughfare": {
+    "width": 24,
+    "variants": [
+      "downtown_thoroughfare_v0",
+      "downtown_thoroughfare_v1",
+      "downtown_thoroughfare_v2",
+      "downtown_thoroughfare_v3"
+    ]
+  },
+  "pedestrian_only_street": {
+    "width": 10,
+    "variants": [
+      "pedestrian_only_street_v0",
+      "pedestrian_only_street_v1",
+      "pedestrian_only_street_v2",
+      "pedestrian_only_street_v3"
+    ]
+  },
+  "green_alley": {
+    "width": 5,
+    "variants": [
+      "green_alley_v0",
+      "green_alley_v1",
+      "green_alley_v2",
+      "green_alley_v3"
+    ]
+  },
+  "commercial_alley_laneway": {
+    "width": 6,
+    "variants": [
+      "commercial_alley_laneway_v0",
+      "commercial_alley_laneway_v1",
+      "commercial_alley_laneway_v2",
+      "commercial_alley_laneway_v3"
+    ]
+  },
+  "yield_street": {
+    "width": 8,
+    "variants": [
+      "yield_street_v0",
+      "yield_street_v1",
+      "yield_street_v2",
+      "yield_street_v3"
+    ]
+  },
+  "neighborhood_main_street": {
+    "width": 20,
+    "variants": [
+      "neighborhood_main_street_v0",
+      "neighborhood_main_street_v1",
+      "neighborhood_main_street_v2",
+      "neighborhood_main_street_v3"
+    ]
+  },
+  "amsterdam_steeg": {
+    "width": 3,
+    "variants": [
+      "amsterdam_steeg_v0",
+      "amsterdam_steeg_v1",
+      "amsterdam_steeg_v2",
+      "amsterdam_steeg_v3"
+    ]
+  },
+  "amsterdam_straat": {
+    "width": 16,
+    "variants": [
+      "amsterdam_straat_v0",
+      "amsterdam_straat_v1",
+      "amsterdam_straat_v2",
+      "amsterdam_straat_v3"
+    ]
+  },
+  "barcelona_eixample_carrer": {
+    "width": 20,
+    "variants": [
+      "barcelona_eixample_carrer_v0",
+      "barcelona_eixample_carrer_v1",
+      "barcelona_eixample_carrer_v2",
+      "barcelona_eixample_carrer_v3"
+    ]
+  },
+  "barcelona_passatge": {
+    "width": 5,
+    "variants": [
+      "barcelona_passatge_v0",
+      "barcelona_passatge_v1",
+      "barcelona_passatge_v2",
+      "barcelona_passatge_v3"
+    ]
+  },
+  "barcelona_passeig": {
+    "width": 60,
+    "variants": [
+      "barcelona_passeig_v0",
+      "barcelona_passeig_v1",
+      "barcelona_passeig_v2",
+      "barcelona_passeig_v3"
+    ]
+  },
+  "haussmann_boulevard": {
+    "width": 35,
+    "variants": [
+      "haussmann_boulevard_v0",
+      "haussmann_boulevard_v1",
+      "haussmann_boulevard_v2",
+      "haussmann_boulevard_v3"
+    ]
+  },
+  "parisian_passage": {
+    "width": 4,
+    "variants": [
+      "parisian_passage_v0",
+      "parisian_passage_v1",
+      "parisian_passage_v2",
+      "parisian_passage_v3"
+    ]
+  },
+  "parisian_rue": {
+    "width": 14,
+    "variants": [
+      "parisian_rue_v0",
+      "parisian_rue_v1",
+      "parisian_rue_v2",
+      "parisian_rue_v3"
+    ]
+  },
+  "london_crescent_road": {
+    "width": 16,
+    "variants": [
+      "london_crescent_road_v0",
+      "london_crescent_road_v1",
+      "london_crescent_road_v2",
+      "london_crescent_road_v3"
+    ]
+  },
+  "london_mews_lane": {
+    "width": 6,
+    "variants": [
+      "london_mews_lane_v0",
+      "london_mews_lane_v1",
+      "london_mews_lane_v2",
+      "london_mews_lane_v3"
+    ]
+  },
+  "london_terrace_street": {
+    "width": 14,
+    "variants": [
+      "london_terrace_street_v0",
+      "london_terrace_street_v1",
+      "london_terrace_street_v2",
+      "london_terrace_street_v3"
+    ]
+  },
+  "new_york_brownstone_side_street": {
+    "width": 18,
+    "variants": [
+      "new_york_brownstone_side_street_v0",
+      "new_york_brownstone_side_street_v1",
+      "new_york_brownstone_side_street_v2",
+      "new_york_brownstone_side_street_v3"
+    ]
+  },
+  "soho_cobblestone_street": {
+    "width": 16,
+    "variants": [
+      "soho_cobblestone_street_v0",
+      "soho_cobblestone_street_v1",
+      "soho_cobblestone_street_v2",
+      "soho_cobblestone_street_v3"
+    ]
+  },
+  "montreal_commercial_boulevard": {
+    "width": 26,
+    "variants": [
+      "montreal_commercial_boulevard_v0",
+      "montreal_commercial_boulevard_v1",
+      "montreal_commercial_boulevard_v2",
+      "montreal_commercial_boulevard_v3"
+    ]
+  },
+  "montreal_plateau_residential_rue": {
+    "width": 14,
+    "variants": [
+      "montreal_plateau_residential_rue_v0",
+      "montreal_plateau_residential_rue_v1",
+      "montreal_plateau_residential_rue_v2",
+      "montreal_plateau_residential_rue_v3"
+    ]
+  },
+  "montreal_ruelle_verte": {
+    "width": 5,
+    "variants": [
+      "montreal_ruelle_verte_v0",
+      "montreal_ruelle_verte_v1",
+      "montreal_ruelle_verte_v2",
+      "montreal_ruelle_verte_v3"
+    ]
+  },
+  "toronto_laneway": {
+    "width": 5,
+    "variants": [
+      "toronto_laneway_v0",
+      "toronto_laneway_v1",
+      "toronto_laneway_v2",
+      "toronto_laneway_v3"
+    ]
+  },
+  "toronto_streetcar_street": {
+    "width": 20,
+    "variants": [
+      "toronto_streetcar_street_v0",
+      "toronto_streetcar_street_v1",
+      "toronto_streetcar_street_v2",
+      "toronto_streetcar_street_v3"
+    ]
+  },
+  "toronto_victorian_residential_street": {
+    "width": 16,
+    "variants": [
+      "toronto_victorian_residential_street_v0",
+      "toronto_victorian_residential_street_v1",
+      "toronto_victorian_residential_street_v2",
+      "toronto_victorian_residential_street_v3"
+    ]
+  },
+  "vancouver_back_lane": {
+    "width": 6,
+    "variants": [
+      "vancouver_back_lane_v0",
+      "vancouver_back_lane_v1",
+      "vancouver_back_lane_v2",
+      "vancouver_back_lane_v3"
+    ]
+  },
+  "vancouver_cherry_blossom_street": {
+    "width": 16,
+    "variants": [
+      "vancouver_cherry_blossom_street_v0",
+      "vancouver_cherry_blossom_street_v1",
+      "vancouver_cherry_blossom_street_v2",
+      "vancouver_cherry_blossom_street_v3"
+    ]
+  },
+  "bow_river_pathway": {
+    "width": 3,
+    "variants": [
+      "bow_river_pathway_v0",
+      "bow_river_pathway_v1",
+      "bow_river_pathway_v2",
+      "bow_river_pathway_v3"
+    ]
+  },
+  "inglewood_main_street": {
+    "width": 20,
+    "variants": [
+      "inglewood_main_street_v0",
+      "inglewood_main_street_v1",
+      "inglewood_main_street_v2",
+      "inglewood_main_street_v3"
+    ]
+  },
+  "stephen_avenue_pedestrian_mall": {
+    "width": 18,
+    "variants": [
+      "stephen_avenue_pedestrian_mall_v0",
+      "stephen_avenue_pedestrian_mall_v1",
+      "stephen_avenue_pedestrian_mall_v2",
+      "stephen_avenue_pedestrian_mall_v3"
+    ]
+  },
+  "halifax_steep_residential_street": {
+    "width": 12,
+    "variants": [
+      "halifax_steep_residential_street_v0",
+      "halifax_steep_residential_street_v1",
+      "halifax_steep_residential_street_v2",
+      "halifax_steep_residential_street_v3"
+    ]
+  },
+  "halifax_waterfront_boardwalk": {
+    "width": 6,
+    "variants": [
+      "halifax_waterfront_boardwalk_v0",
+      "halifax_waterfront_boardwalk_v1",
+      "halifax_waterfront_boardwalk_v2",
+      "halifax_waterfront_boardwalk_v3"
+    ]
+  },
+  "brt_bus_rapid_transit_corridor": {
+    "width": 28,
+    "variants": [
+      "brt_bus_rapid_transit_corridor_v0",
+      "brt_bus_rapid_transit_corridor_v1",
+      "brt_bus_rapid_transit_corridor_v2",
+      "brt_bus_rapid_transit_corridor_v3"
+    ]
+  },
+  "light_rail_tram_avenue": {
+    "width": 28,
+    "variants": [
+      "light_rail_tram_avenue_v0",
+      "light_rail_tram_avenue_v1",
+      "light_rail_tram_avenue_v2",
+      "light_rail_tram_avenue_v3"
+    ]
+  },
+  "calgary_collector": {
+    "width": 20,
+    "variants": [
+      "calgary_collector_v0"
+    ]
+  },
+  "calgary_alley": {
+    "width": 6,
+    "variants": [
+      "calgary_alley_v0"
+    ]
+  },
+  "calgary_local": {
+    "width": 16,
+    "variants": [
+      "calgary_local_v0"
+    ]
+  },
+  "calgary_local_industrial": {
+    "width": 18,
+    "variants": [
+      "calgary_local_industrial_v0"
+    ]
+  },
+  "calgary_local_high_activity": {
+    "width": 21,
+    "variants": [
+      "calgary_local_high_activity_v0"
+    ]
+  },
+  "calgary_local_rural": {
+    "width": 20,
+    "variants": [
+      "calgary_local_rural_v0"
+    ]
+  },
+  "calgary_collector_industrial": {
+    "width": 26,
+    "variants": [
+      "calgary_collector_industrial_v0"
+    ]
+  },
+  "calgary_collector_high_activity": {
+    "width": 27,
+    "variants": [
+      "calgary_collector_high_activity_v0"
+    ]
+  },
+  "calgary_arterial_4lane_50": {
+    "width": 33,
+    "variants": [
+      "calgary_arterial_4lane_50_v0"
+    ]
+  },
+  "calgary_arterial_4lane_70": {
+    "width": 36,
+    "variants": [
+      "calgary_arterial_4lane_70_v0"
+    ]
+  },
+  "calgary_arterial_high_activity": {
+    "width": 36,
+    "variants": [
+      "calgary_arterial_high_activity_v0"
+    ]
+  },
+  "calgary_arterial_6lane": {
+    "width": 46,
+    "variants": [
+      "calgary_arterial_6lane_v0"
+    ]
+  },
+  "calgary_skeletal": {
+    "width": 60,
+    "variants": [
+      "calgary_skeletal_v0"
+    ]
+  },
+  "curb_extension_crossing_street": {
+    "width": 20,
+    "variants": [
+      "curb_extension_crossing_street_v0",
+      "curb_extension_crossing_street_v1",
+      "curb_extension_crossing_street_v2",
+      "curb_extension_crossing_street_v3"
+    ]
+  },
+  "road_diet_complete_street": {
+    "width": 22,
+    "variants": [
+      "road_diet_complete_street_v0",
+      "road_diet_complete_street_v1",
+      "road_diet_complete_street_v2",
+      "road_diet_complete_street_v3"
+    ]
+  },
+  "refuge_island_arterial": {
+    "width": 27,
+    "variants": [
+      "refuge_island_arterial_v0",
+      "refuge_island_arterial_v1",
+      "refuge_island_arterial_v2",
+      "refuge_island_arterial_v3"
+    ]
+  },
+  "raised_crossing_collector": {
+    "width": 16,
+    "variants": [
+      "raised_crossing_collector_v0",
+      "raised_crossing_collector_v1",
+      "raised_crossing_collector_v2",
+      "raised_crossing_collector_v3"
+    ]
+  },
+  "traffic_calmed_local_street": {
+    "width": 15,
+    "variants": [
+      "traffic_calmed_local_street_v0",
+      "traffic_calmed_local_street_v1",
+      "traffic_calmed_local_street_v2",
+      "traffic_calmed_local_street_v3"
+    ]
+  },
+  "school_street": {
+    "width": 15,
+    "variants": [
+      "school_street_v0",
+      "school_street_v1",
+      "school_street_v2",
+      "school_street_v3"
+    ]
+  },
+  "floating_bus_stop_transit_street": {
+    "width": 22,
+    "variants": [
+      "floating_bus_stop_transit_street_v0",
+      "floating_bus_stop_transit_street_v1",
+      "floating_bus_stop_transit_street_v2",
+      "floating_bus_stop_transit_street_v3"
+    ]
+  },
+  "continuous_sidewalk_street": {
+    "width": 19.5,
+    "variants": [
+      "continuous_sidewalk_street_v0",
+      "continuous_sidewalk_street_v1",
+      "continuous_sidewalk_street_v2",
+      "continuous_sidewalk_street_v3"
+    ]
+  },
+  "neighborhood_gateway": {
+    "width": 15,
+    "variants": [
+      "neighborhood_gateway_v0",
+      "neighborhood_gateway_v1",
+      "neighborhood_gateway_v2"
+    ]
+  },
+  "neighborhood_greenway": {
+    "width": 11,
+    "variants": [
+      "neighborhood_greenway_v0",
+      "neighborhood_greenway_v1",
+      "neighborhood_greenway_v2"
+    ]
+  },
+  "advisory_bike_lane_street": {
+    "width": 10.5,
+    "variants": [
+      "advisory_bike_lane_street_v0",
+      "advisory_bike_lane_street_v1",
+      "advisory_bike_lane_street_v2"
+    ]
+  },
+  "speed_cushion_street": {
+    "width": 13,
+    "variants": [
+      "speed_cushion_street_v0",
+      "speed_cushion_street_v1",
+      "speed_cushion_street_v2"
+    ]
+  },
+  "speed_hump_local_street": {
+    "width": 16,
+    "variants": [
+      "speed_hump_local_street_v0"
+    ]
+  },
+  "right_in_right_out_median": {
+    "width": 25,
+    "variants": [
+      "right_in_right_out_median_v0"
+    ]
+  },
+  "protected_bike_lane_bidirectional": {
+    "width": 20,
+    "variants": [
+      "protected_bike_lane_bidirectional_v0"
+    ]
+  },
+  "bicycle_shared_space": {
+    "width": 12,
+    "variants": [
+      "bicycle_shared_space_v0"
+    ]
+  },
+  "bicycle_lane_painted": {
+    "width": 18,
+    "variants": [
+      "bicycle_lane_painted_v0",
+      "bicycle_lane_painted_v1"
+    ]
+  },
+  "bicycle_accessible_shoulder": {
+    "width": 12,
+    "variants": [
+      "bicycle_accessible_shoulder_v0"
+    ]
+  },
+  "bicycle_pathway": {
+    "width": 5,
+    "variants": [
+      "bicycle_pathway_v0"
+    ]
+  }
+}

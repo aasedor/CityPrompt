@@ -2,6 +2,7 @@
   "native-park:student_sandy_beach_v1--native-v1": {
     "variantId": "student_sandy_beach_v1",
     "revision": "fccfdcc8f5fc403d9731f3a984fa00d5a7cac879b73ee49a8432ebd3491d9252",
+    "amenities": ["Sand beach", "Boardwalk"],
     "components": [["Park"]],
     "assumption": "Provisional classroom park program for the authored sand, boardwalk and water layout. The geometry alone does not establish a public park or supervised swimming operation.",
     "classification": {
@@ -13,6 +14,7 @@
   "native-park:botanical_garden_v3--native-v1": {
     "variantId": "botanical_garden_v3",
     "revision": "8e5447c3b253c3f5842c049948620c67eebe4679f73b72ca84145718f58e4a84",
+    "amenities": ["Display gardens", "Conservatory"],
     "components": [
       [
         "Park"
@@ -23,6 +25,7 @@
   "native-park:sculpture_garden_v0--native-v1": {
     "variantId": "sculpture_garden_v0",
     "revision": "5ea667d78cf619fd919494c852c1fe5751f3e951fdc8deccba3904d52500af62",
+    "amenities": ["Outdoor sculptures"],
     "components": [
       [
         "Park"
@@ -33,6 +36,7 @@
   "native-park:student_neighbourhood_orchard_v1--native-v1": {
     "variantId": "student_neighbourhood_orchard_v1",
     "revision": "746f5c3037bef70511e1529b7c7ca536697ea9931798231ca4a2c68306bf80ff",
+    "amenities": ["Community orchard"],
     "components": [
       [
         "Park"
@@ -43,6 +47,7 @@
   "native-park:amphitheater_lawn_v0--native-v1": {
     "variantId": "amphitheater_lawn_v0",
     "revision": "e5bbe20222fe6af93f05c33a8ef4688f57b51b8636d0d5dee5672d1c2840d1ee",
+    "amenities": ["Performance lawn"],
     "components": [
       [
         "Park"
@@ -56,6 +61,7 @@
   "native-park:student_garden_square_v1--native-v1": {
     "variantId": "student_garden_square_v1",
     "revision": "b0310f14be314d41a61167a5d62627fbadbf65ce37f1d3dc2e3feaef2f8c7400",
+    "amenities": ["Garden seating"],
     "components": [
       [
         "Park"
@@ -66,6 +72,7 @@
   "native-park:wetland_rain_garden_v0--native-v1": {
     "variantId": "wetland_rain_garden_v0",
     "revision": "95c8676b5de15a86550f632d994a1bebe65efb51ea73ee3ad5acabbac6ba1c54",
+    "amenities": ["Wetland garden", "Boardwalk"],
     "components": [
       [
         "Park"
@@ -76,6 +83,7 @@
   "native-park:research_garden_teaching_arboretum_variant_3--native-v1": {
     "variantId": "research_garden_teaching_arboretum_variant_3",
     "revision": "d76573a0a2a7281b71018a9f75dcee148fb8e401ad547e3053eba4f8a475c38e",
+    "amenities": ["Teaching garden"],
     "components": [
       [
         "Park"
@@ -86,6 +94,7 @@
   "native-park:basketball_court_v1--native-v1": {
     "variantId": "basketball_court_v1",
     "revision": "4682d83edf8fee509fbe4f4edae8cd524849743fa613046c358a4a6615a36fa3",
+    "amenities": ["Basketball"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -96,6 +105,7 @@
   "native-park:student_reading_garden_v2--native-v1": {
     "variantId": "student_reading_garden_v2",
     "revision": "5c6a709fb7e69eeeb6de039809c16776bc30645de9614afffab85397c711c50a",
+    "amenities": ["Reading area", "Seating"],
     "components": [
       [
         "Park"
@@ -106,6 +116,7 @@
   "native-park:student_pickleball_garden_v1--native-v1": {
     "variantId": "student_pickleball_garden_v1",
     "revision": "ef5762251943079d6a7510f529b4d117a31d2837fe857f11d461ae4cdb47e7e3",
+    "amenities": ["Pickleball", "Seating"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -116,6 +127,7 @@
   "native-park:student_tennis_garden_v2--native-v1": {
     "variantId": "student_tennis_garden_v2",
     "revision": "e2f7e20157f3ad95782137f984524f16f980670bcbdf9caa0034b43bdc063a41",
+    "amenities": ["Tennis court"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -126,6 +138,7 @@
   "native-park:student_bocce_garden_v2--native-v1": {
     "variantId": "student_bocce_garden_v2",
     "revision": "935250c769cf950991ce35e6ccc4a7fc580c43bbf808bb2d5bc4bbcb25f26fc0",
+    "amenities": ["Bocce", "Pergola"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -136,6 +149,7 @@
   "native-park:urban_pocket_park_v0--native-v1": {
     "variantId": "urban_pocket_park_v0",
     "revision": "aa17f01fdb4a44036d038696728e54ec5b35974f30adae2be7a1258d557eaaad",
+    "amenities": ["Landscaped seating"],
     "components": [
       [
         "Park"
@@ -146,6 +160,7 @@
   "native-park:linear_park_greenway_v0--native-v1": {
     "variantId": "linear_park_greenway_v0",
     "revision": "58be0c48376bb8b565fa8a9449072a542b68ec41d9b793be2018b58683e5d1b1",
+    "amenities": ["Walking trail"],
     "components": [
       [
         "Park"
@@ -156,6 +171,7 @@
   "native-park:inclusive_accessible_playground_v0--native-v1": {
     "variantId": "inclusive_accessible_playground_v0",
     "revision": "fc15d5ad13a8642d10f74945908ee3afbddc1c841f99ba0641449bf92e240888",
+    "amenities": ["Play equipment"],
     "components": [
       [
         "Park"
@@ -166,6 +182,7 @@
   "native-park:student_woodland_stream_garden_v1--native-v1": {
     "variantId": "student_woodland_stream_garden_v1",
     "revision": "e3fff90f005da1a2bb19b49c4cfeaa69a8ec32dca68a4a1a74f0179bc2c81461",
+    "amenities": ["Stream", "Bridge"],
     "components": [
       [
         "Park"
@@ -176,6 +193,7 @@
   "native-park:student_reflecting_fountain_garden_v1--native-v1": {
     "variantId": "student_reflecting_fountain_garden_v1",
     "revision": "eda91f3a08b13efd331753078900f080612d971d3acc14b994f3fea9d2f78b96",
+    "amenities": ["Fountain"],
     "components": [
       [
         "Park"
@@ -186,6 +204,7 @@
   "native-park:student_terraced_cafe_court_v1--native-v1": {
     "variantId": "student_terraced_cafe_court_v1",
     "revision": "6f8c9e3f3d67e18da2aef8c65719f5ba0eee9afe7a9613261e36705e8b9a166f",
+    "amenities": ["Café terrace"],
     "components": [
       [
         "Park"
@@ -207,6 +226,7 @@
   "native-park:student_urban_splash_plaza_v1--native-v1": {
     "variantId": "student_urban_splash_plaza_v1",
     "revision": "274f6fb01e74ae32a5c6764508f50b917866e8bf98b617a7e94aeb5ce2fe6838",
+    "amenities": ["Splash play"],
     "components": [
       [
         "Park"
@@ -217,6 +237,7 @@
   "native-park:student_stone_labyrinth_garden_v1--native-v1": {
     "variantId": "student_stone_labyrinth_garden_v1",
     "revision": "c00bd66703707245b469c8c3d120470fc3d8b65aeb34e7918d45ca7e15145f07",
+    "amenities": ["Walking labyrinth"],
     "components": [
       [
         "Park"
@@ -227,6 +248,7 @@
   "native-park:student_sheltered_dog_park_v1--native-v1": {
     "variantId": "student_sheltered_dog_park_v1",
     "revision": "2e4db53b86fef7e6451cbfcb77b8b169f4b788fe0e53a974e259ad7b84e54f0c",
+    "amenities": ["Dog area", "Shelter"],
     "components": [
       [
         "Park"
@@ -237,6 +259,7 @@
   "native-park:student_community_allotment_v1--native-v1": {
     "variantId": "student_community_allotment_v1",
     "revision": "6b9d56fcc2d84088633503e9cc219ccef60fe79349b4fbc8d2138ce5d345af5a",
+    "amenities": ["Growing plots"],
     "components": [
       [
         "Park"
@@ -247,6 +270,7 @@
   "native-park:student_forest_adventure_v1--native-v1": {
     "variantId": "student_forest_adventure_v1",
     "revision": "84ce02e0cba75ce3faf810e571048d39141a14462184b112e87a144f63de86dd",
+    "amenities": ["Nature play"],
     "components": [
       [
         "Park"
@@ -257,6 +281,7 @@
   "native-park:student_spiral_lookout_v1--native-v1": {
     "variantId": "student_spiral_lookout_v1",
     "revision": "ba9ecbaafe0f56dd5206faa936951504675f05b4d5640adc25ca5d5aa98c773b",
+    "amenities": ["Elevated lookout"],
     "components": [
       [
         "Park"
@@ -267,6 +292,7 @@
   "native-park:student_quarry_garden_v1--native-v1": {
     "variantId": "student_quarry_garden_v1",
     "revision": "bae24fb0fc5fb032dfb74a8301789633b0d45f76a04da6971e4d9548eaf38312",
+    "amenities": ["Quarry planting"],
     "components": [
       [
         "Park"
@@ -277,6 +303,7 @@
   "native-park:student_cascade_water_garden_v1--native-v1": {
     "variantId": "student_cascade_water_garden_v1",
     "revision": "6b0f4391a5dfad1e21c0e1ca0a53dcd36fc609cf9eb541ac354f09e2ebd3ac4c",
+    "amenities": ["Water cascade"],
     "components": [
       [
         "Park"
@@ -287,6 +314,7 @@
   "native-park:student_treetop_walk_v1--native-v1": {
     "variantId": "student_treetop_walk_v1",
     "revision": "aef679e13148ddede9c39e73dbea57d74c23b41400d0363f3a132f93b6e72366",
+    "amenities": ["Elevated walkway"],
     "components": [
       [
         "Park"
@@ -297,6 +325,7 @@
   "native-park:student_terraced_rose_v1--native-v1": {
     "variantId": "student_terraced_rose_v1",
     "revision": "bfee531419eb2c25ca0fb941c232abad5f9740821cd2ed7dcc67f8c963026b83",
+    "amenities": ["Rose terraces"],
     "components": [
       [
         "Park"
@@ -305,6 +334,7 @@
     "assumption": "Ornamental rose garden for walking and enjoyment; retaining structures need separate checks."
   },
   "flexible_pocket_park_v1": {
+    "plannedAmenities": ["Lawn", "Shade trees", "Seating"],
     "variantId": "urban_pocket_park_v0",
     "revision": "flexible-outline-v1",
     "components": [
@@ -315,6 +345,7 @@
     "assumption": "Drawable small park with lawn, trees and seating for informal recreation."
   },
   "flexible_linear_greenway_v1": {
+    "plannedAmenities": ["Walking trail"],
     "variantId": "linear_park_greenway_v0",
     "revision": "flexible-outline-v1",
     "components": [
@@ -325,6 +356,7 @@
     "assumption": "Drawable recreational trail and landscaped greenway; no separate transportation facility assumed."
   },
   "flexible_shade_courtyard_v1": {
+    "plannedAmenities": ["Lawn", "Shade trees", "Seating"],
     "variantId": "urban_pocket_park_v1",
     "revision": "flexible-outline-v1",
     "components": [
@@ -335,6 +367,7 @@
     "assumption": "Drawable courtyard set aside as a park. A private amenity serving another development needs review with that principal use."
   },
   "flexible_meadow_grove_v1": {
+    "plannedAmenities": ["Meadow", "Shade trees", "Seating"],
     "variantId": "urban_pocket_park_v2",
     "revision": "flexible-outline-v1",
     "components": [
@@ -347,6 +380,7 @@
   "native-park:student_prairie_picnic_grove_v1--native-v1": {
     "variantId": "student_prairie_picnic_grove_v1",
     "revision": "21710e19c4b6368480eb761df99b29017083e1400dadadee33b9e9b7238d4b31",
+    "amenities": ["Picnic area"],
     "components": [
       [
         "Park"
@@ -364,6 +398,7 @@
   "native-park:student_neighbourhood_sports_green_v1--native-v1": {
     "variantId": "student_neighbourhood_sports_green_v1",
     "revision": "3cd5f45789349f6367ef0dbb51a36bb2db31a8e3161dd390dbba905d8878e6b3",
+    "amenities": ["Sports grounds"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -381,6 +416,7 @@
   "native-park:student_sensory_wellness_garden_v1--native-v1": {
     "variantId": "student_sensory_wellness_garden_v1",
     "revision": "6c3847fafbd9169537b4647a8dddc5e1bdc287af405ccaf9425966e817a24578",
+    "amenities": ["Sensory planting"],
     "components": [
       [
         "Park"
@@ -398,6 +434,7 @@
   "native-park:student_bicycle_pump_track_park_v1--native-v1": {
     "variantId": "student_bicycle_pump_track_park_v1",
     "revision": "5de7226e45bdda357d5f37707bf23c9857a544ab185ca5ddbd8171f6cd4b6e29",
+    "amenities": ["Bicycle pump track"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -415,6 +452,7 @@
   "native-park:student_urban_skate_plaza_v1--native-v1": {
     "variantId": "student_urban_skate_plaza_v1",
     "revision": "f8f39b1991f46f3c9b5281955b8e77d415fe02a5de25787d3203cd686554acd4",
+    "amenities": ["Skate plaza"],
     "components": [
       [
         "Outdoor Recreation Area"
@@ -428,5 +466,590 @@
     "conditions": [
       "Confirm public access, operator and the proposed activities. Shelters, structures, access, servicing and site conditions require separate review."
     ]
+  },
+  "native-park:student_stormwater_pond_v1--native-v1": {
+    "variantId": "student_stormwater_pond_v1",
+    "revision": "d141d628c3378e7c37e847229c06fc88b56f36c51229f9b71e58aa5f5f5fe526",
+    "amenities": ["Pond", "Walking loop"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored pond, pathway loop and planting. The geometry alone does not establish a stormwater facility, its drainage function, ownership or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Stormwater Pond & Pathway Loop exact native layout in nativeParks.json; build notes in docs/STORMWATER_POND_PARK_2026-11-19.md. No operating use has been established."
+    },
+    "review": "Confirm the drainage authority, public access and water safety measures before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_prairie_bowl_skate_park_v1--native-v1": {
+    "variantId": "student_prairie_bowl_skate_park_v1",
+    "revision": "28dd97ec98d22cdb3731e634b15c98166c7d32bbc3efa1bcfe2049912588883a",
+    "amenities": ["Skate bowl"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored prairie bowl skate park. The geometry alone does not establish its ownership, operation or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Bowl Skate Park exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_1_2026-11-21.md. No operating use has been established."
+    },
+    "review": "Confirm ownership, public access and operating responsibility before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_parkour_calisthenics_yard_v1--native-v1": {
+    "variantId": "student_parkour_calisthenics_yard_v1",
+    "revision": "089c65f5fefab4857b2d77b2bd9bb8c313efc1a032d5236e6327fcb339b9d2f9",
+    "amenities": ["Parkour", "Exercise equipment"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored parkour & calisthenics yard. The geometry alone does not establish its ownership, operation or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Parkour & Calisthenics Yard exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_1_2026-11-21.md. No operating use has been established."
+    },
+    "review": "Confirm ownership, public access and operating responsibility before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_walled_memorial_garden_v1--native-v1": {
+    "variantId": "student_walled_memorial_garden_v1",
+    "revision": "03956eb6ea3bb001df8302f29981de8e17416f805d339b28209200fa6e9cba99",
+    "amenities": ["Memorial garden"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Provisional classroom park program for the authored walled memorial garden. The geometry alone does not establish its ownership, operation or public access.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Walled Memorial Garden exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_1_2026-11-21.md. No operating use has been established."
+    },
+    "review": "Confirm ownership, public access and operating responsibility before assigning a land-use classification; the provisional Park screening is not confirmation of permission."
+  },
+  "native-park:student_community_ball_diamond_v1--native-v1": {
+    "variantId": "student_community_ball_diamond_v1",
+    "revision": "99921820ac461f1bebe11f7ef995eb06575b7564611f0372e2b4eac8b3e0bb0f",
+    "amenities": ["Ball diamond"],
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor ball diamond for organised and casual play; spectator seating, dugouts and field lights are part of the outdoor grounds, not a stadium.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Community Ball Diamond exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_2_2026-11-21.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, field lighting and hours of play. Dugouts, lights, fences, access, servicing and site conditions require separate review."
+    ]
+  },
+  "native-park:student_community_track_field_v1--native-v1": {
+    "variantId": "student_community_track_field_v1",
+    "revision": "9b7f12a5bd3962267dc3ac1b91fa59ea7b0946d5252a26002240284b7e36d010",
+    "amenities": ["Athletics track", "Sports field"],
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor athletics track and sports field for school and community use; no enclosed recreation centre or spectator stadium assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Community Track & Field exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_2_2026-11-21.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, scheduling and any lighting. Shelters, structures, access, servicing and site conditions require separate review."
+    ]
+  },
+  "native-park:student_village_green_cricket_v1--native-v1": {
+    "variantId": "student_village_green_cricket_v1",
+    "revision": "ebd51ad3aef3bb01b1f133b5e47c468d67acfec06142aa79fbd37a6a976208e0",
+    "amenities": ["Cricket ground", "Pavilion"],
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor cricket ground for club and community play; the pavilion is treated as an accessory clubhouse, not a separate assembly or commercial use.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Village Green Cricket Ground exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_2_2026-11-21.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator and the pavilion’s uses. The pavilion, fences, access, servicing and site conditions require separate review."
+    ]
+  },
+  "native-park:student_calgary_prairie_plaza_v1--native-v1": {
+    "variantId": "student_calgary_prairie_plaza_v1",
+    "revision": "861efd8d38862f7a7a355a092fc46108c38b487b8dd8806575de5fd152902c68",
+    "amenities": ["Market plaza"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Public plaza for gathering and seasonal markets; the market stalls are treated as temporary market use, not permanent retail.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Wind Plaza exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_3_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator and any market permits. Market stalls, shade structures, the wind screen and the reflecting pool require separate review."
+    ]
+  },
+  "native-park:student_clover_neighbourhood_park_v1--native-v1": {
+    "variantId": "student_clover_neighbourhood_park_v1",
+    "revision": "dc11eee4590c01a53235b6fb88a7b36f5c464ec8cd83b0000966b25d0db08342",
+    "amenities": ["Play area", "Picnic area"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Neighbourhood park for informal play, picnics and children’s play; no organised sports facility assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Clover Neighbourhood Park exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_3_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access and operator. The playground, shelter, fencing, access and site conditions require separate review."
+    ]
+  },
+  "native-park:student_prairie_sports_complex_v1--native-v1": {
+    "variantId": "student_prairie_sports_complex_v1",
+    "revision": "6a65f770eec529b05bb6ff652cc1a7c58709430bc2b70e57b2b20532d4f2b46e",
+    "amenities": ["Sports fields", "Fieldhouse"],
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor sports fields for league and community play; the fieldhouse is treated as accessory washrooms, storage and concession, not a recreation centre.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Sports Complex exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_3_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, field lighting and hours of play. The fieldhouse, lights, fences, parking, access and servicing require separate review."
+    ]
+  },
+  "native-park:student_creekside_mini_golf_v1--native-v1": {
+    "variantId": "student_creekside_mini_golf_v1",
+    "revision": "6c42838d5da4766390a9844049be150ae74d26af9a7d1e3b498163daa64b28d3",
+    "amenities": ["Mini golf"],
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Outdoor miniature golf course for public recreation; the starter hut is treated as an accessory kiosk, not retail.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Creekside Mini Golf exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_4_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator, fees and hours. The hut, creek, bridges, access and servicing require separate review."
+    ]
+  },
+  "native-park:student_boulder_block_park_v1--native-v1": {
+    "variantId": "student_boulder_block_park_v1",
+    "revision": "6f49865ba091d9a6f31ee44e12943d1f67cca5a3c2f90b431b6f0ece64113eae",
+    "amenities": ["Bouldering"],
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Free outdoor bouldering for public recreation; no climbing gym or commercial instruction assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Boulder Block Park exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_4_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access, operator and supervision. The blocks, fall surfacing, access and site conditions require separate review."
+    ]
+  },
+  "native-park:student_prairie_pollinator_meadow_v1--native-v1": {
+    "variantId": "student_prairie_pollinator_meadow_v1",
+    "revision": "cc9c8fcde6faa8f9b7f3c4a25b2d40d910c847046c625843833c21e1bc67bc5d",
+    "amenities": ["Pollinator meadow"],
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Naturalized park meadow for public enjoyment and pollinator habitat; no restricted natural-area status assumed.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Prairie Pollinator Meadow exact native layout in nativeParks.json; build notes in docs/PARK_BATCH_4_2026-11-22.md. Educational operating programme; existing cited Park (s.249) or Outdoor Recreation Area (s.248) rules supply the district screening."
+    },
+    "conditions": [
+      "Confirm public access and maintenance. Planting establishment, bee hotels, access and site conditions require separate review."
+    ]
+  },
+  "neighbourhood_park": {
+    "variantId": "neighborhood_park_v0",
+    "revision": "neighborhood-rustic-v5",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Local recreation and play space fitted to the drawn boundary.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Neighbourhood park (neighbourhood_park). Assumed public recreation programme."
+    }
+  },
+  "native-park:court_only_basketball_v1--native-v1": {
+    "variantId": "court_only_basketball_v1",
+    "revision": "6392a787429c551108dd2d99912b690816d838035400d322883c7952f3423117",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Standalone outdoor court for sports.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Basketball court only (native-park:court_only_basketball_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Basketball court"
+    ],
+    "review": "Confirm public access and whether the court is part of a larger facility."
+  },
+  "native-park:court_only_tennis_v1--native-v1": {
+    "variantId": "court_only_tennis_v1",
+    "revision": "eed1f8f2dd6a444847b93f1a5e98dd297cba50409dd456b2b19e2119d84ab8b5",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Standalone outdoor court for sports.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Tennis court only (native-park:court_only_tennis_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Tennis court"
+    ],
+    "review": "Confirm public access and whether the court is part of a larger facility."
+  },
+  "native-park:court_only_pickleball_v1--native-v1": {
+    "variantId": "court_only_pickleball_v1",
+    "revision": "9d6876edb170afc909a8cad57260c599cf6b09fd16bc97023c3e1d9c35fdd351",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Standalone outdoor court for sports.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Pickleball court only (native-park:court_only_pickleball_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Pickleball court"
+    ],
+    "review": "Confirm public access and whether the court is part of a larger facility."
+  },
+  "native-park:court_only_beach_volleyball_v1--native-v1": {
+    "variantId": "court_only_beach_volleyball_v1",
+    "revision": "1ce0ad75c0496a1eda8855d6ba8db37c439e1e77260cb038a0e77b4cb1b27aa8",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Standalone outdoor court for sports.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Beach volleyball court only (native-park:court_only_beach_volleyball_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Beach volleyball court"
+    ],
+    "review": "Confirm public access and whether the court is part of a larger facility."
+  },
+  "native-park:tanner_springs_park_original_v1--native-v1": {
+    "variantId": "tanner_springs_park_original_v1",
+    "revision": "052d98a713684e16ed319fc86485016b1d72c53d038eb6a791e985d6753a74ac",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes an urban nature park.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Tanner Springs Park (native-park:tanner_springs_park_original_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Water garden"
+    ],
+    "review": "Confirm the drainage function and public access."
+  },
+  "native-park:calgary_riverfront_terrace_original_v1--native-v1": {
+    "variantId": "calgary_riverfront_terrace_original_v1",
+    "revision": "9d11894972dcda5ac3f7ef47a5f6506a9de5c65675addd9c9068958f1a11cad3",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes a public riverside open space.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Calgary Riverfront Terrace (native-park:calgary_riverfront_terrace_original_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Riverfront terrace"
+    ],
+    "review": "Check river setbacks and flood restrictions."
+  },
+  "native-park:floodable_sports_square_dry_v1--native-v1": {
+    "variantId": "floodable_sports_square_dry_v1",
+    "revision": "da7944e74735d779fd39194387f242cea5d2bac46b82185c9b3b09dc39bd6308",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Floodable sports space shown in its dry state.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Floodable Sports Square (native-park:floodable_sports_square_dry_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Sports square"
+    ],
+    "review": "Check drainage function and safe access before relying on recreation space."
+  },
+  "native-park:floodable_sports_square_ponded_v1--native-v1": {
+    "variantId": "floodable_sports_square_ponded_v1",
+    "revision": "ea307d5b1b8e29377bab29a8968c89926fef5f61c9783d2e8713395192869d5b",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Floodable sports space shown in its ponded state.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Floodable Sports Square (native-park:floodable_sports_square_ponded_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Temporary ponding"
+    ],
+    "review": "Check drainage function and safe access before relying on recreation space."
+  },
+  "native-park:four_season_hill_skating_trail_winter_v1--native-v1": {
+    "variantId": "four_season_hill_skating_trail_winter_v1",
+    "revision": "d7ca26b5bd25ab884c4dd790887f162337ee92f92546e19450df66ac0ed4ae07",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Seasonal hill park.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Four-Season Hill & Skating Trail (native-park:four_season_hill_skating_trail_winter_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Skating trail"
+    ],
+    "review": "Verify winter operations and whether an outdoor recreation use is required."
+  },
+  "native-park:four_season_hill_skating_trail_summer_v1--native-v1": {
+    "variantId": "four_season_hill_skating_trail_summer_v1",
+    "revision": "853e9a965459944e483993ab4b2af20fb66b470b31bafaa5e2b4a8cbc78c42d5",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Seasonal hill park.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Four-Season Hill & Skating Trail (native-park:four_season_hill_skating_trail_summer_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Recreation hill"
+    ],
+    "review": "Verify winter operations and whether an outdoor recreation use is required."
+  },
+  "native-park:landform_playground_original_v1--native-v1": {
+    "variantId": "landform_playground_original_v1",
+    "revision": "1bc05306f0faecb138f9f5a4075f7121a5a64fbe540195b0aea791a923ae5f89",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Informal outdoor play on sculpted terrain.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Landform Playground (native-park:landform_playground_original_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Landform play"
+    ],
+    "review": "Check the operator, public access and any programmed events."
+  },
+  "native-park:green_schoolyard_original_v1--native-v1": {
+    "variantId": "green_schoolyard_original_v1",
+    "revision": "67a36b0e30cb0191068c8d1ebd275f59a2796a77a8901e802d62b99296341bed",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes recreational open space on school grounds.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Green Schoolyard (native-park:green_schoolyard_original_v1--native-v1). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Schoolyard"
+    ],
+    "review": "Confirm school ownership, access and whether play is accessory to the school."
+  },
+  "claude_public_realm:halifax-public-gardens-park-only:9282a9ffd6a3": {
+    "variantId": "halifax_public_gardens_v0",
+    "revision": "9282a9ffd6a31997407cff90ebaea2c95e7ece983746d33e42f1c6e9ae154b79",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes a public ornamental garden.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Halifax Public Gardens - fixed native (claude_public_realm:halifax-public-gardens-park-only:9282a9ffd6a3). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Display gardens"
+    ],
+    "review": "Check the operator, public access and any programmed events."
+  },
+  "claude_public_realm:ice-rink-market-square-park-only:6a578c3c8e3c": {
+    "variantId": "outdoor_ice_rink_v0",
+    "revision": "6a578c3c8e3c54b729d50d83da473a52c1e039664c498ca4603343ee47bdd7a8",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Assumes an outdoor skating rink with seasonal markets.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Ice Rink Market Square - fixed native (claude_public_realm:ice-rink-market-square-park-only:6a578c3c8e3c). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Ice rink",
+      "Market square"
+    ],
+    "review": "Check separate market use, event frequency and seasonal operations."
+  },
+  "claude_public_realm:princes-island-park:498a973435fc": {
+    "variantId": "calgary_princes_island_v0",
+    "revision": "498a973435fc8bc077084d3ee630babc55574a7365fdbd978a1cea742525a0ec",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes public island parkland.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Princes Island Park - fixed native (claude_public_realm:princes-island-park:498a973435fc). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Island parkland"
+    ],
+    "review": "Check flood constraints, event use and public access."
+  },
+  "claude_trial_ice_rink_market_square": {
+    "variantId": "outdoor_ice_rink_v0",
+    "revision": "1a0ca9fbffcb84fa1978280572934f19400145852353907a317c66e116ae3f75",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Assumes an outdoor skating rink with seasonal markets.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Ice Rink Market Square (claude_trial_ice_rink_market_square). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Ice rink",
+      "Market square"
+    ],
+    "review": "Check separate market use, event frequency and seasonal operations."
+  },
+  "claude_trial_halifax_public_gardens_park_only": {
+    "variantId": "halifax_public_gardens_v0",
+    "revision": "d94cefb6028ef823e075e5e9e229bdab8c1d0b8d2a6a24fcb30ab64d4a368250",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes a public ornamental garden.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Halifax Public Gardens — park only (claude_trial_halifax_public_gardens_park_only). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Display gardens"
+    ],
+    "review": "Check the operator, public access and any programmed events."
+  },
+  "claude_trial_ice_rink_market_square_park_only": {
+    "variantId": "outdoor_ice_rink_v0",
+    "revision": "6a578c3c8e3c54b729d50d83da473a52c1e039664c498ca4603343ee47bdd7a8",
+    "components": [
+      [
+        "Outdoor Recreation Area"
+      ]
+    ],
+    "assumption": "Assumes an outdoor skating rink with seasonal markets.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Ice Rink Market Square — park only (claude_trial_ice_rink_market_square_park_only). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Ice rink",
+      "Market square"
+    ],
+    "review": "Check separate market use, event frequency and seasonal operations."
+  },
+  "claude_trial_stepped_terraced_plaza_park_only": {
+    "variantId": "stepped_terraced_plaza_v0",
+    "revision": "c564869a31bef9348b9802574f837fec536846223ca1a9dcd5a08a3f594e3eb2",
+    "components": [
+      [
+        "Park"
+      ]
+    ],
+    "assumption": "Assumes a landscaped gathering space.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Stepped Terraced Plaza — park only (claude_trial_stepped_terraced_plaza_park_only). Assumed public recreation programme."
+    },
+    "amenities": [
+      "Stepped terraces"
+    ],
+    "review": "Check the operator, public access and any programmed events."
   }
 }

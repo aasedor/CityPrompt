@@ -1836,8 +1836,8 @@
         "development_archetype_label": "Buff-brick infill",
         "native_home_plot": false,
         "native_plot_axes": true,
-        "floors": 2,
-        "floor_count": 2
+        "floors": 3,
+        "floor_count": 3
       },
       "nativeDimensions": [
         16.100000381469727,
@@ -2065,8 +2065,8 @@
         "development_archetype_label": "SoHo cast-iron loft",
         "native_home_plot": false,
         "native_plot_axes": true,
-        "floors": 5,
-        "floor_count": 5
+        "floors": 3,
+        "floor_count": 3
       },
       "nativeDimensions": [
         24.68000030517578,
@@ -2147,8 +2147,8 @@
         "development_archetype_label": "Terraced garden mid-rise",
         "native_home_plot": false,
         "native_plot_axes": true,
-        "floors": 3,
-        "floor_count": 3
+        "floors": 4,
+        "floor_count": 4
       },
       "nativeDimensions": [
         34.47100067138672,
@@ -2229,8 +2229,8 @@
         "development_archetype_label": "Timber-screen townhouse",
         "native_home_plot": false,
         "native_plot_axes": true,
-        "floors": 2,
-        "floor_count": 2
+        "floors": 5,
+        "floor_count": 5
       },
       "nativeDimensions": [
         14.342480182647705,
@@ -2638,8 +2638,8 @@
         "development_archetype_label": "Beltline mixed-use mid-rise",
         "native_home_plot": false,
         "native_plot_axes": true,
-        "floors": 4,
-        "floor_count": 4
+        "floors": 5,
+        "floor_count": 5
       },
       "nativeDimensions": [
         34.15999984741211,
@@ -2966,7 +2966,7 @@
         "method": "RLASM 6.1"
       },
       "calgaryGuide": {
-        "groupId": "mixed",
+        "groupId": "offices",
         "basis": "design_reference"
       },
       "reshapeMode": "fixed_native",

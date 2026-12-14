@@ -12,6 +12,7 @@ import { hasFixedBuildingFootprint } from '@/features/pickPlace/buildingFootprin
  */
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { canRemoveCorners, removeCorner } from '@/features/pickPlace/boundaryEdit';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { EastNorthUpFrame, TilesRendererContext } from '3d-tiles-renderer/r3f';
@@ -56,6 +57,7 @@ function isBuildableZoneType(zoneType: string | null | undefined): boolean {
 interface GlobeEditModeProps {
   zone: SiteZone;
   allowFootprintResize?: boolean;
+  verticesOnly?: boolean;
   zones?: SiteZone[];
   terrainHeight: number;
   onZoneUpdated: (zoneId: string, coordinates: number[][]) => boolean | void;
@@ -193,6 +195,7 @@ function getTerrainProbePoints(
 export function GlobeEditMode({
   zone,
   allowFootprintResize = true,
+  verticesOnly = false,
   zones = [],
   terrainHeight,
   onZoneUpdated,
@@ -203,6 +206,7 @@ export function GlobeEditMode({
   const tiles = useContext(TilesRendererContext);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [selectedCorner, setSelectedCorner] = useState<number | null>(null);
   const [liveCoords, setLiveCoords] = useState<number[][] | null>(null);
   const [liveRouteControls, setLiveRouteControls] = useState<number[][] | null>(null);
   const [pendingCommitCoords, setPendingCommitCoords] = useState<number[][] | null>(null);
@@ -221,6 +225,27 @@ export function GlobeEditMode({
       : savedRouteControls ?? extractCenterline(renderedCoords))
     : renderedCoords;
   const zoneCentroid = useMemo(() => computeCentroid(zone.coordinates), [zone.coordinates]);
+  const cornersRemovable = !verticesOnly && !routeEditing && canRemoveCorners(zone);
+  useEffect(() => { setSelectedCorner(null); }, [zone.id, zone.coordinates]);
+  const removeSelectedCorner = useCallback((index: number) => {
+    const next = removeCorner(zone.coordinates, index);
+    if (!next) return;
+    setSelectedCorner(null);
+    pendingCommitSourceRef.current = zone;
+    setPendingCommitCoords(next);
+    if (onZoneUpdated(zone.id, next) === false) { setPendingCommitCoords(null); setLiveCoords(null); }
+  }, [onZoneUpdated, zone]);
+  useEffect(() => {
+    if (selectedCorner === null || !cornersRemovable) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelectedCorner(selectedCorner); }
+      if (event.key === 'Escape') setSelectedCorner(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cornersRemovable, removeSelectedCorner, selectedCorner]);
 
   // Disable/enable GlobeControls during drag
   const setControlsEnabled = useCallback((enabled: boolean) => {
@@ -245,7 +270,7 @@ export function GlobeEditMode({
   );
   const storedTerrainHeight = Number.isFinite(storedTerrain) ? storedTerrain : null;
   const filterObjectHeights = shouldFilterObjectTerrainHeight(zone.zone_type);
-  const preparedTerrainHeight = resolvePreparedSiteTerrainForZone(zone, zones, terrainHeight);
+  const preparedTerrainHeight = verticesOnly ? terrainHeight : resolvePreparedSiteTerrainForZone(zone, zones, terrainHeight);
   const zoneTerrainHeight = preparedTerrainHeight ?? resolveZoneTerrainHeight(
     sampledTerrainHeight,
     storedTerrainHeight,
@@ -679,10 +704,14 @@ export function GlobeEditMode({
   ]);
 
   // Start dragging a vertex
+  const vertexDragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => vertexDragCleanup.current?.(), []);
+
   const handleVertexPointerDown = useCallback((index: number, e: any) => {
     if (isFixedNativeScene(zone.properties)) return;
     e.stopPropagation();
     onInteractionStart?.();
+    setSelectedCorner(index);
     setDragIndex(index);
     setControlsEnabled(false); // Disable globe orbit during vertex drag
     gl.domElement.style.cursor = 'grabbing';
@@ -706,7 +735,7 @@ export function GlobeEditMode({
       if (isFixedSectionStreet(zone) && !pe.altKey) {
         const line = snapStreetToBoundary(extractCenterline(newCoords), streetSectionWidth(zone), getActiveSiteBoundary(zones), zone.properties ?? {});
         newCoords = bufferLineToPolygon(line, streetSectionWidth(zone));
-        const snapped = snapStreetEndpoint(line, index, zones, zone.id, streetSectionWidth(zone));
+        const snapped = snapStreetEndpoint(line, index, zones, zone.id, streetSectionWidth(zone), zone.properties);
         if (snapped !== line) newCoords = bufferLineToPolygon(snapped, streetSectionWidth(zone));
       }
       if (isFixedSectionStreet(zone)) newCoords = snapConnectedStreetEdit(zone, newCoords, zones);
@@ -724,8 +753,8 @@ export function GlobeEditMode({
       } else setLiveCoords(newCoords);
     };
 
-    const handlePointerUp = () => {
-      const finalCoords = dragRef.current.zoneId === zone.id && dragRef.current.coords.length > 0
+    const handlePointerUp = (event: Event) => {
+      const finalCoords = (!verticesOnly || event.type === 'pointerup') && dragRef.current.zoneId === zone.id && dragRef.current.coords.length > 0
         ? dragRef.current.coords.map((coord) => [...coord])
         : null;
 
@@ -741,14 +770,16 @@ export function GlobeEditMode({
         setLiveCoords(null);
         setLiveRouteControls(null);
       }
-      // Clear drag state
+      setDragIndex(null);
+      stopDragging();
+    };
+    const stopDragging = () => {
       dragRef.current.zoneId = null;
       dragRef.current.type = null;
       dragRef.current.vertexIndex = -1;
       dragRef.current.coords = [];
       dragRef.current.version++;
 
-      setDragIndex(null);
       originalCoordsRef.current = null;
       setControlsEnabled(true);
       gl.domElement.style.cursor = '';
@@ -756,18 +787,20 @@ export function GlobeEditMode({
       ownerWindow.removeEventListener('pointerup', handlePointerUp);
       ownerWindow.removeEventListener('pointercancel', handlePointerUp);
       ownerWindow.removeEventListener('blur', handlePointerUp);
+      vertexDragCleanup.current = null;
     };
 
+    vertexDragCleanup.current = stopDragging;
     ownerWindow.addEventListener('pointermove', handlePointerMove);
     ownerWindow.addEventListener('pointerup', handlePointerUp);
     ownerWindow.addEventListener('pointercancel', handlePointerUp);
     ownerWindow.addEventListener('blur', handlePointerUp);
-  }, [dragRef, gl, onInteractionStart, onZoneUpdated, pointerToLatLng, renderedCoords, routeEditing, savedRouteControls, setControlsEnabled, zone, zones]);
+  }, [dragRef, gl, onInteractionStart, onZoneUpdated, pointerToLatLng, renderedCoords, routeEditing, savedRouteControls, setControlsEnabled, verticesOnly, zone, zones]);
 
   return (
     <>
       {/* Invisible drag surface for body drag */}
-      {dragSurfaceGeo && (
+      {!verticesOnly && dragSurfaceGeo && (
         <EastNorthUpFrame
           lat={dragSurfaceGeo.centroid[1] * DEG_TO_RAD}
           lon={dragSurfaceGeo.centroid[0] * DEG_TO_RAD}
@@ -811,7 +844,7 @@ export function GlobeEditMode({
       )}
 
       {/* Vertex handles — HTML-based for reliable click/drag */}
-      {rotationHandle && (
+      {!verticesOnly && rotationHandle && (
         <EastNorthUpFrame
           lat={rotationHandle.centroid[1] * DEG_TO_RAD}
           lon={rotationHandle.centroid[0] * DEG_TO_RAD}
@@ -875,7 +908,7 @@ export function GlobeEditMode({
         </EastNorthUpFrame>
       )}
 
-      {allowFootprintResize && !isFixedNativeScene(zone.properties) && !hasNativePark(zone) && assetForZone(zone)?.reshapeMode !== 'fixed_native' && !hasFixedBuildingFootprint(assetForZone(zone)) && handleCoords.map((coord, i) => (
+      {allowFootprintResize && !zone.properties?.studio_design && !isFixedNativeScene(zone.properties) && !hasNativePark(zone) && assetForZone(zone)?.reshapeMode !== 'fixed_native' && !hasFixedBuildingFootprint(assetForZone(zone)) && handleCoords.map((coord, i) => (
         <EastNorthUpFrame
           key={`edit-v-${i}`}
           lat={coord[1] * DEG_TO_RAD}
@@ -902,6 +935,11 @@ export function GlobeEditMode({
           </mesh>
           {/* Visible dot via HTML — pointer events ENABLED for reliable click-through */}
           <Html center zIndexRange={GLOBE_SCENE_HTML_Z_INDEX_RANGE}>
+            <div className={verticesOnly ? 'relative grid size-11 place-items-center' : 'relative'}
+              aria-label={verticesOnly ? `Drag study corner ${i + 1}` : undefined}
+              title={verticesOnly ? `Drag corner ${i + 1}` : undefined}
+              style={verticesOnly ? { touchAction: 'none', cursor: dragIndex === i ? 'grabbing' : 'grab' } : undefined}
+              onPointerDown={verticesOnly ? event => { event.stopPropagation(); handleVertexPointerDown(i,event); } : undefined}>
             <div
               className={`rounded-full border-2 shadow-lg transition-transform duration-150 ${
                 dragIndex === i
@@ -910,8 +948,8 @@ export function GlobeEditMode({
                     ? 'h-6 w-6 border-white bg-white scale-110'
                     : 'h-5 w-5 border-white bg-white/90'
               }`}
-              style={{ cursor: dragIndex === i ? 'grabbing' : 'grab' }}
-              title={routeEditing ? `Drag route point ${i+1}` : `Drag corner ${i+1}`}
+              style={{ cursor: dragIndex === i ? 'grabbing' : 'grab', pointerEvents: verticesOnly ? 'none' : undefined }}
+              title={verticesOnly ? undefined : routeEditing ? `Drag route point ${i+1}` : `Drag corner ${i+1}`}
               onPointerDown={(e) => {
                 e.stopPropagation();
                 handleVertexPointerDown(i, e as any);
@@ -919,6 +957,14 @@ export function GlobeEditMode({
               onPointerEnter={() => { setHoveredIndex(i); gl.domElement.style.cursor = 'grab'; }}
               onPointerLeave={() => { if (hoveredIndex === i) setHoveredIndex(null); if (dragIndex === null) gl.domElement.style.cursor = ''; }}
             />
+            {cornersRemovable && selectedCorner === i && dragIndex === null && <button type="button"
+              aria-label={`Remove corner ${i + 1}`} title="Remove this corner (Delete key)"
+              className="absolute left-1/2 top-7 min-h-11 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-white bg-red-700 px-3 text-xs font-bold text-white shadow-lg"
+              onPointerDown={event => event.stopPropagation()}
+              onClick={event => { event.stopPropagation(); removeSelectedCorner(i); }}>
+              Remove corner
+            </button>}
+            </div>
           </Html>
         </EastNorthUpFrame>
       ))}

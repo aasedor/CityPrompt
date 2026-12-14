@@ -1,0 +1,880 @@
+{
+ "schema": "cityprompt.rlasm-independent-review@1",
+ "candidate": "vancouver-special-1970s-clay-v006",
+ "archetype_id": "vancouver_special",
+ "variant_id": "special_original_1970s",
+ "variant_index": 0,
+ "variant_label": "Original 1970s",
+ "model_path": "artifacts/vs/v006/vancouver-special-1970s-clay-v006.glb",
+ "model_sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
+ "model_bytes": 598416,
+ "previous_candidate": "vancouver-special-1970s-clay-v004",
+ "previous_review": "artifacts/vs/v004/independent-review.json",
+ "reviewer": "Independent AI reviewer with no builder context. For this review I opened only the v006 GLB, the three locked catalogue references, the shared review.html renderer, the builder's 19 v006 renders and 4 phone boards, docs/RLASM_LATEST_METHOD.md, my own v004 review folder and record, and my own scripts and renders. I did not open build.py, verify.py, boards.py, render.cjs, cameras.json, test_vancouver_special.py, README.md, candidate.json, prework-manifest.json, the pilot evidence/ or integration/ folders, any build-report.json, prework-manifest.json or delivery-verification.json, or any artifacts/vs version other than v004 (my own review folder) and v006.",
+ "reviewed_utc": "2026-12-02T18:28:47Z",
+ "method": "RLASM 6.1",
+ "method_document": "docs/RLASM_LATEST_METHOD.md",
+ "scope": "architectural clay only; not keeper, runtime or publication approval",
+ "holistic_review_performed": true,
+ "decision": "architectural_clay_pass",
+ "architectural_clay_pass": true,
+ "keeper_approval": false,
+ "runtime_approval": false,
+ "publication_approval": false,
+ "lifecycle_recommendation": "architectural_clay_pass (independent zero P0/P1); keeper, runtime and publication remain separate checkpoints",
+ "unresolved_p0": 0,
+ "unresolved_p1": 0,
+ "unresolved_p2": 2,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 2
+ },
+ "summary": "v006 resolves the v004 blocker with real construction: the projecting west bay with a closed underside and full-height return, and the balcony and upper wall set back over the brick, now match both locked views. Roof pitch and upper datums now measure the same as the street view, and the bay window, landing, door pulls, rail winding and brick bond are fixed. The model is a clean, closed and plausible clay of this exact variant. Two hygiene P2s remain: a far-range hairline from hidden partitions and hidden coplanar inner faces.",
+ "inspected_files": [
+  {
+   "path": "artifacts/vs/v006/vancouver-special-1970s-clay-v006.glb",
+   "role": "candidate model (GLB, texture-free)",
+   "sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
+   "bytes": 598416,
+   "inspection": "Parsed with my own loader (17 meshes, 17 materials, 0 images, 0 textures, 10,899 triangles, all materials double-sided); split into 2,535 connected parts; ran contact, coplanarity, normal/winding, T-junction, mortar-joint and inward envelope ray-cast checks; rendered 50+ own views through review.html (plus a reviewer copy that can hide materials)."
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/vancouver-special/variant_0.png",
+   "role": "locked reference: street view (front)",
+   "sha256": "d35ea463c540674c43ba6c8d2162a7dfad9b21be7d4924dbd008054519bf7a28",
+   "bytes": 1198511,
+   "inspection": "Full resolution and zoomed gridded crops; the same 22 hand-picked pixels as my v004 review refit to v006 model points (RMS 7.55 px); automatic rake trace; projected v006 bay return, east corner, balcony and landing corners against picked pixels; my fitted render overlaid."
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/vancouver-special/variant_0_angle_60.jpg",
+   "role": "locked reference: oblique",
+   "sha256": "052e9e31318baf4bf7e87f6b0e5145554646ce8908145baf91209ae160863236",
+   "bytes": 869740,
+   "inspection": "Full resolution and zoomed; side-by-side with the builder match_oblique (unchanged camera) for the bay return, window datums, balcony, landing, side stair and roof."
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/vancouver-special/variant_0_angle_90.jpg",
+   "role": "locked reference: roof view (top)",
+   "sha256": "4eb1722a8e99aee70058e16088affb1097b1cd6e18de1d3165dab7ee76d96c19",
+   "bytes": 846284,
+   "inspection": "Full resolution; own pinhole fit with v006 heights, with house depth fixed and free; builder match_top edge overlay."
+  },
+  {
+   "path": "tools/catalogue_vancouver_special_pilot/review.html",
+   "role": "shared review renderer (read only)",
+   "sha256": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f",
+   "bytes": 5347,
+   "inspection": "Unchanged (same SHA-256 as at the v004 review); drove it with my own Playwright script. My copy with a material-hide option lives in my review folder; the original was not edited."
+  },
+  {
+   "path": "artifacts/vs/v004/independent-review.json",
+   "role": "my previous review record (v004)",
+   "sha256": "6133673a28020a3fdc613359f12984f1acc4f3397474ffc492dbe99cd8e487e2",
+   "bytes": 43355,
+   "inspection": "Source of the previous finding list for previous_findings_status."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/match_front.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "b261eb439de6566226b6c780820fdc3ef723d0b2f0b1cb1ae4d9af625605131d",
+   "bytes": 491695,
+   "inspection": "Edge-overlaid on the matching reference and compared in paired crops."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/match_oblique.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "5912367efd06472f06b3e9818a70afd6133cf74571ae5f5194f60c5b4e65b0be",
+   "bytes": 564619,
+   "inspection": "Edge-overlaid on the matching reference and compared in paired crops."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/match_top.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "20332be59bf501e6c016f94023a3e32e7e2bf4fb29b2aa18bc736be45c6589e2",
+   "bytes": 171870,
+   "inspection": "Edge-overlaid on the matching reference and compared in paired crops."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/front.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "6458d618c8f8edeaaf89d7e7dd82c89ae2f5c819e7461f33ab5dd408e890e4f1",
+   "bytes": 694675,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/front_corner.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "17250ddf8f1cafc8c8bf26a64f28426aebcea4f2cd306f2732240b85ef5e26a5",
+   "bytes": 536056,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/aerial.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "7b795dfe7981001f3eadaca2349fcb4bc81f0af7695b68b69b9b92881166f76a",
+   "bytes": 521839,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/top.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "cb1c8d2139b39620776bb95ec1b7835a8a88d8ff55de01b1152b775f6dead976",
+   "bytes": 291459,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/left_side.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "231a29b84e0fd2416a9eab021cdc2a7252559eac35b6e4f523852bbdc74b4a67",
+   "bytes": 329947,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/right_side.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "63cce01288906537d98d9a72f0de65131d6735ec254662c75132b53e8fcc2cfa",
+   "bytes": 382554,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/rear.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "75b6805596cf555baf007697118ee2b0dc62f627a32363c0a5844b457019addc",
+   "bytes": 373747,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/rear_side.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "e0e638ca0a3bad464df183ae4ca94bd591883740dc9158cac4b5841a79517c2b",
+   "bytes": 376952,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/facade_close.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "f2b10e097a3bab6ab048d6bc147bbbdba6036c3dd1b86f2b4fea4f349413aff5",
+   "bytes": 1247061,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/architecture_close.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "337d9fdc021ffc0fe7caaaff9f076a5171ad869f7c9f2b1fabdc3bbdb4134e12",
+   "bytes": 1913665,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/glass_close.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "b5886ba806f4935237300e85480c55a1585d190cf52c92f80fb22123057663a6",
+   "bytes": 2333178,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/entrance_contact.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "92aff83ab0293b430f459c1b56a8c059f2e1e6736a9390269a8ff81b447d4c7c",
+   "bytes": 1324560,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/side_entrance.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "fba33ad0880532b09381258cbad4e2097f7e16a13681a9ef7d0e89f9cec5ff70",
+   "bytes": 694189,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/balcony_contact.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "74547a82c8c4adcafa13db65c8e063d0707f69c4ae4852710c64db0233a828d3",
+   "bytes": 1387383,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/roof_contact.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "f52a3516538ad5d13ffc378c562f3be6e29749653984468dcd0c955c559c672d",
+   "bytes": 1243273,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/renders/soffit_contact.png",
+   "role": "builder evidence render (not treated as proof)",
+   "sha256": "40aa0e7303617d8fe52c1bef624d479fb655acafd6b8839275d7d6f06291cf45",
+   "bytes": 972235,
+   "inspection": "Opened and checked against my own renders of the same GLB."
+  },
+  {
+   "path": "artifacts/vs/v006/boards/phone-street.png",
+   "role": "builder phone board 1080x1920 (not treated as proof)",
+   "sha256": "21e5a3f60e7f4a23315d7abae63c6b264d96923eb8c0f2254e8d1011051f6b48",
+   "bytes": 1682949,
+   "inspection": "Opened at full resolution; checked phone-scale reading of silhouette, bay step, balcony and roof."
+  },
+  {
+   "path": "artifacts/vs/v006/boards/phone-oblique.png",
+   "role": "builder phone board 1080x1920 (not treated as proof)",
+   "sha256": "c095493511062679af0150975f02001949628ecadfd95effee5d4b265eba8476",
+   "bytes": 1987122,
+   "inspection": "Opened at full resolution; checked phone-scale reading of silhouette, bay step, balcony and roof."
+  },
+  {
+   "path": "artifacts/vs/v006/boards/phone-roof.png",
+   "role": "builder phone board 1080x1920 (not treated as proof)",
+   "sha256": "ad2e7e1489233a6b412a050bf9516cf8dcf684ddebcc07b38c2e3fb87c9883f7",
+   "bytes": 1471919,
+   "inspection": "Opened at full resolution; checked phone-scale reading of silhouette, bay step, balcony and roof."
+  },
+  {
+   "path": "artifacts/vs/v006/boards/phone-construction.png",
+   "role": "builder phone board 1080x1920 (not treated as proof)",
+   "sha256": "8707e6b0b8c5503888e6f5a534c4f0a24a4b514e6659a22aa8221008dc29ff14",
+   "bytes": 994443,
+   "inspection": "Opened at full resolution; checked phone-scale reading of silhouette, bay step, balcony and roof."
+  }
+ ],
+ "findings": [
+  {
+   "id": "VS6-IR-P2-01",
+   "severity": "P2",
+   "title": "Faint 1-px vertical lines still show on the east stucco at long range where the lower interior partition meets the wall",
+   "evidence": "In my 120 m east view (renders/f_east_far_120m.png, crops/far_east_hairline.png) two faint lines at y 6.4 and 6.5 m run the height of the lower storey, about 23 grey levels darker than the wall. The builder right_side.png shows the same faint line. The same view with CLAY_INTERIOR and CLAY_FLOOR hidden (my reviewer copy of review.html, renders/h_east_far_no_interior*.png) has no line (line strength -24.3 to -0.1), with or without AO. Exact ray casts at those pixels hit the stucco first at x = 11.5, and the east wall plane is covered there by one large triangle with no seam. So this is hidden interior geometry bleeding through at long range in the review renderer, most likely limited depth precision, not a crack. Running the partitions 20 mm into the lining (v006) did not remove it.",
+   "required_change": "Optional: stop the interior partitions 0.05-0.10 m short of the shell inner lining, or drop the interior partitions from the far LOD, and re-check right_side and a 100 m+ east view. Not visible at street or oblique range."
+  },
+  {
+   "id": "VS6-IR-P2-02",
+   "severity": "P2",
+   "title": "Hidden coplanar inner faces remain (shell inner faces vs interior linings); frame-to-reveal slots now 0.5 mm (hygiene only)",
+   "evidence": "Coplanar overlaps between stucco/brick inner faces and the interior linings remain (stucco/interior 10.4 m2 at x 0.3, x 11.2, y 0, y 12.2; brick/interior 3.2 m2 at y 0.3; zfight_candidates.json). None is visible in any of my through-glass renders. Frames now sit 0.5 mm off the reveals (e.g. east lower window frame y 4.7005-5.8995 in a 4.70-5.90 opening). Only rays exactly on a head plane (3 of 7,625 per side wall) still pass through, which is sub-pixel at any review range (envelope_rays2.json).",
+   "required_change": "Optional clean-up: inset the interior linings 2-5 mm from the shell inner faces, or remove the duplicated faces."
+  }
+ ],
+ "previous_findings_status": [
+  {
+   "id": "VS4-IR-P1-01",
+   "severity_was": "P1",
+   "status": "resolved",
+   "evidence": "The upper front is now two planes. The bay is x 0-4.4 at y = -0.3 with a closed underside (528/528 rays hit surface). Its east return (x = 4.4, y -0.3..0) runs from the deck at 3.40 to the rake soffit at 7.067 (438/438). The set-back wall is at y = 0 from x 4.4 to 11.5. Street view: the east upper corner now projects to 658-659 px against about 661.5 px in the reference, so the 10-12 px jog is gone. The bay return projects to 267.1 px against the reference shading edge at about 267 px. Oblique: the return face and the recessed balcony wall now read as in the reference (crops/pair_oblique_upper.png). My street refit improved from 9.7 to 7.55 px RMS. The soffit step, outlookers (bay ones to y -0.3, set-back ones to y 0) and balcony returns meet the right planes (renders/n_bay_return_close.png, n_soffit_step_under.png, n_balcony_west_end.png, n_east_corner_upper.png)."
+  },
+  {
+   "id": "VS4-IR-P2-01",
+   "severity_was": "P2",
+   "status": "resolved",
+   "evidence": "Model rake measured from the GLB: (7.564 - 6.40)/6.35 = 0.1833, i.e. 2.2:12. The reference rake traced with the v006 camera gives 2.23:12 and 2.21:12; the method recovers 2.2:12 on my own render of the GLB. The gable-peak residual fell from 22.7 to 2.4 px. With heights left free the fit moves the ridge by -0.033 m, the eave by -0.001 m and the upper openings by 0.001 m, so the datums now agree. Upper sills and heads are at 4.65/5.75 (side sills 4.75), and the plate is at 6.10."
+  },
+  {
+   "id": "VS4-IR-P2-02",
+   "severity_was": "P2",
+   "status": "resolved",
+   "evidence": "The bay window is now three lights with mullions centred at 1.35 and 2.75 m in a 0.80-3.30 m opening (FRAME#34, #35). It reads narrow-wide-narrow in renders/n_bay_underside.png and n_bay_return_close.png, as in the references."
+  },
+  {
+   "id": "VS4-IR-P2-03",
+   "severity_was": "P2",
+   "status": "resolved",
+   "evidence": "The landing now spans x 4.45-6.70 (CONCRETE#5). Its front-west top corner projects to 213 px against 218 px in the reference, and the stair start to 321 px against about 330 px. The balcony west end at the bay return projects to 233 px against 238 px in the reference."
+  },
+  {
+   "id": "VS4-IR-P2-04",
+   "severity_was": "P2",
+   "status": "resolved",
+   "evidence": "Both pulls now touch their door stiles (FIXTURE#1 and FRAME#58 gap 0.0 mm; FIXTURE#2 and FRAME#103 gap 0.0 mm; floating_check.json)."
+  },
+  {
+   "id": "VS4-IR-P2-05",
+   "severity_was": "P2",
+   "status": "partly resolved",
+   "evidence": "The frame-to-reveal clearance fell from 3 mm to 0.5 mm. The coplanar inner-face/lining overlaps were not addressed and remain hidden. Carried forward as VS6-IR-P2-02."
+  },
+  {
+   "id": "VS4-IR-P2-06",
+   "severity_was": "P2",
+   "status": "partly resolved",
+   "evidence": "The partitions now run 20 mm into the walls and the upper partitions clear every side and back window. The faint long-range line on the east wall persists and is shown to come from the hidden partitions, not from a crack. Carried forward as VS6-IR-P2-01."
+  },
+  {
+   "id": "VS4-IR-P2-07",
+   "severity_was": "P2",
+   "status": "resolved",
+   "evidence": "All 192 closed rail parts are winding-consistent with outward volume. 0 normals oppose their winding in any material (normals_check.json)."
+  },
+  {
+   "id": "VS4-IR-P2-08",
+   "severity_was": "P2",
+   "status": "resolved",
+   "evidence": "Mortar: 104 bed joints at 0.076 m pitch and 1721 head joints 0.01 m wide every 0.2 m, staggered half a brick on alternate courses. None crosses an opening. The strips over the rowlock sills sit behind the sill faces and are hidden. The wall reads as stretcher-bond brick in renders/c_front_entry_top.png and n_bay_underside.png."
+  }
+ ],
+ "source_conflict_assessment": [
+  {
+   "conflict": "Roof view outline wider than deep vs fitted cameras giving a house slightly deeper than wide (11.5 x 12.5 m walls; 12.7 x 14.0 m roof)",
+   "assessment": "reasonable choice; the roof view still dissents",
+   "reasoning": "With v006 heights, my roof-view fit at the model depth reaches 26.76 px RMS, with the back corners about 50 px too narrow. With depth free it fits at 4.59 px with depth scale 0.814 (about 10.2 m walls). The street view now clearly prefers the built depth: its best depth scale is 0.988 (about 12.35 m), and its RMS rises from 7.55 px at 1.0 to 9.18 px at 0.90. Keeping the depth supported by the door-scaled street and oblique views is defensible. The build record should say the roof view alone implies about 10 m, rather than that tilt explains the difference."
+  },
+  {
+   "conflict": "Catalogue prose suggests 10 x 12 m; model is 11.5 x 12.5 m",
+   "assessment": "reasonable",
+   "reasoning": "Locked pixels outrank prose. With the v006 heights the street fit is 7.55 px RMS and the free-height sensitivity moves no datum by more than 0.04 m."
+  },
+  {
+   "conflict": "Street view side rail seems to fall toward the back; oblique shows side steps running toward the front",
+   "assessment": "reasonable",
+   "reasoning": "Unchanged from my v004 assessment: the oblique clearly shows the treads descending toward the street, and v006 keeps that (crops/pair_oblique_side.png)."
+  },
+  {
+   "conflict": "Direct fit of the balcony corners suggests a shallower balcony than 0.95 m",
+   "assessment": "resolved by the v006 bay",
+   "reasoning": "The balcony is now 0.95 m deep in front of the set-back wall at y = 0, and its west return meets the bay face. The front-east guard top projects to 620.4 px against 621 px in the reference, and the front-west slab corner to 233 px against 238 px. The earlier apparent shallowness came from the missing set-back, as predicted in my v004 review."
+  }
+ ],
+ "geometry_checks": {
+  "file": {
+   "sha256": "4a573f8c3fcd153d66ea13dee8719c7b05c5717d6b182a34f242770abade921f",
+   "bytes": 598416,
+   "gltf_version": "2.0",
+   "meshes": 17,
+   "materials": 17,
+   "images": 0,
+   "textures": 0,
+   "triangles": 10899,
+   "all_double_sided": true,
+   "extensions": [
+    "KHR_materials_transmission",
+    "KHR_materials_ior"
+   ]
+  },
+  "bounds_authoring_m": {
+   "min": [
+    -0.72,
+    -2.6,
+    0.0
+   ],
+   "max": [
+    12.6,
+    14.82,
+    7.614
+   ]
+  },
+  "builder_change_claims_verified": {
+   "bay and set-back": "STUCCO#0 front plane y=-0.3 for x 0-4.4 and y=0 for x 4.4-11.5; return STUCCO#1 x=4.4, y -0.3..0, z 3.40-7.067; bay underside closed; rake soffit split STUCCO#2 (bay, y -0.9..-0.3) and STUCCO#3 (set-back, y -0.9..0) - verified",
+   "balcony": "slab STUCCO#7 x 4.4-11.5, y -0.95..0, z 3.20-3.40; deck 3.40; guard top 4.47; west rail x 4.42-4.48 from y -0.90 to -0.31 (bay face -0.30); east return to y -0.01 - verified",
+   "roof and datums": "plate/soffit 6.10; side fascia top 6.40; peak fascia top 7.564; ridge cap 7.614; pitch 0.1833 (2.2:12); upper front sills 4.65, heads 5.749; side upper sills 4.751 - verified",
+   "bay window": "opening 0.80-3.30, mullions 1.32-1.38 and 2.72-2.78 - verified",
+   "landing": "x 4.45-6.70, y -1.3..0, top 0.80; landing guard post at x 4.46-4.52 - verified",
+   "door pulls": "on stiles, 0 mm gap - verified",
+   "frame clearance": "0.5 mm (e.g. 4.7005 vs 4.70; 2.9495 vs 2.95) - verified",
+   "partitions": "lower x 0.28-5.3 and 6.5-11.22 at y 6.4-6.5; upper at y 6.2-6.3 and x 4.8-4.9, 7.1-7.2 to y 12.22; all clear of side and back windows - verified; far-range line persists (VS6-IR-P2-01)",
+   "rail winding": "0 inconsistent or inward closed rail parts - verified",
+   "brick bond": "see previous_findings_status VS4-IR-P2-08 - verified"
+  },
+  "measured_against_references": {
+   "street_view_fit": {
+    "points": 22,
+    "rms_px": 7.55,
+    "focal_px": 1468.1,
+    "camera_pos": [
+     21.363,
+     -17.029,
+     1.183
+    ],
+    "note": "same reference pixels as the v004 review; largest residual east rear plate 19 px (an eave-line pick partly hidden by the gutter)"
+   },
+   "street_view_free_heights": {
+    "rms_px": 7.52,
+    "dz_ridge_fascia_top": -0.033,
+    "dz_eave": -0.001,
+    "dz_upper_openings": 0.001,
+    "implied_ridge_fascia_top": 7.531,
+    "implied_eave_fascia_bottom": 6.099
+   },
+   "street_view_depth_profile": {
+    "depth_scale": 0.988,
+    "implied_house_depth_m": 12.35,
+    "rms_px": 7.61,
+    "rms_profile": [
+     [
+      0.75,
+      15.11
+     ],
+     [
+      0.8,
+      12.85
+     ],
+     [
+      0.85,
+      10.84
+     ],
+     [
+      0.9,
+      9.18
+     ],
+     [
+      0.95,
+      8.05
+     ],
+     [
+      1.0,
+      7.55
+     ],
+     [
+      1.05,
+      7.63
+     ],
+     [
+      1.1,
+      8.12
+     ]
+    ]
+   },
+   "rake_trace": {
+    "points_used": 55,
+    "left_slope": 0.186,
+    "right_slope": -0.184,
+    "left_pitch_in_12": 2.23,
+    "right_pitch_in_12": 2.21,
+    "mean_pitch_in_12": 2.22,
+    "peak_x": 5.73,
+    "peak_fascia_top_z": 7.432,
+    "model": {
+     "pitch_in_12": 2.2,
+     "slope": 0.1833,
+     "peak_x": 5.75,
+     "peak_fascia_top_z": 7.564
+    },
+    "note": "Camera from fit_street.json (22 hand-picked points, RMS ~7.6 px, v006 model points). Rake top edge traced automatically as the strongest sky-to-fascia transition per column."
+   },
+   "rake_trace_validation": {
+    "points": 57,
+    "recovered_left_pitch_in_12": 2.2,
+    "recovered_right_pitch_in_12": 2.21,
+    "true_model_pitch_in_12": 2.2
+   },
+   "roof_view_fit": {
+    "model_depth_fixed": {
+     "rms_px": 26.76,
+     "camera_pos": [
+      5.36,
+      -7.1,
+      24.5
+     ],
+     "tilt_from_nadir_deg": 28.2,
+     "focal_px": 924.0,
+     "residuals": {
+      "roof back-left": [
+       50.1,
+       -3.3
+      ],
+      "ridge back": [
+       -2.4,
+       -0.5
+      ],
+      "roof back-right": [
+       -51.6,
+       -3.0
+      ],
+      "roof front-left": [
+       2.5,
+       1.3
+      ],
+      "ridge front": [
+       -1.6,
+       -6.0
+      ],
+      "roof front-right": [
+       3.8,
+       1.2
+      ],
+      "balcony front-east slab": [
+       -16.4,
+       13.4
+      ],
+      "landing front-west top": [
+       3.3,
+       2.6
+      ]
+     }
+    },
+    "depth_free": {
+     "rms_px": 4.59,
+     "camera_pos": [
+      5.22,
+      -11.35,
+      42.68
+     ],
+     "tilt_from_nadir_deg": 21.0,
+     "focal_px": 1846.0,
+     "residuals": {
+      "roof back-left": [
+       0.5,
+       -1.5
+      ],
+      "ridge back": [
+       -1.8,
+       7.3
+      ],
+      "roof back-right": [
+       -0.1,
+       -3.2
+      ],
+      "roof front-left": [
+       2.3,
+       1.3
+      ],
+      "ridge front": [
+       -2.4,
+       -3.3
+      ],
+      "roof front-right": [
+       4.4,
+       0.2
+      ],
+      "balcony front-east slab": [
+       -0.8,
+       6.6
+      ],
+      "landing front-west top": [
+       -1.4,
+       -3.2
+      ]
+     },
+     "depth_scale": 0.814,
+     "implied_depth_incl_eaves_m": 11.4
+    }
+   },
+   "projected_key_points_px": {
+    "east upper corner z5.5 (ref ~661.5)": [
+     658.6,
+     219.5
+    ],
+    "bay return outer edge (ref ~267)": [
+     267.1,
+     295.2
+    ],
+    "balcony guard top front-east (ref 621,274)": [
+     620.4,
+     284.6
+    ],
+    "balcony slab front-west (ref 238,381)": [
+     233.4,
+     402.6
+    ],
+    "landing top front-west (ref 218,562)": [
+     213.0,
+     556.6
+    ],
+    "peak fascia top (ref 309,121)": [
+     307.5,
+     119.1
+    ]
+   },
+   "observation_not_graded": "Under the balcony the street view shows a 15-18 px pale band between the slab face and the brick that the model does not reproduce; the slab bottom also sits about 10-20 px lower than the reference. About 10 px of that matches the fit's local error at the brick top in this area, and in the oblique the slab edge thickness matches. So I record it as an observation, not a finding."
+  },
+  "connected_parts_and_contact": "Excluding 1,825 mortar strips (3 mm proud of the brick face) and 88 shingle-relief strips (on the roof plane), 622 parts were checked by exact point-to-triangle distance. The only parts not within 3 mm of a support were 12 window sill ears, and a probe shows each passes into the stucco reveal (seated). The door pulls now touch their stiles.",
+  "normals_and_winding": {
+   "per_material": {
+    "CLAY_WALK": {
+     "tris": 24,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 2,
+     "closed_parts_inward": 0
+    },
+    "CLAY_CONCRETE": {
+     "tris": 320,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 18,
+     "closed_parts_inward": 0
+    },
+    "CLAY_BRICK": {
+     "tris": 154,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 2,
+     "closed_parts_inward": 0
+    },
+    "CLAY_MORTAR": {
+     "tris": 4584,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 0,
+     "closed_parts_inward": 0
+    },
+    "CLAY_STUCCO": {
+     "tris": 636,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 2,
+     "closed_parts_inward": 0
+    },
+    "CLAY_FASCIA": {
+     "tris": 163,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 10,
+     "closed_parts_inward": 0
+    },
+    "CLAY_FRAME": {
+     "tris": 1272,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 106,
+     "closed_parts_inward": 0
+    },
+    "CLAY_DOOR": {
+     "tris": 60,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 5,
+     "closed_parts_inward": 0
+    },
+    "CLAY_RAIL": {
+     "tris": 2496,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 192,
+     "closed_parts_inward": 0
+    },
+    "CLAY_GUTTER": {
+     "tris": 168,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 14,
+     "closed_parts_inward": 0
+    },
+    "CLAY_FIXTURE": {
+     "tris": 84,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 7,
+     "closed_parts_inward": 0
+    },
+    "CLAY_DECK": {
+     "tris": 2,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 0,
+     "closed_parts_inward": 0
+    },
+    "CLAY_ROOFING": {
+     "tris": 16,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 1,
+     "closed_parts_inward": 0
+    },
+    "CLAY_SHINGLE_LINE": {
+     "tris": 176,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 0,
+     "closed_parts_inward": 0
+    },
+    "CLAY_FLOOR": {
+     "tris": 12,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 0,
+     "closed_parts_inward": 0
+    },
+    "CLAY_INTERIOR": {
+     "tris": 682,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 23,
+     "closed_parts_inward": 0
+    },
+    "CLAY_GLASS": {
+     "tris": 50,
+     "degenerate": 0,
+     "normal_opposes_winding": 0,
+     "normal_skew": 0,
+     "closed_parts": 1,
+     "closed_parts_inward": 0
+    }
+   },
+   "note": "0 stored normals oppose winding; 0 degenerate triangles; 0 inward or inconsistent closed parts."
+  },
+  "coplanar_overlaps": "Only hidden back-to-back or contact faces (gutter/fascia, landing/brick, frame/reveal at 0-0.5 mm, outlooker ends, pulls on stiles) plus the inner-face/lining overlaps of VS6-IR-P2-02; none on a visible exterior face.",
+  "t_junctions": "stucco 81, concrete 38, interior 119, fascia 15, brick 0, roofing 0; no visible crack in any render (the far-range line is shown to be hidden geometry, not a T-junction).",
+  "envelope_closure_rays": {
+   "results": {
+    "east wall x=11.5": {
+     "surface": 7058,
+     "opening": 564,
+     "HOLE": 3
+    },
+    "west wall x=0": {
+     "surface": 7169,
+     "opening": 453,
+     "HOLE": 3
+    },
+    "rear wall incl. gable y=12.5": {
+     "surface": 7074,
+     "opening": 650,
+     "HOLE": 0
+    },
+    "front lower (brick) y=0": {
+     "surface": 2522,
+     "opening": 1158,
+     "HOLE": 0
+    },
+    "front upper incl. gable: bay y=-0.3 (x<4.4), set-back wall y=0 (x>4.4)": {
+     "surface": 3081,
+     "opening": 963,
+     "HOLE": 0
+    },
+    "bay east return x=4.4 (y -0.3..0, z 3.4..soffit) from the east": {
+     "surface": 438,
+     "opening": 0,
+     "HOLE": 0
+    },
+    "bay underside z=3.2 (x 0..4.4, y -0.3..0) from below": {
+     "surface": 528,
+     "opening": 0,
+     "HOLE": 0
+    },
+    "balcony slab underside z=3.2 (x 4.4..11.5, y -0.95..0) from below": {
+     "surface": 1349,
+     "opening": 0,
+     "HOLE": 0
+    },
+    "front rake soffit from below (y -0.87..wall)": {
+     "surface": 1691,
+     "opening": 0,
+     "HOLE": 0
+    }
+   },
+   "roof_from_above": "17,780 rays, 0 misses",
+   "side_soffits_from_below": "1,680 rays, 0 misses",
+   "note": "The only HOLE rays are 3 per side wall lying exactly on a window head plane (0.5 mm frame slot)."
+  },
+  "openings_and_occupied_depth": "Bay window, single window, slider, side and back windows all show reveals, recessed frames, glass and furnished room depth (renders n_through_*, i_through_*, c_front_entry_top)."
+ },
+ "strengths": [
+  "Reads at once as this exact 1970s Vancouver Special in the street, oblique and phone views: brick ground floor, projecting west bay over the brick, balcony with sliders in the set-back upper wall, very shallow front gable with outlookers, and boxed side eaves with gutters.",
+  "The v004 blocker is fixed with real construction, not a facade trick: a closed bay underside, a full-height east return to the rake soffit, a soffit step and correctly seated outlookers and balcony returns.",
+  "The reference datums now agree: the rake measures 2.2:12 in both the reference and the model, the gable-peak residual fell from 22.7 to 2.4 px, and the street fit RMS improved from 9.7 to 7.55 px.",
+  "Clean closed envelope (no holes in about 40,000 inward ray casts), no floating parts, consistent winding, real openings with occupied depth, and plausible stairs, landings and guards.",
+  "Stretcher-bond brick, a three-light bay window and stile-mounted pulls raise close-range credibility without textures."
+ ],
+ "reviewer_renders": [
+  "artifacts/vs/v006/independent-review/renders/c_balcony_under.png",
+  "artifacts/vs/v006/independent-review/renders/c_balcony_west_end.png",
+  "artifacts/vs/v006/independent-review/renders/c_corner_SE_low.png",
+  "artifacts/vs/v006/independent-review/renders/c_corner_SW_low.png",
+  "artifacts/vs/v006/independent-review/renders/c_downpipe_SE_top.png",
+  "artifacts/vs/v006/independent-review/renders/c_eave_corner_NE_above.png",
+  "artifacts/vs/v006/independent-review/renders/c_eave_corner_SE.png",
+  "artifacts/vs/v006/independent-review/renders/c_eave_corner_SW.png",
+  "artifacts/vs/v006/independent-review/renders/c_foundation_E.png",
+  "artifacts/vs/v006/independent-review/renders/c_front_entry_top.png",
+  "artifacts/vs/v006/independent-review/renders/c_overhang_under_W.png",
+  "artifacts/vs/v006/independent-review/renders/c_peak_front.png",
+  "artifacts/vs/v006/independent-review/renders/c_rear_entry.png",
+  "artifacts/vs/v006/independent-review/renders/c_ridge_rear.png",
+  "artifacts/vs/v006/independent-review/renders/c_side_entry.png",
+  "artifacts/vs/v006/independent-review/renders/f_east_far_120m.png",
+  "artifacts/vs/v006/independent-review/renders/f_front_far_120m.png",
+  "artifacts/vs/v006/independent-review/renders/h_east_far_all.png",
+  "artifacts/vs/v006/independent-review/renders/h_east_far_all_noao.png",
+  "artifacts/vs/v006/independent-review/renders/h_east_far_no_interior.png",
+  "artifacts/vs/v006/independent-review/renders/h_east_far_no_interior_noao.png",
+  "artifacts/vs/v006/independent-review/renders/i_glass_close_UL.png",
+  "artifacts/vs/v006/independent-review/renders/i_through_east_low.png",
+  "artifacts/vs/v006/independent-review/renders/i_through_front_left_low.png",
+  "artifacts/vs/v006/independent-review/renders/i_through_front_right_low.png",
+  "artifacts/vs/v006/independent-review/renders/i_through_rear_up.png",
+  "artifacts/vs/v006/independent-review/renders/i_through_slider.png",
+  "artifacts/vs/v006/independent-review/renders/i_through_west_up.png",
+  "artifacts/vs/v006/independent-review/renders/my_fit_street.png",
+  "artifacts/vs/v006/independent-review/renders/n_balcony_west_end.png",
+  "artifacts/vs/v006/independent-review/renders/n_bay_return_close.png",
+  "artifacts/vs/v006/independent-review/renders/n_bay_return_from_east_low.png",
+  "artifacts/vs/v006/independent-review/renders/n_bay_underside.png",
+  "artifacts/vs/v006/independent-review/renders/n_brick_close.png",
+  "artifacts/vs/v006/independent-review/renders/n_east_corner_upper.png",
+  "artifacts/vs/v006/independent-review/renders/n_peak_front_close.png",
+  "artifacts/vs/v006/independent-review/renders/n_soffit_step_under.png",
+  "artifacts/vs/v006/independent-review/renders/n_through_bay_window_east.png",
+  "artifacts/vs/v006/independent-review/renders/n_through_single_window.png",
+  "artifacts/vs/v006/independent-review/renders/n_through_slider_west.png",
+  "artifacts/vs/v006/independent-review/renders/overlay_builder_front_edges.png",
+  "artifacts/vs/v006/independent-review/renders/overlay_builder_oblique_edges.png",
+  "artifacts/vs/v006/independent-review/renders/overlay_builder_top_edges.png",
+  "artifacts/vs/v006/independent-review/renders/overlay_street_edges.png",
+  "artifacts/vs/v006/independent-review/renders/p_east_persp.png",
+  "artifacts/vs/v006/independent-review/renders/p_east_persp_sunhigh_noao.png",
+  "artifacts/vs/v006/independent-review/renders/r_east_ortho.png",
+  "artifacts/vs/v006/independent-review/renders/r_front_ortho.png",
+  "artifacts/vs/v006/independent-review/renders/r_low_ground_se.png",
+  "artifacts/vs/v006/independent-review/renders/r_oblique_ne.png",
+  "artifacts/vs/v006/independent-review/renders/r_oblique_nw.png",
+  "artifacts/vs/v006/independent-review/renders/r_oblique_se.png",
+  "artifacts/vs/v006/independent-review/renders/r_oblique_sw.png",
+  "artifacts/vs/v006/independent-review/renders/r_rear_ortho.png",
+  "artifacts/vs/v006/independent-review/renders/r_top_ortho.png",
+  "artifacts/vs/v006/independent-review/renders/r_west_ortho.png",
+  "artifacts/vs/v006/independent-review/crops/pair_oblique_upper.png",
+  "artifacts/vs/v006/independent-review/crops/pair_front_upper.png",
+  "artifacts/vs/v006/independent-review/crops/pair_front_lower.png",
+  "artifacts/vs/v006/independent-review/crops/pair_oblique_entry.png",
+  "artifacts/vs/v006/independent-review/crops/pair_oblique_side.png",
+  "artifacts/vs/v006/independent-review/crops/far_east_hairline.png",
+  "artifacts/vs/v006/independent-review/crops/builder_right_side_mid.png",
+  "artifacts/vs/v006/independent-review/crops/sv_bal_band.png",
+  "artifacts/vs/v006/independent-review/crops/my_bal_band.png",
+  "artifacts/vs/v006/independent-review/crops/pick_v006_bal.png",
+  "artifacts/vs/v006/independent-review/crops/builder_renders_sheet.png"
+ ],
+ "reviewer_scripts": [
+  "artifacts/vs/v006/independent-review/load_glb.py",
+  "artifacts/vs/v006/independent-review/components.py",
+  "artifacts/vs/v006/independent-review/ptri.py",
+  "artifacts/vs/v006/independent-review/zfight.py",
+  "artifacts/vs/v006/independent-review/normals_check.py",
+  "artifacts/vs/v006/independent-review/floating_check.py",
+  "artifacts/vs/v006/independent-review/tjunctions.py",
+  "artifacts/vs/v006/independent-review/mortar_check.py",
+  "artifacts/vs/v006/independent-review/envelope_rays.py",
+  "artifacts/vs/v006/independent-review/envelope_rays2.py",
+  "artifacts/vs/v006/independent-review/fit_street.py",
+  "artifacts/vs/v006/independent-review/fit_street_free.py",
+  "artifacts/vs/v006/independent-review/fit_street_depth.py",
+  "artifacts/vs/v006/independent-review/fit_top.py",
+  "artifacts/vs/v006/independent-review/rake_trace.py",
+  "artifacts/vs/v006/independent-review/rake_trace_validate.py",
+  "artifacts/vs/v006/independent-review/gridcrop.py",
+  "artifacts/vs/v006/independent-review/pickboard.py",
+  "artifacts/vs/v006/independent-review/render_views.cjs",
+  "artifacts/vs/v006/independent-review/render_views_hide.cjs",
+  "artifacts/vs/v006/independent-review/review_hide.html",
+  "artifacts/vs/v006/independent-review/views_a.json",
+  "artifacts/vs/v006/independent-review/views_b.json",
+  "artifacts/vs/v006/independent-review/views_c.json",
+  "artifacts/vs/v006/independent-review/views_g.json",
+  "artifacts/vs/v006/independent-review/views_h.json",
+  "artifacts/vs/v006/independent-review/views_fit.json",
+  "artifacts/vs/v006/independent-review/write_review.py"
+ ],
+ "not_modelled_by_design_accepted": "People, cars, planting, fences, lawn, street, neighbours and stucco texture: acceptable for architectural clay. The back and west faces are inferred and plausible."
+}

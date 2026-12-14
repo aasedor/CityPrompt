@@ -1,11 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { clipStudyZones, drawnRingProblem, studyFrame, studyMapLabels, studySvg, studyZones, zonesFromCalgary, type StudyZone } from './zoningStudy';
+import { clipStudyZones, drawnRingProblem, rezoneStudyArea, snapStudyPoint, studyFrame, studyMapLabels, studySvg, studyZones, zonesFromCalgary, type StudyZone } from './zoningStudy';
 import type { ReferenceLayer } from './api';
 import type { Position } from './zoningLabels';
 
 const boundary:Position[]=[[-114.12,51.01],[-114.119,51.01],[-114.119,51.011],[-114.12,51.011]];
 const zone:StudyZone={id:'zone',label:'Housing',color:'#dfb88b',origin:'student',rings:[[...boundary,boundary[0]]]};
 describe('student zoning cartography',()=>{
+  it('rezones one clipped City area, retaining its holes and replacing its previous proposal', async () => {
+    const district = { designation: 'R-CG', code: 'R-CG', description: 'Residential Grade-Oriented Infill' };
+    const hole: Position[] = [[-114.1198, 51.0102], [-114.1196, 51.0102], [-114.1196, 51.0104], [-114.1198, 51.0104], [-114.1198, 51.0102]];
+    const [source] = await clipStudyZones([{
+      ...zone, origin: 'calgary-extract', id: 'city',
+      rings: [[[-114.121, 51.009], [-114.118, 51.009], [-114.118, 51.012], [-114.121, 51.012], [-114.121, 51.009]], hole],
+    }], boundary);
+    const other = { ...zone, rings: [[boundary[0], boundary[1], boundary[2], boundary[0]]] };
+    const first = rezoneStudyArea([other], source, district);
+    const proposed = first[first.length-1];
+    expect(proposed).toMatchObject({ origin: 'student', district, label: 'R-CG', rings: [[...boundary, boundary[0]], expect.any(Array)] });
+    expect(proposed.id).not.toBe(source.id);
+    expect(source.origin).toBe('calgary-extract');
+    expect(rezoneStudyArea(first, source, { designation: 'R-G' })).toEqual([
+      other, expect.objectContaining({ id: proposed.id, label: 'R-G' }),
+    ]);
+  });
+
+  it('snaps to site corners and study edges within 1.5 metres', () => {
+    const study: Position[] = [[-114.1199, 51.0105], [-114.1192, 51.0105], [-114.1192, 51.0108]];
+    expect(snapStudyPoint([-114.119987, 51.010003], boundary, [study])).toEqual(boundary[0]);
+    const point: Position = [-114.11965, 51.01049];
+    const snapped = snapStudyPoint(point, boundary, [study]);
+    expect(snapped[0]).toBeCloseTo(point[0], 9);
+    expect(snapped[1]).toBeCloseTo(51.0105, 9);
+    const outside: Position = [-114.11965, 51.01048];
+    expect(snapStudyPoint(outside, boundary, [study])).toBe(outside);
+  });
   it('puts thin adjacent districts in separate callouts without clipping their full codes',()=>{
     const strips=[0,1].map((i)=>({...zone,id:`strip-${i}`,district:{code:'DC',designation:`DC100Z2006SITE${i+1}`},rings:[[
       [-114.12,51.01+i*.00001],[-114.119,51.01+i*.00001],[-114.119,51.010005+i*.00001],[-114.12,51.010005+i*.00001],[-114.12,51.01+i*.00001],

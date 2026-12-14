@@ -30,6 +30,7 @@ from app.services.community_3d_artifacts import (
 from app.services.community_3d_scope import (
     Community3DScopeError,
     community_3d_building_overlaps,
+    has_legacy_plan_roles,
     resolve_boundary_community_3d_scope,
     resolve_community_3d_scope,
 )
@@ -48,6 +49,7 @@ from app.services.lego_assembly import (
     select_runtime_architecture_entries,
 )
 from app.services.master_planner.lego_catalog import build_lego_planning_catalog
+from app.services.model_contract import fixed_catalogue_model_url
 from app.services.public_realm_lego import (
     PUBLIC_REALM_FALLBACK_PROPERTY,
     PUBLIC_REALM_RECIPE_PROPERTY,
@@ -68,6 +70,7 @@ from app.services.residual_landscape import (
     mark_community_3d_stale,
     mark_linked_community_3d_stale,
 )
+from app.services.user_generated_models import has_user_generated_binding
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -95,6 +98,7 @@ class LegoAssemblyPlanRequest(BaseModel):
     target_floors: int = Field(ge=1, le=100)
     target_height_m: float | None = Field(default=None, gt=0, le=1000)
     model_revision: str | None = Field(default=None, min_length=1, max_length=160)
+    building_fit: dict[str, Any] | None = None
     archetype_id: str | None = None
     reuse_keys: list[str] = Field(default_factory=list)
     preferred_family: str | None = None
@@ -377,7 +381,13 @@ def _locked_building_target(zone: SiteZone) -> tuple[float, float, int, str, flo
                 width = round(math.hypot((ring[1][0] - ring[0][0]) * east, (ring[1][1] - ring[0][1]) * 111_320), 1)
                 depth = round(math.hypot((ring[2][0] - ring[1][0]) * east, (ring[2][1] - ring[1][1]) * 111_320), 1)
         try:
-            authored_footprint = trusted_building_footprint_target(properties)
+            if properties.get("building_fit") is not None:
+                from app.services.catalogue_fit import saved_fit
+
+                saved_fit(properties)
+                authored_footprint = None
+            else:
+                authored_footprint = trusted_building_footprint_target(properties)
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         if authored_footprint is not None:
@@ -435,6 +445,7 @@ def _strict_locked_building_plan(
             footprint_local_m=plot_coordinates,
             native_home_plot=properties.get("native_home_plot") is True,
             model_revision=properties.get("pick_place_model_revision") or None,
+            building_fit=properties.get("building_fit"),
         ),
         allow_forced_fit=allow_forced_fit,
     )
@@ -475,7 +486,7 @@ async def _assert_ai_lego_recipes_are_current(
                         "regenerate the plan before compiling Community 3D."
                     ),
                 )
-            if trusted_identity is not None:
+            if trusted_identity is not None and fixed_catalogue_model_url(properties) is None:
                 omissions.append((zone, trusted_identity))
             continue
         if not is_ai_zone and trusted_identity is None:
@@ -859,6 +870,7 @@ async def create_lego_assembly_plan(
                 footprint_local_m=tuple(body.footprint_local_m) if body.footprint_local_m is not None else None,
                 native_home_plot=body.native_home_plot,
                 model_revision=body.model_revision,
+                building_fit=body.building_fit,
             ),
             allow_forced_fit=body.allow_forced_fit,
         )
@@ -1776,16 +1788,11 @@ def _place_source_locked_rlasm_on_zone(zone: SiteZone, building: Building) -> Bu
     return building
 
 
-async def _place_planned_massing_on_zone(
+async def _building_for_source_plot(
     db: AsyncSession,
     zone: SiteZone,
 ) -> tuple[Building, bool]:
-    """Persist an exact-footprint neutral mass for an unsupported family.
-
-    The linked Building gives the globe and render pipeline the same stable ID
-    handshake as LEGO/Meshy geometry. When a real family is imported later,
-    ``_place_recipe_on_zone`` reuses this record and removes the fallback flag.
-    """
+    """Create or update the linked Building with the saved plot and storeys."""
     building: Building | None = None
     if zone.building_id is not None:
         result = await db.execute(select(Building).where(Building.id == zone.building_id))
@@ -1815,18 +1822,43 @@ async def _place_planned_massing_on_zone(
         zone.building_ids = [str(building.id)]
         created = True
     else:
-        # Same orientation-truth rule as _place_recipe_on_zone: the rotated /
-        # reshaped zone ring must reach the footprint the globe places from.
         building.footprint = zone.geometry
-        # A prior Meshy URL is retained as asset history, but an explicit
-        # family-pending rebuild must not re-certify that old appearance for a
-        # newly selected archetype. The current source zone owns all massing
-        # metadata and the representation stamp below remains planned_massing.
         if preferred_name is not None:
             building.name = preferred_name
         building.floor_count = floors
         building.height_meters = height
 
+    return building, created
+
+
+async def _place_fixed_catalogue_model(
+    db: AsyncSession,
+    zone: SiteZone,
+    model_url: str,
+) -> tuple[Building, bool]:
+    building, created = await _building_for_source_plot(db, zone)
+    building.model_url = model_url
+    building.lod_urls = {"0": model_url}
+    # Keep this picker binding distinct from user-imported source-locked
+    # keepers, which may intentionally survive a change of catalogue identity.
+    building.generation_engine = "catalogue"
+    building.generation_status = "completed"
+    specifications = dict(building.specifications or {})
+    for key in (RECIPE_SPEC_KEY, PLANNED_MASSING_SPEC_KEY, "lego_placed", "rlasm"):
+        specifications.pop(key, None)
+    building.specifications = specifications
+    flag_modified(building, "specifications")
+    return building, created
+
+
+async def _place_planned_massing_on_zone(
+    db: AsyncSession,
+    zone: SiteZone,
+) -> tuple[Building, bool]:
+    """Persist the source footprint for a building without a detailed model."""
+    building, created = await _building_for_source_plot(db, zone)
+    properties = zone.properties or {}
+    archetype_id = properties.get("development_archetype_id")
     specifications = dict(building.specifications or {})
     # This compiler branch explicitly represents a family-pending building,
     # so neither an older LEGO recipe nor a historical generated model may be
@@ -1840,8 +1872,8 @@ async def _place_planned_massing_on_zone(
         "source": "community_3d",
         "source_zone_id": str(zone.id),
         "archetype_id": str(archetype_id) if archetype_id else None,
-        "floor_count": floors,
-        "height_meters": height,
+        "floor_count": building.floor_count,
+        "height_meters": building.height_meters,
     }
     building.specifications = specifications
     flag_modified(building, "specifications")
@@ -2102,14 +2134,7 @@ async def place_community_3d(
     # residual-landscape behavior without inventing a parcel hull for unrelated
     # multi-zone projects.
     derived_boundary_count = 0
-    should_infer_legacy_boundary = (
-        not boundaries
-        and len(residual_scope_zones) >= 2
-        and all(
-            (zone.properties or {}).get("_plan_role") in {"building", "open_space", "street"}
-            for zone in residual_scope_zones
-        )
-    )
+    should_infer_legacy_boundary = not boundaries and has_legacy_plan_roles(residual_scope_zones)
     if should_infer_legacy_boundary:
         authored_shapes = []
         for zone in residual_scope_zones:
@@ -2154,9 +2179,22 @@ async def place_community_3d(
     project_buildings_result = await db.execute(select(Building).where(Building.project_id == project_id))
     project_buildings = list(project_buildings_result.scalars().all())
     project_buildings_by_id = {str(building.id): building for building in project_buildings}
+    building_zones = [zone for zone in project_zones if _community_3d_kind(zone) == "building"]
+    # A snapshot can rebind a completed import to a different plot. Keep that
+    # exact binding until compilation stamps ownership for the current plot.
+    rebound_imports = set()
+    for zone in building_zones:
+        linked = project_buildings_by_id.get(str(zone.building_id))
+        if (
+            linked
+            and linked.generation_engine == "imported_glb"
+            and (zone.properties or {}).get("user_generated_source_id")
+            and has_user_generated_binding(zone, linked)
+        ):
+            rebound_imports.add(linked.id)
     stale_buildings = stale_community_3d_buildings(
-        project_buildings,
-        (zone.id for zone in project_zones if _community_3d_kind(zone) == "building"),
+        (building for building in project_buildings if building.id not in rebound_imports),
+        (zone.id for zone in building_zones),
     )
     stale_building_ids = {building.id for building in stale_buildings}
     stale_building_id_strings = {str(building_id) for building_id in stale_building_ids}
@@ -2264,10 +2302,9 @@ async def place_community_3d(
         building_generator: Literal["lego_assembly", "planned_massing", "meshy"] = "lego_assembly"
         source_locked_rlasm = False
         source_locked_user_generated = False
+        source_locked_catalogue = False
         if kind == "building":
             if (zone.properties or {}).get("user_generated_source_id"):
-                from app.services.user_generated_models import has_user_generated_binding
-
                 linked_building = project_buildings_by_id.get(str(zone.building_id))
                 if item.recipe is not None or not has_user_generated_binding(zone, linked_building):
                     raise HTTPException(
@@ -2280,6 +2317,10 @@ async def place_community_3d(
                 source_locked_user_generated = True
             elif item.recipe is not None:
                 building, building_created = await _place_recipe_on_zone(db, zone, item.recipe)
+            elif catalogue_url := fixed_catalogue_model_url(zone.properties or {}):
+                building, building_created = await _place_fixed_catalogue_model(db, zone, catalogue_url)
+                building_generator = "meshy"
+                source_locked_catalogue = True
             else:
                 linked_building = project_buildings_by_id.get(str(zone.building_id))
                 if _is_source_locked_rlasm_model(linked_building) and not (zone.properties or {}).get(
@@ -2313,6 +2354,7 @@ async def place_community_3d(
                 ),
                 "source_locked_rlasm": source_locked_rlasm if kind == "building" else False,
                 "source_locked_user_generated": source_locked_user_generated if kind == "building" else False,
+                **({"source_locked_catalogue": True} if source_locked_catalogue else {}),
             }
         )
 

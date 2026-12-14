@@ -5,128 +5,30 @@ import { streetDrawingGeometry } from '@/features/pickPlace/streetDrawingGeometr
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import type { SiteZone, SiteZoneType, SiteZoneProperties } from '@/types';
+import type { PlanMapLabelEdit, SiteZone, SiteZoneType, SiteZoneProperties } from '@/types';
 import { ZONE_TYPE_CONFIG } from '@/types';
 import { useViewerStore } from '@/store';
 import { useUndoRedoStore } from '@/store/undoRedo';
-import { getColourForDevelopmentType } from '@/data/landUseColours';
-import { getShadeForArchetype } from '@/data/archetypeShadeMap';
-import {
-  BUILDING_AESTHETIC_OPTIONS_V2,
-  ROADWAY_AESTHETIC_OPTIONS_V2,
-  GREEN_SPACE_AESTHETIC_OPTIONS_V2,
-  PLAZA_AESTHETIC_OPTIONS_V2,
-} from './aestheticCatalog';
+import { ZoneLegend } from './ZoneLegend';
+import { planMapCategory, planMapZoneFeatures, type PlanMapCategory } from './planMapZones';
 import { getViewConePolygon } from './useStreetViewRender';
 import { getCameraElevationBadge, pitchFromNadirToCameraElevation } from './cameraAngles';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || '';
 
-/** Lookup map from archetype/subcategory id → human-readable label */
-const _subcategoryLabelMap = new Map<string, string>();
-for (const opt of [
-  ...BUILDING_AESTHETIC_OPTIONS_V2,
-  ...ROADWAY_AESTHETIC_OPTIONS_V2,
-  ...GREEN_SPACE_AESTHETIC_OPTIONS_V2,
-  ...PLAZA_AESTHETIC_OPTIONS_V2,
-]) {
-  _subcategoryLabelMap.set(opt.id, opt.label);
-}
-
-/** Resolve a zone's display label from its selected archetype, falling back to zone name or type */
-function resolveZoneLabel(zone: SiteZone): string {
-  const props = zone.properties || {};
-  for (const prefix of ['development', 'green_space', 'road', 'plaza'] as const) {
-    // Check subcategory first (the specific archetype), then archetype_id, then aesthetic (category)
-    const subcatId = props[`${prefix}_subcategory`] as string | undefined;
-    const archetypeId = props[`${prefix}_archetype_id`] as string | undefined;
-    const aestheticId = props[`${prefix}_aesthetic`] as string | undefined;
-    const id = subcatId || archetypeId || aestheticId;
-    if (id && _subcategoryLabelMap.has(id)) {
-      return _subcategoryLabelMap.get(id)!;
-    }
-  }
-  return zone.name || ZONE_TYPE_CONFIG[zone.zone_type]?.label || zone.zone_type;
-}
-
-/** Simple HSL shift for variant-level color differentiation on the map */
-function shiftHex(hex: string, hueShift: number, lightnessShift: number): string {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0, l = (max + min) / 2;
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-    else if (max === g) h = ((b - r) / d + 2) / 6;
-    else h = ((r - g) / d + 4) / 6;
-  }
-  h = ((h * 360 + hueShift) % 360 + 360) % 360 / 360;
-  l = Math.max(0, Math.min(1, l + lightnessShift));
-  const hue2rgb = (p: number, q: number, t: number) => {
-    if (t < 0) t += 1; if (t > 1) t -= 1;
-    if (t < 1/6) return p + (q - p) * 6 * t;
-    if (t < 1/2) return q;
-    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-    return p;
-  };
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
-  return `#${toHex(hue2rgb(p, q, h + 1/3))}${toHex(hue2rgb(p, q, h))}${toHex(hue2rgb(p, q, h - 1/3))}`;
-}
-
-const VARIANT_SHIFTS: [number, number][] = [[0, 0], [8, -0.06], [-8, 0.06], [16, -0.03]];
 const CONNECT_VERTEX_RADIUS_PX = 34;
 const MOBILE_DRAWING_MEDIA_QUERY = '(max-width: 639px)';
+const ZONE_DISPLAY_FILTERS: Record<string, mapboxgl.FilterSpecification | null> = {
+  'site-zones-extrusion': ['has', 'height'],
+  'site-zones-boundary-fill': ['==', ['get', 'zone_type'], 'site_boundary'],
+  'site-zones-fill': ['all', ['!', ['has', 'height']], ['!=', ['get', 'zone_type'], 'site_boundary']],
+  'site-zones-outline': null,
+  'site-zones-labels': null,
+};
 
 function isMobileDrawingViewport(): boolean {
   return typeof window !== 'undefined' && window.matchMedia(MOBILE_DRAWING_MEDIA_QUERY).matches;
-}
-
-/** Resolve zone color: per-archetype shade + variant shift, else dev-type color, else zone-type fallback */
-function resolveZoneColor(zone: SiteZone): string {
-  const props = zone.properties;
-  if (props) {
-    // Get archetype ID from any zone type prefix
-    const archetypeId =
-      (props.development_subcategory as string) ||
-      (props.road_subcategory as string) ||
-      (props.green_space_subcategory as string) ||
-      (props.plaza_subcategory as string) ||
-      (props.development_archetype_id as string) ||
-      (props.road_archetype_id as string) ||
-      (props.green_space_archetype_id as string) ||
-      (props.plaza_archetype_id as string);
-
-    if (archetypeId) {
-      const baseColor = getShadeForArchetype(archetypeId);
-      if (baseColor !== '#888888') {
-        // Apply variant-level shift if a variant is selected
-        const variantId =
-          (props.development_selected_variant_id as string) ||
-          (props.road_selected_variant_id as string) ||
-          (props.green_space_selected_variant_id as string) ||
-          (props.plaza_selected_variant_id as string) || '';
-        // Extract variant index from id (e.g. "archetype_v2" → 1)
-        const vMatch = variantId.match(/_v(\d+)$/);
-        const vIdx = vMatch ? Math.max(0, parseInt(vMatch[1], 10) - 1) : 0;
-        const [hShift, lShift] = VARIANT_SHIFTS[vIdx % VARIANT_SHIFTS.length];
-        return hShift === 0 && lShift === 0 ? baseColor : shiftHex(baseColor, hShift, lShift);
-      }
-    }
-
-    // Fallback: dev-type APA color
-    const devType = props.development_type as string | undefined;
-    if (devType) {
-      const apaColor = getColourForDevelopmentType(devType);
-      if (apaColor.label !== 'Unclassified') return apaColor.fill;
-    }
-  }
-  return ZONE_TYPE_CONFIG[zone.zone_type]?.color || zone.color;
 }
 
 // Zone types that are drawn as a line path (buffered into a polygon on finish)
@@ -303,6 +205,7 @@ interface SitePlannerMapProps {
   onZoneUpdated: (zoneId: string, coordinates: number[][]) => void;
   onZoneSelected: (zoneId: string | null) => void;
   onZoneDeleted?: (zoneId: string) => void;
+  onSaveLabel?: (zoneId: string, edit: PlanMapLabelEdit) => Promise<unknown>;
 }
 
 export function SitePlannerMap({
@@ -315,6 +218,7 @@ export function SitePlannerMap({
   onZoneUpdated,
   onZoneSelected,
   onZoneDeleted,
+  onSaveLabel,
 }: SitePlannerMapProps) {
   const roadNetwork = useRoadNetwork(siteZones);
   const roadSurfaceZones = useMemo(() => roadDisplayZones(siteZones, roadNetwork.data), [siteZones, roadNetwork.data]);
@@ -350,7 +254,21 @@ export function SitePlannerMap({
   const hasUserInteractedRef = useRef(false);
   const hasAppliedInitialZoneViewRef = useRef(false);
   const [mapReady, setMapReady] = useState(false);
-  const [currentPitch, setCurrentPitch] = useState(60);
+  const [hiddenCategories, setHiddenCategories] = useState<ReadonlySet<PlanMapCategory>>(() => new Set());
+  const [showLabels, setShowLabels] = useState(true);
+  const selectedPlanZone = siteZones.find(zone => zone.id === selectedZoneId);
+  const [currentPitch, setCurrentPitch] = useState(0);
+
+  function toggleCategory(category: PlanMapCategory) {
+    if (!hiddenCategories.has(category) && selectedPlanZone && planMapCategory(selectedPlanZone) === category) {
+      onZoneSelected(null);
+    }
+    setHiddenCategories(current => {
+      const next = new Set(current);
+      if (!next.delete(category)) next.add(category);
+      return next;
+    });
+  }
   const cameraElevation = pitchFromNadirToCameraElevation(currentPitch);
   const cameraElevationBadge = getCameraElevationBadge(cameraElevation);
 
@@ -622,71 +540,16 @@ export function SitePlannerMap({
     };
   }, [activeSitePlannerTool, drawingPoints.length, mapReady, updateCenterConnectionState]);
 
-  /** Build zone features for the map source, optionally with modified coords for a specific zone */
-  const buildZoneFeatures = useCallback((zones: SiteZone[], overrideZoneId?: string, overrideCoords?: number[][]): GeoJSON.Feature[] => {
-    return zones.map((zone) => {
-      if (overrideZoneId && zone.id === overrideZoneId && overrideCoords) {
-        const closed = [...overrideCoords];
-        if (closed.length > 0 && (closed[0][0] !== closed[closed.length - 1][0] || closed[0][1] !== closed[closed.length - 1][1])) {
-          closed.push(closed[0]);
-        }
-        const zoneHeight = typeof zone.properties?.height === 'number' ? zone.properties.height : undefined;
-        return {
-          type: 'Feature' as const,
-          properties: {
-            id: String(zone.properties?._road_parent_id ?? zone.id),
-            color: resolveZoneColor(zone),
-            label: resolveZoneLabel(zone),
-            zone_type: zone.zone_type,
-            ...(zoneHeight != null && { height: zoneHeight }),
-          },
-          geometry: {
-            type: 'Polygon' as const,
-            coordinates: [closed],
-          },
-        };
-      }
-
-      if (!zone.coordinates || zone.coordinates.length === 0) {
-        return null as unknown as GeoJSON.Feature; // skip zones without coordinates
-      }
-      const zoneCoords = [...zone.coordinates];
-      if (
-        zoneCoords.length > 0 &&
-        (zoneCoords[0][0] !== zoneCoords[zoneCoords.length - 1][0] ||
-          zoneCoords[0][1] !== zoneCoords[zoneCoords.length - 1][1])
-      ) {
-        zoneCoords.push(zoneCoords[0]);
-      }
-      const height = typeof zone.properties?.height === 'number' ? zone.properties.height : undefined;
-      return {
-        type: 'Feature' as const,
-        properties: {
-          id: String(zone.properties?._road_parent_id ?? zone.id),
-          color: resolveZoneColor(zone),
-          label: resolveZoneLabel(zone),
-          zone_type: zone.zone_type,
-          ...(height != null && { height }),
-        },
-        geometry: {
-          type: 'Polygon' as const,
-          coordinates: [zoneCoords],
-        },
-      };
-    });
-  }, []);
-
-  /** Sync saved siteZones to the map GeoJSON source */
-  const syncZonesToMap = useCallback((zones: SiteZone[]) => {
+  /** Sync saved zones and interactive geometry previews using the same presentation properties. */
+  const syncZonesToMap = useCallback((zones: SiteZone[], overrideZoneId?: string, overrideCoords?: number[][]) => {
     const map = mapRef.current;
     if (!map || !mapLoadedRef.current) return;
 
     const source = map.getSource('site-zones') as mapboxgl.GeoJSONSource | undefined;
     if (!source) return;
 
-    const features = buildZoneFeatures(zones);
-    source.setData({ type: 'FeatureCollection', features });
-  }, [buildZoneFeatures]);
+    source.setData({ type: 'FeatureCollection', features: planMapZoneFeatures(zones, overrideZoneId, overrideCoords) });
+  }, []);
 
   const getZoneBounds = useCallback((zones: SiteZone[]): mapboxgl.LngLatBounds | null => {
     const boundary = getActiveSiteBoundary(zones);
@@ -848,16 +711,9 @@ export function SitePlannerMap({
   // identity on every render. The current map and zone collection live in
   // refs so interaction listeners always see the latest values.
   const updateZoneOnMap = useCallback((zoneId: string, newCoords: number[][]) => {
-    const map = mapRef.current;
-    if (!map || !mapLoadedRef.current) return;
-
-    const source = map.getSource('site-zones') as mapboxgl.GeoJSONSource | undefined;
-    if (!source) return;
-
-    const features = buildZoneFeatures(siteZonesRef.current, zoneId, newCoords);
-    source.setData({ type: 'FeatureCollection', features });
+    syncZonesToMap(siteZonesRef.current, zoneId, newCoords);
     pendingCoordsRef.current = { zoneId, coords: newCoords };
-  }, [buildZoneFeatures]);
+  }, [syncZonesToMap]);
 
   // ─── Initialize map ───
   useEffect(() => {
@@ -872,8 +728,8 @@ export function SitePlannerMap({
       zoom: 16,
       minZoom: 2,
       maxZoom: 22,
-      pitch: 60,
-      bearing: -30,
+      pitch: 0,
+      bearing: 0,
       maxPitch: 85,
       doubleClickZoom: false,
       preserveDrawingBuffer: true, // Needed for canvas screenshot capture
@@ -960,12 +816,12 @@ export function SitePlannerMap({
       });
 
       // Extruded 3D zone massing blocks (for building/residential zones with height)
-      // Uses GIS standard land-use colors from ZONE_TYPE_CONFIG
+      // The plan features use the same category colours as their legend swatches.
       map.addLayer({
         id: 'site-zones-extrusion',
         type: 'fill-extrusion',
         source: 'site-zones',
-        filter: ['has', 'height'],
+        filter: ZONE_DISPLAY_FILTERS['site-zones-extrusion'] ?? undefined,
         paint: {
           'fill-extrusion-color': ['get', 'color'],
           'fill-extrusion-height': ['get', 'height'],
@@ -979,7 +835,7 @@ export function SitePlannerMap({
         id: 'site-zones-boundary-fill',
         type: 'fill',
         source: 'site-zones',
-        filter: ['==', ['get', 'zone_type'], 'site_boundary'],
+        filter: ZONE_DISPLAY_FILTERS['site-zones-boundary-fill'] ?? undefined,
         paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.9 },
       });
 
@@ -988,7 +844,7 @@ export function SitePlannerMap({
         id: 'site-zones-fill',
         type: 'fill',
         source: 'site-zones',
-        filter: ['all', ['!', ['has', 'height']], ['!=', ['get', 'zone_type'], 'site_boundary']],
+        filter: ZONE_DISPLAY_FILTERS['site-zones-fill'] ?? undefined,
         paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 1.0 },
       });
 
@@ -1395,30 +1251,7 @@ export function SitePlannerMap({
         const newCoords = [...coords.map(c => [...c])];
         newCoords.splice(bestIdx + 1, 0, [clickLng, clickLat]);
 
-        // Update map visuals
-        const src = map.getSource('site-zones') as mapboxgl.GeoJSONSource | undefined;
-        if (src) {
-          const features = siteZonesRef.current.map(z => {
-            const c = z.id === selId ? newCoords : z.coordinates;
-            if (!c || c.length < 3) return null;
-            const zoneHeight = z.properties?.height != null ? Number(z.properties.height) : undefined;
-            return {
-              type: 'Feature' as const,
-              properties: {
-                id: z.id,
-                color: z.color || resolveZoneColor(z),
-                label: resolveZoneLabel(z),
-                zone_type: z.zone_type,
-                ...(zoneHeight != null && { height: zoneHeight }),
-              },
-              geometry: {
-                type: 'Polygon' as const,
-                coordinates: [c.map(([lng, lat]) => [lng, lat])],
-              },
-            };
-          }).filter(Boolean);
-          src.setData({ type: 'FeatureCollection', features: features as any[] });
-        }
+        syncZonesToMap(siteZonesRef.current, selId, newCoords);
 
         // Update vertex handles
         updateVertexHandles(selId, siteZonesRef.current, newCoords);
@@ -1524,7 +1357,7 @@ export function SitePlannerMap({
       mapRef.current = null;
       setMapInstance(null);
     };
-  }, [latitude, longitude, addDrawingPoint, buildPreviewFeatures, computeCentroid, finishDrawing, setActiveSitePlannerTool, setDraggingZone, setMapInstance, setStreetViewPosition, updateVertexHandles, updateZoneOnMap]);
+  }, [latitude, longitude, addDrawingPoint, buildPreviewFeatures, computeCentroid, finishDrawing, setActiveSitePlannerTool, setDraggingZone, setMapInstance, setStreetViewPosition, syncZonesToMap, updateVertexHandles, updateZoneOnMap]);
 
   // We need to handle mouseup more cleanly - use a window listener to catch mouseup even outside map
   useEffect(() => {
@@ -1605,7 +1438,7 @@ export function SitePlannerMap({
 
   // ─── Sync saved zones to map (re-runs when map becomes ready OR zones change) ───
   useEffect(() => {
-    if (mapReady) {
+    if (mapReady && !interactionPaused) {
       syncZonesToMap(roadSurfaceZones);
       if (
         !hasAppliedInitialZoneViewRef.current
@@ -1619,13 +1452,28 @@ export function SitePlannerMap({
             padding: 96,
             duration: 0,
             maxZoom: 18,
-            pitch: 60,
-            bearing: -30,
+            pitch: 0,
+            bearing: 0,
           });
         }
       }
     }
-  }, [roadSurfaceZones, siteZones, mapReady, syncZonesToMap, getZoneBounds]);
+  }, [roadSurfaceZones, siteZones, mapReady, interactionPaused, syncZonesToMap, getZoneBounds]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    const visibleCategory: mapboxgl.FilterSpecification = [
+      '!', ['in', ['coalesce', ['get', 'plan_category'], ''], ['literal', [...hiddenCategories]]],
+    ];
+    for (const [layer, baseFilter] of Object.entries(ZONE_DISPLAY_FILTERS)) {
+      const filter = !hiddenCategories.size ? baseFilter : baseFilter
+        ? ['all', baseFilter, visibleCategory] satisfies mapboxgl.FilterSpecification
+        : visibleCategory;
+      map.setFilter(layer, filter);
+    }
+  }, [hiddenCategories, mapReady]);
 
   // ─── Selected zone highlight + vertex handles ───
   useEffect(() => {
@@ -1654,9 +1502,8 @@ export function SitePlannerMap({
       'zone-rotation-handle-layer',
       'zone-rotation-north-label',
     ];
-    const visibility = interactionPaused ? 'none' : 'visible';
-
     for (const layerId of hiddenWhilePaused) {
+      const visibility = interactionPaused || (layerId === 'site-zones-labels' && !showLabels) ? 'none' : 'visible';
       try {
         if (map.getLayer(layerId)) {
           map.setLayoutProperty(layerId, 'visibility', visibility);
@@ -1673,7 +1520,7 @@ export function SitePlannerMap({
         }
       } catch { /* map may already be destroyed */ }
     };
-  }, [interactionPaused, mapReady]);
+  }, [interactionPaused, mapReady, showLabels]);
 
   // ─── WASD/Arrow movement + Q/E rotation ───
   // When a zone is selected: WASD and arrow keys move the zone.
@@ -1967,6 +1814,11 @@ export function SitePlannerMap({
   return (
     <>
       <div ref={containerRef} className="h-full w-full" />
+      {mapReady && !activeSitePlannerTool && !interactionPaused && (
+        <ZoneLegend siteZones={siteZones} hiddenCategories={hiddenCategories} showLabels={showLabels}
+          onToggleCategory={toggleCategory} onToggleLabels={() => setShowLabels(visible => !visible)}
+          selectedZone={selectedPlanZone} onSaveLabel={onSaveLabel} />
+      )}
       {/* Drawing hint */}
       {activeSitePlannerTool && (
         <div className="absolute left-1/2 top-16 z-30 max-w-[90vw] -translate-x-1/2 rounded-lg bg-gray-900/80 px-4 py-2 text-center text-xs text-white backdrop-blur-sm sm:hidden">

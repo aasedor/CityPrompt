@@ -22,7 +22,7 @@ export async function downloadImage(imageUrl: string, filename: string): Promise
   downloadBlob(await response.blob(), filename);
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
+export function downloadBlob(blob: Blob, filename: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;

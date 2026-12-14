@@ -40,6 +40,23 @@ describe("curved policy map tiles", () => {
     expect(geometry.boundingSphere?.radius).toBeGreaterThan(6000);
     geometry.dispose();
   });
+  it("uses the supplied ground height at each printed control point and preserves the map coordinates", () => {
+    const ground = vi.fn((lng: number, lat: number) => 1000 + (lng + 114.1) * 80 + (lat - 51) * 120);
+    const origin = WGS84_ELLIPSOID.getCartographicToPosition(51 * Math.PI / 180, -114 * Math.PI / 180, 1000, new THREE.Vector3());
+    const sheet = cityPlanTileGeometry(tile, 1, ground, origin, true, 2);
+    tile.grid.forEach(([lng, lat], index) => {
+      const expected = WGS84_ELLIPSOID.getCartographicToPosition(lat * Math.PI / 180, lng * Math.PI / 180, ground(lng, lat), new THREE.Vector3());
+      const actual = new THREE.Vector3().fromBufferAttribute(sheet.attributes.position, [0, 2, 6, 8][index]).add(origin);
+      expect(actual.distanceTo(expected)).toBeLessThan(0.002);
+    });
+    expect(sheet.index?.count).toBe(24);
+    const midpoint = new THREE.Vector3().fromBufferAttribute(sheet.attributes.position, 4).add(origin);
+    const expectedCenter = WGS84_ELLIPSOID.getCartographicToPosition(51.05 * Math.PI / 180,
+      -114.05 * Math.PI / 180, ground(-114.05, 51.05), new THREE.Vector3());
+    expect(midpoint.distanceTo(expectedCenter)).toBeLessThan(0.002);
+    expect([sheet.attributes.uv.getX(4), sheet.attributes.uv.getY(4)]).toEqual([0.375, 0.375]);
+    sheet.dispose();
+  });
   it("does not intercept clicks on transparent paper and maps texture UVs to the correct image row", () => {
     const context = {
       clearRect: vi.fn(),

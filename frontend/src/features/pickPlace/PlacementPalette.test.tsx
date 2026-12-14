@@ -28,7 +28,7 @@ describe('student asset browsing', () => {
       onPickStreet={onPickStreet} onDrawParkingLot={onDrawParkingLot}
       onCancel={vi.fn()} status="ready" message="" onRetry={vi.fn()} />);
     fireEvent.click(screen.getByRole('button',{name:'Buildings'}));
-    fireEvent.click(screen.getByRole('button',{name:'Browse Parkades'}));
+    fireEvent.click(screen.getByRole('button',{name:'Browse Parking Structures'}));
     expect(screen.getAllByRole('article')).toHaveLength(5);
     for (const asset of PARKADE_BUILDING_ASSETS) {
       expect(screen.getByRole('button',{name:new RegExp(`${asset.label}.*Choose & place`)})).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('student asset browsing', () => {
     fireEvent.change(screen.getByLabelText('Search objects or district code'),{target:{value:'old search'}});
     fireEvent.click(screen.getAllByRole('button',{name:'Streets'})[1]);
     expect(screen.getByRole('button',{name:/Parking lots.*Draw parking lot/})).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button',{name:'Browse parkade buildings'}));
+    fireEvent.click(screen.getByRole('button',{name:'Browse parking structures'}));
     expect(screen.getAllByRole('button',{name:'Buildings'})[1]).toHaveAttribute('aria-pressed','true');
     expect(screen.getByLabelText('Search objects or district code')).toHaveValue('');
     expect(screen.getAllByRole('article')).toHaveLength(5);
@@ -72,7 +72,7 @@ describe('student asset browsing', () => {
     render(<PlacementPalette onPickCanonical={vi.fn()} selected={null} onPick={onPick} onPickStreet={vi.fn()} onCancel={vi.fn()} status="ready" message="" onRetry={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', {name:'Buildings'}));
     fireEvent.click(screen.getByRole('button', { name: /^Browse all / }));
-    expect(screen.getByRole('option',{name:'Low density'})).toBeInTheDocument();
+    expect(screen.getByRole('option',{name:'Single Detached & Semi-detached Dwellings'})).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Object category'),{target:{value:'towers'}});
     expect(screen.getByRole('button',{name:/Vancouver balcony and podium tower.*Choose & place/i})).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:/Blue glass office tower.*Choose & place/i})).not.toBeInTheDocument();

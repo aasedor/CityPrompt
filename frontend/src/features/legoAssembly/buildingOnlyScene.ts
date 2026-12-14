@@ -1,3 +1,6 @@
+import type { SiteZoneProperties } from '@/types';
+import { readFit } from '../pickPlace/catalogueFit';
+import { fitScene } from './fitScene';
 import * as THREE from 'three';
 import contractData from './buildingOnlyContracts.json';
 
@@ -98,10 +101,16 @@ function subsetGeometry(source:THREE.BufferGeometry, offsets:number[]):THREE.Buf
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
 }
 
-export function prepareBuildingOnlyScene(source: THREE.Object3D, identity?: string): {
+export function prepareBuildingOnlyScene(source: THREE.Object3D, identity?: string, props?: SiteZoneProperties): {
   clone: THREE.Object3D; ownedGeometries: THREE.BufferGeometry[]; applied: boolean;
 } {
-  return prepareOwnedNativeScene(source, contractFor(identity));
+  const scene = prepareOwnedNativeScene(source, contractFor(identity));
+  const fit=readFit(props);
+  if (!fit) return scene;
+  const path=identity?.split('?')[0].replace(/^https?:\/\/[^/]+/, '');
+  const expected=fit.rule.staticUrl ?? `/api/v1/files/library/rlasm-architectural-clay/${fit.rule.revision}.glb`;
+  if (path!==expected && identity!==fit.rule.revision) return scene;
+  return {...scene,clone:fitScene(scene.clone,fit,scene.ownedGeometries)};
 }
 
 /** Retain complete source components or explicitly owned original faces. The

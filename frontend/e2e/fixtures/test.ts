@@ -50,6 +50,12 @@ export const test = base.extend<CityPromptFixtures>({
         body: '[]',
       });
     });
+    await page.route('**/api/v1/projects/*/views360', route => route.fulfill({ json: [] }));
+    await page.route('**/api/v1/projects/*/versions', route =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 201, json: { id: 'daily-version', kind: 'auto' } })
+        : route.fulfill({ json: { versions: [], can_edit: true, can_delete: true } }));
+    await page.route('**/api/v1/projects/*/activity', route => route.fulfill({ json: { zones: [], details_revision: 0 } }));
     await page.route('**/api/v1/projects/*/details', async (route) => {
       await route.fulfill({ status: 200, contentType: 'application/json',
         body: JSON.stringify({ version: 1, revision: 0, can_edit: true,

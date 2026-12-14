@@ -1,0 +1,347 @@
+{
+ "schema": "cityprompt.rlasm-independent-review@1",
+ "candidate": "junction-red-brick-loft-clay-v004",
+ "archetype_id": "junction_converted_industrial_loft",
+ "variant_id": "classic_red_brick_factory",
+ "variant_index": 0,
+ "variant_label": "Classic Red-Brick Factory Conversion",
+ "model_path": "artifacts/jl/v004/junction-red-brick-loft-clay-v004.glb",
+ "model_sha256": "a776d77e181c3e0f5ba935e371237064d22b967226aa439d03db4b4a166a5039",
+ "model_bytes": 4590984,
+ "model_triangles": 82460,
+ "reviewer": "Independent AI reviewer with no builder context. Opened: the exact GLB (hash, size and triangle count verified before and during review); the three locked references (variant_0.png, variant_0_angle_60.jpg, variant_0_angle_90.jpg, hashes verified); docs/RLASM_LATEST_METHOD.md; the junction_converted_industrial_loft entry of frontend/src/data/buildingArchetypes.json through a read-only Python load; tools/catalogue_junction_loft_pilot/review.html, read and driven only by a render script written for this review, plus a diagnostic copy of it inside the working folder (material hide, shadow, near-plane and MSAA switches) used only to isolate the roof-line artifact; the builder's four phone boards under artifacts/jl/v004/boards/, treated as claims to check, not evidence; and the v003 independent record artifacts/jl/v003/independent-review.json with its working folder, whose scripts, view definitions and fitted cameras were reused. Every finding rests on independent renders and direct measurement of the GLB. Not opened: build.py, verify.py, boards.py, render.cjs, cameras.json, the test file, README.md, candidate.json, prework-manifest.json, and the evidence/ and integration/ folders in tools/catalogue_junction_loft_pilot/; any build-report.json, prework-manifest.json or delivery-verification.json under artifacts/jl/ (seen only as names in a directory listing); the builder renders in artifacts/jl/v004/renders/ (not opened or used); any other pilot's records.",
+ "reviewed_utc": "2026-12-05T00:47:37Z",
+ "method": "RLASM 6.1",
+ "scope": "architectural clay only; not keeper, runtime or publication approval",
+ "holistic_review_performed": true,
+ "decision": "architectural_clay_pass",
+ "architectural_clay_pass": true,
+ "keeper_approval": false,
+ "runtime_approval": false,
+ "publication_approval": false,
+ "unresolved_p0": 0,
+ "unresolved_p1": 0,
+ "unresolved_p2": 7,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 7
+ },
+ "summary": "v004 is unmistakably the locked Classic Red-Brick Factory and fixes both v003 blockers. The west interior plane now stops at the new top-floor ceiling (x=0.45, z up to 13.35), so the west parapet inner face and the rear face are clean from the 60-degree reference viewpoint, in the east aerial and at the NW corner, and the whole-GLB coplanar scan at 1 mm finds no cross-material same-facing overlap anywhere. All four entrances are now real double leaves in a perimeter frame, each leaf with its own glass, a solid kick panel, a pull at the meeting stile, a stone threshold and a transom (with a fanlight under the front arches); leaf rails line up with the sidelight rails and the storefront glass is cut at every door, confirmed at eye level for all four. Of the eight v003 P2s, four are resolved (pier-and-panel frieze, rooftop east-west position, pergola cadence and rafter bearing, pier bases and the SE corner), two improved (the roof now has a closed build-up, but faint girder lines remain under the review renderer's 4x MSAA; the penthouse has a floor and the enclosure has louvres and panel joints, but walls are still zero-thickness and the room is empty) and two remain open (seven narrow side bays; brick bond only below 6 m with moire). Three new P2s were found in the changed work: the rooftop addition sits about 2 m north of the plan reference with the enclosure about 2 m too long, the pergola knee braces are square-cut and do not bear, and the new base-course skin leaves an open 3 cm slot along the wall. With zero P0 and zero P1 this is an architectural-clay pass; the seven P2s are polish for a later version. Keeper, runtime and publication approval remain separate checkpoints and are not granted here.",
+ "inspected_files": [
+  {
+   "path": "artifacts/jl/v004/junction-red-brick-loft-clay-v004.glb",
+   "sha256": "a776d77e181c3e0f5ba935e371237064d22b967226aa439d03db4b4a166a5039"
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0.png",
+   "sha256": "992b4eab8cc948a5baabf6879dae0b0a6c8e3d4f7bc0a65cc17cce67c59a74d4"
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0_angle_60.jpg",
+   "sha256": "79e535950320d6827c1c241fadc622eb027d69f5ee687a2bf472186840e638c5"
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/junction-converted-industrial-loft/variant_0_angle_90.jpg",
+   "sha256": "85378d0d782511f5a7f8603cfea39939e3df11ecdbf5f5a46a410bbbba8bc384"
+  },
+  {
+   "path": "docs/RLASM_LATEST_METHOD.md",
+   "sha256": "c684ca1c9d9a6442ecb3247051e91936342f5e00e412e9213c46ad0b2373c2c0"
+  },
+  {
+   "path": "frontend/src/data/buildingArchetypes.json",
+   "sha256": "a6d4e5268178de6fcc7329e066a58dca7bb930501a114e5b7b12db8bf2dbc662"
+  },
+  {
+   "path": "tools/catalogue_junction_loft_pilot/review.html",
+   "sha256": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f"
+  },
+  {
+   "path": "artifacts/jl/v004/boards/phone-street.png",
+   "sha256": "909ec5dd6864cc9e18df7cccc4b026b19b086d1ff025f47cf7360152e5b7ec30"
+  },
+  {
+   "path": "artifacts/jl/v004/boards/phone-oblique.png",
+   "sha256": "6affc851ffc615a1a9350e25c69dce1b572f13a23cfd9206a65cc6e204938a6e"
+  },
+  {
+   "path": "artifacts/jl/v004/boards/phone-roof.png",
+   "sha256": "5a2688bc34cc1753a05c0ea174ce8c910990d9eb884c090618247871ff4ecad4"
+  },
+  {
+   "path": "artifacts/jl/v004/boards/phone-construction.png",
+   "sha256": "d791387487687b1a8da0199fed2c07a16797ba9aa818ae7fa898bb4ade1ddc38"
+  },
+  {
+   "path": "artifacts/jl/v003/independent-review.json",
+   "sha256": "213e7819b2d3481aa56cf16c7a0518358da611ddf2d9c6cbfd242fbe47172f76"
+  }
+ ],
+ "findings": [
+  {
+   "id": "JL4-P2-01",
+   "severity": "P2",
+   "title": "Side (east) elevation still has seven narrow bays where the references show about six wider ones",
+   "evidence": "Geometry: east piers (CLAY_BRICK x 36.00-36.15, 1 m wide) at y 4, 8, 12, 16, 20 and 24 give seven bays of 4 m (the last 3.5 m); upper glass is 1.88 m wide (x=35.83, e.g. y 9.56-11.44, z 6.21-9.17) and the doors are in bays 3 and 6 (y 9.5-11.5 and 21.5-23.5) - unchanged from v003. Pixels: with the fitted oblique camera the second-floor east windows project to seven columns at x 787, 851, 905, 951, 991, 1026 and 1055 px (y 615 to 371) in renders/match_oblique.png, where variant_0_angle_60.jpg shows six wider factory windows (centres near x 780, 832, 884, 940, 994 and 1040 px; see compare/oblique_sbs.png). The builder's oblique board itself states 'seven bays on the side street'. The grammar (piers, sills, flat heads, recessed doors) is right; this is a cadence and proportion difference, not a different building.",
+   "required_change": "Re-space the side elevation to about six bays (about 4.75 m) with windows about 2.6-3.0 m wide and the side door in bay 4 from the street corner, or record the seven-bay choice as an accepted source conflict with its reason."
+  },
+  {
+   "id": "JL4-P2-02",
+   "severity": "P2",
+   "title": "Brick bond still changes with height and elevation, and the 1 cm mortar strips alias into moire",
+   "evidence": "Geometry: CLAY_MORTAR holds 63,524 of 82,460 triangles (77.0%) in 25,484 separate strips. Head-joint strips exist only in the 0-6 m bands of the front (1213, 1498, 671, 721, 916, 530 strips per 1 m band) and east (1058, 1374, 900, 1080, 1620, 414); there are none above 6 m, none on the rear or west walls and none on the projecting front pier faces (3,969 bed-joint strips, 0 head-joint strips) (measure/mortar_distribution.json). Pixels: renders/se_pier_top.png shows bed-only courses on the SE corner pier and the upper walls (x 90-1600, y 440-1200), which read as horizontal siding at close range; renders/aerial_sw.png shows concentric swirl moire across the whole west wall (x 215-680, y 450-1100) and on the front piers at overview distance.",
+   "required_change": "Use one bond treatment over the whole envelope, or a coarser course-scale relief that does not alias at overview distance, and cut the mortar triangle count substantially."
+  },
+  {
+   "id": "JL4-P2-03",
+   "severity": "P2",
+   "title": "Rooftop program is still thin: zero-thickness penthouse walls with fins printing through, an empty room and an unframed west louvre band",
+   "evidence": "Geometry: the penthouse walls are single CLAY_PANEL planes at x=1.2, x=28.0 and y=25.9 (z 13.95-17.55) with no thickness, and the CLAY_PANEL_DARK cladding fins sit directly on them (opposite-facing coplanar contact 1.47 m2 at y=25.9 and 0.98 m2 at x=1.2, measure/coplanar_full_1mm.json), so from inside the room the fins share depth with the wall's back face. A floor has been added (CLAY_FLOOR z 14.1, x 1.2-28.0, y 16.5-25.9) but there is no fit-out, partition, stair head or lift. The enclosure's west louvre is 20 flat bars 0.02 x 0.03 m at 0.12 m pitch applied to the flat panel face x=29.2 over an 8.8 m band (y 10.6-19.4, z 14.55-16.86) with no frame, recess or opening behind, whereas the south louvre (x 29.7-31.4, z 14.95-16.55) is framed. Pixels: renders/penthouse_interior.png shows thin dark vertical lines at about 90 px spacing across the interior of the rear wall (x 55-1590, y 445-675) and a bare room; renders/enclosure_west_louvre.png shows the unframed striped band (x 0-1600, y 130-1060).",
+   "required_change": "Give the penthouse walls real thickness (an inner lining at least about 5 cm inside the cladding) so the fins cannot print through, add a minimal fit-out and a stair or lift head so roof access reads, and either frame the west louvre as a recessed unit like the south one or reduce it to framed openings."
+  },
+  {
+   "id": "JL4-P2-04",
+   "severity": "P2",
+   "title": "Rooftop addition sits about 2 m north of the plan reference, and the mechanical enclosure is about 2 m too long",
+   "evidence": "Geometry: penthouse slab y 16.35-26.05 (walls 16.5-25.9), pergola rafters y 9.4-16.34 with the front beam at y 9.86-10.20, enclosure x 29.2-31.9, y 10.0-20.0, condensing units y 20.5-21.3. Back-projecting reference features through the independently fitted top camera onto the model heights (measure/top_ref_backproject.json) gives the reference penthouse at y about 14.2-23.9 (NW corner 2.23, 23.86; NE 28.34, 24.09; front 28.10, 14.21 at z 17.7), the pergola front beam at y 8.7-9.1, the enclosure at y 10.0-17.9 and the first unit at y 20.7. The penthouse is therefore about 2.1-2.2 m north at both faces (same 9.7 m depth), the pergola about 1 m deeper (about 6.3 m beam to ledger against 5.3 m), the enclosure about 2.1 m long at its north end, while its south end and the units match. East-west, the penthouse west face is now about 1.1 m and the pergola end about 1.3-1.5 m west of the reference. Pixels: projected with the fitted top camera onto variant_0_angle_90.jpg (compare/top_model_outline_on_ref.png), the model penthouse front edge lies at y 337 px against the reference's 378 px at x 815, its rear edge at 160 px against 197 px, and the enclosure's north end at 273 px against 312 px; the oblique overlay shows the same northward shift (compare/oblique_model_outline_on_ref.png). The builder's roof board is orthographic and states that depth does not register, so it cannot show this.",
+   "required_change": "Move the penthouse and pergola about 2 m south (penthouse about y 14.2-23.9, pergola front beam about y 8.7-9.1, pergola depth about 5.3 m), shorten the enclosure to about y 10.0-17.9 with the units kept at about y 20.5, and optionally pull the penthouse west face back east by about 1 m."
+  },
+  {
+   "id": "JL4-P2-05",
+   "severity": "P2",
+   "title": "Pergola knee braces are square-cut 45-degree boxes that touch the post and beam only at a corner",
+   "evidence": "Geometry: each of the eight braces (CLAY_TIMBER, 0.16 m thick in y, about 0.16 m section) is a box rotated 45 degrees with end faces square to its own axis. Example brace at the post x 14.525-14.825 (y 9.95-10.11): its upper end corners are at (x 13.4684, z 16.9834) and (13.5816, 17.0966), so against the beam soffit at z 17.10 one corner is 3 mm short and the other 117 mm short, leaving a triangular void; its lower end corners are at (14.4684, 15.9834) and (14.5816, 16.0966), so the end crosses the post face x=14.525 diagonally, one corner 57 mm inside the post and the other 57 mm clear of it. Pixels: renders/pergola_post_brace.png shows the open triangle between the left brace's square end and the beam soffit (x 550-600, y 410-445) and the lower end cutting obliquely into the post (x 740-775, y 640-690); the right-hand braces repeat it (x 940-980, y 480-515).",
+   "required_change": "Cut each brace end plumb at the post and level at the beam (or tenon it into both members) so the full end bears on the post face and the beam soffit with no void or interpenetration."
+  },
+  {
+   "id": "JL4-P2-06",
+   "severity": "P2",
+   "title": "New base-course skin is open at the top, leaving a 3 cm slot between the stone and the brick on every elevation",
+   "evidence": "Geometry: the base course between the pier bases is a single CLAY_STONE plane 3 cm proud of the wall - front y=-0.03 (x 0-36, z 0-0.30), east x=36.03 (y 0-28.5), west x=-0.03 (y 0-28.5) and rear y=28.53 - with no top. Stone z+ caps at z 0.30 exist only on the pier bases (for example x 5.47-6.53, y -0.18-0) and the corner blocks (x -0.03-1.03 and 34.97-36.18), so between piers a 3 cm open slot runs between the stone face and the brick face at y=0 / x=36.0. Pixels: renders/pier_base_bay3.png shows it as a continuous dark line along the top of the plinth (x 0-560, y 655-740; luminance 40 at x=100, y=717 and 45 at x=300, y=687, between brick at about 90 and stone at about 198), zoom compare/plinth_slot_bay3.png.",
+   "required_change": "Cap the base course with a stone top or weathering from its face back to the brick (or build it as a solid block 3 cm proud of the wall) on all four elevations, so no open slot remains."
+  },
+  {
+   "id": "JL4-P2-07",
+   "severity": "P2",
+   "title": "Faint girder lines still show through the roof membrane in distant aerials under the review renderer's 4x MSAA",
+   "evidence": "Geometry: the roof void is now closed - CLAY_ROOFING membrane at z 13.95 over a CLAY_INTERIOR top-floor ceiling at z 13.35 (x 0.45-35.55, y 0.45-28.05); the CLAY_BEAM girders (y 8.35-8.65, 16.35-16.65, 24.35-24.65) top out at z 13.35, 0.60 m below the membrane. Pixels: renders/aerial_e.png still shows two faint dashed lines along the projected y=8.35 and y=8.65 girder edges (x 603->632 and 611->645 px over y 308->826 px); 23% and 26% of 200 samples per line are more than 3 grey levels darker than their neighbours, maximum 14 (measure/roofline_diag.json, zoom compare/aerial_e_roofline.png). With a diagnostic copy of review.html the lines vanish when CLAY_BEAM is hidden or the composer target uses samples=0, and are unchanged with CLAY_INTERIOR hidden, the near plane at 5 m, or shadows off (renders/diag/*/aerial_e.png, compare/diag_roofline_variants.png). The geometry change asked for in v003 has been made; the residual depends on the renderer's multisampled half-float target but is what the review harness shows.",
+   "required_change": "Check the roof at classroom aerial distances in the runtime renderer. If the lines appear there, close the roof as a solid slab between z 13.35 and 13.95 or drop the girders and ceiling further below the membrane; if not, record it as a review-harness artifact."
+  }
+ ],
+ "prior_findings": [
+  {
+   "id": "JL3-P1-01",
+   "status": "resolved",
+   "reason": "The west CLAY_INTERIOR plane now runs x=0.45, y 0.45-28.05, z up to 13.35, below the roof (13.95) and inside the rear face (28.5); the 1 mm scan has no CLAY_BRICK|CLAY_INTERIOR overlap, and the west parapet (compare/oblique_west_parapet.png) and NW corner (compare/nw_corner_crop.png) render clean."
+  },
+  {
+   "id": "JL3-P1-02",
+   "status": "resolved",
+   "reason": "All four doors are now a perimeter frame with two leaves, each with its own glass, kick panel (z 0.15-0.64), rails aligned with the sidelights (z 0.64/1.13/1.575/2.02), pulls, threshold and transom; the storefront glass is split at each door; checked at eye level in entry_bay2_eye, entry_bay5_eye, entry_e1_eye and entry_e2_eye."
+  },
+  {
+   "id": "JL3-P2-01",
+   "status": "resolved",
+   "reason": "Piers rise to the coping (z 14.65), the three corbel courses are wall brick confined between them (z 13.70-14.45, 0.12 m projection), and the coping overhangs the piers by 0.05 m and the top course by 0.08 m (renders/se_pier_top.png, compare/model_st_frieze_corner.png)."
+  },
+  {
+   "id": "JL3-P2-02",
+   "status": "open",
+   "reason": "Still seven 4 m east bays with 1.88 m glass; carried as JL4-P2-01."
+  },
+  {
+   "id": "JL3-P2-03",
+   "status": "resolved",
+   "reason": "The addition moved west to x 1.05 (slab) and 0.75 (pergola); a zoomed re-reading of the top reference puts its penthouse west edge near x 2.2 (not 0.5), so the model now sits about 1 m west of it; the new north-south offset is JL4-P2-04."
+  },
+  {
+   "id": "JL3-P2-04",
+   "status": "resolved",
+   "reason": "24 rafters of 0.10 x 0.30 m at 1.20 m centres on 5 posts at 6.81 m, bearing on a ledger (y 16.2-16.5, z 17.1-17.5) and stopping 1 cm short of the slab edge; no CLAY_PANEL|CLAY_TIMBER same-facing overlap remains."
+  },
+  {
+   "id": "JL3-P2-05",
+   "status": "open",
+   "reason": "Head joints still only below 6 m on front and east, none on piers, rear or west; mortar is 77% of triangles with moire; carried as JL4-P2-02."
+  },
+  {
+   "id": "JL3-P2-06",
+   "status": "resolved",
+   "reason": "Each pier now stands on a stone base 3 cm proud on three sides (e.g. x 5.47-6.53, y -0.18-0) and the SE corner is one returned block (x 34.97-36.18, y -0.18-1.03), closing the notch; the separate open slot above the new base-course skin is JL4-P2-06."
+  },
+  {
+   "id": "JL3-P2-07",
+   "status": "improved",
+   "reason": "A top-floor ceiling at z 13.35 now closes the roof void, but faint girder lines remain in the east aerial under 4x MSAA and vanish with samples=0 or girders hidden; carried as JL4-P2-07."
+  },
+  {
+   "id": "JL3-P2-08",
+   "status": "improved",
+   "reason": "Penthouse floor, enclosure panel battens and a framed south louvre were added; walls are still zero-thickness with fins printing through, the room is empty with no stair, and the west louvre is unframed; carried as JL4-P2-03."
+  }
+ ],
+ "source_conflict_assessment": [
+  {
+   "conflict": "Overall height: the street view against the oblique view",
+   "assessment": "model choice reasonable",
+   "note": "Unchanged from v003: 3 storeys (floors 0.16/5.2/9.6, roof 13.95, coping top 14.75) follow the street view and the catalogue's 3 storeys at 4.5 m; the oblique alone would suggest about 15% taller."
+  },
+  {
+   "conflict": "Footprint size and aspect: catalogue 36 x 28 m against the references",
+   "assessment": "model choice reasonable",
+   "note": "Shell 36 x 28.5 m (coping -0.05..36.2 x -0.2..28.7) matches the catalogue and the plan view; the v003 fitted cameras (street rms 3.8 px, top 4.1 px) still register the shell."
+  },
+  {
+   "conflict": "Timber roof element: variant text says exposed trusses visible above the parapet; the street view shows timber just behind the front parapet; the oblique and top views show a set-back pergola on a deck",
+   "assessment": "model choice reasonable, with a visible consequence",
+   "note": "The model follows the plan-authoritative top and oblique views, so from the street-matched camera the pergola stays below the parapet sightline (renders/match_street.png). The builder's street board lists 'the pergola above the parapet' as a check item, but neither its own clay image nor mine shows it there. Accepted as a source conflict, not a defect."
+  },
+  {
+   "conflict": "Penthouse and mechanical enclosure: absent from the variant prose, present in all three references",
+   "assessment": "model choice reasonable",
+   "note": "The references' pixels override the prose; placement in depth is JL4-P2-04."
+  },
+  {
+   "conflict": "Parapet and frieze: corbel tables between piers (street) against a plain parapet with grey metal coping (oblique)",
+   "assessment": "model choice reasonable",
+   "note": "v004 now builds the street view's pier-and-panel parapet with corbels between the piers and a stone coping; the oblique's plain parapet is a lower-resolution reading of the same element."
+  },
+  {
+   "conflict": "Side elevation bay count: about 6 bays in the oblique, about 5 visible in the street view",
+   "assessment": "acceptable but could be closer",
+   "note": "The model keeps 7 bays of 4 m (JL4-P2-01)."
+  },
+  {
+   "conflict": "Brick colour: catalogue 'deep red wire-cut brick' #8B3A2A against golden-hour reference pixels",
+   "assessment": "model choice reasonable",
+   "note": "Base colour unchanged and within a few levels of the catalogue swatch; rendered saturation is higher than the weathered reference brick under review lighting."
+  },
+  {
+   "conflict": "Entourage: bicycle and mature street tree in the variant text and street view",
+   "assessment": "model choice reasonable",
+   "note": "Correctly excluded from a building model."
+  }
+ ],
+ "geometry_checks": {
+  "hash_verified": true,
+  "bytes": 4590984,
+  "triangles": 82460,
+  "meshes": 16,
+  "materials": 16,
+  "images": 0,
+  "textures": 0,
+  "samplers": 0,
+  "frame": "glTF y-up; converted (X, -Z, Y) -> authoring x east, y north, z up; bbox x -0.05..38.00, y -2.00..28.70, z 0.00..17.80 (paving strip included); shell 0..36.15 x -0.15..28.62; coping -0.05..36.2 x -0.2..28.7, top 14.75; penthouse slab top 17.70; pergola rafter top 17.80",
+  "degenerate_triangles": 0,
+  "sliver_triangles": 0,
+  "nan_values": 0,
+  "winding_vs_vertex_normal_flipped": 0,
+  "all_materials_double_sided": true,
+  "nonmanifold_edges_note": "CLAY_STEEL 144, CLAY_BRICK 29, CLAY_STONE 5, CLAY_TIMBER 2: touching boxes, none visible as defects (measure/geom_checks.json)",
+  "open_meshes_note": "Mortar, glass, roofing, floors, interior planes and penthouse walls are single-sided planes; the penthouse walls have zero thickness (JL4-P2-03) and the base-course skin is open at the top (JL4-P2-06).",
+  "coplanar_overlap_scan": "Whole GLB, all orientations and all material pairs including same-material, 1 mm plane tolerance, true 2-D polygon intersection (measure/coplanar_full_1mm.json). Same-facing overlaps: only CLAY_STEEL with CLAY_STEEL (2.42 m2 in 6,940 pairs on y-facing planes, 0.35 m2 in 1,480 pairs on x-facing planes; frame, muntin and fanlight members meeting in one plane, identical material, not visible). No cross-material same-facing overlap anywhere; the v003 CLAY_BRICK|CLAY_INTERIOR and CLAY_PANEL|CLAY_TIMBER same-facing pairs are gone. Opposite-facing overlaps are contact faces (deck, enclosure and units on the roof, ledger on the penthouse wall, frames on sills, brick courses meeting); the only visible one is the fins against the zero-thickness penthouse walls seen from inside (JL4-P2-03). The axis-aligned v003 scan was also rerun (measure/coplanar_1mm.json).",
+  "see_through_gaps": "No envelope hole in 83 independent views. Open 3 cm slot above the base-course skin (JL4-P2-06); triangular gaps at the knee-brace ends (JL4-P2-05).",
+  "glass_without_room": "None. Every facade pane has an occupied loft behind it with timber columns and girders; the penthouse has a floor but no fit-out (JL4-P2-03).",
+  "floating_parts": "None found. Posts bear on the deck, the deck, enclosure and units on the roof, rafters on the front beam and the ledger; pier bases carry the piers. The ledger runs 0.45 m (west) and 0.60 m (east) past the penthouse wall ends as short cantilevers carrying the end rafters, which is plausible.",
+  "camera_fits": {
+   "street": "v003 independent fit reused, rms 3.8 px (shell unchanged)",
+   "oblique": "v003 independent fit with model dimensions reused, rms 9.0 px",
+   "top": "v003 independent fit reused, rms 4.1 px; used for the back-projection in measure/top_ref_backproject.json"
+  },
+  "roof_line_diagnostic": "measure/roofline_diag.json: lines present at default settings, absent with CLAY_BEAM hidden or samples=0, unchanged with CLAY_INTERIOR hidden, near=5 or no shadows",
+  "measurement_files": [
+   "artifacts/jl/v004/independent-review/measure/inventory.txt",
+   "artifacts/jl/v004/independent-review/measure/parts.json",
+   "artifacts/jl/v004/independent-review/measure/geom_checks.json",
+   "artifacts/jl/v004/independent-review/measure/coplanar_1mm.json",
+   "artifacts/jl/v004/independent-review/measure/coplanar_full_1mm.json",
+   "artifacts/jl/v004/independent-review/measure/mortar_distribution.json",
+   "artifacts/jl/v004/independent-review/measure/top_ref_backproject.json",
+   "artifacts/jl/v004/independent-review/measure/roofline_diag.json",
+   "artifacts/jl/v003/independent-review/measure/fit_street.json",
+   "artifacts/jl/v003/independent-review/measure/fit_oblique_model.json",
+   "artifacts/jl/v003/independent-review/measure/fit_top_model.json"
+  ]
+ },
+ "strengths": [
+  "Unmistakably the locked building at phone scale and close up: a three-storey red-brick corner factory, 36 x 28.5 m, six pier-framed bays on the street front with a taller ground floor, segmental-arched ground openings and entrances in bays 2 and 5, and a flat parapet roof with a set-back timber pergola, light-clad penthouse and grey enclosure (renders/match_street.png, renders/aerial_sw.png, compare/street_sbs.png).",
+  "Both v003 blockers are fixed in the geometry, not hidden: the interior plane is trimmed below the roof and the whole-GLB coplanar scan shows no cross-material same-facing overlap.",
+  "The entrances are now convincing at eye level: perimeter frames, paired leaves with aligned lights, solid kick panels, pulls, stone thresholds, transoms and fanlights in deep brick reveals (renders/entry_bay5_eye.png, renders/entry_bay5_oblique.png, renders/door_e2_kick.png).",
+  "The parapet is now a real pier-and-panel composition: piers run to a stone coping that overhangs them, corbel tables sit between the piers in wall brick, and the SE corner pier reads cleanly (renders/se_pier_top.png).",
+  "The pergola is credibly framed: five posts, a deep front beam, rafters at about 1.2 m on a ledger, a solid deck guard, and the plan's east-west extent now matches the reference within about 1 m.",
+  "Clean, texture-free delivery: 0 images or textures, 0 degenerate or flipped faces, semantic material roles that follow the catalogue palette."
+ ],
+ "independent_evidence_dir": "artifacts/jl/v004/independent-review/",
+ "independent_render_views": [
+  "renders/match_street.png",
+  "renders/match_street_shift.png",
+  "renders/match_oblique.png",
+  "renders/match_top.png",
+  "renders/top_ortho.png",
+  "renders/elev_south.png",
+  "renders/elev_east.png",
+  "renders/elev_north.png",
+  "renders/elev_west.png",
+  "renders/front.png",
+  "renders/front_corner_se.png",
+  "renders/aerial_sw.png",
+  "renders/aerial_e.png",
+  "renders/aerial_e_noao.png",
+  "renders/rear_side_nw.png",
+  "renders/rear_side_ne.png",
+  "renders/rear.png",
+  "renders/east_side.png",
+  "renders/west_side.png",
+  "renders/entry_bay2_eye.png",
+  "renders/entry_bay5_eye.png",
+  "renders/entry_e1_eye.png",
+  "renders/entry_e2_eye.png",
+  "renders/entry_rear_eye.png",
+  "renders/entry_bay5_oblique.png",
+  "renders/entry_bay2_oblique.png",
+  "renders/entry_e1_oblique.png",
+  "renders/door_bay5_kick.png",
+  "renders/door_bay2_kick.png",
+  "renders/door_e2_kick.png",
+  "renders/door_bay5_transom.png",
+  "renders/door_e1_transom.png",
+  "renders/frieze_front_mid.png",
+  "renders/frieze_east_mid.png",
+  "renders/pier_top_close.png",
+  "renders/coping_corner_above.png",
+  "renders/se_pier_mid.png",
+  "renders/se_pier_top.png",
+  "renders/pier_base_bay3.png",
+  "renders/plinth_corner_close.png",
+  "renders/sw_corner_base.png",
+  "renders/nw_corner_mid.png",
+  "renders/pergola_post_brace.png",
+  "renders/pergola_west_end.png",
+  "renders/pergola_east_end.png",
+  "renders/ledger_west_end.png",
+  "renders/ledger_east_end.png",
+  "renders/roof_rafter_slab_junction.png",
+  "renders/roof_rafter_slab_under.png",
+  "renders/slab_edge_above.png",
+  "renders/penthouse_interior.png",
+  "renders/enclosure_west_louvre.png",
+  "renders/enclosure_south_louvre.png",
+  "renders/roof_west_parapet_inner.png",
+  "renders/top_floor_ceiling.png",
+  "renders/diag/nomsaa/aerial_e.png",
+  "renders/diag/hidebeam/aerial_e.png",
+  "compare/oblique_west_parapet.png",
+  "compare/nw_corner_crop.png",
+  "compare/oblique_sbs.png",
+  "compare/top_sbs.png",
+  "compare/street_sbs.png",
+  "compare/top_model_outline_on_ref.png",
+  "compare/oblique_model_outline_on_ref.png",
+  "compare/model_st_frieze_corner.png",
+  "compare/aerial_e_roofline.png",
+  "compare/diag_roofline_variants.png",
+  "compare/plinth_slot_bay3.png",
+  "compare/whole_views_sheet.png"
+ ]
+}

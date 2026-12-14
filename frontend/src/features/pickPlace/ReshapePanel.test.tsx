@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi, afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { reshapeParkOutline, parkOutlineDimensions } from './parkOutline';
 import type { SiteZone } from '@/types';
 import { ReshapePanel } from './ReshapePanel';
 import { rectangleAt, rectangleDimensions } from './geometry';
+import { snapPlacement } from './snapPlacement';
 import { placeAsset, placementProperties } from './catalogue';
 import release from '@/data/publicRealmRelease20261023.json';
 vi.mock('./publicRealmRelease', async () => {
@@ -15,7 +16,121 @@ vi.mock('./publicRealmRelease', async () => {
 });
 afterEach(cleanup);
 
-it('keeps a brick podium tower footprint fixed while retaining its storey controls', () => {
+it('shows the selected timber townhouse and its mapped district screening below the editing tools', () => {
+  const asset = placeAsset('validation_contemporary_townhouse_timber_screen');
+  const zone = { id: 'townhouse', zone_type: 'building', properties: placementProperties(asset),
+    coordinates: rectangleAt([-114, 51], asset.width, asset.depth, 32) } as SiteZone;
+  render(<ReshapePanel zone={zone} disabled={false} onReshape={vi.fn()} onClose={vi.fn()}
+    onDelete={vi.fn()} onDuplicate={vi.fn()} onMore={vi.fn()} district={{
+      id: 'mapped', label: 'R-CG', source: 'Existing City zoning', district: {designation: 'R-CG', code: 'R-CG'},
+    }} />);
+
+  const panel = screen.getByRole('region', { name: 'Planning information' });
+  const info = within(panel);
+  const more = screen.getByRole('button', { name: 'More settings' });
+  expect(more.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(info.getByText(/1 modelled dwelling/i)).toBeVisible();
+  expect(info.getByText(/5 storeys.*16\.48 m high/)).toBeVisible();
+  expect(info.getByText('Estimated gross floor area').nextElementSibling).toHaveTextContent('1,010 m²');
+  expect(info.getByText(/R-CG.*above.*10 m/i)).toBeVisible();
+  const details = info.getByText('Planning details').closest('details');
+  expect(details?.open).toBe(false);
+  expect(info.getByText('2.31 on 437 m²')).not.toBeVisible();
+});
+
+it('updates tower estimates for a supported authored assembly and withholds unverified edits', () => {
+  const asset = placeAsset('clay_vancouver_balcony_podium_tower');
+  const zone = { id: 'tower', zone_type: 'building', properties: placementProperties(asset),
+    coordinates: rectangleAt([-114, 51], asset.width, asset.depth) } as SiteZone;
+  const panel = (selection: SiteZone) => <ReshapePanel zone={selection} disabled={false}
+    onReshape={vi.fn()} onClose={vi.fn()} onDelete={vi.fn()} onDuplicate={vi.fn()} onMore={vi.fn()} />;
+  const view = render(panel(zone));
+  const info = () => within(screen.getByRole('region', { name: 'Planning information' }));
+  expect(info().getByText(/93–165 estimated dwellings/)).toBeVisible();
+
+  view.rerender(panel({ ...zone, properties: { ...zone.properties, floors: 40, floor_count: 40,
+    height:135.6, height_m: 135.6, development_height_override_m: 135.6 } }));
+  expect(info().getByText(/265–470 estimated dwellings/)).toBeVisible();
+  expect(info().getByText(/35,572 m²/)).toBeVisible();
+  view.rerender(panel({ ...zone, properties: { ...zone.properties, floors: 40, floor_count: 40,
+    height_m: 135.6, development_height_override_m: 135.6 } }));
+  expect(info().getByText(/40 storeys.*135\.6 m/)).toBeVisible();
+  expect(info().queryByText(/estimated dwellings|gross floor area|reference lot/i)).not.toBeInTheDocument();
+});
+
+
+it('only shows the amenities that fit the current neighbourhood park outline', () => {
+  const asset = placeAsset('neighbourhood_park');
+  const zone = { id: 'park', zone_type: 'green_space', properties: placementProperties(asset),
+    coordinates: rectangleAt([-114, 51], 70, 60, 0) } as SiteZone;
+  const panel = (selection: SiteZone) => <ReshapePanel zone={selection} disabled={false}
+    onReshape={vi.fn()} onClose={vi.fn()} onDelete={vi.fn()} onDuplicate={vi.fn()} onMore={vi.fn()} />;
+  const view = render(panel(zone));
+  const info = () => within(screen.getByRole('region', { name: 'Planning information' }));
+  // The design grid is approximate. The report measures the resulting polygons
+  // in local UTM at 4,206.997 m² and 420.700 m² respectively.
+  expect(info().getByText(/4,207 m²/)).toBeVisible();
+  expect(info().getByText(/play equipment/i)).toBeVisible();
+
+  view.rerender(panel({ ...zone, coordinates: rectangleAt([-114, 51], 12, 35, 0) }));
+  expect(info().getByText(/421 m²/)).toBeVisible();
+  expect(info().queryByText(/play equipment/i)).not.toBeInTheDocument();
+});
+
+it('keeps numeric rotations centred and moves exact beside the Anderson sidewalk', () => {
+  const center = [-114.07376960411017, 50.95320403323563];
+  const metresEast = 111_320 * Math.cos(center[1] * Math.PI / 180);
+  const point = (east: number, north: number) => [center[0] + east / metresEast, center[1] + north / 111_320];
+  const asset = placeAsset('clay_maple_porch_sage');
+  const home = { id: 'home', zone_type: 'building', properties: placementProperties(asset),
+    coordinates: rectangleAt(center, 14.6, 7.5, -162.78894) } as SiteZone;
+  // Constructed sidewalk edges in the saved project, measured in metres from the house centre.
+  const street = { id: 'street', zone_type: 'road', properties: {},
+    coordinates: [point(-7.3637, -5.7328), point(94.1106, -5.7326), point(94.1107, -25.1326), point(-7.3636, -25.1328)] } as SiteZone;
+  const site = { id: 'site', zone_type: 'site_boundary', properties: {}, coordinates: rectangleAt(center, 140, 90) } as SiteZone;
+  const zones = [site, home, street];
+  const rotated = rectangleAt(center, 14.6, 7.5, -174);
+  const freehand = snapPlacement(rotated, zones, site, home.id, home.properties, home.zone_type);
+  expect(freehand.snapped).toBe(true);
+  expect((rectangleDimensions(freehand.coordinates).center[1] - center[1]) * 111_320).toBeCloseTo(-1.245, 2);
+
+  let saved = home.coordinates;
+  const onReshape = (coordinates: number[][], mode?: 'exact') => {
+    const result = snapPlacement(coordinates, zones, site, home.id, home.properties, home.zone_type, mode);
+    if (result.problem) return false;
+    saved = result.coordinates;
+    return true;
+  };
+  const panel = () => <ReshapePanel zone={{...home, coordinates: saved}} disabled={false} onReshape={onReshape}
+    onClose={vi.fn()} onDelete={vi.fn()} onDuplicate={vi.fn()} onMore={vi.fn()} />;
+  const view = render(panel());
+  fireEvent.change(screen.getByLabelText('Rotation (degrees)'), {target: {value: '-174'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Apply shape'}));
+  const rotation = rectangleDimensions(saved);
+  expect(rotation.degrees).toBeCloseTo(-174, 5);
+  expect(rotation.center[0]).toBeCloseTo(center[0], 9);
+  expect(rotation.center[1]).toBeCloseTo(center[1], 9);
+
+  view.rerender(panel());
+  fireEvent.change(screen.getByLabelText('Move east (m)'), {target: {value: '2.5'}});
+  fireEvent.change(screen.getByLabelText('Move north (m)'), {target: {value: '-1.2'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Move'}));
+  const moved = rectangleDimensions(saved);
+  expect((moved.center[0] - center[0]) * metresEast).toBeCloseTo(2.5, 4);
+  expect((moved.center[1] - center[1]) * 111_320).toBeCloseTo(-1.2, 4);
+  expect(moved.degrees).toBeCloseTo(-174, 4);
+
+  const accepted = saved;
+  view.rerender(panel());
+  fireEvent.change(screen.getByLabelText('Move north (m)'), {target: {value: '-9'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Move'}));
+  expect(saved).toBe(accepted);
+  fireEvent.change(screen.getByLabelText('Move east (m)'), {target: {value: '200'}});
+  fireEvent.click(screen.getByRole('button', {name: 'Move'}));
+  expect(saved).toBe(accepted);
+});
+
+it('changes the tower model through dimension controls and preserves precise rotation', () => {
   const asset = placeAsset('claude_trial_brick_podium_condo_tower');
   const zone = {id:'tower', zone_type:'building', properties:placementProperties(asset),
     coordinates:rectangleAt([-114,51],asset.width + 0.04,asset.depth + 0.04)} as SiteZone;
@@ -24,10 +139,11 @@ it('keeps a brick podium tower footprint fixed while retaining its storey contro
     onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} onUpdateDesign={vi.fn()}/>);
   expect(screen.queryByLabelText('Plot width (m)')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Plot depth (m)')).not.toBeInTheDocument();
-  expect(screen.getByText(/footprint.*move and rotate/i)).toBeTruthy();
+  expect(screen.getByLabelText('Width (%)')).toBeEnabled();
+  expect(screen.getByLabelText('Depth (%)')).toBeEnabled();
   expect(screen.getByLabelText('Storeys')).toBeEnabled();
   fireEvent.change(screen.getByLabelText('Rotation (degrees)'), {target:{value:'5'}});
-  fireEvent.click(screen.getByRole('button',{name:'Apply shape'}));
+  fireEvent.click(screen.getByRole('button',{name:'Apply rotation'}));
   const actual = rectangleDimensions(onReshape.mock.calls[0][0]);
   expect(actual.width).toBeCloseTo(asset.width + 0.04,5);
   expect(actual.depth).toBeCloseTo(asset.depth + 0.04,5);
@@ -35,13 +151,26 @@ it('keeps a brick podium tower footprint fixed while retaining its storey contro
 
 it('keeps a flexible park recognisable without offering an incompatible fixed layout', () => {
   const asset = placeAsset('flexible_pocket_park_v1');
+  const close = vi.fn();
   // Shape-first drawing previously saved the programme without its picker ID.
   const zone = {id:'flexible', zone_type:'green_space', properties:{...asset.properties},
     coordinates:rectangleAt([-114,51],36,30)} as SiteZone;
   render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={vi.fn()}
-    onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} onUpdateParkLayout={vi.fn()}/>);
+    onClose={close} onDelete={vi.fn()} onMore={vi.fn()} onUpdateParkLayout={vi.fn()}/>);
   expect(screen.getByRole('heading',{name:/Flexible Pocket Park/i})).toBeTruthy();
   expect(screen.queryByRole('combobox',{name:'Park layout'})).toBeNull();
+  const info = screen.getByRole('region', {name:'Planning information'});
+  expect(info).toHaveTextContent('36 × 30 m bounds');
+  fireEvent.change(screen.getByLabelText('Park width'), {target:{value:'35'}});
+  expect(info).toHaveTextContent('Preview');
+  expect(info).toHaveTextContent('35 × 30 m bounds');
+  fireEvent.change(screen.getByLabelText('Park depth'), {target:{value:'25'}});
+  expect(info).toHaveTextContent('35 × 25 m bounds');
+  fireEvent.keyDown(screen.getByLabelText('Park depth'), {key:'Escape'});
+  expect(close).toHaveBeenCalledOnce();
+  fireEvent.change(screen.getByLabelText('Plot width (m)'), {target:{value:'0'}});
+  expect(info).not.toHaveTextContent('Preview');
+  expect(info).toHaveTextContent('36 × 30 m bounds');
   expect(screen.getByLabelText('Plot width (m)')).toBeEnabled();
 });
 
@@ -96,10 +225,13 @@ it('keeps Vancouver storey controls while hiding unsupported plot resizing', () 
     coordinates: rectangleAt([-114, 51], asset.width, asset.depth) } as SiteZone;
   render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={vi.fn()}
     onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} onUpdateDesign={vi.fn()} />);
-  expect(screen.getByText(/Fixed native footprint: move and rotate only/)).toBeInTheDocument();
+  expect(screen.queryByText(/Fixed native footprint: move and rotate only/)).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Plot width (m)')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Plot depth (m)')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Storeys')).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Storeys'), {target:{value:'40'}});
+  const info = screen.getByRole('region', {name:'Planning information'});
+  expect(info).toHaveTextContent('Preview');
+  expect(info).toHaveTextContent('265–470 estimated dwellings');
 });
 
 it('keeps the reviewed building footprint slider available independently of plot resizing', () => {
@@ -113,6 +245,7 @@ it('keeps the reviewed building footprint slider available independently of plot
   expect(screen.getByLabelText('Building footprint (%)')).toBeEnabled();
   fireEvent.change(screen.getByLabelText('Building footprint (%)'), { target: { value: '95' } });
   expect(screen.getByLabelText('Building footprint (%)')).toHaveValue('95');
+  expect(screen.getByRole('region',{name:'Planning information'})).toHaveTextContent('Preview');
 });
 
 it('rotates a 40-storey Vancouver tower without changing its plot size or height contract', () => {
@@ -156,7 +289,7 @@ it('preserves an irregular adaptive park footprint when no native layout is boun
   result.normalized.forEach((p, i) => p.forEach((v, axis) => expect(v).toBeCloseTo(parkOutlineDimensions(coordinates).normalized[i][axis], 5)));
 });
 
-it('hides native park resizing and outline controls while retaining exact rotation', () => {
+it('offers native park parcel resizing without arbitrary outline changes and retains exact rotation', () => {
   const asset = placeAsset('native-park:urban_pocket_park_v0--native-v1');
   const coordinates = rectangleAt([-114, 51], 40.04, 40.04);
   const zone = { id: 'native-park', zone_type: 'green_space',
@@ -165,8 +298,8 @@ it('hides native park resizing and outline controls while retaining exact rotati
   const onReshape = vi.fn();
   render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={onReshape}
     onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} />);
-  expect(screen.queryByLabelText('Plot width (m)')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Plot depth (m)')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Plot width (m)')).toBeEnabled();
+  expect(screen.getByLabelText('Plot depth (m)')).toBeEnabled();
   expect(screen.queryByLabelText('Park outline')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add outline point' })).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Rotation (degrees)'), { target: { value: '10' } });
@@ -245,4 +378,26 @@ it('withholds terrace controls from fixed park and street scenes while retaining
  const zone={id:'house',zone_type:'building',properties:placementProperties(asset),coordinates:rectangleAt([-114,51],12,16)} as SiteZone;
  render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={vi.fn()} onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} onTerrace={vi.fn()}/>);
  expect(screen.getByRole('button',{name:'Terrace & path'})).toBeTruthy();
+});
+
+it('moves an object by an exact distance without changing its size or rotation (D9)', () => {
+  const asset = placeAsset('claude_trial_brick_podium_condo_tower');
+  const coordinates = rectangleAt([-114,51],asset.width,asset.depth,33);
+  const zone = {id:'tower', zone_type:'building', properties:placementProperties(asset), coordinates} as SiteZone;
+  const onReshape = vi.fn();
+  render(<ReshapePanel zone={zone} disabled={false} onDuplicate={vi.fn()} onReshape={onReshape}
+    onClose={vi.fn()} onDelete={vi.fn()} onMore={vi.fn()} />);
+  const move = screen.getByRole('button',{name:'Move'});
+  expect(move).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Move east (m)'), {target:{value:'12.5'}});
+  fireEvent.change(screen.getByLabelText('Move north (m)'), {target:{value:'-4'}});
+  fireEvent.click(move);
+  const before = rectangleDimensions(coordinates), after = rectangleDimensions(onReshape.mock.calls[0][0]);
+  expect(after.degrees).toBeCloseTo(before.degrees, 3);
+  expect(after.width).toBeCloseTo(before.width, 4);
+  expect(after.depth).toBeCloseTo(before.depth, 4);
+  const east = (after.center[0]-before.center[0]) * 111_320 * Math.cos(51*Math.PI/180);
+  const north = (after.center[1]-before.center[1]) * 111_320;
+  expect(east).toBeCloseTo(12.5, 0);
+  expect(north).toBeCloseTo(-4, 0);
 });

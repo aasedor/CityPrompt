@@ -10,7 +10,10 @@ it('keeps every established style directly discoverable with its original name a
   expect(screen.getByRole('button', { name: 'Photo Realistic' }).getAttribute('aria-pressed')).toBe('true');
   expect(screen.getAllByRole('button')).toHaveLength(STYLES.length + 1);
   expect(screen.getByRole('button', {name:'Compare styles & examples'})).toBeTruthy();
-  for (const group of STYLE_GROUPS) expect(screen.getByRole('group', {name: group.label})).toBeTruthy();
+  for (const group of STYLE_GROUPS) {
+    expect(screen.getByRole('group', { name: group.label })).toBeTruthy();
+    expect(screen.getByText(group.label).tagName).toBe('LEGEND');
+  }
   for (const option of STYLES) {
     const button = screen.getByRole('button', {name: option.label});
     expect(button.closest('details')).toBeNull();

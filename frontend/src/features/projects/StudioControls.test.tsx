@@ -59,4 +59,12 @@ describe('drawing save recovery',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Show design tools'}));
     expect(screen.getByRole('button',{name:'Browse buildings'})).toBeVisible();
   });
+  it('explains a teammate conflict in plain words with a reload action',()=>{
+    const reload=vi.fn();
+    render(<StudioSaveStatus saving={false} draftCount={0} loadError={false} onRetry={vi.fn()} onReload={reload}
+      saveError="This zone changed after you loaded it. Refresh before applying your edit." />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Someone in your group changed this object');
+    fireEvent.click(screen.getByRole('button',{name:/Reload saved version/}));
+    expect(reload).toHaveBeenCalledOnce();
+  });
 });

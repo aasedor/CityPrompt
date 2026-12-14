@@ -12,18 +12,18 @@ export function ImageModelSelect({ value, onChange, disabled = false, availabili
   const unavailableLabel = allUnavailable ? 'Unavailable in this session' : 'Awaiting access';
   return (
     <div>
-      <label className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-        Image engine
+      <label className="grid gap-1 text-sm font-bold">
+        Render model
         <select
           value={value}
           onChange={(event) => onChange(event.target.value as ImageModelChoice)}
           disabled={disabled}
-          className="min-h-9 max-w-full rounded-lg border border-slate-400 bg-white py-1 pl-2 pr-8 text-slate-900 disabled:opacity-60"
+          className="min-h-11 w-full min-w-0 rounded-lg border-2 border-slate-600 bg-white py-1 pl-2 pr-8 text-slate-900 disabled:opacity-60"
         >
-          <option value="compare-all-three" disabled={batchUnavailable}>GPT Image 2 + Flare + Sunburst · 3 images{batchUnavailable ? ` · ${unavailableLabel}` : ''}</option>
           {imageModelOptions(availability).map((model) => (
             <option key={model.id} value={model.id} disabled={unavailable(model.id)}>{model.option}{unavailable(model.id) ? ` · ${unavailableLabel}` : ''}</option>
           ))}
+          <option value="compare-all-three" disabled={batchUnavailable}>GPT Image 2 + Flare + Sunburst · 3 images{batchUnavailable ? ` · ${unavailableLabel}` : ''}</option>
         </select>
       </label>
       <p className="mt-1 text-[10px] opacity-75">
@@ -32,7 +32,7 @@ export function ImageModelSelect({ value, onChange, disabled = false, availabili
           : value === 'compare-all-three'
           ? 'Three image calls, billed separately. Same source view: GPT Image 2, Flare, then Sunburst. Each result is saved.'
           : allUnavailable ? 'Image rendering is unavailable in this session. You can still edit and explore the 3D scene.'
-          : batchUnavailable ? 'This account does not yet list all three engines. Choose an available engine.' : 'One image call. Your 3D scene keeps the same geometry controls.'}
+          : 'Generates one image from your captured view.'}
       </p>
     </div>
   );

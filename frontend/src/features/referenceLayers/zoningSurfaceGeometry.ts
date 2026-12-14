@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 import type { Position, ZoningOverlay } from './zoningLabels';
 import { zoningColor } from './zoningAppearance';
+import type { PolicyGroundHeight } from '@/features/policyPlans/policyTerrain';
 
 export type ZoningFaceRange = { id: string; firstFace: number; endFace: number };
 
@@ -9,7 +10,7 @@ export type ZoningFaceRange = { id: string; firstFace: number; endFace: number }
  * survive triangulation; neighbouring districts do not darken their shared edge.
  * This is a cartographic overlay at the site's reference elevation, not grading.
  */
-export function zoningSurfaceGeometry(data: ZoningOverlay, terrainHeight: number) {
+export function zoningSurfaceGeometry(data: ZoningOverlay, terrainHeight: number, groundAt?: PolicyGroundHeight) {
   const lat = (data.bounds[1] + data.bounds[3]) * Math.PI / 360;
   const lon = (data.bounds[0] + data.bounds[2]) * Math.PI / 360;
   const height = (Number.isFinite(terrainHeight) ? terrainHeight : 0) + 1;
@@ -18,7 +19,9 @@ export function zoningSurfaceGeometry(data: ZoningOverlay, terrainHeight: number
   WGS84_ELLIPSOID.getEastNorthUpAxes(lat, lon, east, north, up);
   const world = new THREE.Vector3();
   const local = ([x, y]: Position) => {
-    WGS84_ELLIPSOID.getCartographicToPosition(y * Math.PI / 180, x * Math.PI / 180, height, world);
+    const sampled = groundAt?.(x, y);
+    const altitude = sampled == null ? height : sampled + 2;
+    WGS84_ELLIPSOID.getCartographicToPosition(y * Math.PI / 180, x * Math.PI / 180, altitude, world);
     world.sub(origin);
     return [world.dot(east), world.dot(north), world.dot(up)];
   };

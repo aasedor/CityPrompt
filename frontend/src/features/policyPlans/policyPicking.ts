@@ -39,14 +39,28 @@ export function policyInspectionAllowed(state: {
 /** Raycast only the drawn cartographic surface, not the terrain/roofs beneath.
  * Native raycasting remains disabled for ground sampling and editing tools.
  */
-export function pickPolicyMesh(mesh: THREE.Mesh, raycaster: THREE.Raycaster): string | null {
+export function pickPolicyMesh(mesh: THREE.Mesh, raycaster: THREE.Raycaster, city?: THREE.Object3D): string | null {
   for (let parent: THREE.Object3D | null = mesh; parent; parent = parent.parent) if (!parent.visible) return null;
   mesh.updateWorldMatrix(true, false);
   const intersections: THREE.Intersection[] = [];
   THREE.Mesh.prototype.raycast.call(mesh, raycaster, intersections);
   intersections.sort((a, b) => a.distance - b.distance);
-  const face = intersections[0]?.faceIndex;
-  if (face == null) return null;
+  const nearest = intersections[0];
+  const face = nearest?.faceIndex;
+  if (face == null || (city && nearest.distance > nearestVisibleCityDistance(raycaster, city) + 0.5)) return null;
   const ranges = mesh.geometry.userData.zoningFaceRanges as ZoningFaceRange[] | undefined;
   return ranges?.find(range => face >= range.firstFace && face < range.endFace)?.id ?? null;
+}
+
+
+/** Resolve click occlusion along the screen ray only. These distances never
+ * supply geographic elevation and are never stored in map features. */
+export function nearestVisibleCityDistance(ray: THREE.Raycaster, root: THREE.Object3D | undefined): number {
+  if (!root) return Infinity;
+  for (const hit of ray.intersectObject(root, true)) {
+    for (let parent: THREE.Object3D | null = hit.object; parent?.visible; parent = parent.parent) {
+      if (parent === root) return hit.distance;
+    }
+  }
+  return Infinity;
 }

@@ -417,6 +417,7 @@
     ]
   },
   "station_victorian_iron_glass": {
+    "form": "Passenger rail station",
     "components": [],
     "assumption": "Passenger rail station: platforms, ticketing, passenger circulation and a café.",
     "revision": "victorian-station-interior-clay-v007",
@@ -1261,7 +1262,7 @@
       "basis": "teaching",
       "evidence": "Explicit classroom occupancy for this source-locked native model; interior programme is inferred, not a survey of an existing business."
     },
-    "review": "The liquor tenant has not yet been screened against the district-use snapshot. Review each tenancy before treating this mixed shop row as a permitted or discretionary candidate."
+    "siteReview": "Check each tenancy and the liquor store location and separation rules."
   },
   "final-courtyard-block-v1": {
     "components": [
@@ -1298,6 +1299,7 @@
     }
   },
   "final-transit-pavilion-v1": {
+    "form": "Transit pavilion and café",
     "components": [
       [
         "Restaurant: Food Service Only"
@@ -1326,7 +1328,7 @@
       "basis": "teaching",
       "evidence": "Original source-locked building with explicit educational occupancy."
     },
-    "review": "This health-care use is not screened in the current district snapshot; review Health Care Service and the pharmacy tenancy."
+    "siteReview": "Confirm the clinic services and any separately operated pharmacy."
   },
   "final-urban-grocery-v1": {
     "components": [
@@ -1358,6 +1360,7 @@
     ]
   },
   "parisian-corner-with-dome-zinc-mansard": {
+    "form": "Mixed-use building",
     "revision": "clay-zinc-dome-corner-block-clay-v007",
     "components": [],
     "assumption": "Architectural mixed-use corner-block form; the delivery establishes geometry but does not establish residential, office or retail occupancies.",
@@ -1387,6 +1390,7 @@
     ]
   },
   "mercat_modernista": {
+    "form": "Market hall",
     "revision": "clay-modernista-market-hall-clay-v007",
     "components": [],
     "assumption": "Covered market-hall form; the delivery does not establish vendor mix, permanent versus temporary retail, food service, or event operation.",
@@ -1400,6 +1404,7 @@
     "review": "Confirm the market operator and vendor programme before selecting the applicable uses; a market-hall appearance is not a verified retail or food-service permission."
   },
   "montreal_civic_city_hall": {
+    "form": "City hall",
     "revision": "clay-second-empire-city-hall-clay-v010",
     "components": [],
     "assumption": "Civic city-hall form with public-facing municipal functions; no ordinary office use is assumed.",
@@ -1461,5 +1466,834 @@
       "evidence": "Exact authored form and revision in parkadeFamilyTrial.json. Parking operation, ancillary occupancies and district use routes remain unreviewed."
     },
     "review": "Confirm the parkade parking programme, public or private operation and any cafe or mobility uses before selecting a district use classification."
+  },
+  "terraced_science_centre": {
+    "components": [
+      [
+        "Museum"
+      ]
+    ],
+    "assumption": "Assumes a science museum with public exhibitions.",
+    "revision": "ba4afc44e21c53307eedc3798aa90a848411023705084ff6a01e240fd6ad32c7",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Terraced science centre (rlasm_terraced_science_centre). Use assumed for screening."
+    },
+    "siteReview": "Check whether teaching or event spaces need separate approval."
+  },
+  "folded_roof_market_hall": {
+    "form": "Market and workshops",
+    "components": [],
+    "assumption": "Covered market with five workshops.",
+    "revision": "599cd816bf995ab20eece3731602d2148d15eb9c8605ff84b6e7fb102ee3dcf7",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Folded-roof market hall (rlasm_folded_roof_market_hall). Use assumed for screening."
+    },
+    "review": "Confirm the vendors, food service and workshop activities before selecting uses."
+  },
+  "passage_tower": {
+    "components": [
+      [
+        "Office"
+      ]
+    ],
+    "assumption": "Office floors over a public passage.",
+    "revision": "81e375e50ef397d131336673387681c019f73cda6ea5cf4a13fdd5a82aac4f51",
+    "classification": {
+      "basis": "model",
+      "evidence": "Passage tower (rlasm_passage_tower). Use follows the authored model brief."
+    },
+    "siteReview": "Confirm any separate uses in the podium."
+  },
+  "industrial_brick_original_mill": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ],
+      [
+        "Retail and Consumer Service"
+      ]
+    ],
+    "assumption": "Assumes upper apartments and ground-floor shops in a converted mill.",
+    "revision": "clay-arched-mill-mixed-use-clay-v005",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Arched Mill Mixed Use (claude_trial_arched_mill_mixed_use). Use assumed for screening."
+    },
+    "siteReview": "Check the residential floor area and ground-floor tenants."
+  },
+  "brick_podium_glass_tower": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ],
+      [
+        "Retail and Consumer Service"
+      ]
+    ],
+    "assumption": "Assumes apartments above a retail podium.",
+    "revision": "clay-brick-podium-condo-tower-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Brick Podium Condo Tower (claude_trial_brick_podium_condo_tower). Use assumed for screening."
+    },
+    "siteReview": "Confirm the podium tenants and residential floor plates."
+  },
+  "midcentury_concrete_slab": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Assumes an apartment tower with shared circulation and no ground-floor shops.",
+    "revision": "clay-slab-balcony-tower-clay-v007",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Slab Balcony Tower (claude_trial_slab_balcony_tower). Use assumed for screening."
+    }
+  },
+  "calgary_cbe_original": {
+    "components": [
+      [
+        "Office"
+      ]
+    ],
+    "assumption": "Office workspace with ancillary meeting and support areas.",
+    "revision": "clay-calgary-cbe-brutalist-hq-clay-v004",
+    "classification": {
+      "basis": "model",
+      "evidence": "Calgary CBE Brutalist Hq (claude_trial_calgary_cbe_brutalist_hq). Use follows the authored model brief."
+    }
+  },
+  "industrial_warehouse_campus_hq": {
+    "components": [
+      [
+        "Office"
+      ]
+    ],
+    "assumption": "Office workspace with ancillary meeting and support areas.",
+    "revision": "clay-campus-shed-office-clay-v009",
+    "classification": {
+      "basis": "model",
+      "evidence": "Campus Shed Office (claude_trial_campus_shed_office). Use follows the authored model brief."
+    }
+  },
+  "plus15_contemporary_glass": {
+    "components": [
+      [
+        "Office"
+      ]
+    ],
+    "assumption": "Office workspace with ancillary meeting and support areas.",
+    "revision": "clay-plus15-glass-office-tower-clay-v006",
+    "classification": {
+      "basis": "model",
+      "evidence": "Plus15 Glass Office Tower (claude_trial_plus15_glass_office_tower). Use follows the authored model brief."
+    }
+  },
+  "brutalist_concrete_slab": {
+    "components": [
+      [
+        "Office"
+      ]
+    ],
+    "assumption": "Office workspace with ancillary meeting and support areas.",
+    "revision": "plus15-brutalist-concrete-office-clay-v006",
+    "classification": {
+      "basis": "model",
+      "evidence": "Brutalist Concrete Office Slab (plus15_brutalist_concrete_office). Use follows the authored model brief."
+    }
+  },
+  "glass_tower_twisted": {
+    "components": [
+      [
+        "Office"
+      ]
+    ],
+    "assumption": "Office workspace with ancillary meeting and support areas.",
+    "revision": "glass-tower-twisted-clay-v005",
+    "classification": {
+      "basis": "model",
+      "evidence": "Twisting glass tower with sky garden (clay_twisting_glass_sky_garden_tower). Use follows the authored model brief."
+    }
+  },
+  "cmu_dock_utilitarian": {
+    "components": [
+      [
+        "General Industrial – Light"
+      ]
+    ],
+    "assumption": "Assumes enclosed storage and distribution at a loading dock.",
+    "revision": "clay-cmu-dock-warehouse-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "CMU Dock Warehouse (claude_trial_cmu_dock_warehouse). Use assumed for screening."
+    },
+    "siteReview": "Check the use area, goods handled and any outdoor storage."
+  },
+  "ecole-republicaine-art-deco": {
+    "components": [
+      [
+        "School Authority – School"
+      ]
+    ],
+    "assumption": "Assumes an elementary school run by a school authority.",
+    "revision": "clay-courtyard-primary-school-clay-v009",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Courtyard Primary School (claude_trial_courtyard_primary_school). Use assumed for screening."
+    },
+    "siteReview": "Confirm the school operator and any separate community uses."
+  },
+  "ctrain_downtown_platform": {
+    "components": [
+      [
+        "Public Transit System"
+      ]
+    ],
+    "assumption": "Assumes a municipal LRT station and platform.",
+    "revision": "clay-ctrain-elevated-station-clay-v004",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "CTrain Elevated Station (claude_trial_ctrain_elevated_station). Use assumed for screening."
+    },
+    "siteReview": "Confirm municipal operation under section 270.1 and check any independent tenants."
+  },
+  "transparent_plant_showcase_urban": {
+    "components": [
+      [
+        "Utility Building"
+      ]
+    ],
+    "assumption": "Assumes an above-grade district energy plant.",
+    "revision": "clay-energy-centre-clay-v010",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Energy Centre (claude_trial_energy_centre). Use assumed for screening."
+    },
+    "siteReview": "Check the equipment and service area against section 322."
+  },
+  "senior_garden_courtyard": {
+    "form": "Seniors’ accommodation",
+    "components": [],
+    "assumption": "Seniors’ accommodation around a garden court.",
+    "revision": "clay-garden-court-senior-residence-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Garden Court Senior Residence (claude_trial_garden_court_senior_residence). Use assumed for screening."
+    },
+    "review": "Confirm independent suites, shared rooms and care services before counting dwellings."
+  },
+  "gastown_italianate": {
+    "components": [
+      [
+        "Retail and Consumer Service"
+      ]
+    ],
+    "assumption": "Assumes a commercial storefront with ancillary space upstairs.",
+    "revision": "clay-gastown-heritage-commercial-clay-v003",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Gastown Heritage Commercial (claude_trial_gastown_heritage_commercial). Use assumed for screening."
+    },
+    "siteReview": "Confirm upper-floor occupancy and any separate tenants."
+  },
+  "old_mtl_french_colonial": {
+    "components": [
+      [
+        "Retail and Consumer Service"
+      ]
+    ],
+    "assumption": "Assumes a commercial storefront with ancillary space upstairs.",
+    "revision": "clay-old-montreal-limestone-commercial-clay-v004",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Old Montreal Limestone Commercial (claude_trial_old_montreal_limestone_commercial). Use assumed for screening."
+    },
+    "siteReview": "Confirm upper-floor occupancy and any separate tenants."
+  },
+  "warehouse_privateers_wharf": {
+    "form": "Warehouse",
+    "components": [],
+    "assumption": "Waterfront warehouse form with loading doors.",
+    "revision": "clay-halifax-waterfront-warehouse-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Halifax Waterfront Warehouse (claude_trial_halifax_waterfront_warehouse). Use assumed for screening."
+    },
+    "review": "Confirm whether the building is used for storage, retail or another activity."
+  },
+  "georgian_clapboard_original": {
+    "components": [
+      [
+        "Single Detached Dwelling",
+        "Contextual Single Detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Assumes one detached home without a secondary suite.",
+    "revision": "clay-halifax-georgian-colonial-clay-v003",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Halifax Georgian Colonial (claude_trial_halifax_georgian_colonial). Use assumed for screening."
+    },
+    "siteReview": "Verify side setbacks and any shared walls."
+  },
+  "toronto_bay_gable_yellow_brick": {
+    "components": [
+      [
+        "Single Detached Dwelling",
+        "Contextual Single Detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Assumes one detached home without a secondary suite.",
+    "revision": "clay-toronto-bay-and-gable-house-clay-v004",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Toronto Bay And Gable (claude_trial_toronto_bay_and_gable). Use assumed for screening."
+    },
+    "siteReview": "Verify side setbacks and any shared walls."
+  },
+  "london-mews-house-original-stable": {
+    "components": [
+      [
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Assumes one home in a former stable.",
+    "revision": "clay-mews-coach-house-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Mews Coach House (claude_trial_mews_coach_house). Use assumed for screening."
+    },
+    "siteReview": "Check attachment to neighbours, lane access and the principal building on the lot."
+  },
+  "dark_panel_led_grow_block": {
+    "components": [
+      [
+        "Food Production"
+      ]
+    ],
+    "assumption": "Assumes indoor cultivation of food crops.",
+    "revision": "clay-led-grow-block-clay-v007",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "LED Grow Block (claude_trial_led_grow_block). Use assumed for screening."
+    },
+    "siteReview": "Check crops and operations against section 198.1."
+  },
+  "climbing_crucible": {
+    "components": [
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Indoor climbing centre with associated support spaces.",
+    "revision": "clay-climbing-crucible-clay-v004",
+    "classification": {
+      "basis": "model",
+      "evidence": "The Crucible climbing centre (claude_climbing_crucible_v004). Use follows the authored model brief."
+    }
+  },
+  "climbing_overhang": {
+    "components": [
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Indoor climbing centre with associated support spaces.",
+    "revision": "clay-climbing-overhang-clay-v007",
+    "classification": {
+      "basis": "model",
+      "evidence": "The Overhang climbing centre (claude_climbing_overhang_v007). Use follows the authored model brief."
+    }
+  },
+  "climbing_reef": {
+    "components": [
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Indoor climbing centre with associated support spaces.",
+    "revision": "clay-climbing-reef-clay-v009",
+    "classification": {
+      "basis": "model",
+      "evidence": "The Reef climbing centre (claude_climbing_reef_v009). Use follows the authored model brief."
+    }
+  },
+  "sandstone_claude_clock_tower_v006": {
+    "form": "Civic building",
+    "components": [],
+    "assumption": "Civic building with a clock tower.",
+    "revision": "clay-calgary-sandstone-heritage-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Sandstone clock-tower block (claude_sandstone_clock_tower_v006). Use assumed for screening."
+    },
+    "review": "Identify the public services, offices or assembly spaces before screening."
+  },
+  "sandstone_romanesque_revival": {
+    "form": "Civic hall",
+    "components": [],
+    "assumption": "Civic building with a clock tower.",
+    "revision": "calgary-sandstone-heritage-clay-v007",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Sandstone civic hall (trial_sandstone_civic). Use assumed for screening."
+    },
+    "review": "Identify the public services, offices or assembly spaces before screening."
+  },
+  "fire_cantilevered_modern": {
+    "components": [
+      [
+        "Protective and Emergency Service"
+      ]
+    ],
+    "assumption": "Fire station with response vehicles and crew facilities.",
+    "revision": "clay-cantilever-fire-station-clay-v010",
+    "classification": {
+      "basis": "model",
+      "evidence": "Modern fire station (claude_fire_station_v010). Use follows the authored model brief."
+    }
+  },
+  "regional_hospital_contemporary_teaching": {
+    "components": [
+      [
+        "Hospital"
+      ]
+    ],
+    "assumption": "Hospital with associated clinical teaching space.",
+    "revision": "clay-braced-frame-hospital-clay-v006",
+    "classification": {
+      "basis": "model",
+      "evidence": "Regional teaching hospital (claude_hospital_v006). Use follows the authored model brief."
+    },
+    "siteReview": "Check independent teaching and research facilities."
+  },
+  "contemporary_curtainwall_biophilic": {
+    "form": "Student residence",
+    "components": [],
+    "assumption": "Student accommodation with shared facilities.",
+    "revision": "clay-student-residence-tower-clay-v004",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Student residence tower (claude_student_residence_v004). Use assumed for screening."
+    },
+    "review": "Check campus affiliation and self-contained suites. A bed is not a dwelling."
+  },
+  "london-crescent-terrace-bath-stone": {
+    "components": [
+      [
+        "Rowhouse Building"
+      ]
+    ],
+    "assumption": "Assumes 18 attached homes along the crescent.",
+    "revision": "crescent-terrace-bath-stone-clay-v006",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Bath Stone Grand (london_crescent_terrace_bath_stone). Use assumed for screening."
+    },
+    "siteReview": "Check grade entrances, frontage and the number of units per building."
+  },
+  "roman_brick_hip_roof": {
+    "components": [
+      [
+        "Single Detached Dwelling",
+        "Contextual Single Detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "One detached home. No secondary suite is included.",
+    "revision": "prairie-school-house-clay-v004",
+    "classification": {
+      "basis": "model",
+      "evidence": "Prairie School house (local_teaching_prairie_school_house). Use follows the authored model brief."
+    }
+  },
+  "cream_clapboard_steep_side_gable": {
+    "components": [
+      [
+        "Single Detached Dwelling",
+        "Contextual Single Detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "One detached home. No secondary suite is included.",
+    "revision": "wartime-victory-house-clay-v004",
+    "classification": {
+      "basis": "model",
+      "evidence": "Wartime / Victory house (local_teaching_wartime_victory_house). Use follows the authored model brief."
+    }
+  },
+  "cream_siding_brick_raised_sleeping_wing": {
+    "components": [
+      [
+        "Single Detached Dwelling",
+        "Contextual Single Detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "One detached home. No secondary suite is included.",
+    "revision": "postwar-side-split-house-clay-v003",
+    "classification": {
+      "basis": "model",
+      "evidence": "Postwar side-split house (local_teaching_postwar_side_split_house). Use follows the authored model brief."
+    }
+  },
+  "hotel_roadside_motel": {
+    "components": [
+      [
+        "Hotel"
+      ]
+    ],
+    "assumption": "Paid short-stay accommodation arranged around a courtyard.",
+    "revision": "highway-motor-hotel-clay-v002",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Classic courtyard motel (clay_classic_courtyard_motel). Use assumed for screening."
+    },
+    "siteReview": "Verify visitor accommodation and any separate restaurant."
+  },
+  "broken_pediment_reading_room": {
+    "components": [
+      [
+        "Library"
+      ]
+    ],
+    "assumption": "Public library with reading and media spaces.",
+    "revision": "postmodern-neighbourhood-library-clay-v002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Postmodern neighbourhood library (local_teaching_postmodern_neighbourhood_library). Use follows the authored model brief."
+    }
+  },
+  "landmark_loop_media_library_authored": {
+    "components": [
+      [
+        "Library"
+      ]
+    ],
+    "assumption": "Public library with reading and media spaces.",
+    "revision": "loop-n",
+    "classification": {
+      "basis": "model",
+      "evidence": "Loop Media Library (local_teaching_delivery_loop_media_library). Use follows the authored model brief."
+    }
+  },
+  "glazed_studio_low_wing": {
+    "form": "Design workshop",
+    "components": [],
+    "assumption": "Community design workshop and studio.",
+    "revision": "bauhaus-design-workshop-clay-v003",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Bauhaus-inspired design workshop (local_teaching_bauhaus_design_workshop). Use assumed for screening."
+    },
+    "review": "Confirm the teaching provider and workshop activities."
+  },
+  "primary_planes_glazed_studio": {
+    "components": [
+      [
+        "Artist's Studio"
+      ]
+    ],
+    "assumption": "Assumes a working artist’s studio without residential space.",
+    "revision": "destijl-artist-studio-clay-v004",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "De Stijl artist studio (local_teaching_destijl_artist_studio). Use assumed for screening."
+    }
+  },
+  "cusped_arcade_central_dome": {
+    "form": "Reading pavilion",
+    "components": [],
+    "assumption": "Open reading pavilion.",
+    "revision": "mughal-reading-pavilion-clay-v002",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Mughal-inspired reading pavilion (local_teaching_mughal_reading_pavilion). Use assumed for screening."
+    },
+    "review": "Check the principal use of the site and whether the pavilion is accessory."
+  },
+  "landmark_strata_gardens_authored": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Apartment housing with shared circulation. Suite layouts have not been established.",
+    "revision": "strata-m-r2",
+    "classification": {
+      "basis": "model",
+      "evidence": "Strata Gardens (local_teaching_delivery_strata_gardens). Use follows the authored model brief."
+    }
+  },
+  "multi_residential_spiral_terraces_authored": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Apartment housing with shared circulation. Suite layouts have not been established.",
+    "revision": "spiral-v008-raw",
+    "classification": {
+      "basis": "model",
+      "evidence": "Spiral Terraces (local_teaching_delivery_spiral_terraces). Use follows the authored model brief."
+    }
+  },
+  "multi_residential_canyon_court_authored": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Apartment housing with shared circulation. Suite layouts have not been established.",
+    "revision": "canyon-v009-raw002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Canyon Court (local_teaching_delivery_canyon_court). Use follows the authored model brief."
+    }
+  },
+  "multi_residential_skybridge_commons_authored": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Apartment housing with shared circulation. Suite layouts have not been established.",
+    "revision": "skybridge-native-v013-raw002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Skybridge Commons (local_teaching_delivery_skybridge_commons). Use follows the authored model brief."
+    }
+  },
+  "duplex_nordic_twin_authored": {
+    "components": [
+      [
+        "Semi-detached Dwelling",
+        "Contextual Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two side-by-side homes sharing a wall.",
+    "revision": "nordic-v008",
+    "classification": {
+      "basis": "model",
+      "evidence": "Nordic Twin (local_teaching_delivery_nordic_twin). Use follows the authored model brief."
+    },
+    "siteReview": "Check the contextual requirements and lot arrangement."
+  },
+  "duplex_courtyard_pair_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "courtyard-pair-v006",
+    "classification": {
+      "basis": "model",
+      "evidence": "Courtyard Pair (local_teaching_delivery_courtyard_pair). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "duplex_brick_lantern_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "brick-lantern-23-offline-v004",
+    "classification": {
+      "basis": "model",
+      "evidence": "Brick Lantern (local_teaching_delivery_brick_lantern). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "duplex_limestone_arc_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "limestone-24-repaired-v002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Limestone Arc (local_teaching_delivery_limestone_arc). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "duplex_butterfly_cedar_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "butterfly-25-fixed-v002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Butterfly Cedar (local_teaching_delivery_butterfly_cedar). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "duplex_copper_fold_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "copper-26-exact-v003",
+    "classification": {
+      "basis": "model",
+      "evidence": "Copper Fold (local_teaching_delivery_copper_fold). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "duplex_garden_stack_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "garden-27-exact-v002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Garden Stack (local_teaching_delivery_garden_stack). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "duplex_terracotta_mews_authored": {
+    "components": [
+      [
+        "Duplex Dwelling",
+        "Semi-detached Dwelling",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Two homes with no extra suites counted.",
+    "revision": "terracotta-28-r4-static-v001",
+    "classification": {
+      "basis": "model",
+      "evidence": "Terracotta Mews (local_teaching_delivery_terracotta_mews). Use follows the authored model brief."
+    },
+    "siteReview": "Verify whether the homes are stacked or side by side before selecting a use."
+  },
+  "fourplex_cedar_courtyard_authored": {
+    "components": [
+      [
+        "Multi-Residential Development – Minor",
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Four self-contained homes.",
+    "revision": "cedar-31-v016",
+    "classification": {
+      "basis": "model",
+      "evidence": "Cedar Courtyard (local_teaching_delivery_cedar_courtyard). Use follows the authored model brief."
+    },
+    "siteReview": "Check grade access, unit arrangement and density."
+  },
+  "fourplex_brick_quartet_authored": {
+    "components": [
+      [
+        "Multi-Residential Development – Minor",
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Four self-contained homes.",
+    "revision": "brick-quartet-32-raw-v001",
+    "classification": {
+      "basis": "model",
+      "evidence": "Brick Quartet (local_teaching_delivery_brick_quartet). Use follows the authored model brief."
+    },
+    "siteReview": "Check grade access, unit arrangement and density."
+  },
+  "eightplex_timber_atrium_authored": {
+    "components": [
+      [
+        "Multi-Residential Development",
+        "Dwelling Unit"
+      ]
+    ],
+    "assumption": "Eight homes around a shared atrium.",
+    "revision": "timber-atrium-41-exact-v002",
+    "classification": {
+      "basis": "model",
+      "evidence": "Timber Atrium (local_teaching_delivery_timber_atrium). Use follows the authored model brief."
+    },
+    "siteReview": "Check density and access to grade."
+  },
+  "civic_waterpark_winterlight": {
+    "components": [
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Assumes indoor aquatic recreation.",
+    "revision": "b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Winterlight Cove (civic_destination_winterlight_cove). Use assumed for screening."
+    },
+    "siteReview": "Verify the operating model and additional food or visitor services."
+  },
+  "civic_waterpark_lantern_lagoon": {
+    "components": [
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Assumes indoor aquatic recreation.",
+    "revision": "07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Lantern Lagoon (civic_destination_lantern_lagoon). Use assumed for screening."
+    },
+    "siteReview": "Verify the operating model and additional food or visitor services."
+  },
+  "civic_waterpark_station_springs": {
+    "components": [
+      [
+        "Hotel"
+      ],
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Assumes a hotel and an independently operated indoor waterpark.",
+    "revision": "8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Station Springs Hotel & Waterpark (civic_destination_station_springs). Use assumed for screening."
+    },
+    "siteReview": "Check whether the waterpark is a separate public facility."
   }
 }

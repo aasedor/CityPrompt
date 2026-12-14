@@ -25,7 +25,45 @@ const surface = (parking = false): SiteZone => ({
     : {ground_surface_material:'black_pavers'},
 });
 
+async function clickAvailableRender() {
+  const button = screen.getByRole('button', { name: 'Render' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+}
+
+function openMoreOptions() {
+  const summary = screen.getByText('More options', { selector: 'summary' });
+  if (!summary.closest('details')?.open) fireEvent.click(summary);
+}
+
 describe('student street render', () => {
+  it('keeps the image cost, one-line prompt, and render action on the main street panel', async () => {
+    render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn()} />);
+    const extra = screen.getByText('More options', { selector: 'summary' });
+    expect(extra.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByRole('textbox', { name: /Custom prompt/ })).toHaveAttribute('rows', '1');
+    const renderButton = screen.getByRole('button', { name: 'Render' });
+    expect(renderButton).toBeDisabled();
+    expect(renderButton).toHaveAccessibleDescription(/Checking available render models/);
+    expect(screen.getByRole('combobox', {name: 'Render model'})).toHaveValue('gpt-image-2.6-sunburst');
+    fireEvent.click(renderButton);
+    expect(mocks.direct).not.toHaveBeenCalled();
+    await waitFor(() => expect(renderButton).toHaveAccessibleDescription(/1 AI image.*credits/i));
+    const model = await screen.findByRole('combobox', {name: 'Render model'});
+    expect(model).toBeVisible();
+    expect(model.closest('details')).toBeNull();
+    expect(screen.getByText('Accurate', {selector:'legend'})).toBeVisible();
+    expect(mocks.direct).not.toHaveBeenCalled();
+    expect(mocks.classic).not.toHaveBeenCalled();
+  });
+  it('explains when generation is unavailable and leaves the 3D preview available', async () => {
+    mocks.imageModels.mockResolvedValue({default_model:'gpt-image-2', models:[{id:'gpt-image-2', available:false}]});
+    render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn()} />);
+    expect(await screen.findByText(/Image rendering is unavailable for this session/)).toBeVisible();
+    expect(screen.getByRole('button',{name:'Render'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Preview 3D view'})).toBeEnabled();
+    expect(mocks.direct).not.toHaveBeenCalled();
+  });
   it('can include an opted-in Google Street View reference in one Direct 3D street render', async () => {
     mocks.imageModels.mockResolvedValue({
       default_model: 'gpt-image-2',
@@ -42,12 +80,13 @@ describe('student street render', () => {
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
 
+    openMoreOptions();
     const context = await screen.findByRole('checkbox', { name: 'Use Google Street View context' });
     expect(context).not.toBeChecked();
     fireEvent.click(context);
     fireEvent.change(screen.getByRole('textbox', { name: /Custom prompt/ }), { target: { value: 'Soft morning light' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add People' }));
+    await clickAvailableRender();
 
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledOnce());
     expect(capture).toHaveBeenCalledWith({ allowEmptyProposal: true });
@@ -61,6 +100,7 @@ describe('student street render', () => {
     });
     expect(mocks.classic).not.toHaveBeenCalled();
     expect(await screen.findByText('Google Street View photo · 2026-07')).toBeInTheDocument();
+    openMoreOptions();
     fireEvent.click(screen.getByAltText('Original 3D view render'));
     expect(screen.queryByText('Google Street View photo · 2026-07')).not.toBeInTheDocument();
   });
@@ -74,12 +114,13 @@ describe('student street render', () => {
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
 
+    openMoreOptions();
     const context = await screen.findByRole('checkbox', { name: 'Use Google Street View context' });
     fireEvent.click(context);
     expect(context).toBeChecked();
     fireEvent.click(context);
     expect(context).not.toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
 
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledOnce());
     expect(capture).toHaveBeenCalledWith({ allowEmptyProposal: false });
@@ -95,7 +136,7 @@ describe('student street render', () => {
   ] as const)('includes unchanged authored surfaces in the street capture (parking=%s)', async (parking, hash) => {
     const capture=vi.fn().mockResolvedValue({kind:'model3d',direct3d:{}});
     render(<StreetViewPanel siteZones={[surface(parking)]} projectId="project-1" globeCapture={capture}/>);
-    fireEvent.click(screen.getByRole('button',{name:'Render'}));
+    await clickAvailableRender();
     await waitFor(()=>expect(mocks.direct).toHaveBeenCalledOnce());
     expect(mocks.direct.mock.calls[0][1].authoredSurfaceClaims).toEqual([{zone_id:'surface',source_hash:hash}]);
     expect(capture).toHaveBeenCalledOnce();
@@ -105,17 +146,18 @@ describe('student street render', () => {
     mocks.claims.mockReturnValue([]);
     render(<StreetViewPanel siteZones={[surface()]} projectId="project-1"
       globeCapture={vi.fn().mockResolvedValue({kind:'model3d',direct3d:{}})}/>);
-    expect(screen.getByRole('button',{name:'Render'})).toBeEnabled();
-    fireEvent.click(screen.getByRole('button',{name:'Render'}));
+    await clickAvailableRender();
     await waitFor(()=>expect(mocks.direct).toHaveBeenCalledOnce());
     expect(mocks.direct.mock.calls[0][1]).toMatchObject({community3DClaims:[],authoredSurfaceClaims:[{zone_id:'surface'}]});
   });
 
-  it('does not send a Direct street attempt to a classic provider if its capture becomes unavailable', () => {
+  it('does not send a Direct street attempt to a classic provider if its capture becomes unavailable', async () => {
     const capture=vi.fn();
     const {rerender}=render(<StreetViewPanel siteZones={[surface()]} projectId="project-1" globeCapture={capture}/>);
+    const button = screen.getByRole('button', { name: 'Render' });
+    await waitFor(() => expect(button).toBeEnabled());
     rerender(<StreetViewPanel siteZones={[surface()]} projectId="project-1"/>);
-    fireEvent.click(screen.getByRole('button',{name:'Render'}));
+    fireEvent.click(button);
     expect(mocks.classic).not.toHaveBeenCalled();
     expect(mocks.direct).not.toHaveBeenCalled();
   });
@@ -127,7 +169,7 @@ describe('student street render', () => {
       finishCapture=()=>resolve({kind:'model3d',direct3d:{}});
     }));
     const {rerender}=render(<StreetViewPanel siteZones={[zone]} projectId="project-1" globeCapture={capture}/>);
-    fireEvent.click(screen.getByRole('button',{name:'Render'}));
+    await clickAvailableRender();
     await waitFor(()=>expect(capture).toHaveBeenCalledOnce());
     const changed={...zone,properties:{...zone.properties},coordinates:zone.coordinates.map(point=>[...point])};
     if(change==='material') changed.properties.ground_surface_material='red_brick';
@@ -149,9 +191,10 @@ describe('student street render', () => {
       providerOriginalRender: { id: 'raw', image_url: '/raw.png', prompt: 'finish' },
     });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     expect(await screen.findByAltText('Original 3D view render')).toHaveAttribute('src', '/clean-source.png');
-    expect(screen.getByText('Compare roof outlines against the source.')).toBeInTheDocument();
+    openMoreOptions();
+    expect(screen.getByText('Compare roof outlines against the source.')).toBeVisible();
     expect(screen.getByAltText('AI render render')).toHaveAttribute('src', '/raw.png');
   });
   it('downloads a large street image as a connected Blob link instead of a data URL', async () => {
@@ -165,7 +208,7 @@ describe('student street render', () => {
     });
     try {
       render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+      await clickAvailableRender();
       fireEvent.click(await screen.findByRole('button', { name: 'Download PNG' }));
       await waitFor(() => expect(create).toHaveBeenCalledOnce());
       expect(create.mock.calls[0][0]).toMatchObject({ type: 'image/png', size: 2_100_000 });
@@ -183,10 +226,11 @@ describe('student street render', () => {
     mocks.save.mockResolvedValue(null);
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', imageBase64: 'actual-scene-pixels', aspectRatio: '16:9' });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Image engine' })).toHaveValue('gpt-image-2.5-sunburst'));
-    fireEvent.change(screen.getByRole('combobox',{name:'Image engine'}),{target:{value:model}});
-    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    openMoreOptions();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Render model' })).toHaveValue('gpt-image-2.5-sunburst'));
+    fireEvent.change(screen.getByRole('combobox',{name:'Render model'}),{target:{value:model}});
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add People' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.classic).toHaveBeenCalledTimes(1));
     expect(mocks.classic.mock.calls[0][3]).toMatchObject({ model, overrideGuideImage: 'actual-scene-pixels', guideKind: 'model3d', includePeople: true });
     expect(mocks.direct).not.toHaveBeenCalled();
@@ -194,7 +238,7 @@ describe('student street render', () => {
   });
   it('does not call a provider when the street camera captured no image', async () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue(null)} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Render' })).toBeEnabled());
     expect(mocks.direct).not.toHaveBeenCalled();
     expect(mocks.classic).not.toHaveBeenCalled();
@@ -229,9 +273,10 @@ describe('student street render', () => {
   it('defaults a globe scene to one Direct render and exposes both saved results without a duplicate save', async () => {
     const saved = vi.fn();
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} onRenderSaved={saved} />);
-    expect(screen.getByRole('button', { name: '✓ Direct 3D · 1 image' })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    openMoreOptions();
+    expect(screen.getByRole('button', { name: '✓ Direct 3D · 1 image' })).toBeVisible();
+    expect(screen.queryByRole('checkbox', { name: 'Use Google Street View context' })).not.toBeInTheDocument();
+    await clickAvailableRender();
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(2));
     expect(mocks.direct).toHaveBeenCalledTimes(1);
     expect(mocks.references).not.toHaveBeenCalled();
@@ -247,14 +292,14 @@ describe('student street render', () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
     fireEvent.click(screen.getByRole('button', { name: 'Compare styles & examples' }));
     await screen.findByRole('dialog', { name: 'Render style guide' });
-    fireEvent.click(screen.getByRole('button', { name: 'View Watercolour' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Explore a style' }), {target: {value: 'watercolour'}});
     expect(capture).not.toHaveBeenCalled();
     expect(mocks.direct).not.toHaveBeenCalled();
     expect(mocks.classic).not.toHaveBeenCalled();
     expect(mocks.save).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Use this style · Watercolour' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledTimes(1));
     expect(mocks.direct.mock.calls[0][1].style).toBe('watercolour');
   });
@@ -267,7 +312,7 @@ describe('student street render', () => {
     const capture = vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} />);
     fireEvent.click(screen.getByRole('button', { name: label }));
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledTimes(1));
     expect(mocks.direct.mock.calls[0][1].style).toBe(id);
   });
@@ -280,7 +325,7 @@ describe('student street render', () => {
     mocks.classic.mockResolvedValue({ imageUrl: 'data:image/png;base64,street', prompt: 'street' });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" />);
     fireEvent.click(screen.getByRole('button', { name: label }));
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.classic).toHaveBeenCalledOnce());
     const options = mocks.classic.mock.calls[0][3];
     expect(options.model).toBe('gpt-image-2');
@@ -290,9 +335,9 @@ describe('student street render', () => {
 
   it('forwards explicitly selected street activity to the Direct request', async () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add People' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Vehicles' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add People' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add Vehicles' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledTimes(1));
     expect(mocks.direct.mock.calls[0][1].customPrompt).toContain('Include a few pedestrians on existing walking surfaces. Include a few vehicles on existing carriageways only.');
     expect(mocks.direct.mock.calls[0][1].customPrompt).toContain('Scale people using nearby doors and storeys');
@@ -303,7 +348,7 @@ describe('student street render', () => {
   it('sends the visible custom prompt with a Direct 3D street render', async () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} />);
     fireEvent.change(screen.getByRole('textbox', { name: /custom prompt/i }), { target: { value: 'Soft morning light on the planted courtyard.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledTimes(1));
     expect(mocks.direct.mock.calls[0][1].customPrompt).toContain('Soft morning light on the planted courtyard.');
     expect(mocks.direct.mock.calls[0][1].customPrompt).toContain('Keep all buildings, facilities, paths and streets in their captured positions.');
@@ -319,7 +364,7 @@ describe('student street render', () => {
       render(<StreetViewPanel siteZones={[]} projectId="project-1" />);
     });
     fireEvent.change(screen.getByRole('textbox', { name: /custom prompt/i }), { target: { value: 'Rainy evening with warm shop windows.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.classic).toHaveBeenCalledTimes(3));
     expect(mocks.classic.mock.calls.map(([, , , options]) => options.model)).toEqual(models);
     expect(mocks.classic.mock.calls.every(([, , , options]) => options.customPrompt === 'Rainy evening with warm shop windows.')).toBe(true);
@@ -334,7 +379,7 @@ describe('student street render', () => {
     });
     const saved = vi.fn();
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} onRenderSaved={saved} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(screen.getAllByAltText('AI render render')[0]).toHaveAttribute('src', '/attempt.png');
     expect(screen.getByAltText('Original 3D view render')).toHaveAttribute('src', '/source.png');
@@ -351,9 +396,10 @@ describe('student street render', () => {
       render: { imageUrl: `/${engine}.png`, prompt: 'finish', providerLabel: engine, savedRender: { id: engine } },
     });
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={capture} onRenderSaved={saved} />);
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Image engine' })).toHaveValue('gpt-image-2.5-flare'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Image engine' }), { target: { value: 'compare-all-three' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    openMoreOptions();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Render model' })).toHaveValue('gpt-image-2.5-flare'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Render model' }), { target: { value: 'compare-all-three' } });
+    await clickAvailableRender();
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(3));
     expect(capture).toHaveBeenCalledTimes(1);
     expect(mocks.direct.mock.calls.map(([input, options]) => [input, options.model])).toEqual([
@@ -373,9 +419,10 @@ describe('student street render', () => {
     }).mockRejectedValueOnce(new Error('Flare unavailable'));
     const saved = vi.fn();
     render(<StreetViewPanel siteZones={[]} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: {} })} onRenderSaved={saved} />);
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Image engine' })).toHaveValue('gpt-image-2.5-flare'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Image engine' }), { target: { value: 'compare-all-three' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    openMoreOptions();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Render model' })).toHaveValue('gpt-image-2.5-flare'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Render model' }), { target: { value: 'compare-all-three' } });
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Re-render Previews' })).not.toBeDisabled());
     expect(saved).toHaveBeenCalledTimes(1);
@@ -384,7 +431,8 @@ describe('student street render', () => {
 
   it('retains the classic path for a map without a 3D capture', () => {
     render(<StreetViewPanel siteZones={[]} projectId="project-1" />);
-    expect(screen.getByRole('checkbox')).toBeInTheDocument();
+    openMoreOptions();
+    expect(screen.getByRole('checkbox', { name: /Real site context/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: '✓ Direct 3D · 1 image' })).not.toBeInTheDocument();
   });
 
@@ -416,7 +464,7 @@ describe('student street render', () => {
     mocks.direct.mockResolvedValue({ outcome: 'accepted', render: { imageUrl: '/details.png', prompt: 'details', savedRender: { id: 'details-render' } } });
     const bundle = { beautyImageBase64: 'details-source' };
     render(<StreetViewPanel siteZones={[]} detailsRevision={7} projectId="project-1" globeCapture={vi.fn().mockResolvedValue({ kind: 'model3d', direct3d: bundle })} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    await clickAvailableRender();
     await waitFor(() => expect(mocks.direct).toHaveBeenCalledOnce());
     expect(mocks.direct.mock.calls[0][1]).toMatchObject({ detailsRevision: 7, community3DClaims: [], viewMode: 'street' });
   });

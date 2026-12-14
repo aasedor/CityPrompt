@@ -44,6 +44,22 @@ function squareRing(sizeM: number): number[][] {
   ];
 }
 
+it.each([22.5, 30, 37.5])('keeps complete benches inside a resized %s m pocket park', (size) => {
+  const zone = {
+    id: 'square-pocket',
+    coordinates: squareRing(size),
+    properties: { pick_place_flexible_park: 'pocket-v1' as const },
+  };
+  const placements = computeParkPlacements(zone, URBAN_POCKET_PARK);
+  expect(placements.filter(p => p.propId === 'bench')).toHaveLength(2);
+  for (const p of placements) {
+    const x = (p.lng - LNG) * M_PER_LON;
+    const y = (p.lat - LAT) * METERS_PER_DEG_LAT;
+    const clearance = Math.min(x, size - x, y, size - y);
+    expect(clearance).toBeGreaterThanOrEqual(p.propId === 'bench' ? 1.049 : 0.449);
+  }
+});
+
 function rectangleRing(widthM: number, depthM: number): number[][] {
   const dLng = widthM / M_PER_LON;
   const dLat = depthM / METERS_PER_DEG_LAT;

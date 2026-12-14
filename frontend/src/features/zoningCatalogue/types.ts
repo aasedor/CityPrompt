@@ -14,6 +14,8 @@ export interface CatalogueProgram {
   revision: string | null;
   /** Each component is required; names within one component are alternative legal forms. */
   components: string[][];
+  /** Physical form when a legal occupancy cannot be established from this model. */
+  form?: string;
   assumption: string;
   /** Exact-model evidence, or an explicit classroom occupancy chosen for this revision. */
   classification?: { basis: 'model' | 'teaching'; evidence: string };
@@ -29,6 +31,10 @@ export interface CatalogueProgram {
   review?: string;
 }
 export interface ParkProgram extends CatalogueProgram {
+  /** Permanent features of this exact layout. Flexible parks use the fitted geometry instead. */
+  amenities?: string[];
+  /** Design intent only, shown for a valid flexible outline. */
+  plannedAmenities?: string[];
   /** Flexible and native layouts can share a variant ID, so bind placement + variant + revision. */
   variantId: string;
 }

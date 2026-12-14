@@ -32,6 +32,21 @@ function zone(zoneType: SiteZone['zone_type'], properties: Record<string, unknow
   };
 }
 
+it('clears only ground finishes with an explicit grading elevation', () => {
+  const finish = zone('development_area', { ground_surface_material: 'light_pavers' });
+  const graded = zone('development_area', {
+    ground_surface_material: 'light_pavers',
+    community_3d_mask_existing_tiles: true,
+    terrain_elevation_m: 1026.4,
+  });
+  expect(shouldMaskCommunityGroundTiles(finish)).toBe(false);
+  expect(shouldMaskCommunityGroundTiles(graded)).toBe(true);
+  expect(resolveCommunity3DKind(graded)).toBeNull();
+  expect(shouldMaskCommunityGroundTiles({
+    ...graded, properties: { ...graded.properties, terrain_elevation_m: null },
+  })).toBe(false);
+});
+
 const SHA_A = 'a'.repeat(64);
 const SHA_B = 'b'.repeat(64);
 const SHA_C = 'c'.repeat(64);

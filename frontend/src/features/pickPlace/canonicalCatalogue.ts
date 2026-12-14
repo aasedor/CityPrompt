@@ -12,9 +12,11 @@ import expansion from '@/data/classroomExpansion.json';
 import { catalogueStyleIds, catalogueStyleLabel } from './catalogueFacets';
 import { cataloguePresentationFor } from './cataloguePresentation';
 import { lessonForChoice, teachingSearchTerms } from '@/features/catalogueLearning/teaching';
-import { CLAUDE_FIVE_TRIAL_ASSETS, PARKADE_BUILDING_ASSETS, PARKADE_TRIAL_ASSETS, COURT_ONLY_SPORT_ASSETS } from './assetRegistry';
+import { CLAUDE_FIVE_TRIAL_ASSETS, PARKADE_BUILDING_ASSETS, PARKADE_TRIAL_ASSETS, COURT_ONLY_SPORT_ASSETS, LOCAL_NATIVE_PARK_ASSETS, LOCAL_RESTORED_BUILDING_ASSETS } from './assetRegistry';
+import { localNativeParkLayouts } from '@/features/parks/nativeParkRegistry';
 import { LOCAL_CLAUDE_ASSETS } from './claudeAssetLocalTrial';
-import { LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
+import { LOCAL_DELIVERY_BUILDINGS, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
+import { CIVIC_DESTINATION_ASSETS } from './civicDestinations';
 import { CLAUDE_BUILDING_RELEASE_ASSETS } from './claudeBuildingRelease';
 import { PUBLIC_REALM_RELEASE_ASSETS } from './publicRealmRelease';
 import { groupCourtCatalogueChoices } from './courtCatalogueGroups';
@@ -123,7 +125,7 @@ const resolvedRoster = resolveCatalogueRoster([...validation.entries, ...expansi
     archetype_id: String(asset.properties.development_archetype_id ?? asset.properties.road_archetype_id ?? asset.properties.green_space_archetype_id),
     variant_id: asset.model.variantId, placement_id: asset.id,
   })),
-  ...[...LOCAL_TEACHING_BUILDINGS, ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS]
+  ...[...LOCAL_TEACHING_BUILDINGS, ...LOCAL_DELIVERY_BUILDINGS, ...LOCAL_RESTORED_BUILDING_ASSETS, ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS, ...CIVIC_DESTINATION_ASSETS]
     .filter(asset => !validation.entries.some(entry => entry.model_revision && entry.placement_id === asset.id))
     .map(asset => ({ domain: 'building',
     archetype_id: String(asset.properties.development_archetype_id),
@@ -138,6 +140,19 @@ function registeredSupplement(asset: CatalogueAsset): CatalogueAsset {
 }
 export const CANONICAL_CHOICES: CanonicalChoice[] = groupCourtCatalogueChoices([
   ...resolvedRoster.choices,
+  ...[...new Set(localNativeParkLayouts.map(layout => layout.archetypeId))].map((id): CanonicalChoice => {
+    const layouts = localNativeParkLayouts.filter(layout => layout.archetypeId === id);
+    const placements = LOCAL_NATIVE_PARK_ASSETS.filter(asset => asset.properties.green_space_archetype_id === id)
+      .map(registeredSupplement);
+    const first = placements[0];
+    return {
+      id: `park_plaza:${id}`, domain: 'park_plaza', placements, groupedVariants: layouts.length > 1,
+      option: {
+        id, label: first.label, description: first.description, photoUrl: first.thumbnail, calgaryGuide: first.calgaryGuide,
+        variants: layouts.map(layout => ({ id: layout.variantId, label: layout.label, thumbnailUrl: layout.trialThumbnail })),
+      },
+    };
+  }),
   ...[...PATHWAY_ASSETS, ...MODULAR_BRIDGE_ASSETS].map(registeredSupplement).map(asset => ({
     id: `street_pathway:${asset.properties.road_archetype_id}:${asset.model.variantId}`,
     domain: 'street_pathway' as const, placements: [asset], option: {
@@ -181,7 +196,9 @@ CANONICAL_CHOICES.push(...MANUAL_STREET_ASSETS.map(registeredSupplement).map(ass
   },
 })));
 export const CLASSROOM_CHOICES = CANONICAL_CHOICES;
-const normalizeSearch = (v: string) => v.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ');
+const normalizeSearch = (v: string) => v.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ')
+  .replace(/\b(water|spray) ?parks?\b/g, '$1park')
+  .replace(/\bschools\b/g, 'school').replace(/\belementary school\b/g, 'primary school');
 const BRIDGE_ARCHETYPES = new Set(['landmark_signature_bridge', 'urban_vehicular_bridge',
   'urban_pedestrian_footbridge', 'shared_cycle_pedestrian_bridge', 'landscape_park_pedestrian_bridge',
   'dedicated_cycle_bridge', 'rail_transit_viaduct']);
@@ -209,6 +226,7 @@ export function preferredCatalogueVariant(choice: CanonicalChoice, query = '', g
 export function filterCanonicalChoices(domain: CatalogueDomain, query = '', groupId = '', choices = CANONICAL_CHOICES) {
   const normalize = normalizeSearch;
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const schoolSearch = domain === 'building' && terms.includes('school');
   return choices.filter(choice => {
     if (choice.domain !== domain || !choiceMatchesGroup(choice, groupId)) return false;
     const group = calgaryGroup(choice.option.calgaryGuide);
@@ -228,6 +246,13 @@ export function filterCanonicalChoices(domain: CatalogueDomain, query = '', grou
       ...(choice.option.variants ?? []).map(v => v.label), ...choice.placements.map(asset => asset.label),
       ...(semanticSearchAllowed ? [choice.option.description, choice.option.categoryId,
         ...(choice.option.generationTags ?? [])] : [])];
+    if (schoolSearch) {
+      // The civic heading names schools, and childcare teaching notes mention them.
+      // Match the individual building's description and programme instead.
+      const facility = [...presentationTerms, ...fallbackTerms, group?.id, ...(group?.districts ?? [])];
+      const words = new Set(normalize(facility.join(' ')).split(' '));
+      return terms.every(term => words.has(term));
+    }
     const haystack = normalize([choice.option.id, group?.label, ...(group?.districts ?? []),
       ...presentationTerms,
       ...fallbackTerms,

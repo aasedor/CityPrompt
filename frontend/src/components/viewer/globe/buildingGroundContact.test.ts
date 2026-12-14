@@ -29,6 +29,17 @@ function peakedGround(peakX: number, peakY: number) {
     heightAt: (x: number, y: number) => sampleSharedSiteGround(snapshot, x, y) };
 }
 
+function foundationWallBottoms(result: Extract<ReturnType<typeof resolveBuildingGroundContact>, { status: 'ready' }>) {
+  const vertices = new Set<number>();
+  for (let i = 0; i < result.indices.length; i += 3) {
+    const face = result.indices.slice(i, i + 3);
+    const heights = face.map(vertex => result.positions[vertex * 3 + 2]);
+    if (!heights.some(height => height === 0)) continue;
+    face.forEach((vertex, j) => { if (heights[j] < 0) vertices.add(vertex); });
+  }
+  return [...vertices].map(vertex => result.positions.slice(vertex * 3, vertex * 3 + 3));
+}
+
 describe('native building footprint contact', () => {
   it.each([
     { name: 'thin crossing', site: [[2,-10],[2.2,-10],[2.2,10],[2,10]], pad: [[-5,-2],[5,-2],[5,2],[-5,2]] },
@@ -103,11 +114,24 @@ describe('native building footprint contact', () => {
       expect(result.positions[index + 2]).toBeLessThanOrEqual(0);
     }
   });
+  it('sinks the foundation cap below flat authored paving while the sides still reach the model', () => {
+    const result = resolveBuildingGroundContact(footprint, lng, lat, ground());
+    if (result.status !== 'ready') throw new Error('Expected foundation');
+    const caps: number[] = [];
+    for (let i = 0; i < result.indices.length; i += 3) {
+      const heights = result.indices.slice(i, i + 3).map(vertex => result.positions[vertex * 3 + 2]);
+      if (heights.every(height => height === heights[0])) caps.push(heights[0]);
+    }
+    expect(caps.length).toBeGreaterThan(0);
+    for (const height of caps) expect(height).toBeCloseTo(-0.01, 6);
+    expect(Math.max(...result.positions.filter((_, index) => index % 3 === 2))).toBe(0);
+  });
+
   it('closes a 0.3 m sloped gap with separate terrain-following sides, without scaling', () => {
     const result = resolveBuildingGroundContact(footprint, lng, lat, ground((x) => 1031.3 + (x - lng) * metersPerDegLon(lat) * 0.03));
     if (result.status !== 'ready') throw new Error('Expected foundation');
     expect(result.anchorHeight).toBeCloseTo(1031.49, 6); expect(result.reliefM).toBeCloseTo(0.3, 6);
-    const bottoms = result.positions.filter((_, index) => index % 6 === 2);
+    const bottoms = foundationWallBottoms(result).map(point => point[2]);
     expect(Math.min(...bottoms)).toBeCloseTo(-0.36, 6); expect(Math.max(...bottoms)).toBeCloseTo(-0.06, 6);
     expect(result.indices.every((index) => index < result.positions.length / 3)).toBe(true);
   });
@@ -125,7 +149,7 @@ describe('native building footprint contact', () => {
     const result = resolveBuildingGroundContact([[[4.1, -0.4], [6.1, -0.4], [6.1, 1.3], [4.1, 1.3]]], lng, lat, measured);
     if (result.status !== 'ready') throw new Error('Expected foundation');
     expect(result.anchorHeight).toBeCloseTo(1000.5275, 5);
-    const contactPoints = Array.from({ length: result.positions.length / 6 }, (_, index) => result.positions.slice(index * 6, index * 6 + 3));
+    const contactPoints = foundationWallBottoms(result);
     expect(contactPoints.some(([x, y]) => Math.abs(x - 4.1) < 1e-6 && Math.abs(y) < 1e-6)).toBe(true);
     contactPoints.forEach((point, index) => {
       const next = contactPoints[(index + 1) % contactPoints.length];

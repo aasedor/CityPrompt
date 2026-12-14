@@ -20,7 +20,14 @@ from shapely.ops import unary_union
 
 from app.services.plan_metrics import DerivedMetric
 from app.services.saved_site_assessment import matching_assessment
-from app.services.model_contract import catalogue_building_quantities, catalogue_dwellings, uses_placement_plot
+from app.services.studio_design import studio_floor_area
+from app.services.model_contract import (
+    catalogue_building_quantities,
+    catalogue_dwellings,
+    catalogue_planning_quantities,
+    native_model_facts,
+    uses_placement_plot,
+)
 from app.services.lego_assembly import DETACHED_ARCHETYPE_IDS, catalog_parent_archetype_id
 from app.services.residual_landscape import community_3d_source_hash
 from app.services.policy_intelligence.retrieval import (
@@ -28,11 +35,7 @@ from app.services.policy_intelligence.retrieval import (
     build_query_terms,
     rank_chunks,
 )
-from app.services.site_engine import (
-    build_transformer,
-    local_metric_crs_for_polygon,
-    project_geometry,
-)
+from app.services.site_engine import local_metric_transformer, project_geometry
 
 
 def digest(value: Any) -> str:
@@ -94,15 +97,24 @@ def build_snapshot(
 ) -> dict:
     """Save geometry and evidence identities. Visibility and UI colour are not plan revisions."""
     zone_records = []
+    display_names: dict[str, str] = {}
     for zone in zones:
         props = dict(zone.properties or {})
         # Visibility is presentation state; a hidden reference remains evidence.
         for key in ("visible", "is_visible", "hidden", "_visible", "_hidden"):
             props.pop(key, None)
+        generic_name = zone.zone_type.replace("_", " ")
+        saved_name = zone.name or generic_name
+        if not (zone.name or "").strip():
+            catalogue_label = props.get("development_archetype_label")
+            display_name = catalogue_label.strip() if isinstance(catalogue_label, str) else ""
+            display_name = display_name or generic_name
+            if display_name != saved_name:
+                display_names[str(zone.id)] = display_name
         zone_records.append(
             {
                 "id": str(zone.id),
-                "name": zone.name or zone.zone_type.replace("_", " "),
+                "name": saved_name,
                 "zone_type": zone.zone_type,
                 "geometry": geometry_json(zone.geometry),
                 "properties": props,
@@ -123,8 +135,9 @@ def build_snapshot(
         for building in buildings
     ]
     project_boundary = geometry_json(project.site_boundary)
-    boundary = boundary_record({"zones": zone_records, "project_boundary": project_boundary})
-    extent = _shape(boundary) if boundary else None
+    site_snapshot = {"zones": zone_records, "project_boundary": project_boundary}
+    boundary = boundary_record(site_snapshot)
+    extent = _site_boundary_shape(site_snapshot)
     if extent is None:
         shapes = [
             _shape(record)
@@ -169,6 +182,7 @@ def build_snapshot(
         ),
         "project_boundary": project_boundary,
         "scope_zone_ids": sorted(set(zone_ids)) if zone_ids is not None else None,
+        "zone_display_names": display_names,
         "zones": sorted(zone_records, key=lambda item: item["id"]),
         "buildings": sorted(building_records, key=lambda item: item["id"]),
         "references": sorted(reference_records, key=lambda item: item["id"]),
@@ -180,6 +194,9 @@ def boundary_record(snapshot: dict) -> dict | None:
     active = [z for z in boundaries if z["active_boundary"]]
     if len(active) == 1:
         return active[0]
+    additional = [z for z in boundaries if (z.get("properties") or {}).get("site_boundary_role") == "additional"]
+    if not active and additional:
+        return additional[0]
     if len(boundaries) == 1:
         return boundaries[0]
     if not boundaries and snapshot.get("project_boundary"):
@@ -189,6 +206,27 @@ def boundary_record(snapshot: dict) -> dict | None:
             "name": "Project boundary",
         }
     return None
+
+
+def _site_boundary_records(snapshot: dict) -> list[dict]:
+    first = boundary_record(snapshot)
+    if first is None:
+        return []
+    return [
+        first,
+        *(
+            zone
+            for zone in snapshot["zones"]
+            if zone["zone_type"] == "site_boundary"
+            and zone["id"] != first["id"]
+            and (zone.get("properties") or {}).get("site_boundary_role") == "additional"
+        ),
+    ]
+
+
+def _site_boundary_shape(snapshot: dict) -> BaseGeometry | None:
+    parcels = [geom for zone in _site_boundary_records(snapshot) if (geom := _shape(zone)) is not None]
+    return unary_union(parcels) if parcels else None
 
 
 def _shape(record: dict) -> BaseGeometry | None:
@@ -203,8 +241,9 @@ def _shape(record: dict) -> BaseGeometry | None:
 
 def scoped_zones(snapshot: dict) -> list[dict]:
     selected = snapshot.get("scope_zone_ids")
+    display_names = snapshot.get("zone_display_names", {})
     return [
-        z
+        {**z, "name": display_names[z["id"]]} if z["id"] in display_names else z
         for z in snapshot["zones"]
         if z["zone_type"] != "site_boundary"
         and (selected is None or z["id"] in selected)
@@ -212,6 +251,13 @@ def scoped_zones(snapshot: dict) -> list[dict]:
         and z["properties"].get("_layer_role") != "reference"
         and not z["properties"].get("is_reference")
     ]
+
+
+def _map_summary(source) -> dict:
+    return {
+        **source.model_dump(exclude_none=True),
+        "excerpt": "Map-derived student summary (verify against linked plan): " + source.excerpt,
+    }
 
 
 def bind_policy_map_evidence(evidence, snapshot: dict) -> list[dict]:
@@ -223,13 +269,7 @@ def bind_policy_map_evidence(evidence, snapshot: dict) -> list[dict]:
     supplied = _shape({"geometry": {"type": "Polygon", "coordinates": [evidence.boundary_coordinates]}})
     if saved is None or supplied is None or not saved.equals(supplied):
         return []
-    return [
-        {
-            **source.model_dump(exclude_none=True),
-            "excerpt": "Map-derived student summary (verify against linked plan): " + source.excerpt,
-        }
-        for source in evidence.sources
-    ]
+    return [_map_summary(source) for source in evidence.sources]
 
 
 def _object(value: Any) -> dict:
@@ -281,6 +321,8 @@ def bind_plan_comparisons(evidence, snapshot: dict) -> list[dict]:
             return []
         seen.add(finding.id)
         item = finding.model_dump(exclude_none=True)
+        if finding.comparison.group == "local_plan":
+            item["sources"] = [_map_summary(source) for source in finding.sources]
         item["id"] = "comparison-" + item["id"]
         item["basis"] = "Saved-input-checked browser comparison. " + item["basis"]
         result.append(item)
@@ -360,7 +402,9 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 compiled_detached[building["id"]] = count
                 compiled_detached_zone_ids.add(zone["id"])
     boundary = boundary_record(snapshot)
-    boundary_shape = _shape(boundary) if boundary else None
+    boundary_shape = _site_boundary_shape(snapshot)
+    parcel_count = len(_site_boundary_records(snapshot))
+    site_area_label = f"Combined site area ({parcel_count} parcels)" if parcel_count > 1 else "Site area"
     valid = [(zone, _shape(zone)) for zone in zones]
     geometry = [geom for _, geom in valid if geom is not None]
     findings: list[dict] = []
@@ -408,6 +452,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         unit: str,
         derivation: str,
         confidence: float = 1.0,
+        upper_value: float | None = None,
     ):
         metrics.append(
             DerivedMetric(
@@ -421,6 +466,8 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 mode="geometry",
             ).model_dump()
         )
+        if upper_value is not None:
+            metrics[-1]["upper_value"] = round(upper_value, 2)
 
     assessment = snapshot.get("site_assessment")
     if assessment:
@@ -431,10 +478,14 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         provenance = (
             f"Calgary assessment roll {assessment.get('roll_year')}; retrieved {assessment.get('fetched_at', '')[:10]}."
         )
+        assessment_label = "Prorated site estimate" if partial else "Assessed site value"
+        if parcel_count > 1:
+            assessment_label = ("Prorated estimate" if partial else "Assessed value") + " (primary parcel only)"
+            provenance += " The saved assessment covers the primary site boundary only."
         metric("property_assessment_cad", "Whole-property assessed total", full, "CAD", provenance)
         metric(
             "site_assessment_cad",
-            "Prorated site estimate" if partial else "Assessed site value",
+            assessment_label,
             value,
             "CAD",
             provenance + (" Prorated by intersecting parcel area." if partial else " Whole intersecting properties."),
@@ -523,6 +574,7 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
     development_areas = [
         z for z in zones if z["zone_type"] == "development_area" and not z["properties"].get("ground_surface_material")
     ]
+    quantity_zones = building_zones + development_areas
     metric(
         "park_count",
         "Parks and open spaces",
@@ -565,9 +617,10 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             uncertainty="Existing streets may already provide access; the absence of a drawn road does not prove missing access.",
         )
 
+    floor_area_contributions: dict[str, tuple[float, str]] = {}
     if geometry or boundary_shape is not None:
         extent = boundary_shape if boundary_shape is not None else unary_union(geometry)
-        transformer = build_transformer("EPSG:4326", local_metric_crs_for_polygon(extent))
+        transformer = local_metric_transformer(extent)
         measured = {z["id"]: project_geometry(geom, transformer) for z, geom in valid if geom is not None}
         boundary_m = project_geometry(boundary_shape, transformer) if boundary_shape is not None else None
 
@@ -582,10 +635,14 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
 
         metric(
             "site_area_m2",
-            "Site area",
+            site_area_label,
             boundary_m.area if boundary_m is not None else None,
             "m²",
-            "Active site boundary measured in a local metric coordinate system.",
+            (
+                "Union of the primary and additional site parcels in a local metric coordinate system."
+                if parcel_count > 1
+                else "Active site boundary measured in a local metric coordinate system."
+            ),
         )
         metric(
             "park_area_m2",
@@ -680,18 +737,36 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 )
 
         linked_ids = {
-            str(bid) for z in zones for bid in ([z["building_id"]] if z["building_id"] else []) + z["building_ids"]
+            str(bid)
+            for z in quantity_zones
+            for bid in ([z["building_id"]] if z["building_id"] else []) + z["building_ids"]
         }
         linked = [b for b in snapshot["buildings"] if b["id"] in linked_ids]
-        plot_zones = [z for z in building_zones + development_areas if uses_placement_plot(z["properties"])]
+        plot_zones = [
+            z
+            for z in quantity_zones
+            if uses_placement_plot(z["properties"])
+            or (z["zone_type"] == "building" and z["properties"].get("studio_design"))
+        ]
         plot_ids = {z["id"] for z in plot_zones}
         plot_building_ids = {
             str(bid) for z in plot_zones for bid in ([z["building_id"]] if z["building_id"] else []) + z["building_ids"]
         }
         plot_shapes = [measured[z["id"]] for z in plot_zones if z["id"] in measured]
         catalogue_floor_areas = {}
+        recorded_plot_areas = set()
+        planning_floor_areas = {}
+        creator_estimates = {}
         for zone in plot_zones:
             props = zone["properties"]
+            if props.get("studio_design"):
+                keys = set(([zone["building_id"]] if zone["building_id"] else []) + zone["building_ids"])
+                if len(keys) == 1 and zone["id"] in measured:
+                    key = next(iter(keys))
+                    estimate = studio_floor_area(props, buildings_by_id.get(key, {}))
+                    if estimate is not None:
+                        creator_estimates[key] = estimate
+                continue
             if (
                 zone["zone_type"] != "building"
                 or zone["id"] not in measured
@@ -702,9 +777,20 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 continue
             linked_keys = set(([zone["building_id"]] if zone["building_id"] else []) + zone["building_ids"])
             quantities = catalogue_building_quantities(props) or {}
-            floor_area = positive(quantities.get("gross_floor_area_m2"))
+            recorded_area = positive(props.get("gross_floor_area_m2"))
+            floor_area = recorded_area or positive(quantities.get("gross_floor_area_m2"))
             if len(linked_keys) <= 1 and floor_area is not None:
-                catalogue_floor_areas.setdefault(next(iter(linked_keys), zone["id"]), floor_area)
+                owner = next(iter(linked_keys), zone["id"])
+                if recorded_area:
+                    recorded_plot_areas.add(owner)
+                    catalogue_floor_areas[owner] = recorded_area
+                else:
+                    catalogue_floor_areas.setdefault(owner, floor_area)
+            elif len(linked_keys) <= 1:
+                plan = catalogue_planning_quantities(props) or {}
+                area = positive(plan.get("gross_floor_area_m2")) or positive(plan.get("estimated_gross_floor_area_m2"))
+                if area is not None:
+                    planning_floor_areas[next(iter(linked_keys), zone["id"])] = (area, zone["name"])
         metric(
             "building_placement_plot_m2",
             "Building placement plots",
@@ -731,25 +817,42 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             ):
                 # A catalogue estimate comes from the model record. A saved
                 # placement plot supplies neither a footprint nor a floor plate.
+                if building["id"] in creator_estimates:
+                    area = creator_estimates[building["id"]]
+                    gfa += area
+                    measured_floor_plates += 1
+                    floor_area_contributions[building["id"]] = (area, "Creator estimate from enclosed floor plates")
+                    continue
                 floor_area = catalogue_floor_areas.get(building["id"])
                 if floor_area is None:
                     missing_floors.append(building)
+                    estimate = planning_floor_areas.get(building["id"])
+                    if estimate:
+                        floor_area_contributions[building["id"]] = (estimate[0], "Catalogue estimate")
                 else:
                     gfa += floor_area
                     measured_floor_plates += 1
+                    label = (
+                        "Recorded floor area"
+                        if building["id"] in recorded_plot_areas
+                        else "Reviewed catalogue floor area"
+                    )
+                    floor_area_contributions[building["id"]] = (floor_area, label)
                 continue
             geom = _shape(building)
             if geom is None:
                 missing_floors.append(building)
                 continue
-            area = project_geometry(geom, transformer).area
-            areas.append(project_geometry(geom, transformer))
+            footprint = project_geometry(geom, transformer)
+            areas.append(footprint)
             floors = positive(building.get("floors"))
             if floors is None:
                 missing_floors.append(building)
             else:
-                gfa += area * floors
+                floor_area = footprint.area * floors
+                gfa += floor_area
                 measured_floor_plates += 1
+                floor_area_contributions[building["id"]] = (floor_area, "Drawn footprint × recorded storeys")
         unresolved_development = any(not z["building_id"] and not z["building_ids"] for z in development_areas)
         has_unknown_buildings = bool(missing_floors or unresolved_development or plot_ids or plot_building_ids)
         metric(
@@ -759,16 +862,42 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             "m²",
             "Union of drawn building footprints and linked footprint records. Catalogue placement plots do not supply building footprints.",
         )
-        complete = not missing_floors and all(z["building_id"] or z["building_ids"] for z in development_areas)
+        complete = not missing_floors and not unresolved_development
+        estimates = [planning_floor_areas[b["id"]] for b in missing_floors if b["id"] in planning_floor_areas]
+        floor_area_basis = (
+            "Estimate from recorded floor areas, reviewed catalogue quantities and drawn footprints × recorded storeys, assuming equal drawn floor plates. "
+            "Excludes unmeasured plots, unknown floors and unresolved allocations."
+        )
+        if creator_estimates:
+            floor_area_basis += " Creator estimates use enclosed wall dimensions per occupied storey, excluding balconies and roof amenities."
+        if estimates and (len(estimates) < len(missing_floors) or unresolved_development):
+            floor_area_basis += " The building schedule shows additional concept estimates separately."
         metric(
             "gfa_m2",
             "Floor-area estimate" if complete else "Known floor area (incomplete)",
             gfa if measured_floor_plates or complete else None,
             "m²",
-            "Estimate from reviewed catalogue quantities and drawn footprints × recorded storeys, assuming equal drawn floor plates. Excludes unmeasured plots, unknown floors and unresolved allocations.",
+            floor_area_basis,
             0.7,
         )
         if missing_floors or not complete:
+            if estimates and len(estimates) == len(missing_floors) and not unresolved_development:
+                planning_area = gfa + sum(area for area, _ in estimates)
+                basis = "Uses recorded areas and catalogue estimates adjusted for the saved floor plates and storeys. "
+                basis += (
+                    "Catalogue contributions in m²: "
+                    + ", ".join(f"{name} ({area:,.2f})" for area, name in estimates)
+                    + "."
+                )
+                metric("planning_gfa_m2", "Estimated gross floor area", planning_area, "m²", basis, 0.6)
+                metric(
+                    "planning_gfa_ft2",
+                    "Estimated gross floor area (square feet)",
+                    planning_area * 10.7639104167,
+                    "ft²",
+                    "Same concept floor area converted at 10.7639104167 ft² per m².",
+                    0.6,
+                )
             finding(
                 "floor-area-inputs",
                 "Complete the building quantities",
@@ -780,12 +909,13 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
 
     # Basic classroom totals, separate from legacy advisory findings. Resolve
     # each linked building once: a placement zone is not an additional building.
-    quantity_zones = building_zones + development_areas
     owners: list[tuple[dict, dict, str]] = []
+    linked_by_zone: dict[str, set[str]] = {}
     counted: set[str] = set()
     unresolved_allocations = 0
     for zone in quantity_zones:
         ids = set(([zone["building_id"]] if zone["building_id"] else []) + zone["building_ids"])
+        linked_by_zone[zone["id"]] = ids
         if ids:
             for bid in sorted(ids):
                 if bid in counted:
@@ -805,18 +935,40 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         "Buildings (known objects)" if unresolved_allocations else "Buildings",
         objects if objects or not unresolved_allocations else None,
         "objects",
-        "Distinct linked building records and unlinked building placements; current compiled detached segments replace their parent record. "
-        f"{unresolved_allocations} development allocations have unknown building counts. A multi-building imported model remains one saved object; this is not an inventory of every mesh.",
+        "Counts distinct building placements and current compiled detached homes. Each imported model counts as one object."
+        + (
+            f" {unresolved_allocations} development allocations lack building counts." if unresolved_allocations else ""
+        ),
     )
 
     def recorded_count(value):
         number = 0.0 if value == 0 and not isinstance(value, bool) else positive(value)
         return int(number) if number is not None and number.is_integer() else None
 
+    schedule: dict[str, dict] = {}
+
+    def schedule_name(zone, building):
+        if len(linked_by_zone[zone["id"]]) > 1 and building.get("name"):
+            return building["name"]
+        return zone["name"]
+
+    def contribution(zone, building, identity, key, value, basis, upper_value=None):
+        if identity not in schedule:
+            schedule[identity] = {"id": identity, "name": schedule_name(zone, building)}
+        quantity = {"value": round(value, 2), "basis": basis}
+        if upper_value is not None:
+            quantity["upper_value"] = upper_value
+        schedule[identity][key] = quantity
+
+    for zone, building, identity in owners:
+        floor_area = floor_area_contributions.get(identity)
+        if floor_area:
+            contribution(zone, building, identity, "floor_area_m2", *floor_area)
+
     programme_zones = {zone["id"]: catalogue_building_quantities(zone["properties"]) for zone in quantity_zones}
     for zone in quantity_zones:
         programme = programme_zones[zone["id"]]
-        if programme and programme.get("source_title"):
+        if programme and programme.get("source_title") and programme.get("source_excerpt"):
             finding(
                 "catalogue-programme-" + zone["id"],
                 programme["source_title"],
@@ -835,8 +987,13 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 ],
             )
 
+    dwelling_count_note = None
     for key, label in [("residential_units", "Residential units"), ("retail_units", "Retail units")]:
+        housing = key == "residential_units"
+        schedule_key = "dwellings" if housing else key
         total, known, missing = 0, 0, 0
+        dwelling_estimates = []
+        uncounted = []
         aggregate_zones: set[str] = set()
         for zone, building, identity in owners:
             props = zone["properties"]
@@ -848,14 +1005,13 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 or ("residential" if zone["zone_type"] == "residential" else "")
             )
             value = recorded_count(specs.get(key))
-            linked = set(([zone["building_id"]] if zone["building_id"] else []) + zone["building_ids"])
+            basis = "Recorded building count"
+            linked = linked_by_zone[zone["id"]]
             # A recorded allocation total belongs to the whole allocation, not
             # to each linked building. Use it once only when it cannot overlap
             # any linked specification or certified detached dwelling count.
             aggregate = recorded_count(
-                props.get("unit_count")
-                if key == "residential_units"
-                else props.get("retail_unit_count", props.get("retail_units"))
+                props.get("unit_count") if housing else props.get("retail_unit_count", props.get("retail_units"))
             )
             housing_use = not use or use == "mixed_use" or use.startswith("residential")
             owns_all_links = {owned for owner_zone, _, owned in owners if owner_zone["id"] == zone["id"]} == linked
@@ -863,10 +1019,10 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                 len(linked) > 1
                 and owns_all_links
                 and aggregate is not None
-                and (key != "residential_units" or housing_use)
+                and (not housing or housing_use)
                 and all(
                     recorded_count(_object(buildings_by_id.get(bid, {}).get("specifications")).get(key)) is None
-                    and (key != "residential_units" or bid not in compiled_detached)
+                    and (not housing or bid not in compiled_detached)
                     for bid in linked
                 )
             ):
@@ -874,57 +1030,88 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
                     total += aggregate
                     known += 1
                     aggregate_zones.add(zone["id"])
+                    contribution(zone, {}, zone["id"], schedule_key, aggregate, "Recorded allocation count")
                 continue
-            if (
-                value is None
-                and len(linked) <= 1
-                and (key != "residential_units" or not use or use == "mixed_use" or use.startswith("residential"))
-            ):
-                value = recorded_count(
-                    props.get("unit_count")
-                    if key == "residential_units"
-                    else props.get("retail_unit_count", props.get("retail_units"))
+            if value is None and len(linked) <= 1 and (not housing or housing_use):
+                value = aggregate
+                basis = (
+                    "Recorded allocation count" if zone["zone_type"] == "development_area" else "Recorded drawing count"
                 )
-            if value is None and key == "retail_units" and programme and len(linked) <= 1:
+            if value is None and not housing and programme and len(linked) <= 1:
                 value = recorded_count(programme.get("retail_units"))
-            if (
-                key == "residential_units"
-                and value is None
-                and (not use or use == "mixed_use" or use.startswith("residential"))
-            ):
+                basis = "Catalogue programme"
+            if housing and value is None and housing_use:
                 value = compiled_detached.get(identity)
+                basis = "Current compiled dwellings"
                 if value is None and len(linked) <= 1:
                     value = catalogue_dwellings(props)
+                    basis = "Catalogue programme"
             relevant = (
                 not use
                 or use == "mixed_use"
-                or (key == "residential_units" and use.startswith("residential"))
-                or (key == "retail_units" and use in {"commercial", "retail", "commercial_retail"})
+                or (housing and use.startswith("residential"))
+                or (not housing and use in {"commercial", "retail", "commercial_retail"})
             )
             if value is not None:
                 total += value
                 known += 1
+                contribution(zone, building, identity, schedule_key, value, basis)
             elif relevant:
                 missing += 1
+                if housing:
+                    plan = (catalogue_planning_quantities(props) or {}) if len(linked) <= 1 else {}
+                    bounds = plan.get("estimated_dwellings_range")
+                    if bounds is not None:
+                        dwelling_estimates.append((bounds, zone["name"]))
+                        contribution(zone, building, identity, schedule_key, bounds[0], "Catalogue estimate", bounds[1])
+                    else:
+                        uncounted.append(schedule_name(zone, building))
         metric(
             key,
             label + (" (known, incomplete)" if missing and known else ""),
             total if known or not missing else None,
             "units",
             (
-                "Concept estimate from recorded building/zone counts, reviewed catalogue housing programmes and current compiled detached dwellings. "
-                if key == "residential_units"
-                else "Recorded retail-unit counts only; commercial floor area is never converted into a number of shops. "
+                "Uses recorded counts, reviewed catalogue programmes and current compiled dwellings. "
+                if housing
+                else "Uses recorded retail-unit counts and reviewed catalogue programmes. "
             )
-            + f"Linked building specifications take precedence over parent-zone estimates and are counted once; allocation totals are counted once where no linked counts overlap them. {missing} applicable objects/allocations have unknown counts. Recorded zero is retained.",
+            + "Building records take precedence over drawing and allocation counts."
+            + (
+                f" {missing} applicable buildings or allocations have unknown counts."
+                if missing and not housing
+                else ""
+            ),
             0.8,
         )
+        if dwelling_estimates and len(dwelling_estimates) == missing:
+            lower = total + sum(bounds[0] for bounds, _ in dwelling_estimates)
+            upper = total + sum(bounds[1] for bounds, _ in dwelling_estimates)
+            noun = "dwelling" if total == 1 else "dwellings"
+            basis = f"Includes {total} recorded or modelled {noun}. " if known else ""
+            basis += "Catalogue estimates cover " + ", ".join(
+                f"{name} ({low})" if low == high else f"{name} ({low}–{high})"
+                for (low, high), name in dwelling_estimates
+            )
+            basis += ". Counts include self-contained dwellings only. Residence beds are a different measure."
+            if any(
+                z["properties"].get("building_fit") or z["properties"].get("development_height_override_m")
+                for z in quantity_zones
+            ):
+                basis += " Adjusted yields assume similar dwelling sizes on the edited floors. Verify against a suite layout."
+            metric("planning_residential_units", "Estimated residential units", lower, "units", basis, 0.55, upper)
+        elif housing and (known or dwelling_estimates) and uncounted:
+            subject = uncounted[0] if len(uncounted) == 1 else f"{len(uncounted)} buildings or allocations"
+            verb = "needs" if len(uncounted) == 1 else "need"
+            dwelling_count_note = f"{subject} {verb} a dwelling count to complete the total."
+            if known and dwelling_estimates:
+                dwelling_count_note += " The schedule also shows catalogue ranges for some buildings."
 
     # Always expose missing primary measurements, including an entirely invalid
     # geometry scope; absence of a metric must not look like a measured zero.
     by_key = {row["key"]: row for row in metrics}
     for key, label in [
-        ("site_area_m2", "Site area"),
+        ("site_area_m2", site_area_label),
         ("park_area_m2", "Drawn park area"),
         ("street_area_m2", "Drawn street and path area"),
         ("ground_surface_area_m2", "Ground-finish area"),
@@ -941,6 +1128,8 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         "Square-foot conversion of the same floor-area estimate (1 m² = 10.7639104167 ft²); the same unknowns and equal-floor-plate assumption apply.",
         0.7,
     )
+    _overview_ratios(metric, {row["key"]: row for row in metrics})
+    _tallest_building(metric, zones, snapshot["buildings"])
     details = snapshot.get("scene_details")
     for key, label in [
         ("benches", "Placed benches"),
@@ -1132,6 +1321,41 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
         basis="Planning implementation reasoning",
         uncertainty="No replacement district is recommended without verified proposal requirements and current municipal rules.",
     )
+    if quantity_zones:
+        finding(
+            "setback-review",
+            "Setbacks and parcel coverage",
+            "Not checked. The report does not have verified parcel edges and classifications for the proposed building envelopes.",
+            "Identify the applicable district and parcel lines, then compare the proposal's yard distances and coverage with that district's rules.",
+            kind="unresolved_question",
+            basis="Saved concept placement and Calgary Land Use Bylaw 1P2007",
+            sources=[
+                {
+                    "title": "Calgary Land Use Bylaw 1P2007 district rules",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html",
+                },
+                {
+                    "title": "Public realm setbacks",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html?part=3&div=1",
+                    "section": "Part 3, Division 1",
+                },
+            ],
+        )
+        finding(
+            "parking-review",
+            "Parking and loading",
+            "Not checked. The report does not have a verified inventory of vehicle, bicycle, accessible and loading stalls.",
+            "Confirm the rule for each applicable use and compare the proposed stall schedule with the bylaw.",
+            kind="unresolved_question",
+            basis="Saved concept placement and Calgary Land Use Bylaw 1P2007",
+            sources=[
+                {
+                    "title": "Motor vehicle, bicycle and loading stalls",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html?part=3&div=6",
+                    "section": "Part 3, Division 6",
+                },
+            ],
+        )
     findings.extend(snapshot.get("comparison_findings", []))
     if snapshot.get("comparison_unavailable"):
         finding(
@@ -1141,14 +1365,213 @@ def analyze_snapshot(snapshot: dict, policy_sources: list[dict] | None = None) -
             "Wait for drawings and zoning layers to save, then request a new report.",
             kind="unresolved_question",
         )
+    # Attach descriptive evidence only after the quantity ledger is complete.
+    # An allocation linked to multiple buildings cannot describe each independently.
+    selections = snapshot.get("planning_selections") or {}
+    for zone, building, identity in owners:
+        facts = selections.get(zone["id"])
+        if not facts or len(linked_by_zone[zone["id"]]) > 1:
+            continue
+        item = schedule.setdefault(identity, {"id": identity, "name": schedule_name(zone, building)})
+        item["facts"] = list(facts)
+        if (item.get("dwellings") or {}).get("basis") == "Catalogue estimate":
+            plan = catalogue_planning_quantities(zone["properties"]) or {}
+            bounds = plan.get("estimated_dwellings_range")
+            if bounds and bounds[0] == bounds[1] and bounds[0] > 0 and plan.get("source_title"):
+                item["facts"].append({"label": "Yield basis", "value": plan["source_title"]})
+
+    def selected_rows(records):
+        return [
+            {"id": z["id"], "name": z["name"], "facts": selections[z["id"]]} for z in records if selections.get(z["id"])
+        ]
+
+    park_rows = selected_rows(parks)
+    street_rows = selected_rows(roads)
+    notes = []
+    if selections:
+        notes.append(
+            "Uses and design features reflect the saved editor selections. Confirm assumed occupancies against the building programme."
+        )
+        labels = {fact["label"] for facts in selections.values() for fact in facts}
+        references = []
+        if labels & {"Calgary district examples", "Land-use screening", "Study district screening"}:
+            references.append(
+                {
+                    "title": "City of Calgary Land Use Bylaw 1P2007",
+                    "url": "https://www.calgary.ca/planning/land-use/online-land-use-bylaw.html",
+                }
+            )
+            notes.append(
+                "Calgary district examples are illustrative. Check mapped designations and current parcel rules before relying on a screening result."
+            )
+        if park_rows:
+            notes.append(
+                "Individual park areas use full outlines. The site total excludes overlaps and areas outside the boundary."
+            )
+        if labels & {"Estimated approach capacity", "Study capacity", "Observed traffic", "Average weekday traffic"}:
+            notes.append(
+                "Traffic figures apply only to the named location and period. Signal estimates use the entered effective green time."
+            )
+        if "Estimated approach capacity" in labels:
+            references.append(
+                {
+                    "title": "FHWA Traffic Signal Timing Manual, Chapter 3 · Signal capacity method",
+                    "url": "https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter3.htm",
+                }
+            )
+        if references:
+            finding(
+                "schedule-references",
+                "Planning schedule references",
+                "These references explain the screening rules and calculation methods used in the schedules.",
+                "Check the applicable rules and project inputs before relying on a result.",
+                kind="source_context",
+                sources=references,
+                basis="Editor planning references",
+            )
+
     return {
-        "method_version": "student-review-v2-placement-plots",
+        "method_version": "student-review-v3-catalogue-estimates",
         "metrics": metrics,
+        "building_schedule": list(schedule.values()),
+        **({"park_schedule": park_rows, "street_schedule": street_rows, "schedule_notes": notes} if selections else {}),
+        "dwelling_count_note": dwelling_count_note,
         "findings": findings,
         "limitations": limitations,
         "scope_zone_count": len(zones),
         "boundary_name": boundary["name"] if boundary else None,
     }
+
+
+def _overview_ratios(metric, by_key: dict[str, dict]) -> None:
+    """Planning ratios built only from complete measurements in the same report.
+
+    A ratio is reported as unknown when either input is unknown or incomplete,
+    so a partial floor area never looks like a low FAR.
+    """
+    site = (by_key.get("site_area_m2") or {}).get("value")
+    gfa_row = by_key.get("gfa_m2") or {}
+    gfa = gfa_row.get("value") if gfa_row.get("label") == "Floor-area estimate" else None
+    units_row = by_key.get("residential_units") or {}
+    units = units_row.get("value") if "incomplete" not in str(units_row.get("label", "")) else None
+    park = (by_key.get("park_area_m2") or {}).get("value")
+    usable_site = site if site else None
+    if usable_site and "planning_gfa_m2" in by_key:
+        area = by_key["planning_gfa_m2"]["value"]
+        metric(
+            "planning_floor_area_ratio",
+            "Estimated floor area ratio (FAR)",
+            area / usable_site,
+            "",
+            f"Estimated gross floor area of {area:,.2f} m² divided by the entire site area of {site:,.2f} m².",
+            0.6,
+        )
+    if usable_site and "planning_residential_units" in by_key:
+        estimate = by_key["planning_residential_units"]
+        hectares = usable_site / 10_000
+        metric(
+            "planning_units_per_hectare",
+            "Estimated dwelling units per hectare",
+            estimate["value"] / hectares,
+            "units/ha",
+            f"The estimated dwelling count range divided by {hectares:.4f} gross site hectares.",
+            0.55,
+            estimate["upper_value"] / hectares,
+        )
+    metric(
+        "floor_area_ratio",
+        "Floor area ratio (FAR)",
+        gfa / usable_site if gfa is not None and usable_site else None,
+        "",
+        (
+            f"Floor-area estimate ÷ site area = {gfa:,.0f} m² ÷ {usable_site:,.0f} m². Gross site, not parcel FAR; bylaw FAR is measured per parcel."
+            if gfa is not None and usable_site
+            else "Unknown: needs a site boundary and a complete floor-area estimate (no unknown storeys or unresolved allocations)."
+        ),
+        0.7 if gfa is not None and usable_site else 0,
+    )
+    metric(
+        "units_per_hectare",
+        "Dwelling units per hectare",
+        units / (usable_site / 10_000) if units is not None and usable_site else None,
+        "units/ha",
+        (
+            f"Residential units ÷ site area in hectares = {units:,.0f} ÷ {usable_site / 10_000:,.2f} ha. Gross density over the whole site, including streets and parks."
+            if units is not None and usable_site
+            else "Unknown: needs a site boundary and a complete residential unit count."
+        ),
+        0.6 if units is not None and usable_site else 0,
+    )
+    metric(
+        "open_space_share",
+        "Open space share of site",
+        park / usable_site * 100 if park is not None and usable_site else None,
+        "%",
+        (
+            f"Drawn park area ÷ site area = {park:,.0f} m² ÷ {usable_site:,.0f} m². Counts drawn parks and open spaces only, not yards or plazas inside development plots."
+            if park is not None and usable_site
+            else "Unknown: needs a site boundary and measured park geometry."
+        ),
+        0.9 if park is not None and usable_site else 0,
+    )
+
+
+def _tallest_building(metric, zones: list[dict], buildings: list[dict]) -> None:
+    """Tallest known building in the proposal, for a district height screen.
+
+    A catalogue placement uses its reviewed model height (native_model_contract);
+    a drawn building uses its saved height in metres, or its linked building
+    record. Unknown when no building has a height; the label says "incomplete"
+    when some do not, so a missing height never reads as a low one.
+    """
+    by_id = {b["id"]: b for b in buildings}
+
+    def positive(value):
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else None
+
+    heights: list[float] = []
+    missing = 0
+    for zone in zones:
+        props = zone["properties"]
+        if zone["zone_type"] not in {"building", "residential", "development_area"} or props.get(
+            "ground_surface_material"
+        ):
+            continue
+        facts = native_model_facts(props)
+        height = positive(facts["dimensions_m"][2]) if facts else None
+        if height is None:
+            height = positive(props.get("height_m")) or positive(props.get("height"))
+        if height is None:
+            linked = [
+                by_id.get(str(bid), {})
+                for bid in ([zone["building_id"]] if zone["building_id"] else []) + zone["building_ids"]
+            ]
+            known = [h for h in (positive(b.get("height_m")) for b in linked) if h is not None]
+            height = max(known) if known else None
+        if height is None:
+            missing += 1
+        else:
+            heights.append(height)
+    if not heights:
+        metric(
+            "tallest_building_m",
+            "Tallest building",
+            None,
+            "m",
+            "Unknown: no building in the proposal has a height in metres.",
+            0,
+        )
+        return
+    metric(
+        "tallest_building_m",
+        "Tallest building (incomplete)" if missing else "Tallest building",
+        max(heights),
+        "m",
+        f"Highest of {len(heights)} building height{'s' if len(heights) != 1 else ''}: reviewed catalogue model heights and saved heights of drawn buildings"
+        + (f"; {missing} more have no height." if missing else ".")
+        + " Measured to the model top, not bylaw grade; roof features may be exempt.",
+        0.6 if missing else 0.8,
+    )
 
 
 def select_policy_sources(records: list[ChunkRecord], site_facts: dict) -> list[dict]:
@@ -1174,15 +1597,13 @@ def select_policy_sources(records: list[ChunkRecord], site_facts: dict) -> list[
 def snapshot_drawing(snapshot: dict) -> str:
     """A measurable plan drawing of the saved report scope, preserving holes."""
     records = scoped_zones(snapshot)
-    boundary = boundary_record(snapshot)
-    if boundary:
-        records = [*records, {**boundary, "zone_type": "site_boundary"}]
+    records = [*records, *({**parcel, "zone_type": "site_boundary"} for parcel in _site_boundary_records(snapshot))]
     valid = [(record, _shape(record)) for record in records]
     valid = [(record, geom) for record, geom in valid if geom is not None]
     if not valid:
         return "<p>No measurable geometry in this snapshot.</p>"
     extent = unary_union([geom for _, geom in valid])
-    transformer = build_transformer("EPSG:4326", local_metric_crs_for_polygon(extent))
+    transformer = local_metric_transformer(extent)
     projected = [(record, project_geometry(geom, transformer)) for record, geom in valid]
     minx, miny, maxx, maxy = unary_union([geom for _, geom in projected]).bounds
     span = max(maxx - minx, maxy - miny, 1)
@@ -1224,6 +1645,68 @@ def snapshot_drawing(snapshot: dict) -> str:
     return f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Saved proposal plan" viewBox="0 0 {width:.2f} {height:.2f}" style="width:100%;max-height:460px;background:#f5f6f2">{"".join(paths)}</svg><p class="meta">Saved plan geometry · north up · drawing extent {width:.0f} × {height:.0f} m · purple buildings, green parks, gray roads, sand development allocations; dashed site boundary. Brown lines, when present, are client-derived park approaches.</p>'
 
 
+_PROPOSAL_METRICS = (
+    "site_area_m2",
+    "building_count",
+    "residential_units",
+    "retail_units",
+    "gfa_m2",
+    "gfa_ft2",
+    "floor_area_ratio",
+    "units_per_hectare",
+    "tallest_building_m",
+    "park_area_m2",
+    "open_space_share",
+    "street_area_m2",
+    "ground_surface_area_m2",
+    "site_assessment_cad",
+)
+
+
+def report_presentation(analysis: dict, decisions: dict) -> dict:
+    def numeric(value):
+        return type(value) in (int, float) and math.isfinite(value)
+
+    metrics = {}
+    for row in analysis["metrics"]:
+        value, upper = row["value"], row.get("upper_value")
+        if numeric(value) and (upper is None or (numeric(upper) and upper >= value)):
+            metrics[row["key"]] = row
+    if "building_schedule" in analysis and metrics.get("retail_units", {}).get("value") == 0:
+        # A structural zero for a scope without retail is not a recorded shop count.
+        if not any("retail_units" in row for row in analysis["building_schedule"]):
+            metrics.pop("retail_units")
+    metric_keys = list(metrics)
+    if "building_schedule" in analysis:
+        metric_keys = [
+            "planning_" + key if "planning_" + key in metrics else key
+            for key in _PROPOSAL_METRICS
+            if key in metrics or "planning_" + key in metrics
+        ]
+    elif any(row["key"] == "building_count" for row in analysis["metrics"]):
+        # Archived reports retain the supported measurements previously shown in their exports.
+        duplicates = {"recorded_units", "catalogue_dwellings", "compiled_detached_dwellings"}
+        metric_keys = [key for key in metrics if key not in duplicates and f"planning_{key}" not in metrics]
+
+    reviews, sources = [], []
+    for finding in analysis["findings"]:
+        key = finding["id"]
+        if key not in decisions and (
+            key in {"outside-boundary", "geometry", "alternatives"}
+            or (key.startswith("park-access-") and finding["kind"] != "source_context")
+            or ((finding.get("comparison") or {}).get("status") == "potential_conflict" and finding["sources"])
+        ):
+            reviews.append(key)
+        if key not in decisions and (
+            key in {"setback-review", "parking-review"}
+            or (key == "site-assessment" and "site_assessment_cad" not in metrics)
+        ):
+            continue
+        if finding["sources"]:
+            sources.append(key)
+    return {"metric_keys": metric_keys, "review_finding_ids": reviews, "source_finding_ids": sources}
+
+
 def report_html(report: dict, snapshot: dict, decision_history: list[dict]) -> str:
     """Self-contained printable submission, including the original plan and response authors."""
 
@@ -1231,53 +1714,124 @@ def report_html(report: dict, snapshot: dict, decision_history: list[dict]) -> s
         return html.escape(str(value if value is not None else ""), quote=True)
 
     analysis = report["analysis"]
-    display_metrics = analysis["metrics"]
-    if any(m["key"] == "building_count" for m in display_metrics):
-        # Legacy API breakdowns remain saved for compatibility; the basic
-        # report uses the combined residential total instead of duplicate rows.
-        display_metrics = [
-            m
-            for m in display_metrics
-            if m["key"] not in {"recorded_units", "catalogue_dwellings", "compiled_detached_dwellings"}
-        ]
+    presentation = report.get("presentation") or report_presentation(analysis, report["decisions"])
+    by_key = {m["key"]: m for m in analysis["metrics"]}
+    display_metrics = [by_key[key] for key in presentation["metric_keys"]]
     historical_notice = (
         '<p class="notice">Historical measurement method: placement plots may have been counted as building footprint or floor area. Request a new report for corrected quantities; this saved record remains unchanged.</p>'
-        if analysis.get("method_version") != "student-review-v2-placement-plots"
+        if analysis.get("method_version")
+        not in {"student-review-v2-placement-plots", "student-review-v3-catalogue-estimates"}
         else ""
     )
+
+    def quantity_text(row: dict, unit: str) -> str:
+        def number(value):
+            return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+        value = number(row["value"])
+        if row.get("upper_value") is not None and row["upper_value"] > row["value"]:
+            value += f"–{number(row['upper_value'])}"
+        return (value + " " + unit).strip()
+
     rows = "".join(
-        f"<tr><th>{esc(m['label'])}</th><td>{esc(m['value'] if m['value'] is not None else 'Unknown')} {esc(m['unit'])}</td><td>{esc(m['derivation'])}</td></tr>"
+        f"<tr><th scope='row'>{esc(m['label'])}</th><td>{esc(quantity_text(m, m['unit']))}</td><td>{esc(m['derivation'])}</td></tr>"
         for m in display_metrics
     )
-    sections = []
+    quantities_section = (
+        f"<h2>Proposal quantities</h2>{historical_notice}"
+        '<table aria-label="Proposal quantities"><thead><tr><th>Measure</th><th>Value</th><th>Basis</th></tr></thead>'
+        f"<tbody>{rows}</tbody></table>"
+        if rows
+        else historical_notice
+    )
+    if analysis.get("dwelling_count_note"):
+        quantities_section += f'<p class="notice">{esc(analysis["dwelling_count_note"])}</p>'
+
+    def fact_list(row):
+        return "".join(
+            f'<div class="schedule-fact"><span>{esc(fact["label"])}</span> <span>{esc(fact["value"])}</span></div>'
+            for fact in row.get("facts", [])
+        )
+
+    schedule_rows = []
+    for building in analysis.get("building_schedule", []):
+        entries = []
+        for key, unit in (
+            ("dwellings", "dwellings"),
+            ("floor_area_m2", "m² gross floor area"),
+            ("retail_units", "retail units"),
+        ):
+            quantity = building.get(key)
+            if quantity is None:
+                continue
+            if key == "dwellings" and quantity["value"] == quantity.get("upper_value", quantity["value"]) == 1:
+                unit = "dwelling"
+            entries.append(
+                f'<li>{esc(quantity_text(quantity, unit))} <span class="meta">· {esc(quantity["basis"])}</span></li>'
+            )
+        amounts = f'<ul>{"".join(entries)}</ul>' if entries else ""
+        schedule_rows.append(
+            f'<tr><th scope="row">{esc(building["name"])}</th><td>{amounts}{fact_list(building)}</td></tr>'
+        )
+    heading = (
+        "Quantities and planning information"
+        if any(b.get("facts") for b in analysis.get("building_schedule", []))
+        else "Quantities"
+    )
+    schedule_section = (
+        f'<h2>Building schedule</h2><table aria-label="Building schedule"><thead><tr><th>Building or area</th><th>{heading}</th></tr></thead>'
+        f'<tbody>{"".join(schedule_rows)}</tbody></table>'
+        if schedule_rows
+        else ""
+    )
+
+    for key, title, column in (
+        ("park_schedule", "Park schedule", "Park or open space"),
+        ("street_schedule", "Street schedule", "Street or route"),
+    ):
+        if not analysis.get(key):
+            continue
+        body = "".join(
+            f'<tr><th scope="row">{esc(row["name"])}</th><td>{fact_list(row)}</td></tr>' for row in analysis[key]
+        )
+        schedule_section += (
+            f'<h2>{title}</h2><table aria-label="{title}"><thead><tr><th>{column}</th>'
+            f"<th>Planning information</th></tr></thead><tbody>{body}</tbody></table>"
+        )
+    schedule_section += "".join(f'<p class="meta">{esc(note)}</p>' for note in analysis.get("schedule_notes", []))
+
+    reviews, sections = [], []
+    review_ids = set(presentation["review_finding_ids"])
+    source_ids = set(presentation["source_finding_ids"])
+    sources: dict[tuple[str, str, int | None], tuple[int, dict[tuple[str, str, str], None]]] = {}
     for finding in analysis["findings"]:
-        sources = []
-        for source in finding["sources"]:
-            title = esc(source["title"])
-            url = source.get("url") or ""
-            if url.startswith(("https://", "http://")):
-                title = f'<a href="{esc(url)}">{title}</a>'
-            context_date = source.get("context_created_at")
-            sources.append(
-                f"<li>{title} {esc('p. ' + str(source['page']) if source.get('page') else '')}<blockquote>{esc(source.get('excerpt'))}</blockquote>"
-                + (
-                    f"<p class='meta'>Site context captured {esc(context_date)}; verify current applicability.</p>"
-                    if context_date
-                    else ""
-                )
-                + "</li>"
+        source_numbers = set()
+        if finding["id"] in source_ids:
+            for source in finding["sources"]:
+                key = (source["title"], source.get("url") or "", source.get("page"))
+                number, notes = sources.setdefault(key, (len(sources) + 1, {}))
+                notes[
+                    (source.get("section") or "", source.get("excerpt") or "", source.get("context_created_at") or "")
+                ] = None
+                source_numbers.add(number)
+        links = ", ".join(f'<a href="#report-source-{number}">[{number}]</a>' for number in sorted(source_numbers))
+        citations = f'<p class="meta">Sources {links}</p>' if links else ""
+        if finding["id"] in review_ids:
+            reviews.append(
+                f'<li><strong>{esc(finding["title"])}</strong> · {esc(finding["location"]["label"])}'
+                f'<p>{esc(finding["observation"])} {esc(finding["recommendation"])}</p>{citations}</li>'
             )
         response = report["decisions"].get(finding["id"])
+        if not response:
+            continue
+        follow_through = (
+            f'<p><b>Follow-through:</b> {esc(response["follow_through"])}</p>' if response["follow_through"] else ""
+        )
         student = (
             f"<p><b>Student choice:</b> {esc(response['choice'])} · {esc(response['author_name'])} · {esc(response['updated_at'])}</p>"
-            f"<p class='reason'>{esc(response['rationale'])}</p><p><b>Follow-through:</b> {esc(response['follow_through']) or 'Not recorded'}</p>"
-            if response
-            else ""
+            f"<p class='reason'>{esc(response['rationale'])}</p>{follow_through}"
         )
-        if not response:
-            if sources:
-                sections.append(f"<section><h2>Sources</h2><ul>{''.join(sources)}</ul></section>")
-            continue
+        uncertainty = f'<p><b>Uncertainty:</b> {esc(finding["uncertainty"])}</p>' if finding["uncertainty"] else ""
         sections.append(
             f"<section><h2>{esc(finding['title'])}</h2><p class='meta'>{esc(finding['kind'].replace('_', ' '))} · {esc(finding['location']['label'])}</p>"
             + (
@@ -1287,8 +1841,29 @@ def report_html(report: dict, snapshot: dict, decision_history: list[dict]) -> s
                 else ""
             )
             + f"<p>{esc(finding['observation'])}</p>"
-            f"<p><b>Basis:</b> {esc(finding['basis'])}</p><p><b>Uncertainty:</b> {esc(finding['uncertainty']) or 'None additional recorded.'}</p><ul>{''.join(sources)}</ul>{student}</section>"
+            f"<p><b>Basis:</b> {esc(finding['basis'])}</p>{uncertainty}{citations}{student}</section>"
         )
+
+    review_section = f'<section><h2>Items to review</h2><ul>{"".join(reviews)}</ul></section>' if reviews else ""
+    source_entries = []
+    for (name, url, page), (number, notes) in sources.items():
+        title = esc(name)
+        if url.startswith(("https://", "http://")):
+            title = f'<a href="{esc(url)}">{title}</a>'
+        page_label = f" · p. {esc(page)}" if page is not None else ""
+        details = []
+        for section, excerpt, context_date in notes:
+            if section:
+                details.append(f'<p class="meta">{esc(section)}</p>')
+            if excerpt:
+                details.append(f"<blockquote>{esc(excerpt)}</blockquote>")
+            if context_date:
+                details.append(
+                    f'<p class="meta">Site context captured {esc(context_date)}. Verify current applicability.</p>'
+                )
+        source_entries.append(f'<li id="report-source-{number}">{title}{page_label}{"".join(details)}</li>')
+    sources_section = f'<section><h2>Sources</h2><ol>{"".join(source_entries)}</ol></section>' if source_entries else ""
+
     # The exact saved geometry is embedded as an inert JSON download for audit.
     # Escape '<' even in a script application/json block to prevent closing it.
     snapshot_json = json.dumps(snapshot, ensure_ascii=False).replace("<", "\\u003c")
@@ -1306,11 +1881,38 @@ def report_html(report: dict, snapshot: dict, decision_history: list[dict]) -> s
         else "This report matches the current saved proposal at export time."
     )
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(report['project_name'])} — planning report</title>
-<style>body{{font:15px/1.6 system-ui,sans-serif;color:#172b2a;max-width:920px;margin:36px auto;padding:0 24px}}h1{{font-size:30px}}h2{{font-size:20px;margin-top:30px}}.meta{{color:#536b68;font-size:12px}}.notice{{padding:16px;background:#edf5f2;border-left:4px solid #327565}}table{{border-collapse:collapse;width:100%;font-size:12px}}td,th{{border-bottom:1px solid #ccd8d4;padding:9px;text-align:left;vertical-align:top}}blockquote{{margin:8px 0;color:#405652;font-size:13px}}.reason{{white-space:pre-wrap}}section{{border-bottom:1px solid #ccd8d4;padding-bottom:16px}}@page{{size:A4;margin:15mm}}@media print{{body{{margin:0;padding:0;max-width:none}}h2{{break-after:avoid}}tr{{break-inside:avoid}}a{{color:inherit}}}}</style></head><body>
+<style>
+body{{font:15px/1.5 system-ui,sans-serif;color:#172b2a;max-width:920px;margin:36px auto;padding:0 24px}}
+h1{{font-size:30px}}h2{{font-size:20px;margin:20px 0 8px}}
+.meta{{color:#536b68;font-size:12px}}.notice{{padding:12px;background:#edf5f2;border-left:4px solid #327565}}
+table{{border-collapse:collapse;width:100%;font-size:12px}}
+td,th{{border-bottom:1px solid #ccd8d4;padding:7px;text-align:left;vertical-align:top}}
+table[aria-label="Proposal quantities"] th:first-child{{width:26%}}
+table[aria-label="Proposal quantities"] td:nth-child(2){{white-space:nowrap;font-variant-numeric:tabular-nums}}
+td ul{{margin:0;padding:0;list-style:none}}li p{{margin:3px 0 9px}}
+table[aria-label$="schedule"]{{table-layout:fixed;overflow-wrap:anywhere}}
+table[aria-label$="schedule"] th:first-child{{width:27%}}
+.schedule-fact{{display:grid;grid-template-columns:13em minmax(0,1fr);column-gap:8px}}
+.schedule-fact span:first-child{{color:#486663;font-weight:500}}
+@media screen and (max-width:620px){{.schedule-fact{{display:block}}.schedule-fact span{{display:block}}}}
+blockquote{{margin:8px 0;color:#405652;font-size:13px}}
+.reason{{white-space:pre-wrap}}section{{border-bottom:1px solid #ccd8d4;padding-bottom:12px}}
+@page{{size:A4;margin:15mm}}
+@media print{{
+    body{{margin:0;padding:0;max-width:none}} h2{{break-after:avoid}}
+    tr,svg{{break-inside:avoid}} svg{{max-height:290px !important}}
+    blockquote{{font-size:12px;line-height:1.4;margin:5px 0 9px}} ol li{{break-inside:avoid}}
+    .schedule-fact{{font-size:11.5px;line-height:1.45}}
+    a{{color:inherit}} .print-hidden{{display:none}}
+}}
+</style></head><body>
 <h1>{esc(report['project_name'])}</h1><p>Quantitative planning report</p>
 <p class="meta">Requested by {esc(report['requested_by_name'])} · {esc(report['created_at'])}<br>Report {esc(report['id'])} · Plan version {esc(report['plan_version'])} · Response revision {esc(report['response_revision'])}</p>
-<p class="notice">{esc(stale)} Quantities describe the saved scope. Estimates and missing data are identified below; recorded counts are not approved yield.</p>
-<h2>The saved proposal</h2>{snapshot_drawing(snapshot)}<h2>Proposal quantities</h2>{historical_notice}<table>{rows}</table><ul>{''.join('<li>'+esc(x)+'</li>' for x in analysis['limitations'])}</ul>
-{''.join(sections)}<h2>Saved proposal inventory</h2><table><tr><th>Area</th><th>Type</th><th>Stable ID</th></tr>{inventory}</table>
+<p class="meta">{esc(stale)} Quantities describe the saved concept design.</p>
+{quantities_section}{schedule_section}{review_section}
+<h2>The saved proposal</h2>{snapshot_drawing(snapshot)}
+{''.join(sections)}{sources_section}
+<details class="print-hidden"><summary>Saved proposal inventory and scope</summary><table><tr><th>Area</th><th>Type</th><th>Stable ID</th></tr>{inventory}</table>
+<ul>{''.join('<li>'+esc(x)+'</li>' for x in analysis['limitations'])}</ul></details>
 {('<h2>Earlier saved responses</h2><ul>' + history + '</ul>') if history else ''}
-<p class="meta">Use your browser’s Print command to save this self-contained report as PDF. The original geometry snapshot is embedded in this HTML for traceability.</p><script type="application/json" id="plan-snapshot">{snapshot_json}</script></body></html>"""
+<p class="meta print-hidden">Use your browser’s Print command to save this report as PDF. The geometry snapshot is embedded in this HTML for traceability.</p><script type="application/json" id="plan-snapshot">{snapshot_json}</script></body></html>"""

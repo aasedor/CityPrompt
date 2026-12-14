@@ -31,6 +31,43 @@ export interface StudentDecision {
   author_name: string;
   updated_at: string;
 }
+export interface ReportMetric {
+  key: string;
+  label: string;
+  value: number | null;
+  upper_value?: number | null;
+  unit: string;
+  derivation: string;
+  confidence: number;
+}
+export interface ScheduledQuantity {
+  value: number;
+  upper_value?: number;
+  basis: string;
+}
+export interface ScheduleFact {
+  label: string;
+  value: string;
+}
+export interface PlanningSelection {
+  zone_id: string;
+  updated_at: string;
+  facts: ScheduleFact[];
+  traffic_section?: number;
+}
+export interface PublicSpaceRow {
+  id: string;
+  name: string;
+  facts: ScheduleFact[];
+}
+export interface BuildingScheduleRow {
+  facts?: ScheduleFact[];
+  id: string;
+  name: string;
+  dwellings?: ScheduledQuantity;
+  floor_area_m2?: ScheduledQuantity;
+  retail_units?: ScheduledQuantity;
+}
 export interface StudentReport {
   id: string;
   project_id: string;
@@ -42,11 +79,21 @@ export interface StudentReport {
   response_revision: number;
   scope_zone_ids: string[] | null;
   decisions: Record<string, StudentDecision>;
+  presentation?: {
+    metric_keys: string[];
+    review_finding_ids: string[];
+    source_finding_ids: string[];
+  };
   analysis: {
     method_version: string;
     scope_zone_count: number;
     boundary_name: string | null;
-    metrics: { key: string; label: string; value: number | null; unit: string; derivation: string; confidence: number }[];
+    metrics: ReportMetric[];
+    building_schedule?: BuildingScheduleRow[];
+    park_schedule?: PublicSpaceRow[];
+    street_schedule?: PublicSpaceRow[];
+    schedule_notes?: string[];
+    dwelling_count_note?: string | null;
     findings: StudentFinding[];
     limitations: string[];
   };
@@ -58,10 +105,13 @@ export const studentReportsApi = {
   latest: async (projectId: string) => (await api.get<StudentReport | null>(`${base}/project/${projectId}`)).data,
   history: async (projectId: string) => (await api.get<ReportSummary[]>(`${base}/project/${projectId}/history`)).data,
   get: async (reportId: string) => (await api.get<StudentReport>(`${base}/${reportId}`)).data,
-  create: async (projectId: string, zoneIds?: string[], parkAccess?: ParkAccessSnapshot, mapEvidence?: PolicyMapEvidence) => (
+  create: async (projectId: string, zoneIds?: string[], parkAccess?: ParkAccessSnapshot, mapEvidence?: PolicyMapEvidence, selections?: PlanningSelection[]) => (
     await api.post<StudentReport>(`${base}/project/${projectId}`, {
-      zone_ids: zoneIds ?? null, ...(parkAccess ? { park_access_snapshot: parkAccess } : {}),
+      zone_ids: zoneIds ?? null,
+      // The optional snapshot requires at least one saved source on the API.
+      ...(parkAccess?.sources.length ? { park_access_snapshot: parkAccess } : {}),
       ...(mapEvidence ? { policy_map_evidence: mapEvidence } : {}),
+      ...(selections?.length ? { planning_selections: selections } : {}),
     })
   ).data,
   respond: async (reportId: string, findingId: string, decision: {

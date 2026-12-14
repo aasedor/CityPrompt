@@ -21,6 +21,7 @@ import { METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 import { pointInPolygon } from '@/utils/coordTransform';
 import { seededRandom } from '@/utils/seededRandom';
 import type { SiteZone } from '@/types';
+import { isFlexiblePark } from '@/features/parks/flexibleParkFit';
 import {
   NEIGHBORHOOD_PARK,
   PAVED_PLAZA,
@@ -66,6 +67,7 @@ export interface ParkPlacementExclusion {
 
 interface ScatterZone {
   id: string;
+  properties?: SiteZone['properties'];
   coordinates: number[][];
 }
 
@@ -139,7 +141,7 @@ function polygonAreaM2(pts: number[][]): number {
 }
 
 /** Even stations along the ring perimeter with inward-pointing normals. */
-function perimeterStations(pts: number[][], count: number): Array<{ x: number; y: number; nx: number; ny: number }> {
+function perimeterStations(pts: number[][], count: number, endClearance = 0): Array<{ x: number; y: number; nx: number; ny: number }> {
   const segs: Array<{ ax: number; ay: number; bx: number; by: number; len: number }> = [];
   let total = 0;
   for (let i = 0; i < pts.length; i++) {
@@ -161,7 +163,10 @@ function perimeterStations(pts: number[][], count: number): Array<{ x: number; y
         dist -= seg.len;
         continue;
       }
-      const t = dist / seg.len;
+      // A station can land exactly on a corner. Move it along the same
+      // edge before testing the inward normal or the seat may straddle the lot.
+      if (seg.len < endClearance * 2) break;
+      const t = Math.max(endClearance, Math.min(dist, seg.len - endClearance)) / seg.len;
       const x = seg.ax + (seg.bx - seg.ax) * t;
       const y = seg.ay + (seg.by - seg.ay) * t;
       // candidate normal; flipped below if it points outside
@@ -1145,14 +1150,20 @@ export function computeParkPlacements(
     }
   }
 
+  const flexible = isFlexiblePark(zone.properties);
+  // Enclose the longest bench (1.95 m) and its back in a clearance disc.
+  const seatRadius = flexible ? 1.05 : 0.9;
+
   // ---- benches on the boundary, facing inward ------------------------------
   if (furniture.benches && recipe.benches) {
     const rule = recipe.benches;
     const count = Math.min(rule.max, Math.max(rule.min, Math.round(area / rule.areaPerBench_m2)));
-    for (const st of perimeterStations(local, count)) {
+    for (const st of perimeterStations(local, count, flexible ? seatRadius : 0)) {
       const x = st.x + st.nx * rule.edgeInset_m;
       const y = st.y + st.ny * rule.edgeInset_m;
-      if (!pointInPolygon(x, y, local) || blocked(x, y, 0.9)) continue;
+      if (!pointInPolygon(x, y, local) || blocked(x, y, seatRadius)) continue;
+      if (flexible && (distanceToBoundary(local, x, y) < seatRadius - 1e-6
+        || placements.some(p => p.propId === 'bench' && Math.hypot(p.x - x, p.y - y) < 2 * seatRadius))) continue;
       placements.push({
         propId: 'bench',
         ...toLngLat(x, y),
@@ -1178,6 +1189,8 @@ export function computeParkPlacements(
     bbox: { minX, minY, maxX, maxY },
     canPlace: (x, y) => {
       if (!pointInPolygon(x, y, local) || blocked(x, y, 1.6)) return false;
+      // Allow canopy overhang while keeping the trunk inside the parcel.
+      if (flexible && distanceToBoundary(local, x, y) < 0.45) return false;
       if (
         structure === 'botanical_collection'
         && botanicalProgramBlocks({ minX, minY, maxX, maxY }, x, y)

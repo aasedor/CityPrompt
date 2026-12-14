@@ -21,7 +21,8 @@ from app.models.models import (
 )
 from app.models.reference_layers import ReferenceLayer
 from app.models.student_report import StudentPlanningReport
-from app.schemas.student_report import StudentDecisionRequest, StudentReportRequest
+from app.schemas.student_report import PlanningSelection, StudentDecisionRequest, StudentReportRequest
+from app.services.report_selections import bind_report_selections
 from app.schemas.park_access import ParkAccessSnapshot
 from app.services.park_access_provenance import bind_park_access_snapshot
 from app.services.policy_intelligence.retrieval import ChunkRecord
@@ -33,6 +34,7 @@ from app.services.student_report import (
     bind_plan_comparisons,
     digest,
     report_html,
+    report_presentation,
     select_policy_sources,
 )
 
@@ -40,7 +42,11 @@ router = APIRouter(prefix="/student-reports", tags=["student reports"])
 
 
 async def _snapshot(
-    db: AsyncSession, project_id: uuid.UUID, zone_ids: list[str] | None, park_access: ParkAccessSnapshot | None = None
+    db: AsyncSession,
+    project_id: uuid.UUID,
+    zone_ids: list[str] | None,
+    park_access: ParkAccessSnapshot | None = None,
+    selections: list[PlanningSelection] | None = None,
 ) -> dict:
     project = (await db.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
     if project is None:
@@ -53,6 +59,8 @@ async def _snapshot(
     snapshot = build_snapshot(project, zones, buildings, references, zone_ids)
     if park_access is not None:
         snapshot["park_access_snapshot"] = bind_park_access_snapshot(park_access, zones)
+    if selections:
+        snapshot["planning_selections"] = bind_report_selections(selections, zones, snapshot)
     return snapshot
 
 
@@ -111,19 +119,27 @@ async def _policy_sources(db: AsyncSession, project_id: uuid.UUID, snapshot: dic
 
 
 def _plan_version(snapshot: dict) -> str:
-    # Route evidence belongs to this report; freshness still compares the complete
-    # saved design so later reads need no browser-derived geometry.
+    # Route evidence and display names belong to the report. The saved design,
+    # including authored titles and catalogue properties, determines freshness.
     return digest(
         {
             key: value
             for key, value in snapshot.items()
             if key
-            not in {"park_access_snapshot", "map_policy_sources", "comparison_findings", "comparison_unavailable"}
+            not in {
+                "park_access_snapshot",
+                "planning_selections",
+                "map_policy_sources",
+                "comparison_findings",
+                "comparison_unavailable",
+                "zone_display_names",
+            }
         }
     )
 
 
 def _view(row: StudentPlanningReport, current: dict) -> dict:
+    decisions = row.decisions or {}
     return {
         "id": str(row.id),
         "project_id": str(row.project_id),
@@ -133,7 +149,8 @@ def _view(row: StudentPlanningReport, current: dict) -> dict:
         "plan_version": row.plan_version,
         "is_stale": _plan_version(current) != row.plan_version,
         "analysis": row.analysis,
-        "decisions": row.decisions or {},
+        "presentation": report_presentation(row.analysis, decisions),
+        "decisions": decisions,
         "response_revision": row.response_revision,
         "scope_zone_ids": row.snapshot.get("scope_zone_ids"),
     }
@@ -214,7 +231,7 @@ async def create_report(
 ):
     await check_project_permission(project_id, user, db, required="editor")
     ids = [str(value) for value in request.zone_ids] if request.zone_ids is not None else None
-    snapshot = await _snapshot(db, project_id, ids, request.park_access_snapshot)
+    snapshot = await _snapshot(db, project_id, ids, request.park_access_snapshot, request.planning_selections)
     snapshot["map_policy_sources"] = bind_policy_map_evidence(request.policy_map_evidence, snapshot)
     snapshot["comparison_findings"] = bind_plan_comparisons(request.policy_map_evidence, snapshot)
     snapshot["comparison_unavailable"] = bool(

@@ -1,13 +1,13 @@
 import type { SiteZone } from '@/types';
+import { siteBoundaryForFootprint } from '@/utils/siteBoundary';
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '@/components/viewer/mapEngine/geoUtils';
 import { envelopeFits, envelopesOverlap } from '@/components/viewer/globe/neighborhoodParkLayout';
-import { placementProblem, rectangleAt, rectangleDimensions } from './geometry';
-import { streetFacingDegrees } from './streetFacing';
+import { placementProblem } from './geometry';
 import { bufferLineToPolygon, effectiveRoadWidth, extractRenderableStreetCenterline } from '@/utils/roadGeometry';
 import { resolvePedestrianConnections } from './pedestrianConnections';
 import { nativeParkApproaches } from '@/features/parks/nativeParkReservations';
 import { placementEdgeSnapCandidates, buildingPlacementEnvelope } from './buildingPlacementEdges';
-import { streetSurfaceMaskZone } from '@/components/viewer/globe/streetSurfaceMask';
+import { streetPlacementFootprint } from '@/components/viewer/globe/streetSurfaceMask';
 import { siteBoundarySnapCandidates } from './siteBoundarySnapping';
 import { isSurfacePath } from './streetConnectionProblem';
 import { ShapeUtils, Vector2 } from 'three';
@@ -24,18 +24,19 @@ function convexObstacles(ring: Point[]): Point[][] {
   const triangles=ShapeUtils.triangulateShape(ring.map(p=>new Vector2(p.x,p.y)),[]);
   return triangles.length ? triangles.map(indices=>indices.map(i=>ring[i])) : [ring];
 }
+/** D9 (Lux L-B2): a move never changes rotation. Buildings with an automatic
+ * entrance used to re-face the nearest street on every drag step, so a move
+ * beside other objects spun the student's chosen heading. The entrance route
+ * now retargets from the moved footprint instead (readBuildingEntrance). */
 export function snapBuildingMove(zone: SiteZone, coordinates: number[][], zones: SiteZone[], boundary?: SiteZone | null) {
-  const entrance = zone.properties?.pedestrian_building_entrance as { automatic?: boolean } | undefined;
-  if (entrance?.automatic && coordinates.length === 4) {
-    const d = rectangleDimensions(coordinates);
-    coordinates = rectangleAt(d.center,d.width,d.depth,streetFacingDegrees(d.center,zones,d.degrees));
-  }
   return snapPlacement(coordinates,zones,boundary,zone.id,zone.properties,zone.zone_type);
 }
 /** Find a nearby clear position without changing the student's size or rotation.
  * Search is bounded for live dragging. Every candidate passes the same polygon
  * checks as a save, including concave boundaries and all neighbouring plots. */
-export function snapPlacement(coordinates: number[][], zones: SiteZone[], boundary?: SiteZone | null, ignoreId?: string, properties?: SiteZone['properties'], zoneType?: SiteZone['zone_type']) {
+export function snapPlacement(coordinates: number[][], zones: SiteZone[], boundary?: SiteZone | null, ignoreId?: string,
+  properties?: SiteZone['properties'], zoneType?: SiteZone['zone_type'], mode: 'snap' | 'exact' = 'snap') {
+  boundary = siteBoundaryForFootprint(zones, coordinates, boundary ?? null);
   properties ??= zones.find(z=>z.id===ignoreId)?.properties;
   zoneType ??= zones.find(z=>z.id===ignoreId)?.zone_type;
   const context=zones.filter(z=>z.id!==ignoreId);
@@ -46,7 +47,14 @@ export function snapPlacement(coordinates: number[][], zones: SiteZone[], bounda
   const reserves: SiteZone[] = zones.filter(z=>z.zone_type==='road' && !isSurfacePath(z)).flatMap(road=>{
     // The constructed street includes its sidewalks. Do not impose an extra
     // blanket three-metre setback on every park or unreviewed building plot.
-    if (road.coordinates.length>=3) return [{...streetSurfaceMaskZone(road),id:`snap-road:${road.id}`,zone_type:'parking' as const}];
+    if (road.coordinates.length >= 3) {
+      return [{
+        ...road,
+        id: `snap-road:${road.id}`,
+        zone_type: 'parking' as const,
+        coordinates: streetPlacementFootprint(road),
+      }];
+    }
     const line=extractRenderableStreetCenterline(road);
     return line.length<2 ? [] : [{...road,id:`snap-road:${road.id}`,zone_type:'parking' as const,coordinates:bufferLineToPolygon(line,effectiveRoadWidth(road.properties))}];
   });
@@ -60,6 +68,7 @@ export function snapPlacement(coordinates: number[][], zones: SiteZone[], bounda
       name:'the park entrance path', coordinates:bufferLineToPolygon(approach.points, approach.widthM + .3)});
   }
   zones=[...zones,...reserves];
+  if (mode === 'exact') return { coordinates, snapped: false, problem: check(coordinates) };
   // Magnetism applies even when the original position is valid, so a small
   // visible gap can close. A candidate must preserve all approach reservations.
   const neighbours=context.filter(z=>!isSurfacePath(z)).map(z=>{

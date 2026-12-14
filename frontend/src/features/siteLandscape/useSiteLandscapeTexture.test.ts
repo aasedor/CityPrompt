@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { ResidualLandscapeRecipe } from '@/components/viewer/globe/residualLandscape';
 import type { SiteZone } from '@/types';
 import { useSiteLandscapeTexture } from './useSiteLandscapeTexture';
 
@@ -29,4 +30,24 @@ describe('prepared site texture', () => {
     colourTexture.dispose();
     result.current?.dispose();
   });
+});
+
+it('keeps a compiled texture for a road edit and repaints it when a building footprint changes', () => {
+  const recipe: ResidualLandscapeRecipe = {
+    schema_version: 1, generator: 'residual_landscape', state: 'compiled', boundary_id: boundary.id,
+    compiled_at: '', source_hash: 'sample', metric_crs: 'EPSG:32612', area_sqm: 100,
+    occupied_area_sqm: 0, geometry: {type:'Polygon', coordinates:[]}, regions:[], placements:[],
+  };
+  const model: SiteZone = {...boundary, id:'model', zone_type:'building'};
+  const road: SiteZone = {...boundary, id:'road', zone_type:'road'};
+  const {result, rerender} = renderHook(({zones}) => useSiteLandscapeTexture(boundary, recipe, true, zones),
+    {initialProps: {zones:[model, road]}});
+  const initial = result.current!;
+  rerender({zones:[model, {...road, name:'Renamed road'}]});
+  expect(result.current).toBe(initial);
+  rerender({zones:[{...model, coordinates:[]}, road]});
+  expect(result.current).not.toBe(initial);
+  expect(result.current?.image.data).not.toEqual(initial.image.data);
+  initial.dispose();
+  result.current?.dispose();
 });

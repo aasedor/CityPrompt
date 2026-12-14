@@ -407,6 +407,7 @@ class SiteZoneResponse(BaseModel):
     color: str
     properties: Optional[dict[str, Any]]
     is_active_boundary: bool = False
+    site_area_m2: float | None = Field(None, description="Saved site boundary area in the report's metric projection")
     sort_order: int
     building_id: Optional[uuid.UUID] = None
     building_ids: Optional[list[uuid.UUID]] = None

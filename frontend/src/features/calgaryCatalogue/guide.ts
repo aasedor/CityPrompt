@@ -1,3 +1,5 @@
+import type { StreetTypeGroup } from '@/features/referenceLayers/streetTypes';
+
 /** Educational browsing metadata, never a parcel permission or geometry preset.
  * Reviewed against City sources on 2026-09-05. See docs/CALGARY_CATALOGUE_GUIDE.md.
  */
@@ -31,12 +33,12 @@ function group(id: string, domain: CatalogueDomain, label: string, districts: st
   return { id, domain, label, districts, note, sources };
 }
 export const CALGARY_GROUPS: CalgaryGroup[] = [
-  group('detached', 'building', 'Detached homes', ['R-C1', 'R-C1N', 'R-1', 'R-CG'], 'Single detached house forms. R-C1 is one district to investigate; a collection of houses also needs a parcel and access strategy.', ['lowDensity']),
-  group('two_home', 'building', 'Duplexes & semi-detached homes', ['R-C2', 'R-2', 'R-CG'], 'Check how the bylaw defines your chosen dwelling arrangement.', ['lowDensity']),
-  group('ground_housing', 'building', 'Rowhouses & townhomes', ['R-CG', 'H-GO', 'M-CG', 'M-G'], 'Homes with access from ground level. The district and site rules depend on the arrangement and context.', ['lowDensity', 'apartments', 'districts']),
-  group('apartments', 'building', 'Apartments', ['M-C1', 'M-C2', 'M-1', 'M-2', 'M-H1', 'M-H2'], 'Explore multi-residential districts according to height, density and location.', ['apartments']),
-  group('towers', 'building', 'Residential towers', ['M-H2', 'M-H3'], 'A tower form needs a district and site-specific scale review.', ['apartments']),
-  group('mixed', 'building', 'Homes over shops & mixed use', ['MU-1', 'MU-2', 'C-COR1'], 'Consider the ground-floor uses and how entrances meet the street. MU-2 has active commercial frontage requirements.', ['districts']),
+  group('detached', 'building', 'Single Detached Dwellings', ['R-C1', 'R-C1N', 'R-1', 'R-CG'], 'Detached houses. R-C1 is one district to investigate; a collection of houses also needs a parcel and access strategy.', ['lowDensity']),
+  group('two_home', 'building', 'Semi-detached & Duplex Dwellings', ['R-C2', 'R-2', 'R-CG'], 'Two homes on one parcel, side by side or stacked. Check how the bylaw defines your chosen dwelling arrangement.', ['lowDensity']),
+  group('ground_housing', 'building', 'Rowhouse Buildings & Townhouses', ['R-CG', 'H-GO', 'M-CG', 'M-G'], 'Homes with access from ground level. The district and site rules depend on the arrangement and context.', ['lowDensity', 'apartments', 'districts']),
+  group('apartments', 'building', 'Multi-Residential Development', ['M-C1', 'M-C2', 'M-1', 'M-2', 'M-H1', 'M-H2'], 'Low- and mid-rise buildings with several homes, often called apartments; the bylaw term describes the building, not who owns or rents it. Explore multi-residential districts according to height, density and location.', ['apartments']),
+  group('towers', 'building', 'Multi-Residential: High-Rise', ['M-H2', 'M-H3'], 'A residential tower form needs a district and site-specific scale review.', ['apartments']),
+  group('mixed', 'building', 'Mixed Use: homes over shops', ['MU-1', 'MU-2', 'C-COR1'], 'Consider the ground-floor uses and how entrances meet the street. MU-2 has active commercial frontage requirements.', ['districts']),
   group('shops', 'building', 'Shops & services', ['C-N1', 'C-N2', 'C-C1', 'C-C2', 'C-COR2'], 'These are commercial district starting points. The individual use, size and location need review.', ['districts']),
   group('hotels', 'building', 'Hotels & visitor accommodation', ['C-C2', 'C-COR1', 'C-COR2', 'MU-1', 'MU-2'], 'Hotel belongs to the bylaw’s Residential Group. That use group is separate from a parcel’s district. Check room count, neighbouring uses and any restaurant component.', ['hotelUse', 'useGroups', 'districts']),
   group('offices', 'building', 'Offices', ['C-O', 'C-COR2'], 'Explore office and corridor districts, including their site-specific limits.', ['districts']),
@@ -44,7 +46,7 @@ export const CALGARY_GROUPS: CalgaryGroup[] = [
   group('industry', 'building', 'Industry & warehouses', ['I-G', 'I-B', 'I-H'], 'Match the actual industrial activity and its impacts to a district.', ['districts']),
   group('indoor_food', 'building', 'Indoor farms & food production', [], 'Food Production covers growing food inside a building, including vertical growing and hydroponics, within the General Industrial Group. Confirm the operation and parcel district; outdoor growing needs its own use review.', ['foodProduction', 'useGroups', 'districts']),
   group('infrastructure', 'building', 'Transit & utilities', ['S-CRI', 'S-TUC'], 'Infrastructure has its own ownership, servicing and approval context.', ['districts']),
-  group('parkades', 'building', 'Parkades', [], 'Multi-level parking buildings with fixed native dimensions. Consider vehicle access, walking routes and the surrounding site.', ['districts']),
+  group('parkades', 'building', 'Parking Structures', [], 'Multi-level parking buildings (the bylaw use is Parking Lot – Structure, s.253) with fixed native dimensions. Consider vehicle access, walking routes and the surrounding site.', ['districts']),
   group('building_other', 'building', 'Other building ideas', [], 'Custom and unusual concepts remain available. Start with the intended use and relevant local plan.', ['districts', 'localPlans']),
   group('small_park', 'park_plaza', 'Pocket & sub-neighbourhood parks', [], 'Small local spaces complement the wider park network. This is a design grouping, not an automatic official park designation.', ['parks', 'parkTypes']),
   group('neighbourhood', 'park_plaza', 'Neighbourhood & community parks', [], 'A local destination for everyday play, gathering and green space. Legacy community-park assets are included here for browsing.', ['parks', 'parkTypes']),
@@ -56,13 +58,14 @@ export const CALGARY_GROUPS: CalgaryGroup[] = [
   group('gardens', 'park_plaza', 'Gardens & quiet spaces', [], 'Planting, food growing and quiet recreation can support several park types.', ['parks', 'specifications']),
   group('water', 'park_plaza', 'Waterfront & stormwater spaces', [], 'Water, drainage and recreation need coordinated design. A drawn pond is not a validated drainage system.', ['parks', 'specifications']),
   group('space_other', 'park_plaza', 'Parking, special sites & custom spaces', [], 'Parking and transport sites remain separate from park types, even where the legacy catalogue stored them with plazas.', ['districts', 'specifications']),
-  group('local', 'street_pathway', 'Local & residential streets', [], 'Choose a street role, then consider access, sidewalks, trees and its relationship to the buildings.', ['streets', 'streetManual']),
-  group('collector', 'street_pathway', 'Collector streets', [], 'Connect local streets to the wider network while considering people walking, wheeling and taking transit.', ['streets', 'streetManual']),
-  group('arterial', 'street_pathway', 'Arterial & major streets', [], 'Larger movement corridors need context-specific crossing and frontage design.', ['streets', 'streetManual']),
-  group('alley', 'street_pathway', 'Alleys & service lanes', [], 'Consider rear access, servicing and pedestrian connections.', ['streets', 'streetManual']),
+  group('freeway', 'street_pathway', 'Freeways', [], 'Freeways and expressways, called skeletal roads in Calgary, move long-distance traffic with controlled access. Check interchanges, noise and how people cross them safely.', ['streets', 'streetManual']),
+  group('arterial', 'street_pathway', 'Arterials', [], 'Larger movement corridors need context-specific crossing and frontage design.', ['streets', 'streetManual']),
+  group('collector', 'street_pathway', 'Collectors', [], 'Connect local streets to the wider network while considering people walking, wheeling and taking transit.', ['streets', 'streetManual']),
+  group('local', 'street_pathway', 'Local Roads', [], 'Choose a street role, then consider access, sidewalks, trees and its relationship to the buildings.', ['streets', 'streetManual']),
+  group('alley', 'street_pathway', 'Lanes & alleys', [], 'Consider rear access, servicing and pedestrian connections.', ['streets', 'streetManual']),
+  group('transit', 'street_pathway', 'Transit corridors', [], 'Coordinate transit stops, access and nearby development.', ['streets']),
   group('active', 'street_pathway', 'Walking, wheeling & shared streets', [], 'Choose connected routes for walking and wheeling. International and Alberta references remain design inspiration.', ['streets']),
   group('bridges', 'street_pathway', 'Bridges & viaducts', [], 'Road, walking, cycling and rail crossings. Fixed bridges keep their original size; move and rotate them to fit your site.', ['streets']),
-  group('transit', 'street_pathway', 'Transit corridors', [], 'Coordinate transit stops, access and nearby development.', ['streets']),
   group('intersection', 'street_pathway', 'Intersections & crossings', [], 'Check how each movement crosses or joins the street.', ['streets', 'streetManual']),
   group('calming', 'street_pathway', 'Traffic calming & safer streets', [], 'Explore measures that fit the street role and nearby activity.', ['streets', 'streetManual']),
   group('street_other', 'street_pathway', 'Other streets & global inspiration', [], 'These designs are references to adapt, not certified Calgary street sections.', ['streets']),
@@ -116,7 +119,7 @@ const STREET_OVERRIDES: Record<string, string> = {
   calgary_local_high_activity: 'local', calgary_local_rural: 'local',
   calgary_collector_industrial: 'collector', calgary_collector_high_activity: 'collector',
   calgary_alley: 'alley', back_alley_service_lane: 'alley', green_alley: 'alley', commercial_alley_laneway: 'alley',
-  arterial_boulevard: 'arterial', downtown_thoroughfare: 'arterial', highway_freeway: 'arterial', calgary_skeletal: 'arterial',
+  arterial_boulevard: 'arterial', downtown_thoroughfare: 'arterial', highway_freeway: 'freeway', calgary_skeletal: 'freeway',
 };
 export function classifyCalgaryAsset(domain: CatalogueDomain, seed: CatalogueSeed): CalgaryClassification {
   if (domain === 'building') return {
@@ -152,6 +155,48 @@ export function classifyCalgaryVariant(parentId: string, variantId: string): Cal
 export function calgaryGroup(classification?: CalgaryClassification) {
   return classification ? GROUP_BY_ID.get(classification.groupId) : undefined;
 }
+/** Transportation Association of Canada (TAC) functional classes, folded into
+ * the five student-facing groups. Intersections and calming are street
+ * elements, not road classes. Browsing labels only; ids stay stable. */
+export type TacClass = 'freeways' | 'arterials' | 'collectors' | 'local_roads' | 'special_roads' | 'street_elements';
+export const TAC_CLASSES: ReadonlyArray<{ id: TacClass; label: string; cardLabel: string; note: string }> = [
+  { id: 'freeways', label: 'Freeways', cardLabel: 'Freeway', note: 'TAC freeways and expressways; Calgary skeletal roads.' },
+  { id: 'arterials', label: 'Arterials', cardLabel: 'Arterial', note: 'TAC major and minor arterials.' },
+  { id: 'collectors', label: 'Collectors', cardLabel: 'Collector', note: 'TAC major and minor collectors.' },
+  { id: 'local_roads', label: 'Local Roads', cardLabel: 'Local road', note: 'TAC local streets and public lanes.' },
+  { id: 'special_roads', label: 'Special Roads', cardLabel: 'Special road', note: 'Roads defined by a special function: transit, walking and cycling, bridges.' },
+  { id: 'street_elements', label: 'Intersections & street elements', cardLabel: 'Street element', note: 'Parts of a street rather than a road class.' },
+];
+const TAC_BY_GROUP: Record<string, TacClass> = {
+  freeway: 'freeways', arterial: 'arterials', collector: 'collectors', local: 'local_roads', alley: 'local_roads',
+  transit: 'special_roads', active: 'special_roads', bridges: 'special_roads', street_other: 'special_roads',
+  intersection: 'street_elements', calming: 'street_elements',
+};
+export function tacClassForGroup(groupId: string | undefined): TacClass | undefined {
+  return groupId ? TAC_BY_GROUP[groupId] : undefined;
+}
+
+// Use the Site menu's CTP_CLASS vocabulary. A local street can be residential,
+// industrial, or another use, so only assign a type its design identifies.
+type CtpClass = Exclude<StreetTypeGroup, { id: 'other' }>['classes'][number];
+const CTP_BY_ARCHETYPE: Partial<Record<string, CtpClass>> = {
+  calgary_local: 'Residential Street', calgary_local_industrial: 'Industrial Street',
+  narrow_residential_street: 'Residential Street', suburban_residential_street: 'Residential Street',
+  student_quiet_residential_street_v1: 'Residential Street', vancouver_cherry_blossom_street: 'Residential Street',
+  calgary_urban_boulevard: 'Urban Boulevard',
+};
+const CTP_BY_GROUP: Partial<Record<string, CtpClass>> = {
+  freeway: 'Skeletal Road', arterial: 'Arterial Street', collector: 'Collector', alley: 'Lanes (Alleys)',
+};
+
+export function streetCardClassification(archetypeId: string, groupId: string | undefined) {
+  const tacClass = tacClassForGroup(groupId);
+  const tac = TAC_CLASSES.find(entry => entry.id === tacClass);
+  if (!tac) return undefined;
+  const calgary = CTP_BY_ARCHETYPE[archetypeId] ?? CTP_BY_GROUP[groupId ?? ''];
+  return `${tac.id === 'street_elements' ? tac.cardLabel : `TAC: ${tac.cardLabel}`} · Calgary: ${calgary ?? 'No assigned CTP class'}`;
+}
+
 export interface CalgaryBrowsable { label: string; calgaryGuide?: CalgaryClassification }
 const SEARCH_ALIASES: Record<string, string[]> = {
   detached: ['single family', 'single detached', 'houses'],

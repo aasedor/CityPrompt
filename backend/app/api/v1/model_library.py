@@ -5,13 +5,17 @@ Save, browse, and reuse AI-generated 3D models across buildings and projects.
 """
 
 import uuid
+from hashlib import sha256
+from io import BytesIO
+from typing import Annotated
 
 import boto3
 from botocore.config import Config
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from starlette.concurrency import run_in_threadpool
+from PIL import Image
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.database import get_db
@@ -33,6 +37,86 @@ from app.schemas.schemas import (
 
 router = APIRouter()
 settings = get_settings()
+MAX_IMPORTED_REFERENCE_BYTES = 2 * 1024 * 1024
+
+
+def _normalize_reference_png(data: bytes) -> bytes:
+    """Decode a bounded PNG and store only its pixels."""
+    try:
+        with Image.open(BytesIO(data), formats=["PNG"]) as original:
+            if min(original.size) < 16 or max(original.size) > 2048 or getattr(original, "n_frames", 1) != 1:
+                raise HTTPException(422, "Choose a single-frame PNG between 16 and 2048 pixels per side.")
+            has_alpha = "A" in original.getbands() or "transparency" in original.info
+            image = original.convert("RGBA" if has_alpha else "RGB")
+            image.info.clear()
+            output = BytesIO()
+            image.save(output, format="PNG")
+            return output.getvalue()
+    except (Image.DecompressionBombError, OSError, ValueError) as exc:
+        raise HTTPException(422, "Choose a readable PNG reference image.") from exc
+
+
+@router.get("/projects/{project_id}/studio-quote")
+async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+    from app.services import studio_budget, studio_interpreter
+
+    if not studio_interpreter.enabled(user):
+        return {"enabled": False}
+    await check_project_permission(project_id, user, db, required="editor")
+    state = await studio_budget.budget(db, user)
+    funded = state.pop("class_available") >= studio_interpreter.MAX_CREDITS
+    return {
+        **state,
+        "enabled": True,
+        "funded": funded,
+        "maximum": studio_interpreter.MAX_CREDITS,
+        "form_choice": True,
+        "sculpt_available": True,
+        "revision_available": True,
+        "research_available": get_settings().studio_astra_model == "gpt-6.3-astra",
+        "reverse_available": bool(getattr(get_settings(), "studio_vision_api_key", "")),
+        "model": get_settings().studio_astra_model,
+    }
+
+
+@router.post("/projects/{project_id}/studio-suggestion")
+async def studio_suggestion(
+    project_id: uuid.UUID,
+    request_id: Annotated[uuid.UUID, Form()],
+    maximum: Annotated[int, Form()],
+    design: Annotated[str, Form(max_length=8192)],
+    model: Annotated[str, Form(max_length=48)] = "gpt-6.3-astra",
+    brief: Annotated[str, Form(max_length=900)] = "",
+    photos: Annotated[list[UploadFile] | None, File()] = None,
+    suggest_form: Annotated[bool, Form()] = False,
+    sculpt: Annotated[bool, Form()] = False,
+    research: Annotated[bool, Form()] = False,
+    reverse: Annotated[bool, Form()] = False,
+    target: Annotated[str | None, Form(max_length=256)] = None,
+    marked_view: Annotated[UploadFile | None, File()] = None,
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.studio_interpreter import interpret
+
+    await check_project_permission(project_id, user, db, required="editor")
+    return await interpret(
+        db,
+        user,
+        project_id,
+        request_id,
+        design,
+        brief,
+        photos or [],
+        maximum,
+        model,
+        suggest_form=suggest_form,
+        sculpt=sculpt,
+        research=research,
+        reverse=reverse,
+        target=target,
+        marked_view=marked_view,
+    )
 
 
 @router.post("/projects/{project_id}/import-glb", status_code=201)
@@ -44,6 +128,7 @@ async def import_glb(
     user: User = Depends(require_auth),
     db: AsyncSession = Depends(get_db),
     target_height_m: float | None = Form(None, ge=0.25, le=500),
+    studio_design: Annotated[str | None, Form(max_length=8192)] = None,
 ):
     from app.services.glb_import import MAX_GLB_BYTES, inspect_glb, store_glb
     from app.services.user_generated_models import generated_entry
@@ -54,6 +139,13 @@ async def import_glb(
         raise HTTPException(422, "Choose a .glb building model.")
     payload = await file.read(MAX_GLB_BYTES + 1)
     measurements = await run_in_threadpool(inspect_glb, payload, units, target_height_m)
+    if studio_design is not None:
+        from app.services.studio_design import checked_building
+
+        try:
+            measurements = checked_building(studio_design, measurements)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     building_id = uuid.uuid4()
     key = f"projects/{project_id}/models/{building_id}_imported.glb"
     try:
@@ -68,12 +160,53 @@ async def import_glb(
         generation_status="completed",
         model_url=f"/api/v1/files/{key}",
         height_meters=measurements["height_meters"],
+        floor_count=measurements.get("studio_design", {}).get("storeys"),
         specifications={"imported_glb": {**measurements, "filename": filename[:255], "uploaded_by": str(user.id)}},
     )
     db.add(building)
     await db.flush()
     await db.commit()
     return generated_entry(building)
+
+
+@router.put("/buildings/{building_id}/reference-image")
+async def put_imported_model_reference(
+    building_id: uuid.UUID,
+    file: UploadFile = File(...),
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    """Set the private picker reference for a completed GLB import."""
+    from app.tasks.processing import _upload_to_storage
+
+    result = await db.execute(
+        select(Building)
+        .join(Project, Building.project_id == Project.id)
+        .where(
+            Building.id == building_id,
+            Project.owner_id == user.id,
+            Building.generation_engine == "imported_glb",
+            Building.generation_status == "completed",
+            Building.model_url.isnot(None),
+        )
+        .with_for_update(of=Building)
+    )
+    building = result.scalar_one_or_none()
+    if building is None:
+        raise HTTPException(404, "Imported model not found.")
+    data = await file.read(MAX_IMPORTED_REFERENCE_BYTES + 1)
+    if len(data) > MAX_IMPORTED_REFERENCE_BYTES:
+        raise HTTPException(413, "Reference images must be 2 MB or smaller.")
+    image = await run_in_threadpool(_normalize_reference_png, data)
+    digest = sha256(image).hexdigest()
+    key = f"projects/{building.project_id}/thumbnails/{building.id}-{digest}.png"
+    try:
+        await run_in_threadpool(_upload_to_storage, key, image, "image/png")
+    except Exception as exc:
+        raise HTTPException(503, "The reference image could not be saved. Please retry.") from exc
+    building.preview_url = f"/api/v1/files/{key}"
+    building.preview_status = "completed"
+    return {"preview_url": building.preview_url, "sha256": digest}
 
 
 @router.get("/user-generated")

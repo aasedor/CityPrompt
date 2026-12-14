@@ -1,0 +1,82 @@
+{
+  "candidate": "laneway-garden-studio-clay-v007",
+  "model_sha256": "945f61fec07dafec4f6d5ae94ffb8525a35e4c3fce394ad79c7785e77053236c",
+  "reviewer": "builder (the agent session that wrote the generator)",
+  "builder_visual_review": "pass",
+  "independent_approval": "architectural_clay_pass for v007 (evidence/independent-review-v007.json); not keeper, runtime or publication approval",
+  "views_inspected": {
+    "v007": [
+      "renders/aerial.png",
+      "renders/architecture_close.png",
+      "renders/balcony_contact.png",
+      "renders/band_contact.png",
+      "renders/entrance_contact.png",
+      "renders/facade_close.png",
+      "renders/front.png",
+      "renders/front_corner.png",
+      "renders/glass_close.png",
+      "renders/left_side.png",
+      "renders/match_front.png",
+      "renders/match_oblique.png",
+      "renders/match_top.png",
+      "renders/rear.png",
+      "renders/rear_side.png",
+      "renders/right_side.png",
+      "renders/roof_contact.png",
+      "renders/top.png",
+      "boards/phone-construction.png",
+      "boards/phone-oblique.png",
+      "boards/phone-roof.png",
+      "boards/phone-street.png"
+    ]
+  },
+  "findings": [
+    "Massing matches all three references: a two-storey volume on a near-square plan, with the brick garage block, balcony and porch canopy projecting 1.5 m toward the street.",
+    "Fitted cameras: one pinhole camera per reference fits 18 and 16 matched points with 12.4 and 13.9 px RMS. The remaining residual is spread over the model, not concentrated on one feature.",
+    "Corner window: a dark box wraps the street-lane corner, with a wide and a narrow pane on the street, one tall pane on the lane and a square post at the corner; reveals are dark and each pane has a room behind it.",
+    "Panel band: four vertical panels with joints, proud of the cedar, from grade to the soffit, with one slot window on each storey near its back edge. The floor band passes behind it.",
+    "Roof: one hipped sheet at 5 in 12, a 0.7 m ridge, standing seams square to each eave stopping under the hip and ridge caps; fascia, gutter on all four eaves, cedar soffit; a downpipe with a gooseneck at the back corner of each side face.",
+    "Porch: brick pier return, cedar entry wall with a glass door and sidelight, cedar post just short of the canopy corner, stoop one step above grade, canopy soffit in cedar.",
+    "Balcony: glass guard on dark posts with a dark top rail 1.09 m above the deck, returning at the porch end; a solid cedar-clad end at the west, the guard height.",
+    "Materials: brick with mortar bed joints every course, cedar with a shadow line every board, dark trim and frames, grey standing seam. Colours were sampled from the street view.",
+    "Every whole view keeps the building in frame with neutral margin; delivery checks pass (77)."
+  ],
+  "open_notes": [
+    "Ruled 2026-11-19: the variant is renamed Garage Suite and its catalogue text describes the house the images show.",
+    "The back and west faces are not shown in any reference; their openings, the brick on the west and back of the garage block, and the west downpipe are inferred.",
+    "Brick head joints are left out as surface texture; bed joints are geometry.",
+    "Interiors are schematic: garage, back room, entry hall with a straight stair, living room, bedroom and bath partitions. The stair-well guard reads as a low white block through the corner window.",
+    "The roof plan reference is a perspective from above; the orthographic match view cannot register ground features, only the roof.",
+    "Entourage, planting, the lane and neighbours are not in the model."
+  ],
+  "rework_history": {
+    "laneway-garden-studio-clay-v001": "Corner window drawn as a box on the street face only, with a separate narrow lane window; panel band too narrow and too far back; brick and roof colours off the reference; balcony end screen too tall; downpipes on the back wall.",
+    "laneway-garden-studio-clay-v002": "Fitted cameras left about 20 px RMS residual: garage door, brick block and corner window offset by 0.3 to 0.45 m, eaves 0.15 m too deep, roof about 0.45 m too low.",
+    "laneway-garden-studio-clay-v003": "The corner window box ran along the lane face to the panel band, because the lane pane height was read as its width. Brick read as plain brown with no coursing."
+  },
+  "response_to_independent_review_of_v004": {
+    "P1-01 ridge too short": "Fixed. The ridge is 2.0 m, front to back. The side faces stay at 5 in 12 and the ridge at 7.83 m, so the front and back faces are steeper, about 26 degrees. Seams, hip caps and ridge cap follow the new graph; a test samples the sheet against the lowest of its four face planes.",
+    "P1-02 corner window lane glass hidden": "Fixed. The box stands 0.05 m proud instead of 0.15 m and both corner frames sit 0.01 m into the reveal, so the glass is 0.095 m behind the box face (was 0.325 m). The comparison cameras now light the lane face as the street view does. The lane pane reads as glass in match_front and match_oblique.",
+    "P1-03 lane windows too narrow": "Fixed. The ground-floor lane window has the same 0.87 m opening as the corner window's lane pane and stands directly beneath it. Both band slots are 0.5 m, near the band's back edge; the stair now ends at y 5.20, before the ground slot.",
+    "P2-01 stoop one riser": "Fixed. Two risers of about 0.17 m: a 0.16 m lower step in front of the post, then the landing, level with the door at 0.34 m. The hall floor and the back door rise to match, with a two-step garden landing. The declared conflict is withdrawn.",
+    "P2-02 match_top orthographic": "Open. The plan view stays orthographic.",
+    "P2-03 hairline cracks in the corner box": "Fixed. A filler block behind the corner post runs out to both frames, so no cedar shows between box and frames.",
+    "P2-04 garage lining gap": "Fixed. The west lining runs the full depth to Y 0.",
+    "P2-05 rear partition lines": "Partly. The upper partitions now stop 20 mm short of the wall linings; long-range rendering not re-measured.",
+    "P2-06 brick reads as siding": "Fixed. Mortar contrast lowered and every course is continuous across cell edges, including the one at 1.596 m.",
+    "P2-07 balcony end thin, no coping": "Fixed. The cedar end is 0.23 m thick with a dark coping.",
+    "P2-08 hip cap stubs": "Open.",
+    "P2-09 porch door proportion": "Open; the entry opening is taller (to 2.65 m) with the raised floor.",
+    "P2-10 single trim value": "Open."
+  },
+  "response_to_independent_review_of_v006": {
+    "V6-P1-01 lane-face windows read as slits": "Fixed as the review asked. The lane ground window and both band slots now have their frames 0.01 m into the reveal, so the glass is about 0.045 m behind the face (0.05 m panel band face for the slots). In match_front and match_oblique the ground window reads as glass and the slots show frame and glass.",
+    "garage lining regression": "Fixed. The west lining is back to its v004 extent, and a separate lining closes the garage strip X 0.30, Y 0 to 0.30, at garage level only.",
+    "other v006 notes": "Unchanged: match_top orthographic, hip-cap stubs, door proportion, single trim value, sparse corner specks, rear lines at 52 m."
+  },
+  "response_to_independent_review_of_v007": {
+    "decision": "Accepted. Gate G passes with zero P0 and zero P1.",
+    "V7-P2-01 inner jamb reads as cedar behind the lane ground window": "Left open. Giving the inner jambs the interior finish is cheap, but any geometry change makes a new candidate and needs a fresh review; it is listed for the person who decides on activation.",
+    "other P2": "Left open and listed in integration/promotion.json limitations: match_top orthographic, corner seam specks, long-range lines at 44 to 52 m, hip-cap stubs, door proportion, one trim value, corner pane tone."
+  }
+}

@@ -9,6 +9,7 @@ import { reviewedEntranceForAsset } from './reviewedEntrances';
 import { storeyProgramSupports } from './buildingStoreyProgram';
 import { footprintProgramTarget } from './buildingFootprintProgram';
 import { savedModelRevision } from './savedModelRevision';
+import { civicDestinationForZone, civicPlacementAsset, hasCivicDestinationIdentity } from './civicDestinations';
 import { CATALOGUE_BUILDING_ASSETS } from './publishedBuildingAssets';
 export type { PlaceAsset, PlaceAssetId } from './assetRegistry';
 const OBJECT_ASSETS = CATALOGUE_ASSETS.filter((asset): asset is PlaceAsset => asset.kind === 'object');
@@ -39,6 +40,10 @@ export function placeAsset(id: PlaceAssetId): PlaceAsset {
 }
 export function assetForZone(zone: Pick<SiteZone, 'properties'>): PlaceAsset | undefined {
   const properties = zone.properties ?? {};
+  if (hasCivicDestinationIdentity(zone)) {
+    const destination = civicDestinationForZone(zone);
+    return destination ? civicPlacementAsset(destination) : undefined;
+  }
   // Older shape-first drawings retained the programme but omitted picker ID.
   // Resolve that exact programme before the generic parent park fallback.
   if (properties.pick_place_flexible_park && !properties.green_space_native_layout) {

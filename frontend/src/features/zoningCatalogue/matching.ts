@@ -1,14 +1,21 @@
 import snapshot from './districtRules.json';
 import programs from './buildingPrograms.json';
 import parkPrograms from './parkPrograms.json';
+import planningUseRules from './planningUseRules.json';
 import parkUseRules from './parkUseRules.json';
 import type { CatalogueMatch, CatalogueProgram, DistrictRule, ParkProgram, UseRule, ZoneInspection } from './types';
 import type { PlaceAsset } from '@/features/pickPlace/assetRegistry';
 
 export const RULES_REVIEWED_AT = snapshot.reviewedAt;
+// planningUseRules.json supplements districtRules.json using the same district
+// source links. See PLANNING_DATA.md for conditional routes and source dates.
+// Bylaw 1P2007, sections 134 and 270.1. These rules apply to municipal transit
+// regardless of district. Private stations and other tenants need a separate review.
+const municipalTransit: UseRule = { use: 'Public Transit System', category: 'permitted', section: '134(1)(b)', definition: '270.1' };
 export const DISTRICT_RULES: Record<string, DistrictRule> = Object.fromEntries(
   Object.entries(snapshot.districts as Record<string, DistrictRule>).map(([code, rule]) => [code, { ...rule,
-    rules: [...rule.rules, ...((parkUseRules as Record<string, UseRule[]>)[code] ?? [])] }]),
+    rules: [...rule.rules, municipalTransit, ...((planningUseRules as Record<string, UseRule[]>)[code] ?? []),
+      ...((parkUseRules as Record<string, UseRule[]>)[code] ?? [])] }]),
 );
 export const BUILDING_PROGRAMS = programs as Record<string, CatalogueProgram>;
 export const PARK_PROGRAMS = parkPrograms as Record<string, ParkProgram>;
@@ -49,6 +56,7 @@ function matchUses(result: CatalogueMatch, program: CatalogueProgram, rule: Dist
 }
 
 function finishMatch(result: CatalogueMatch) {
+  result.reasons = [...new Set(result.reasons)];
   if (result.status !== 'outside' && !result.reasons.length) {
     result.status = result.uses.some(r => r.category === 'discretionary') ? 'discretionary' : 'permitted';
   }
@@ -56,8 +64,8 @@ function finishMatch(result: CatalogueMatch) {
 }
 
 export function matchBuilding(asset: PlaceAsset, zone: ZoneInspection,
-  program: CatalogueProgram | undefined = BUILDING_PROGRAMS[asset.model.variantId]): CatalogueMatch {
-  const height = asset.nativeDimensions?.[2];
+  program: CatalogueProgram | undefined = BUILDING_PROGRAMS[asset.model.variantId],
+  height: number | null | undefined = asset.nativeDimensions?.[2]): CatalogueMatch {
   const result: CatalogueMatch = { asset, program: program?.revision === asset.model.revision ? program : undefined, status: 'review', uses: [], reasons: [],
     ...(height != null && Number.isFinite(height) && height > 0 ? { height } : {}) };
   const district = rulesForZone(zone);
@@ -80,6 +88,7 @@ export function matchBuilding(asset: PlaceAsset, zone: ZoneInspection,
   matchUses(result, districtComponents ? { ...program, components: districtComponents } : program, rule, 'building');
   if (program.districtReview?.[district.code]) result.reasons.push(program.districtReview[district.code]);
   if (program.siteReview) result.reasons.push(program.siteReview);
+  if (result.uses.length === 1 && result.uses[0] === municipalTransit) return finishMatch(result);
   const h = rule.height;
   const limit = h.mode === 'mapped' ? district.height ?? h.metres : h.metres;
   result.limit = limit;

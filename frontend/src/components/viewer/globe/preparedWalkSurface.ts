@@ -5,6 +5,17 @@ import { getActiveSiteBoundary } from '@/utils/siteBoundary';
 import { sharedSiteGroundContains } from './sharedSiteGround';
 import { resolvePreparedSiteTerrainForZone } from './sitePreparationSurface';
 
+export function visibleWalkMeshes(scene: THREE.Object3D, excluded?: THREE.Object3D | null): THREE.Object3D[] {
+  const meshes: THREE.Object3D[] = [];
+  const visit = (object: THREE.Object3D) => {
+    if (!object.visible || object === excluded) return;
+    if ((object as THREE.Mesh).isMesh) meshes.push(object);
+    object.children.forEach(visit);
+  };
+  visit(scene);
+  return meshes;
+}
+
 /** Pick visible prepared ground, retaining authored roof hits for the entry guard. */
 export function preparedWalkSurface(raycaster: THREE.Raycaster, zones: SiteZone[], scene: THREE.Object3D | null,
   tiles: THREE.Object3D | null | undefined, fallbackHeight: number): { lngLat: [number, number]; height: number } | null {
@@ -23,13 +34,7 @@ export function preparedWalkSurface(raycaster: THREE.Raycaster, zones: SiteZone[
   };
   const lngLat = position(point);
   if (!sharedSiteGroundContains(boundary.coordinates as [number,number][], ...lngLat)) return null;
-  const meshes: THREE.Object3D[] = [];
-  const visit = (object: THREE.Object3D) => {
-    if (!object.visible || object === tiles) return;
-    if ((object as THREE.Mesh).isMesh) meshes.push(object);
-    object.children.forEach(visit);
-  };
-  if (scene) visit(scene);
+  const meshes = scene ? visibleWalkMeshes(scene, tiles) : [];
   // A foreground off-site roof remains visible even when this ray eventually
   // reaches prepared land. Only tile hits inside the cleared polygon are masked.
   const contextHits = tiles ? raycaster.intersectObject(tiles, true).filter(hit =>

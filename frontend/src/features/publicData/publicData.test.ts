@@ -60,6 +60,24 @@ describe('optional public data requests', () => {
     expect(line[2][1]).toBeCloseTo(bounds[3], 7);
   });
 
+  it('queries only nearby Census records and preserves every original polygon, island and hole', async () => {
+    const outside = [[-114.10, 51.02], [-114.06, 51.02], [-114.06, 51.06], [-114.10, 51.06], [-114.10, 51.02]];
+    const hole = [[-114.079, 51.041], [-114.078, 51.041], [-114.078, 51.042], [-114.079, 51.042], [-114.079, 51.041]];
+    const island = [[-114.04, 51.03], [-114.039, 51.03], [-114.039, 51.031], [-114.04, 51.03]];
+    const source = { type: 'MultiPolygon', coordinates: [[outside, hole], [island]] };
+    respond([{ the_geom: source, community_code: 'TST', community_name: 'Test community', total_pop_household: '1200' }]);
+
+    const layer = await fetchPublicLayer('community', bounds, new AbortController().signal);
+    const feature = layer.feature_collection.features[0];
+    expect(feature.geometry).toEqual(source);
+    expect(feature.id).toBe('community:TST');
+    const query = new URL(String(vi.mocked(fetch).mock.calls[0][0])).searchParams;
+    expect(query.get('$where')).toContain('intersects(the_geom');
+    expect(query.get('$limit')).toBe(String(PUBLIC_DATA_LIMITS.rows + 1));
+    expect(feature.properties['Population in private households']).toBe('1200');
+    expect(feature.properties['Community area (km², computed)']).toBeGreaterThan(1);
+  });
+
   it('marks truncated, invalid and empty results without claiming complete coverage', async () => {
     respond(Array.from({ length: PUBLIC_DATA_LIMITS.rows + 1 }, (_, i) => ({ point, name: `School ${i}` })));
     const limited = await fetchPublicLayer('schools', bounds, new AbortController().signal);

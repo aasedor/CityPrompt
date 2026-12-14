@@ -44,6 +44,7 @@ import { resolvePreparedSiteTerrainForZone } from './sitePreparationSurface';
 import { useSharedSiteGround } from './SharedSiteGroundProvider';
 import { useBuildingEntranceApproach, BuildingEntranceApproachMesh } from './BuildingEntranceApproaches';
 import { importedModelGroundFootprints } from './importedBuildingGround';
+import { AUTHORED_WALK_ZONE, authoredWalkPathsForZone } from './authoredWalkProfiles';
 import { currentBuildingGroundingIssues, geographicFootprint, resolveBuildingGroundContact, updateBuildingGroundingIssues, type GroundPoint, type LegoGroundingIssue } from './buildingGroundContact';
 import {
   getObjectFilteredTerrainHeight,
@@ -246,14 +247,18 @@ function BuildingModelInstance({
   );
   const groundFootprints = useMemo(() => importedModelGroundFootprints(bbox, placement, frame), [bbox, placement, frame]);
   const foundation = useModelFoundation(groundFootprints, frame, building.id, onGroundingStatus);
+  const walkZoneId = useMemo(() => {
+    const imported = building.generation_engine === 'imported_glb' || building.specifications?.imported_glb;
+    return imported && zone && authoredWalkPathsForZone(zone).length ? zone.id : undefined;
+  }, [building.generation_engine, building.specifications, zone]);
 
   useEffect(() => {
     if (!zone || !placement || foundation.contact.status !== 'ready') return;
-    const inspect = mountBuildingInspection(`model:${building.id}`, zone, cloned);
+    const inspect = walkZoneId ? undefined : mountBuildingInspection(`model:${building.id}`, zone, cloned);
     const walk = Math.abs(placement.scale - 1) < 1e-6
       ? mountModelBuildingWalking(`model:${building.id}`, zone, cloned, url) : () => {};
-    return () => { walk(); inspect(); };
-  }, [building.id, zone, placement, foundation.contact.status, cloned, url]);
+    return () => { walk(); inspect?.(); };
+  }, [building.id, zone, placement, foundation.contact.status, cloned, url, walkZoneId]);
 
   useEffect(() => {
     if (placement?.heightWarning) {
@@ -345,6 +350,9 @@ function BuildingModelInstance({
 
   const terrain = (foundation.contact.status === 'ready' ? foundation.contact.anchorHeight : null) ?? preparedSiteTerrainHeight
     ?? resolveZoneTerrainHeight(sampledTerrain, storedTerrain, fallbackTerrainHeight);
+  const modelUserData = proposalForDirect3D
+    ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: building.id }
+    : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA;
 
   return (
     <EastNorthUpFrame
@@ -356,9 +364,7 @@ function BuildingModelInstance({
         ref={modelRootRef}
         position={[frame.rectCenterLocal[0], frame.rectCenterLocal[1], 0]}
         rotation={[0, 0, placement.yawRad]}
-        userData={proposalForDirect3D
-          ? direct3DBuildingInstanceUserData(building, zone)
-          : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA}
+        userData={walkZoneId ? { ...modelUserData, [AUTHORED_WALK_ZONE]: walkZoneId } : modelUserData}
         onClick={(event) => {
           event.stopPropagation();
           onBuildingClick?.(building.id);
@@ -441,7 +447,7 @@ function GeneratedBuildingMassing({
   const storedTerrain = Number.isFinite(storedRaw) ? storedRaw : null;
   const anchorKey = `${building.id}:${frame.centroidLat.toFixed(6)}:${frame.centroidLng.toFixed(6)}`;
   const [sampledTerrain, setSampledTerrain] = useState<number | null>(
-    () => generatedTerrainSampleCache.get(anchorKey) ?? null,
+    () => tiles ? generatedTerrainSampleCache.get(anchorKey) ?? null : null,
   );
   const raycasterRef = useRef(new THREE.Raycaster());
   const frameCountRef = useRef(stableFrameOffset(
@@ -452,11 +458,11 @@ function GeneratedBuildingMassing({
   const frozenRef = useRef(sampledTerrain !== null);
   // The zone moved: drop the stale frozen anchor and re-sample at the new spot.
   useEffect(() => {
-    const cached = generatedTerrainSampleCache.get(anchorKey) ?? null;
+    const cached = tiles ? generatedTerrainSampleCache.get(anchorKey) ?? null : null;
     setSampledTerrain(cached);
     frozenRef.current = cached !== null;
     attemptsRef.current = 0;
-  }, [anchorKey]);
+  }, [anchorKey, tiles]);
 
   useFrame(() => {
     if (foundation.contact.status !== 'outside' || preparedSiteTerrainHeight != null || frozenRef.current || !geometry) return;

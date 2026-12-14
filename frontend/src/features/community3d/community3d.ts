@@ -4,7 +4,7 @@ import type { Building, SiteZone, SiteZoneProperties } from '@/types';
 import { resolveParkLegoContract } from '@/components/viewer/globe/parkLegoFamilies';
 import { validateStreetRecipeProperties } from '@/components/viewer/globe/streetLegoContract';
 import nativeStreetPilots from '@/data/nativeStreetPilots.json';
-import { groundSurfaceFor } from '@/features/groundSurfaces/groundSurfaces';
+import { groundSurfaceFor, preparedGroundFinishHeight } from '@/features/groundSurfaces/groundSurfaces';
 
 const nativeStreetVariantIds = new Set<string>(nativeStreetPilots.map(pilot => pilot.id));
 
@@ -450,6 +450,7 @@ export function shouldRenderCommunityProps(zone: SiteZone): boolean {
  * sections may intentionally preserve adjoining source terrain and context.
  */
 export function shouldMaskCommunityGroundTiles(zone: SiteZone, inheritedMaskPreference: boolean | null = null): boolean {
+  if (preparedGroundFinishHeight(zone) !== null) return true;
   const kind = resolveCommunity3DKind(zone);
   if (kind !== 'park' && kind !== 'street') return false;
   const props = propertiesOf(zone);

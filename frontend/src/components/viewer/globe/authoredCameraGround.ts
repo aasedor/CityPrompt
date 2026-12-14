@@ -6,26 +6,37 @@ import { parkWalkHeight, type ParkWalkingNetwork } from '@/features/parks/parkWa
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 import type { SiteZone } from '@/types';
 import { buildingWalkGround } from '@/features/legoAssembly/buildingWalking';
-import { getActiveSiteBoundary } from '@/utils/siteBoundary';
+import { getSiteBoundaries } from '@/utils/siteBoundary';
 import { readParkTerrain } from './parkTerrain';
 import { sampleSharedSiteGround, sharedSiteGroundContains } from './sharedSiteGround';
 import { resolvePreparedSiteTerrainForZone } from './sitePreparationSurface';
+import { preparedGroundFinishHeightAt } from '@/features/groundSurfaces/groundSurfaces';
 import { terraceOffset } from './terraceDefinition';
 import { extractZoneCenterline } from '@/utils/roadGeometry';
 import { isSpecialistStreet, specialistWalkingHeight, BRIDGE_VARIANT } from './specialistStreetProgram';
 import { hasElevatedStation } from './elevatedRailProgram';
 import { stepFreeParkWalkingNetwork } from '@/features/parks/stepFreeParkAccess';
 import { modularBridgeProgramFor } from './modularBridgeProgram';
+import { bridgeGroundApproachHeight } from './bridgeGroundApproaches';
+import { proposedRoadDeckHeight, roadBridgeSection } from './roadBridgeAccess';
 
 /** Camera feet belong on the authored ground, not the Google mesh hidden
  * underneath it. Unprepared landscape and off-site context keep their hit. */
-export function authoredCameraGround(zones: SiteZone[], lng: number, lat: number, measured: number, entrySurfaceHeight?: number): number {
+export function authoredCameraGround(
+  zones: SiteZone[], lng: number, lat: number, measured: number, entrySurfaceHeight?: number, verifiedWalkHeight?: number,
+): number {
+  if (verifiedWalkHeight !== undefined) return verifiedWalkHeight;
   const buildingHeight = buildingWalkGround(zones, { lng, lat, groundHeight: measured, heading: 0 });
   if (buildingHeight !== null) return buildingHeight;
   const contains = (zone: SiteZone) => sharedSiteGroundContains(zone.coordinates as [number, number][], lng, lat);
   for (const zone of zones.filter(contains)) {
     const variant=String(zone.properties?.road_selected_variant_id);
     if(zone.zone_type==='road' && !isFixedNativeScene(zone.properties) && isSpecialistStreet(variant)){
+      const approach = bridgeGroundApproachHeight(zone, lng, lat);
+      if (approach !== null) {
+        const level = resolvePreparedSiteTerrainForZone(zone, zones, measured);
+        if (level !== null) return level + approach;
+      }
       const route=extractZoneCenterline(zone),a=route[0],b=route[route.length-1];
       if(variant==='amsterdam_gracht_v1' && a){
         const sx=metersPerDegLon(a[1]);
@@ -48,7 +59,13 @@ export function authoredCameraGround(zones: SiteZone[], lng: number, lat: number
         const x=(lng-a[0])*sx,y=(lat-a[1])*METERS_PER_DEG_LAT;
         const level=resolvePreparedSiteTerrainForZone(zone,zones,measured);
         const upper=level!==null && (measured>level+3 || (entrySurfaceHeight??-Infinity)>level+3);
-        const height=specialistWalkingHeight(variant,(x*dy-y*dx)/length,(x*dx+y*dy)/length,length,
+        const stationM = (x*dx+y*dy)/length, lateralM = Math.abs((x*dy-y*dx)/length);
+        const roadSection = zone.properties?.bridge_ground_approaches === true ? roadBridgeSection(variant) : undefined;
+        const roadDeck = roadSection ? proposedRoadDeckHeight(zone.properties, modularBridgeProgramFor(variant)!.bridge.deckHeightM) : undefined;
+        const isSidewalk = roadSection && lateralM >= roadSection.walkInner && lateralM <= roadSection.walkOuter;
+        const height=roadSection && roadDeck !== undefined && stationM >= 0 && stationM <= length
+          && (isSidewalk || lateralM <= roadSection.roadHalf) ? roadDeck + (isSidewalk ? .15 : 0)
+          : specialistWalkingHeight(variant,(x*dy-y*dx)/length,stationM,length,
           hasElevatedStation(variant)?zone.properties?.road_native_stops??[]:[],upper,level===null?undefined:(entrySurfaceHeight??measured)-level);
         if(height!==null&&level!==null){
           const modularBridge = modularBridgeProgramFor(variant);
@@ -94,7 +111,9 @@ export function authoredCameraGround(zones: SiteZone[], lng: number, lat: number
       if (level !== null) return level;
     }
   }
-  const boundary = getActiveSiteBoundary(zones);
-  if (!boundary || !contains(boundary) || boundary.properties?.terrain_strategy === 'landscape') return measured;
+  const parcelGrade = preparedGroundFinishHeightAt(zones, contains);
+  if (parcelGrade !== null) return parcelGrade;
+  const boundary = getSiteBoundaries(zones).find(contains);
+  if (!boundary || boundary.properties?.terrain_strategy === 'landscape') return measured;
   return resolvePreparedSiteTerrainForZone(boundary, zones, measured) ?? measured;
 }

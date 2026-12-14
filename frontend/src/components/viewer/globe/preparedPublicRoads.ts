@@ -1,5 +1,5 @@
 import type { SiteZone } from '@/types';
-import { getActiveSiteBoundary } from '@/utils/siteBoundary';
+import { getSiteBoundaries } from '@/utils/siteBoundary';
 import { publicRoadConnectionFits } from '@/features/pickPlace/publicRoadConnection';
 import { streetSectionOwnsGround, streetSurfaceMaskZone } from './streetSurfaceMask';
 
@@ -7,9 +7,9 @@ import { streetSectionOwnsGround, streetSurfaceMaskZone } from './streetSurfaceM
  * constructed bands clear outside it too; never clear an unrelated road or
  * transparent setback. The same footprints open the site's retaining face. */
 export function preparedPublicRoadMasks(zones: SiteZone[]): SiteZone[] {
-  const boundary = getActiveSiteBoundary(zones);
-  if (!boundary || boundary.properties?.community_3d_mask_existing_tiles === false) return [];
+  const boundaries = getSiteBoundaries(zones).filter(zone => zone.properties?.community_3d_mask_existing_tiles !== false);
+  if (boundaries.length === 0) return [];
   return zones.filter(zone => zone.properties?.community_3d_mask_existing_tiles !== false
     && streetSectionOwnsGround(zone)
-    && publicRoadConnectionFits(zone, zone.coordinates, boundary)).map(streetSurfaceMaskZone);
+    && boundaries.some(boundary => publicRoadConnectionFits(zone, zone.coordinates, boundary))).map(streetSurfaceMaskZone);
 }

@@ -1,6 +1,17 @@
 import type { ReferenceGeometry, ReferencePosition } from './api';
+import type { Position, ZoningLabel } from './zoningLabels';
 
 export interface ReferencePaths { lines: ReferencePosition[][]; points: ReferencePosition[] }
+
+/** Each exterior and its holes form one area. Disconnected parts share the source feature ID. */
+export function referencePolygonAreas(geometry: ReferenceGeometry, id: string): ZoningLabel[] {
+  if (geometry.type === 'GeometryCollection') return geometry.geometries.flatMap(part => referencePolygonAreas(part, id));
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+  return polygons.filter(rings => rings[0]?.length >= 3).map(rings => {
+    const polygon = rings.map(ring => ring.map(([lng, lat]): Position => [lng, lat]));
+    return { id, label: '', anchor: polygon[0][0], polygon };
+  });
+}
 
 /** Polygon exteriors and holes are separate outline paths, never solid buildings. */
 export function referenceGeometryPaths(geometry: ReferenceGeometry): ReferencePaths {

@@ -13,6 +13,7 @@ import requests
 
 SOURCES = {'routes': 'hpnd-riq4', 'stops': 'muzh-c9qc', 'stop-routes': 'pm3p-838w'}
 CATEGORIES = {name: 'service-' + name.lower() for name in ['BRT', 'EXPRESS', 'LRT', 'MAX', 'REGULAR', 'SCHOOL', 'SPECIAL']}
+PUBLISHED_ROUTES = Path(__file__).resolve().parents[2] / 'frontend/public/policy-maps/transport-vectors-v1/service-routes.geojson'
 
 
 def checked_geometry(g, kind):
@@ -33,8 +34,9 @@ def checked_geometry(g, kind):
     return {'type': kind, 'coordinates': coords}
 
 
-def build_snapshots(route_rows, stop_rows, associations, sources):
+def build_snapshots(route_rows, stop_rows, associations, sources, previous_route_ids=None):
     routes, stops, stop_routes = [], [], {}
+    previous_route_ids = previous_route_ids or {}
     for row in associations:
         number = str(row.get('route_short_name', '')).strip()
         if number:
@@ -42,10 +44,16 @@ def build_snapshots(route_rows, stop_rows, associations, sources):
     for row in route_rows:
         category = CATEGORIES.get(row.get('route_category'))
         if not category: raise ValueError('Unreviewed route category')
-        routes.append({'type': 'Feature', 'id': row['globalid'], 'properties': {
-            'category': category, 'source': 'routes', 'routeNumber': str(row['route_short_name']),
+        number = str(row['route_short_name'])
+        # The City republishes all feature UUIDs together. Keep the picker ID
+        # for a continuing route number so a saved project filter still works.
+        routes.append({'type': 'Feature', 'id': previous_route_ids.get(number, row['globalid']), 'properties': {
+            'category': category, 'source': 'routes', 'routeNumber': number, 'sourceId': row['globalid'],
             'name': row['route_long_name'], 'designation': row['route_category']},
             'geometry': checked_geometry(row.get('multilinestring'), 'MultiLineString')})
+    for key in ('routeNumber', 'sourceId'):
+        if len({route['properties'][key] for route in routes}) != len(routes):
+            raise ValueError(f'Duplicate service route {key}')
     for row in stop_rows:
         if row.get('status') == 'INACTIVE': continue
         if row.get('status') != 'ACTIVE': raise ValueError('Unreviewed stop status')
@@ -89,13 +97,17 @@ def fetch_source(identity):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--previous-routes', type=Path, default=PUBLISHED_ROUTES,
+                        help='Previously shipped route snapshot used to retain saved selections.')
     args = parser.parse_args()
+    previous = json.loads(args.previous_routes.read_bytes())
+    previous_ids = {f['properties']['routeNumber']: f['id'] for f in previous['features']}
     rows, sources = {}, {}
     for name, identity in SOURCES.items():
         rows[name], sources[name] = fetch_source(identity)
         print(name, len(rows[name]), flush=True)
     args.output.mkdir(parents=True, exist_ok=True)
-    for snapshot in build_snapshots(rows['routes'], rows['stops'], rows['stop-routes'], sources):
+    for snapshot in build_snapshots(rows['routes'], rows['stops'], rows['stop-routes'], sources, previous_ids):
         path = args.output / (snapshot['network'] + '.geojson')
         path.write_text(json.dumps(snapshot, separators=(',', ':')) + '\n', encoding='utf-8')
         print(path.name, snapshot['featureCount'], path.stat().st_size, flush=True)

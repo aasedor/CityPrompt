@@ -9,6 +9,7 @@
     "prebuild": "npm run check:landing-media && npm run check:catalogue-json && npm run check:render-style-examples && npm run check:policy-maps",
     "preview": "vite preview",
     "lint": "eslint .",
+    "check:rivers-tour": "node scripts/check-rivers-showcase.mjs",
     "check:dead-code": "knip --include files,dependencies,unlisted --no-progress",
     "type-check": "tsc --noEmit",
     "test": "vitest",
@@ -49,7 +50,6 @@
     "react-dom": "^18.3.1",
     "react-hot-toast": "^2.4.1",
     "react-router-dom": "^7.18.2",
-    "recharts": "^3.7.0",
     "three": "^0.170.0",
     "three-stdlib": "^2.36.1",
     "zustand": "^5.0.2"

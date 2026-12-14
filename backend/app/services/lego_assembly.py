@@ -132,6 +132,7 @@ class AssemblyRequest:
     footprint_local_m: tuple[tuple[float, float], ...] | None = None
     native_home_plot: bool = False
     model_revision: str | None = None
+    building_fit: dict[str, Any] | None = None
 
 
 AssemblyPlanningErrorCode = Literal["family_not_found", "family_incompatible"]
@@ -1197,6 +1198,42 @@ def plan_vertical_assembly(
             else module
         )
     modules = retained_modules
+    if request.building_fit is not None:
+        from app.services.catalogue_fit import resolve_fit
+
+        try:
+            fit = resolve_fit(request.building_fit, request.archetype_id, request.model_revision, request.target_floors)
+        except ValueError as exc:
+            raise AssemblyPlanningError(str(exc)) from exc
+        width, depth = fit.dimensions("model")
+        if (
+            request.native_home_plot
+            or request.footprint_profile != "rectangle"
+            or request.target_width_m < width - 0.051
+            or request.target_depth_m < depth - 0.051
+        ):
+            raise AssemblyPlanningError("The adjusted building needs a larger rectangular plot.")
+        # The viewer splices the exact retained mesh. Keep the same model URL,
+        # inventory fingerprint and unit transform in both preview and locked compile.
+        modules = [
+            replace(
+                m,
+                width_m=width,
+                depth_m=depth,
+                height_m=fit.height,
+                native_floors=fit.floors,
+                min_floors=fit.floors,
+                max_floors=fit.floors,
+                occupied_storeys=fit.floors,
+            )
+            for m in modules
+            if m.role == "assembled"
+            and m.delivery_format == RLASM_ARCHITECTURAL_CLAY_FORMAT
+            and _matches_model_revision(m, fit.rule["revision"])
+            and m.source_variant_id == fit.rule["variant"]
+        ]
+        if not modules:
+            raise AssemblyPlanningError("The selected dimension programme is unavailable for this model.")
     if request.model_revision:
         pinned = [module for module in modules if _matches_model_revision(module, request.model_revision)]
         if not pinned:

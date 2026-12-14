@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOGUE_ASSETS, validateRegistry } from './assetRegistry';
+import { CATALOGUE_ASSETS, isPlaceable, validateRegistry, validationAssetsForBuild } from './assetRegistry';
 import { CANONICAL_CHOICES, CLASSROOM_CHOICES } from './canonicalCatalogue';
 import roster from '@/data/validationCatalogue.json';
 import expansion from '@/data/classroomExpansion.json';
@@ -28,6 +28,20 @@ describe('exact local validation catalogue', () => {
     }
     const fourplex = CATALOGUE_ASSETS.find(a => a.id === 'validation_reference_charcoal_gable_fourplex_v1');
     expect(fourplex?.model.revision).toBe(roster.entries.find(e => e.placement_id === fourplex?.id)?.sha256);
+  });
+  it('keeps review-only buildings resolvable but out of hosted placement', () => {
+    const hosted = validationAssetsForBuild(true);
+    const local = validationAssetsForBuild(false);
+    const held = roster.entries.filter(row => row.domain === 'building' && row.binding === 'fixed-native-review');
+    expect(held.length).toBeGreaterThan(0);
+    for (const row of held) {
+      const before = local.find(asset => asset.id === row.placement_id)!;
+      const after = hosted.find(asset => asset.id === row.placement_id)!;
+      expect(isPlaceable(before)).toBe(true);
+      expect(after.model).toEqual(before.model);
+      expect(isPlaceable(after)).toBe(false);
+    }
+    expect(hosted.filter(isPlaceable).length).toBe(local.filter(isPlaceable).length - held.length);
   });
   it('never stretches or substitutes a fixed review fixture', () => {
     const fixed=CATALOGUE_ASSETS.filter(a=>a.kind==='object' && a.properties.validation_fixed_fixture);

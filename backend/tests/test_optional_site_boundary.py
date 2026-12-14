@@ -67,3 +67,19 @@ async def test_boundary_exclusion_names_unnamed_student_objects(monkeypatch):
         "The site boundary must contain every authored zone. "
         "Outside the proposed boundary: Street #1 (Yield Street, 6 m), Tower."
     )
+
+
+def test_boundary_placement_selects_the_parcel_that_covers_it():
+    west = SimpleNamespace(geometry=box(0, 0, 5, 5))
+    east = SimpleNamespace(geometry=box(8, 0, 13, 5))
+    assert site_zones._boundary_for_candidate([west, east], box(9, 1, 11, 3)) is east
+    # The gap between the two sites is not part of the development.
+    assert site_zones._boundary_for_candidate([west, east], box(6, 1, 7, 3)) is None
+
+
+def test_additional_boundary_accepts_shared_edge_but_rejects_overlap():
+    main = SimpleNamespace(geometry=box(0, 0, 5, 5))
+    site_zones._assert_disjoint_site_boundary(box(5, 1, 9, 4), [main])
+    with pytest.raises(HTTPException) as exc_info:
+        site_zones._assert_disjoint_site_boundary(box(4, 1, 9, 4), [main])
+    assert exc_info.value.status_code == 409

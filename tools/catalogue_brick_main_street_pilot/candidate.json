@@ -1,0 +1,89 @@
+{
+  "candidate": "brick-main-street-victorian-clay-v006",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/bm/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
+  "model_bytes": 2211116,
+  "delivered_bounds_gltf_m": [
+    [
+      -0.36,
+      0.0,
+      -18.08
+    ],
+    [
+      15.003,
+      11.35,
+      2.5
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 15.363,
+    "depth": 20.58,
+    "height": 11.35
+  },
+  "heights_m": {
+    "ground_floor": 0.15,
+    "upper_floor": 4.85,
+    "shop_cornice_top": 4.65,
+    "cornice_top": 8.95,
+    "coping": 9.8,
+    "pedestal_cap": 10.2,
+    "ridge": 10.4622,
+    "chimney_top": 11.35
+  },
+  "footprint_m": {
+    "width": 15.0,
+    "depth": 18.0,
+    "shops": 2,
+    "upper_windows_on_the_street": 6
+  },
+  "runtime": {
+    "path": "brick-main-street-victorian-clay-v006.glb",
+    "bytes": 2211116,
+    "sha256": "a83c1f931e1f70280270658426c0300b2c02a58663cb2b9c56f0d18452c6f2dc",
+    "meshes": 18,
+    "materials": 18,
+    "textures": 0,
+    "images": 0,
+    "triangles": 43641
+  },
+  "entrances": {
+    "shop door": 1,
+    "shop doors": 1,
+    "back door": 2
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pass",
+    "file": "evidence/independent-review-v006.json",
+    "decision": "architectural_clay_pass",
+    "p0": 0,
+    "p1": 0,
+    "p2": 7,
+    "history": [
+      {
+        "candidate": "brick-main-street-victorian-clay-v004",
+        "file": "evidence/independent-review-v004.json",
+        "decision": "architectural_clay_refused",
+        "p0": 0,
+        "p1": 2,
+        "p2": 6
+      },
+      {
+        "candidate": "brick-main-street-victorian-clay-v005",
+        "file": "evidence/independent-review-v005.json",
+        "decision": "architectural_clay_refused",
+        "p0": 0,
+        "p1": 1,
+        "p2": 6
+      }
+    ]
+  },
+  "gate_a": "pass: the street view, oblique and roof view show one building"
+}

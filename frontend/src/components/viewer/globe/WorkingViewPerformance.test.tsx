@@ -14,7 +14,7 @@ it('defaults to a bounded working view, persists explicit choices, and restores 
   expect(screen.getByLabelText('Pixel range')).toHaveTextContent('1,1.5');
   const opener = screen.getByRole('button', {name:'3D detail · Balanced'}); opener.focus(); fireEvent.click(opener);
   fireEvent.change(screen.getByRole('combobox', {name:'Working view detail'}), {target:{value:'economy'}});
-  expect(screen.getByLabelText('Pixel range')).toHaveTextContent('1,1');
+  expect(screen.getByLabelText('Pixel range')).toHaveTextContent('0.75,0.75');
   expect(localStorage.getItem(WORKING_VIEW_QUALITY_KEY)).toBe('economy');
   expect(screen.getByText(/Choose High before capturing/)).toBeInTheDocument();
   fireEvent.keyDown(document, {key:'Escape'});
@@ -30,9 +30,10 @@ it('recovers from invalid or unavailable storage and keeps preference changes us
   expect(screen.getByLabelText('Pixel range')).toHaveTextContent('1,2');
 });
 it('shows supplied live measurements only in the open dialog', () => {
-  render(<WorkingViewPerformance quality="balanced" onQuality={vi.fn()} onOpen={vi.fn()} stats={{fps:42,frameMs:24,drawCalls:100,triangles:2000,width:1200,height:800}} />);
+  render(<WorkingViewPerformance quality="balanced" onQuality={vi.fn()} onOpen={vi.fn()} stats={{fps:42,frameMs:24,drawCalls:100,triangles:2000,width:1200,height:800,longestFrameMs:82,slowFrames:1,geometries:35,textures:4}} />);
   expect(screen.queryByLabelText('Live 3D performance')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', {name:'3D detail · Balanced'}));
   expect(screen.getByLabelText('Live 3D performance')).toHaveTextContent('42 frames/s');
+  expect(screen.getByLabelText('Live 3D performance')).toHaveTextContent('Longest frame 82 ms');
   expect(screen.getByLabelText('Live 3D performance')).toHaveTextContent('1200 × 800');
 });

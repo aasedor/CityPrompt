@@ -7,6 +7,7 @@ import { PICKER_HERO_IMAGES, pickerHeroImage } from './pickerHeroImages';
 import curatedHeroes from '@/data/catalogueHeroImages.json';
 import { CATALOGUE_ASSETS, COURT_ONLY_SPORT_ASSETS, MODULAR_BRIDGE_ASSETS, hasDrawnBridgeReplacement } from './assetRegistry';
 import { PUBLIC_REALM_RELEASE_ASSETS } from './publicRealmRelease';
+import { localDeliveryBuildings } from './localTeachingBuildings';
 import buildingRelease from '@/data/claudeBuildingRelease.json';
 import publicRealmRelease from '@/data/publicRealmRelease20261023.json';
 import localClaudeTrial from '@/data/claudeAssetLocalTrial.json';
@@ -36,6 +37,7 @@ describe('classroom picker hero views', () => {
     const withLocalTrials = new Set([...placements].filter(id => !drawnBridgeIds.has(id)).concat([
       ...retainedBridges.map(asset => asset.id), 'clay_twisting_glass_sky_garden_tower',
       ...buildingRelease.entries.map(row => row.asset_id),
+      ...localDeliveryBuildings(true).map(asset => asset.id),
       ...publicRealmRelease.models.filter(row => row.status === 'runtime_trial').map(row => row.asset.id),
       ...localClaudeTrial.models.filter(row => !row.retired
         && !publicRealmRelease.models.some(release => ['ready', 'runtime_trial'].includes(release.status)

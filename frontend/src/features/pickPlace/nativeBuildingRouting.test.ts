@@ -29,3 +29,20 @@ it('does not divert parks or unrelated unmodeled buildings into revision recover
   expect(routes.reviewZones).toEqual([]);
   expect(routes.otherBuildings).toEqual([{id:'model'}]);
 });
+
+it('shows only the placed revision in the active zone while preserving models available to history', () => {
+  const placement = {
+    specifications: { user_generated_model: { catalogue_entry: false, source_building_id: 'source' } },
+  };
+  const earlier = { ...placement, id: 'earlier-model' };
+  const revised = { ...placement, id: 'revised-model' };
+  const secondary = { ...placement, id: 'second-model' };
+  const standalone = { id: 'standalone-model' };
+  const buildings = [earlier, revised, secondary, standalone];
+
+  const current = { ...zone, building_id: revised.id, building_ids: [revised.id, secondary.id] };
+  expect(nativeBuildingRoutes([current], buildings).otherBuildings).toEqual([revised, secondary, standalone]);
+
+  const restored = { ...zone, building_id: earlier.id, building_ids: [earlier.id, secondary.id] };
+  expect(nativeBuildingRoutes([restored], buildings).otherBuildings).toEqual([earlier, secondary, standalone]);
+});

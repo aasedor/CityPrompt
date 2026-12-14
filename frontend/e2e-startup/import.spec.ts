@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('opens Import GLB on the first click while the real globe is preparing', async ({ page }) => {
+test('opens Import building on the first click while the real globe is preparing', async ({ page }) => {
   const diagnostics = { pageErrors: [] as string[], consoleErrors: [] as string[], requests: [] as string[] };
   const safe = (value: string) => value.replace(/([?&](?:key|token|access_token|file_ticket)=)[^&\s)]+/gi, '$1[redacted]');
   const requestPath = (value: string) => { const url = new URL(value); return url.origin + url.pathname; };
@@ -54,7 +54,7 @@ test('opens Import GLB on the first click while the real globe is preparing', as
   try {
     await page.goto('/projects/startup-project');
     await expect(page.getByText('Checking terrain height', { exact: true })).toBeVisible({ timeout: 20_000 });
-    const button = page.getByRole('button', { name: 'Import GLB', exact: true });
+    const button = page.getByRole('button', { name: 'Import building', exact: true });
     await expect(button).toBeEnabled();
     expect(await button.evaluate(element => {
       const rect = element.getBoundingClientRect();
@@ -62,8 +62,8 @@ test('opens Import GLB on the first click while the real globe is preparing', as
     })).toBe(true);
     await button.click({ timeout: 5000 });
     const dialog = page.getByRole('dialog', { name: 'Import your building', exact: true });
-    await expect(dialog.getByLabel('GLB building file')).toBeVisible();
-    await dialog.getByLabel('GLB building file').setInputFiles({ name: 'test.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('glTF') });
+    await expect(dialog.getByLabel('Building model file')).toBeVisible();
+    await dialog.getByLabel('Building model file').setInputFiles({ name: 'test.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('glTF') });
     await expect(dialog.getByText('test.glb', { exact: true })).toBeVisible();
     await expect(page.getByText('Preparing project view...', { exact: true })).toBeVisible();
     await expect(page.getByText('Checking terrain height', { exact: true })).toBeVisible();

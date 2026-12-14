@@ -35,4 +35,23 @@ describe('verified dry park surfaces', () => {
     expect(parkWalkHeight(n, 1.5, 0)).toBeNull();
     expect(advanceParkWalk(n, [0, -1.8, .12], [0, -1])[1]).toBeCloseTo(-1);
   });
+
+  it('aligns the walkable surface and entrance with an authored street datum', () => {
+    const layout = {
+      ...nativeParkLayouts.find(p => p.variantId === 'botanical_garden_v3')!,
+      gradeDatumM: 1.65,
+      entrances: [{ x: 5, y: -7, widthM: 2, arrivalX: 5, arrivalY: -5.5 }],
+    };
+    const scene = new THREE.Group();
+    const material = new THREE.MeshStandardMaterial();
+    material.name = 'paving';
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(4, .05, 6), material);
+    sidewalk.position.set(5, 1.625, 4);
+    scene.add(sidewalk);
+
+    const network = measuredParkWalking(layout, scene)!;
+    expect(parkWalkHeight(network, 5, -4)).toBeCloseTo(0);
+    expect(network.entrance[0]).toBeCloseTo(5);
+    expect(network.entrance[1]).toBeCloseTo(-5.5);
+  });
 });

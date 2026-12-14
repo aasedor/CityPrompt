@@ -22,6 +22,38 @@ const props={projectId:'project',accountId:'student',boundaryId:'site',boundary,
 const setup=(changes:Partial<typeof props>&{mapDrawing?:StudyMapDrawing;zoningData?:ZoningOverlay}={},client=new QueryClient({defaultOptions:{queries:{retry:false}}}))=>render(<QueryClientProvider client={client}><ZoningStudyEditor {...props} {...changes}/></QueryClientProvider>);
 beforeEach(()=>{vi.clearAllMocks();localStorage.clear();});
 describe('zoning study editing and recovery',()=>{
+  it('assigns a new district to the City area picked on the globe and undoes it',async()=>{
+    const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn()};
+    const zoningData:ZoningOverlay={bounds:[-114.12,51.01,-114.119,51.011],loadedAt:'2026-12-09',districts:[
+      {id:'original',label:'S-R',code:'S-R',anchor:boundary[0],polygon:[[...boundary,boundary[0]]]},
+    ]};
+    setup({mapDrawing,zoningData,layers:[]});
+    fireEvent.click(screen.getByRole('button',{name:'Rezone a parcel'}));
+    await screen.findByText('Select a City land-use area on the map.');
+    const cityArea=mapDrawing.preview.mock.lastCall![0].feature_collection.features[0];
+    act(()=>mapDrawing.onSelect.mock.lastCall![0](cityArea.id));
+    expect(screen.getByText(/Selected City area · S-R/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Assign district'}));
+    expect(await screen.findByRole('button',{name:'R-CG'})).toBeInTheDocument();
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features[0]).toMatchObject({
+      geometry:cityArea.geometry,properties:{origin:'student',label:'R-CG'},
+    });
+    fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features).toHaveLength(0);
+  });
+
+  it('uses the same clipping and undo history when a globe corner is dragged',async()=>{
+    const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn(),editOutline:vi.fn()};
+    setup({mapDrawing});
+    act(()=>mapDrawing.onSelect.mock.lastCall![0]('one'));
+    const outline=mapDrawing.editOutline.mock.lastCall![0];
+    expect(outline.points).toEqual(boundary);
+    const moved:Position=[-114.11905,51.01005];
+    await act(async()=>outline.move([boundary[0],moved,...boundary.slice(2)]));
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features[0].geometry.coordinates[0]).toContainEqual(moved);
+    fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+    expect(mapDrawing.preview.mock.lastCall![0].feature_collection.features[0].geometry.coordinates[0]).toContainEqual(boundary[1]);
+  });
   it('selects a drawn zone from the globe and edits its caption',async()=>{
     const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn()};
     setup({mapDrawing});
@@ -250,14 +282,62 @@ describe('zoning study editing and recovery',()=>{
   });
 });
 
-it('removes future-bylaw authoring and applies the main selector to the selected map zone',async()=>{
-  const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn(),onSelect:vi.fn()};
-  setup({mapDrawing});
+it('draws and saves independently labelled areas with the chosen next district',async()=>{
+  const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn()};
+  const view=setup({mapDrawing,layers:[]});
   expect(screen.queryByRole('tab',{name:/Draft bylaw/})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Housing'}));
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0](boundary.slice(0,3));});
+  fireEvent.change(screen.getByLabelText('Map caption'),{target:{value:'Courtyard homes'}});
+  const firstColour=(screen.getByLabelText('Zone colour') as HTMLInputElement).value;
   fireEvent.change(screen.getByLabelText('New zone type'),{target:{value:'C-COR1'}});
-  expect(screen.getByLabelText('Calgary district')).toHaveValue('C-COR1');
-  await waitFor(()=>expect(mapDrawing.preview).toHaveBeenLastCalledWith(expect.objectContaining({feature_collection:expect.objectContaining({features:[expect.objectContaining({properties:expect.objectContaining({label:'C-COR1',district:expect.objectContaining({designation:'C-COR1'})})})]})})));
+  expect(screen.getByLabelText('Calgary district')).toHaveValue('R-CG');
+  expect(screen.getByLabelText('Zone colour')).toHaveValue(firstColour);
+  expect(screen.getByLabelText('Map caption')).toHaveValue('Courtyard homes');
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0]([boundary[0],boundary[2],boundary[3]]);});
+  fireEvent.change(screen.getByLabelText('Map caption'),{target:{value:'Main street'}});
+  fireEvent.click(screen.getByRole('button',{name:'R-CG Courtyard homes'}));
+  expect(screen.getByLabelText('New zone type')).toHaveValue('C-COR1');
+  fireEvent.change(screen.getByLabelText('Calgary district'),{target:{value:'S-SPR'}});
+  expect(screen.getByLabelText('New zone type')).toHaveValue('C-COR1');
+  const saved={...mapDrawing.preview.mock.lastCall![0],id:'saved',content_hash:'b'.repeat(64)};
+  vi.mocked(api.put).mockResolvedValue({data:saved});
+  fireEvent.click(screen.getByRole('button',{name:'Save map layer'}));
+  await screen.findByText('Proposed land-use study saved as its own map layer.');
+  expect(vi.mocked(api.put).mock.calls[0][1]).toMatchObject({zones:[
+    {label:'Courtyard homes',color:'#d3e6bd',district:{designation:'S-SPR'}},
+    {label:'Main street',district:{designation:'C-COR1'}},
+  ]});
+  view.unmount();
+  setup({layers:[saved]});
+  expect(screen.getByRole('button',{name:'S-SPR Courtyard homes'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'C-COR1 Main street'})).toBeInTheDocument();
+});
+
+it('keeps custom names and colours for the next drawing separate from selected area edits',async()=>{
+  const mapDrawing={begin:vi.fn(),cancel:vi.fn(),preview:vi.fn()};
+  setup({mapDrawing,layers:[]});
+  fireEvent.change(screen.getByLabelText('New zone type'),{target:{value:'__custom__'}});
+  fireEvent.change(screen.getByLabelText('Custom zone name'),{target:{value:'Schoolyard'}});
+  fireEvent.change(screen.getByLabelText('Custom colour'),{target:{value:'#336633'}});
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0](boundary.slice(0,3));});
+  fireEvent.change(screen.getByLabelText('Custom zone name'),{target:{value:'Library plaza'}});
+  fireEvent.change(screen.getByLabelText('Custom colour'),{target:{value:'#885500'}});
+  expect(screen.getByLabelText('Map caption')).toHaveValue('Schoolyard');
+  expect(screen.getByLabelText('Zone colour')).toHaveValue('#336633');
+  fireEvent.change(screen.getByLabelText('Map caption'),{target:{value:'School garden'}});
+  fireEvent.change(screen.getByLabelText('Zone colour'),{target:{value:'#227722'}});
+  expect(screen.getByLabelText('Custom zone name')).toHaveValue('Library plaza');
+  expect(screen.getByLabelText('Custom colour')).toHaveValue('#885500');
+  fireEvent.click(screen.getByRole('button',{name:'Draw zone'}));
+  await act(async()=>{mapDrawing.begin.mock.lastCall![0]([boundary[0],boundary[2],boundary[3]]);});
+  const features=mapDrawing.preview.mock.lastCall![0].feature_collection.features;
+  expect(features).toMatchObject([
+    {properties:{custom:true,label:'School garden',color:'#227722'}},
+    {properties:{custom:true,label:'Library plaza',color:'#885500'}},
+  ]);
 });
 
 it('keeps official outlines on repeated cached Existing visits instead of a legacy study preview',async()=>{
