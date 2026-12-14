@@ -31,3 +31,69 @@ test('old sign-in bookmarks on phones open the standalone form', async ({ page }
   await page.getByRole('link', { name: 'Open City Prompt' }).click();
   await expect(page.getByLabel('Email', { exact: true })).toBeInViewport();
 });
+
+test('switches both sides together without resetting the location, zoom or split', async ({ page }) => {
+  const artwork: string[] = [];
+  page.on('request', req => {
+    if (req.resourceType() === 'image' && /ink-(base|plan).*\.webp/.test(req.url())) artwork.push(req.url());
+  });
+  await page.goto('/');
+  const choose = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(choose('Documentary')).toHaveAttribute('aria-pressed', 'true');
+  expect(artwork).toHaveLength(0);
+  await choose('Compare').click();
+  const picker = page.getByRole('combobox', { name: 'Look toward' });
+  const split = page.getByRole('slider', { name: 'Percentage of existing setting' });
+  await picker.selectOption({ label: 'Grand Central' });
+  await split.press('ArrowRight');
+  await choose('Isometric').click();
+  await expect(choose('Isometric')).toHaveAttribute('aria-busy', 'false');
+  await expect(choose('Isometric')).toHaveAttribute('aria-pressed', 'true');
+  expect(artwork.some(url => url.includes('ink-base'))).toBeTruthy();
+  expect(artwork.some(url => url.includes('ink-plan'))).toBeTruthy();
+  await expect(picker.locator('option:checked')).toHaveText('Grand Central');
+  await expect(split).toHaveValue('51');
+  await choose('Turn right').click();
+  await choose('Zoom in').click();
+  const bearing = await picker.locator('option:checked').innerText();
+  await choose('Documentary').click();
+  await expect(picker.locator('option:checked')).toHaveText(bearing);
+  await expect(split).toHaveValue('51');
+  await choose('Isometric').click();
+  await choose('Expand panorama').click();
+  await expect(choose('Isometric')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choose('Isometric')).toHaveAttribute('aria-busy', 'false');
+  await expect(split).toHaveValue('51');
+  await split.press('Home');
+  await expect(page.getByText('Existing setting', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Proposal', { exact: true })).toBeVisible();
+  await split.press('End');
+  await expect(page.getByText('Existing setting', { exact: true })).toBeVisible();
+  await expect(page.getByText('Proposal', { exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(split).toHaveValue('100');
+  await expect(choose('Isometric')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('keeps both sides in Documentary if one illustration fails on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route('**/ink-base*.webp*', route => route.request().resourceType() === 'image'
+    ? route.fulfill({ status: 200, contentType: 'image/webp', body: 'invalid image' })
+    : route.continue());
+  await page.goto('/');
+  const iso = page.getByRole('button', { name: 'Isometric', exact: true });
+  await expect(iso).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Expand panorama' })).toBeInViewport({ratio: .99});
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await iso.click();
+  await expect(page.getByText(/Isometric unavailable/)).toBeVisible();
+  await expect(page.getByRole('button', {name:'Documentary',exact:true})).toHaveAttribute('aria-pressed','true');
+  const split = page.getByRole('slider');
+  await split.press('ArrowLeft');
+  await expect(split).toHaveValue('49');
+  await page.unroute('**/ink-base*.webp*');
+  await iso.click();
+  await expect(iso).toHaveAttribute('aria-busy','false');
+  await expect(iso).toHaveAttribute('aria-pressed','true');
+  await expect(split).toHaveValue('49');
+});

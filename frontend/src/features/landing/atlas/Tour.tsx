@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import base from './media/bow-base.webp';
 import plan from './media/bow-plan.webp';
+import inkBase from './media/ink-base.webp';
+import inkPlan from './media/ink-plan.webp';
 import overview from './media/overview-plan.webp';
 import existing from './media/overview-base.webp';
 import { clamp, lens, project, rad, sphere, type Camera } from './sphere';
@@ -45,6 +47,8 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
   const [aspect, setAspect] = useState(2);
   const [camera, setCamera] = useState<Camera>(overviewCamera);
   const [compare, setCompare] = useState(false);
+  const [isometric, setIsometric] = useState(false);
+  const [art, setArt] = useState<'idle' | 'ready' | 'error'>('idle');
   const [split, setSplit] = useState(50);
   const [target, setTarget] = useState(0);
   const render = useRef<ReturnType<typeof sphere>>(undefined);
@@ -123,6 +127,7 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
     const positions = pointers.current;
     let active = true;
     setStatus('loading');
+    setArt('idle');
     const lost = () => {
       if (active) setStatus('still');
     };
@@ -158,9 +163,32 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       render.current = undefined;
     };
   }, [full, shift]);
+  // Artwork loads on first request. A missing half leaves the entire
+  // Documentary comparison usable. A new full-screen canvas needs its own textures.
+  useEffect(() => {
+    const renderer = render.current;
+    if (!ready || !renderer || !isometric || art === 'ready') return;
+    let active = true;
+    Promise.all([load(inkBase), load(inkPlan)])
+      .then((images) => {
+        if (!active) return;
+        renderer.addArt(images);
+        setArt('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setArt('error');
+        setIsometric(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, isometric, art, full]);
+
+  const illustrated = isometric && art === 'ready';
   useLayoutEffect(() => {
-    if (ready) render.current?.draw(camera, compare ? split : 0);
-  }, [camera, compare, split, ready, aspect, full]);
+    if (ready) render.current?.draw(camera, compare ? split : 0, illustrated);
+  }, [camera, compare, split, illustrated, ready, aspect, full]);
 
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const pt = pointers.current.get(e.pointerId);
@@ -261,6 +289,31 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
             Bow River <small>Calgary, AB</small>
           </span>
         </div>
+        {ready && (
+          <div className="cp-styles" role="group" aria-label="Panorama style">
+            <button
+              type="button"
+              aria-pressed={!isometric}
+              onClick={() => {
+                setIsometric(false);
+                if (art === 'error') setArt('idle');
+              }}
+            >
+              Documentary
+            </button>
+            <button
+              type="button"
+              aria-pressed={isometric}
+              aria-busy={isometric && !illustrated}
+              onClick={() => {
+                setIsometric(true);
+                if (art === 'error') setArt('idle');
+              }}
+            >
+              Isometric
+            </button>
+          </div>
+        )}
         <button
           type="button"
           className="cp-compare"
@@ -311,8 +364,8 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       )}
       {compare && (
         <>
-          <div className="cp-side cp-left">Existing setting</div>
-          <div className="cp-side cp-right">Proposal</div>
+          {split > 0 && <div className="cp-side cp-left">Existing setting</div>}
+          {split < 100 && <div className="cp-side cp-right">Proposal</div>}
           <div className="cp-cut" style={{ left: split + '%' }}>
             <MoveHorizontal size={18} />
           </div>
@@ -389,6 +442,16 @@ export function Tour({ full, setFull }: { full: boolean; setFull: (open: boolean
       )}
       {full && ready && !compare && !info && target === 0 && (
         <div className="cp-hint">Drag or use arrow keys to look around</div>
+      )}
+      {ready && art === 'error' && (
+        <span className="cp-art-status" role="status">
+          Isometric unavailable. Showing Documentary.
+        </span>
+      )}
+      {ready && isometric && !illustrated && (
+        <span className="cp-art-status" role="status">
+          Loading Isometric…
+        </span>
       )}
       <div className="cp-credits">
         <span>
