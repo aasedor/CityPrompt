@@ -6,6 +6,7 @@ import { CANONICAL_CHOICES } from './canonicalCatalogue';
 import { SAVED_OPENSPACE_AESTHETIC_OPTIONS } from '@/components/viewer/aestheticCatalog';
 import { pickerHeroImage } from './pickerHeroImages';
 import { cataloguePresentationFor } from './cataloguePresentation';
+import { localDeliveryBuildings } from './localTeachingBuildings';
 
 vi.mock('@/data/catalogueBuildingQuantities.json', async importOriginal => {
   const { default: quantities } = await importOriginal<{ default: typeof import('@/data/catalogueBuildingQuantities.json') }>();
@@ -55,11 +56,9 @@ it('displays explicit zero estimates for an open nonresidential structure', () =
   expect(screen.getByText('Estimated dwellings').nextElementSibling).toHaveTextContent(/^0$/);
 });
 
-it('shows pending quantities for a variant without matching revision data', () => {
+it('omits unknown quantities for a variant without matching revision data', () => {
   expandBuilding('clay_brick_timber_two_storey_office', 'Brick-and-Timber Courtyard Office', 'unlisted-test');
-  expect(screen.getByText('Gross floor area').nextElementSibling).toHaveTextContent('Pending');
-  expect(screen.getByText('Dwellings').nextElementSibling).toHaveTextContent('Pending');
-  expect(screen.getByText('Estimated FAR on reference lot').nextElementSibling).toHaveTextContent('Floor area pending');
+  expect(screen.queryByText(/pending|gross floor area|dwellings|FAR on reference lot/i)).not.toBeInTheDocument();
 });
 
 it('keeps court-only as a base-card variant and places its original geometry and thumbnail', () => {
@@ -79,6 +78,25 @@ it('shows the locked market reference instead of its obsolete parent image', () 
   const { container } = render(<CanonicalCatalogueCard choice={choice} selected={null} onPlacement={vi.fn()} onDraw={vi.fn()}/>);
   expect(container.querySelector('img')?.getAttribute('src')).toBe(pickerHeroImage('showcase_market', ''));
 });
+
+it('shows Copper Fold’s catalogue art and still places its exact delivery asset', () => {
+  const asset = localDeliveryBuildings(true).find(item => item.id === 'local_teaching_delivery_copper_fold')!;
+  const example = CANONICAL_CHOICES.find(item => item.domain === 'building')!;
+  const choice = {
+    ...example,
+    id: asset.id,
+    option: { ...example.option, label: asset.label, photoUrl: asset.thumbnail, variants: [] },
+    placements: [asset],
+  };
+  const onPlacement = vi.fn();
+  const { container } = render(<CanonicalCatalogueCard choice={choice} selected={null} onPlacement={onPlacement} onDraw={vi.fn()}/>);
+  expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^\/archetypes\/buildings\/classroom-heroes\/delivery-26-copper-fold-/);
+  fireEvent.error(container.querySelector('img')!);
+  expect(container.querySelector('img')?.getAttribute('src')).toBe(asset.thumbnail);
+  fireEvent.click(screen.getByRole('button', { name: 'Copper Fold · Choose & place' }));
+  expect(onPlacement).toHaveBeenCalledWith(asset);
+});
+
 it('uses the park reference photograph while placing the same exact native model', () => {
   const choice=CANONICAL_CHOICES.find(c=>c.placements[0]?.model.variantId==='botanical_garden_v3')!;
   const source=SAVED_OPENSPACE_AESTHETIC_OPTIONS.find(o=>o.id===choice.option.id)!;
@@ -89,6 +107,19 @@ it('uses the park reference photograph while placing the same exact native model
   expect(container.querySelector('img')?.getAttribute('src')).toBe(pickerHeroImage(choice.placements[0].id, reference!));
   fireEvent.click(screen.getByRole('button',{name:/Choose & place/}));
   expect(onPlacement).toHaveBeenCalledWith(choice.placements[0]);
+});
+
+it.each([
+  ['calgary_skeletal', 'TAC: Freeway · Calgary: Skeletal Road'],
+  ['calgary_local_industrial', 'TAC: Local road · Calgary: Industrial Street'],
+  ['calgary_alley', 'TAC: Local road · Calgary: Lanes (Alleys)'],
+  ['calgary_collector', 'TAC: Collector · Calgary: Collector'],
+  ['brt_bus_rapid_transit_corridor', 'TAC: Special road · Calgary: No assigned CTP class'],
+])('shows the reviewed road class for %s on the collapsed card', (archetype, expected) => {
+  const choice = CANONICAL_CHOICES.find(item => item.domain === 'street_pathway' && item.option.id === archetype)!;
+  render(<CanonicalCatalogueCard choice={choice} selected={null} onPlacement={vi.fn()} onDraw={vi.fn()} />);
+  expect(screen.getByText(expected)).toBeVisible();
+  expect(screen.getByRole('button', { name: /Expand details/ })).toHaveAttribute('aria-expanded', 'false');
 });
 
 it('shows the curated copy and variant name while placing the unchanged registry asset', () => {

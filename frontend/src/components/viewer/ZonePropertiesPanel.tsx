@@ -20,6 +20,7 @@ import { LayoutPreviewPanel } from './LayoutPreviewPanel';
 import { SiteIntelligencePanel } from './SiteIntelligencePanel';
 import { BuildingModelViewer } from './BuildingModelViewer';
 import { isPersistedZoneId } from '@/utils/zoneIdentity';
+import { getSiteBoundaries } from '@/utils/siteBoundary';
 import { siteBoundaryOpacity } from '@/utils/siteBoundaryAppearance';
 import { DEFAULT_SITE_BOUNDARY_COLOUR, resolveSiteBoundarySurface, SITE_BOUNDARY_SURFACE_OPTIONS } from '@/features/siteLandscape/siteBoundarySurface';
 import { formatArea, polygonDimensionsMeters } from './mapEngine/geoUtils';
@@ -58,6 +59,7 @@ const SHOW_LEGACY_SITE_BOUNDARY_TOOLS =
   import.meta.env.VITE_ENABLE_LEGACY_SITE_BOUNDARY_TOOLS === 'true';
 
 interface ZonePropertiesPanelProps {
+  planningInfo?: React.ReactNode;
   captureLandscapeContext?: CaptureLandscapeContext;
   zone: SiteZone;
   belowGlobeControls?: boolean;
@@ -447,7 +449,7 @@ function getFrontDayArchetypeImage(images: CatalogArchetypeImage[]): CatalogArch
   return images.find((image) => image.id.endsWith(`_${FRONT_DAY_VARIANT_ID}`));
 }
 
-export function ZonePropertiesPanel({ zone, belowGlobeControls = false, savedVersionReload, onUpdate, onDelete, onClose, onAIGenerate, buildings, allZones, onOpenBlockEditor }: ZonePropertiesPanelProps) {
+export function ZonePropertiesPanel({ zone, planningInfo, belowGlobeControls = false, savedVersionReload, onUpdate, onDelete, onClose, onAIGenerate, buildings, allZones, onOpenBlockEditor }: ZonePropertiesPanelProps) {
   const [siteAnalysisOpen, setSiteAnalysisOpen] = useState(false);
   const config = ZONE_TYPE_CONFIG[zone.zone_type];
   const osmContext = useViewerStore((s) => s.osmContext);
@@ -924,6 +926,9 @@ export function ZonePropertiesPanel({ zone, belowGlobeControls = false, savedVer
     ? polygonDimensionsMeters(zone.coordinates)
     : { width: 0, depth: 0, area: 0 };
   const area = footprintMetrics.area;
+  const siteArea = zone.zone_type === 'site_boundary' ? zone.site_area_m2 : null;
+  const areaLabel = siteArea == null ? 'Map area'
+    : getSiteBoundaries(allZones ?? [zone]).length > 1 ? 'Parcel area' : 'Site area';
   const panelLabelClass = 'block text-[10px] font-black uppercase text-[#151515]/55';
   const panelMetricLabelClass = 'text-[10px] font-black uppercase text-[#151515]/50';
   const panelMetricValueClass = 'text-xs font-black text-[#151515]/65';
@@ -1004,9 +1009,9 @@ export function ZonePropertiesPanel({ zone, belowGlobeControls = false, savedVer
 
         {/* Area display */}
         <div className="flex justify-between">
-          <span className={panelMetricLabelClass}>Map area</span>
+          <span className={panelMetricLabelClass}>{areaLabel}</span>
           <span className={panelMetricValueClass}>
-            {formatArea(area)}
+            {siteArea == null ? formatArea(area) : `${siteArea.toLocaleString(undefined, { maximumFractionDigits: 2 })} m²`}
           </span>
         </div>
         {footprintMetrics.width > 0 && footprintMetrics.depth > 0 && (
@@ -1863,6 +1868,7 @@ export function ZonePropertiesPanel({ zone, belowGlobeControls = false, savedVer
           <Trash2 size={12} />
           {importedBuilding ? 'Delete zone' : 'Delete Zone'}
         </button>
+        {planningInfo}
       </div>
     </div>
     </>
@@ -2110,7 +2116,7 @@ function SiteBoundarySection({ zone, allZones, onOpenBlockEditor }: { zone: Site
       const detail = getApiErrorMessage(err, 'Unknown error');
       console.error('[renderSiteOption] Failed for index', idx, detail, err);
       setFailedSiteRenderIndices((prev) => new Set(prev).add(idx));
-      toast.error(`Site preview ${idx + 1}: ${detail}`, { duration: 8000 });
+      toast.error(`Site preview ${idx + 1}: ${detail}`);
     } finally {
       setRenderingIndices((prev) => {
         const next = new Set(prev);
@@ -2226,7 +2232,7 @@ function SiteBoundarySection({ zone, allZones, onOpenBlockEditor }: { zone: Site
           : '.'),
       );
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Community 3D generation failed'), { duration: 8000 });
+      toast.error(getApiErrorMessage(error, 'Community 3D generation failed'));
       // ImageLightbox closes only after a fulfilled onApply callback. Preserve
       // the preview on strict/preflight failures so the user can inspect it,
       // adjust the plan, and retry without losing context.

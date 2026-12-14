@@ -238,6 +238,7 @@ function LegoMassingStack({
   building,
   heightMeters,
   colorSeed,
+  temporary = false,
   ring,
   frame,
   zone,
@@ -254,6 +255,7 @@ function LegoMassingStack({
   building: Building;
   heightMeters: number | null | undefined;
   colorSeed: string;
+  temporary?: boolean;
   ring: number[][];
   frame: FootprintFrame;
   zone: SiteZone | undefined;
@@ -306,7 +308,7 @@ function LegoMassingStack({
   const storedTerrain = Number.isFinite(storedRaw) ? storedRaw : null;
   const anchorKey = terrainAnchorRevisionKey(building.id, frame.centroidLng, frame.centroidLat, zone?.updated_at, storedTerrain, fallbackTerrainHeight);
   const [sampledTerrain, setSampledTerrain] = useState<number | null>(
-    () => legoTerrainSampleCache.get(anchorKey) ?? null,
+    () => tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null,
   );
   const raycasterRef = useRef(new THREE.Raycaster());
   const frameCountRef = useRef(stableFrameOffset(
@@ -317,11 +319,11 @@ function LegoMassingStack({
   const frozenRef = useRef(sampledTerrain !== null);
   // The zone moved: drop the stale frozen anchor and re-sample at the new spot.
   useEffect(() => {
-    const cached = legoTerrainSampleCache.get(anchorKey) ?? null;
+    const cached = tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null;
     setSampledTerrain(cached);
     frozenRef.current = cached !== null;
     attemptsRef.current = 0;
-  }, [anchorKey]);
+  }, [anchorKey, tiles]);
   useEffect(() => {
     if (!tiles) return undefined;
     const refresh = () => {
@@ -383,7 +385,7 @@ function LegoMassingStack({
         position={[0, 0, 0]}
         renderOrder={LEGO_RENDER_ORDER}
         userData={proposalForDirect3D
-          ? direct3DBuildingInstanceUserData(building, zone)
+          ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: temporary ? undefined : building.id }
           : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA}
         onClick={(event) => {
           event.stopPropagation();
@@ -468,8 +470,8 @@ function LegoStackInstance({
       .map((instance, index) => {
         const scene = sceneByUrl.get(resolveApiFileUrl(instance.model_url));
         if (!scene) return null;
-        const buildingOnly = prepareBuildingOnlyScene(scene, instance.model_url);
-        const landscape = zone && isArchitecturalClayPlan(recipe)
+        const buildingOnly = prepareBuildingOnlyScene(scene, instance.model_url, zone?.properties);
+        const landscape = zone && landscapeGround?.texture && isArchitecturalClayPlan(recipe)
           ? prepareReviewBuildingLandscape(buildingOnly.clone, zone, landscapeGround,
             reviewBuildingLandscapePlacement(zone, building, buildingOnly.clone, index)) : null;
         const prepared = prepareArchitecturalClone(landscape?.clone ?? buildingOnly.clone, {
@@ -538,7 +540,7 @@ function LegoStackInstance({
   const storedTerrain = Number.isFinite(storedRaw) ? storedRaw : null;
   const anchorKey = terrainAnchorRevisionKey(building.id, frame?.centroidLng ?? 0, frame?.centroidLat ?? 0, zone?.updated_at, storedTerrain, fallbackTerrainHeight);
   const [sampledTerrain, setSampledTerrain] = useState<number | null>(
-    () => legoTerrainSampleCache.get(anchorKey) ?? null,
+    () => tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null,
   );
   const raycasterRef = useRef(new THREE.Raycaster());
   const frameCountRef = useRef(0);
@@ -546,11 +548,11 @@ function LegoStackInstance({
   const frozenRef = useRef(sampledTerrain !== null);
   // The zone moved: drop the stale frozen anchor and re-sample at the new spot.
   useEffect(() => {
-    const cached = legoTerrainSampleCache.get(anchorKey) ?? null;
+    const cached = tiles ? legoTerrainSampleCache.get(anchorKey) ?? null : null;
     setSampledTerrain(cached);
     frozenRef.current = cached !== null;
     attemptsRef.current = 0;
-  }, [anchorKey]);
+  }, [anchorKey, tiles]);
   useEffect(() => {
     if (!tiles) return undefined;
     const refresh = () => {
@@ -639,7 +641,7 @@ function LegoStackInstance({
         position={[frame.rectCenterLocal[0], frame.rectCenterLocal[1], 0]}
         rotation={[0, 0, yawRad]}
         userData={proposalForDirect3D
-          ? direct3DBuildingInstanceUserData(building, zone)
+          ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: building.id }
           : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA}
         onPointerDown={(event) => {
           event.stopPropagation();
@@ -951,6 +953,7 @@ export function GlobeLegoAssemblyLayer({
             fallbackTerrainHeight={terrainHeight}
             preparedSiteTerrainHeight={preparedSiteTerrainHeight}
             preparedBoundary={preparedBoundary}
+            temporary
             onLoaded={handleFallbackLoaded}
             onUnloaded={handleFallbackUnloaded}
             onGroundingStatus={handleGroundingStatus}

@@ -1,3 +1,4 @@
+import type { Saved360 } from '@/features/presentationStudy/viewRecords';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Project, SavedRender, SiteZone } from '@/types';
@@ -8,7 +9,7 @@ import { SharedPlanPreview } from './SharedPlanPreview';
 import { savedRenderNotice } from '@/utils/renderPresentation';
 
 /** Accepted viewers can inspect a team's work without being offered edits. */
-export function ReadOnlyProject({ project, zones, renders, videos = [] }: { project: Project; zones: SiteZone[]; renders: SavedRender[]; videos?: VideoAttempt[] }) {
+export function ReadOnlyProject({ project, zones, renders, videos = [], views = [], onView }: { views?: Saved360[]; onView?: (v:Saved360)=>void; project: Project; zones: SiteZone[]; renders: SavedRender[]; videos?: VideoAttempt[] }) {
   const [reportOpen, setReportOpen] = useState(false);
   return <main className="mx-auto max-w-6xl space-y-6 text-slate-900">
     <Link to="/projects" className="inline-flex min-h-11 items-center font-semibold underline">Back to projects</Link>
@@ -22,6 +23,12 @@ export function ReadOnlyProject({ project, zones, renders, videos = [] }: { proj
         <figcaption className="mt-2 text-sm text-slate-600">{render.style || 'Community view'} · {new Date(render.created_at).toLocaleDateString()} {savedRenderNotice(render)}</figcaption>
       </figure>)}
     </section>
+    {!!views.length && onView && <section aria-label="Saved 360° views" className="grid gap-4 sm:grid-cols-2">
+      {views.map(view=><button key={view.id} className="rounded-xl border bg-white p-3" onClick={()=>onView(view)}>
+        <img src={resolveApiFileUrl(view.image_url)} alt="" className="aspect-video w-full object-cover"/>
+        Open 360° · {new Date(view.created_at).toLocaleString()}
+      </button>)}
+    </section>}
     {videos.some((video) => video.video_url) && <section aria-label="Saved presentation videos" className="grid gap-4 sm:grid-cols-2">
       {videos.filter((video) => video.video_url).map((video) => <figure key={video.id} className="rounded-xl border bg-white p-3">
         <video src={resolveApiFileUrl(video.video_url!)} controls playsInline preload="metadata" className="aspect-video w-full bg-slate-950" />

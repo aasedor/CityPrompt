@@ -1,0 +1,130 @@
+[
+  {
+    "asset": "validation_clapboard_north_end",
+    "variant": "clapboard_north_end",
+    "revision": "3c7ab81c4db3c2a67ec280788ff84008da0cbd20a16129feba75dffcfcd0d4a6",
+    "native": 2,
+    "min": 1,
+    "max": 2,
+    "supported": [],
+    "pitch": 3.14,
+    "podium": 1,
+    "height": 10.48
+  },
+  {
+    "asset": "trial_postwar_bungalow",
+    "variant": "bungalow_postwar_ranch",
+    "revision": "calgary-inner-city-bungalow-clay-v005",
+    "native": 1,
+    "min": 1,
+    "max": 2,
+    "supported": [],
+    "pitch": 2.93,
+    "podium": 1,
+    "height": 6.36
+  },
+  {
+    "asset": "trial_edwardian_foursquare",
+    "variant": "toronto_foursquare_red_brick",
+    "revision": "toronto-edwardian-foursquare-clay-v004",
+    "native": 2,
+    "min": 1,
+    "max": 2,
+    "supported": [],
+    "pitch": 3.15,
+    "podium": 1,
+    "height": 10.81
+  },
+  {
+    "asset": "clay_blue_glass_office_tower",
+    "variant": "glass_tower_blue_reflective",
+    "revision": "glass_tower_podium_modern-clay-v003",
+    "native": 25,
+    "min": 15,
+    "max": 40,
+    "supported": [],
+    "pitch": 3.5,
+    "podium": 3,
+    "height": 99
+  },
+  {
+    "asset": "clay_vancouver_balcony_podium_tower",
+    "variant": "vancouverism_classic",
+    "revision": "vancouverism-tower-podium-clay-v004",
+    "native": 16,
+    "min": 16,
+    "max": 40,
+    "supported": [],
+    "pitch": 3.2,
+    "podium": 3,
+    "height": 58.8
+  },
+  {
+    "asset": "showcase_tower",
+    "variant": "art_deco_cream_terracotta",
+    "revision": "showcase-tower-clay-v005",
+    "native": 17,
+    "min": 17,
+    "max": 35,
+    "supported": [
+      17,
+      25,
+      35
+    ],
+    "pitch": 3.4,
+    "podium": 2,
+    "height": 68.6
+  },
+  {
+    "asset": "claude_trial_brick_podium_condo_tower",
+    "variant": "brick_podium_glass_tower",
+    "revision": "clay-brick-podium-condo-tower-clay-v006",
+    "native": 13,
+    "min": 13,
+    "max": 40,
+    "supported": [],
+    "pitch": 3,
+    "podium": 3,
+    "height": 50.1
+  },
+  {
+    "asset": "claude_trial_plus15_glass_office_tower",
+    "variant": "plus15_contemporary_glass",
+    "revision": "clay-plus15-glass-office-tower-clay-v006",
+    "native": 17,
+    "min": 10,
+    "max": 35,
+    "supported": [],
+    "pitch": 3.65,
+    "podium": 1,
+    "height": 82.66
+  },
+  {
+    "asset": "claude_trial_slab_balcony_tower",
+    "variant": "midcentury_concrete_slab",
+    "revision": "clay-slab-balcony-tower-clay-v007",
+    "native": 13,
+    "min": 8,
+    "max": 30,
+    "supported": [],
+    "pitch": 2.95,
+    "podium": 3,
+    "height": 47
+  },
+  {
+    "asset": "clay_twisting_glass_sky_garden_tower",
+    "variant": "glass_tower_twisted",
+    "revision": "glass-tower-twisted-clay-v005",
+    "native": 40,
+    "min": 20,
+    "max": 40,
+    "supported": [
+      20,
+      30,
+      40
+    ],
+    "pitch": 3.4,
+    "podium": 2,
+    "height": 147.7
+  }
+]

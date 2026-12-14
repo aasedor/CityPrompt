@@ -43,6 +43,23 @@ const compiledPark = {
 };
 
 describe('compiled site preparation', () => {
+  it.each(['green_space', 'parking'] as const)('uses the saved datum for an explicitly prepared standalone park or plaza (%s)', (zoneType) => {
+    const park = zone('square', zoneType, {
+      ...compiledPark,
+      terrain_elevation_m: 1026.5,
+      community_3d_mask_existing_tiles: true,
+    });
+    expect(resolvePreparedSiteTerrainForZone(park, [park], 1049)).toBe(1026.5);
+    for (const override of [
+      { community_3d_mask_existing_tiles: false },
+      { terrain_strategy: 'landscape' },
+      { park_terrain: { elevation: [1026.5, 1027] } },
+      { terrain_elevation_m: undefined },
+    ]) {
+      const alternative = { ...park, properties: { ...park.properties, ...override } };
+      expect(resolvePreparedSiteTerrainForZone(alternative, [alternative], 1049)).toBeNull();
+    }
+  });
   it('supports a caller-specific numerical seam without admitting millimetre overhangs',()=>{
     const coordinates=(ring:number[][])=>ring.map(([x,y])=>[-114+x/(111320*Math.cos(51*Math.PI/180)),51+y/111320]);
     const boundary={...zone('site','site_boundary'),coordinates:coordinates([[0,0],[12,0],[12,12],[0,12]])};
@@ -174,6 +191,37 @@ describe('compiled site preparation', () => {
     };
 
     expect(getPreparedSiteBoundaryIds([retainedGroundBoundary])).toEqual(new Set());
+  });
+
+  it('keeps independent grades for prepared ground finishes without an active site boundary', () => {
+    const finish = zone('station', 'development_area', {
+      ground_surface_material: 'light_pavers',
+      community_3d_mask_existing_tiles: true,
+      terrain_elevation_m: 1027.25,
+    });
+    const east = {
+      ...finish, id: 'east', properties: { ...finish.properties, terrain_elevation_m: 1025.7 },
+    };
+    expect(resolvePreparedSiteTerrainForZone(finish, [finish, east], 1030)).toBe(1027.25);
+    expect(resolvePreparedSiteTerrainForZone(east, [finish, east], 1030)).toBe(1025.7);
+    expect(resolvePreparedSiteTerrainForZone({
+      ...east, properties: { ...east.properties, community_3d_mask_existing_tiles: false },
+    }, [], 1030)).toBeNull();
+  });
+
+  it('prepares the additional parcel at its own datum and leaves the gap alone', () => {
+    const site = { ...zone('main', 'site_boundary', { terrain_elevation_m: 1030 }), is_active_boundary: true };
+    const east: SiteZone = {
+      ...site, id: 'east', is_active_boundary: false,
+      coordinates: site.coordinates.map(([lng, lat]) => [lng + .004, lat]),
+      properties: { site_boundary_role: 'additional', terrain_elevation_m: 1024 },
+    };
+    const proposal = { ...east, id: 'parcel-building', zone_type: 'building' as const };
+    const street = { ...proposal, id: 'street-gap',
+      coordinates: east.coordinates.map(([lng, lat]) => [lng - .002, lat]) };
+    expect(getPreparedSiteBoundaryIds([site, east])).toEqual(new Set(['main', 'east']));
+    expect(resolvePreparedSiteTerrainForZone(proposal, [site, east], 1045)).toBe(1024);
+    expect(resolvePreparedSiteTerrainForZone(street, [site, east], 1045)).toBeNull();
   });
 
   it('adds deterministic natural variation without mutating source geometry', () => {

@@ -1,5 +1,6 @@
 """Private discovery and explicit reuse of completed student-generated models."""
 
+import logging
 import math
 import uuid
 from urllib.parse import unquote, urlsplit
@@ -15,6 +16,8 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.models.models import Building, Project
+
+logger = logging.getLogger(__name__)
 
 
 def is_user_generated(building: Building) -> bool:
@@ -56,6 +59,8 @@ def generated_entry(building: Building) -> dict:
     references = (specs.get("photo_generation") or {}).get("reference_keys") or []
     preview = (specs.get("user_generated_model") or {}).get("preview_url")
     imported = specs.get("imported_glb") or {}
+    if imported and building.preview_url:
+        preview = building.preview_url
     dimensions = (
         (imported["width_m"], imported["depth_m"])
         if imported.get("width_m") and imported.get("depth_m")
@@ -73,6 +78,7 @@ def generated_entry(building: Building) -> dict:
         "depth_m": dimensions[1] if dimensions else 16,
         "size_estimated": dimensions is None,
         "source_kind": "imported_glb" if imported else "generated",
+        **({"studio_design": imported["studio_design"]} if imported.get("studio_design") else {}),
     }
 
 
@@ -135,12 +141,26 @@ async def attach_generated_model(db, zone, user, source_id):
             status_code=503,
             detail="The saved model could not be copied. Your new placement was not saved; please retry.",
         ) from exc
+    preview_url = None
+    if (
+        source.generation_engine == "imported_glb"
+        and source.preview_status == "completed"
+        and source.preview_url
+        and source.preview_url.startswith(f"/api/v1/files/projects/{source.project_id}/thumbnails/")
+    ):
+        reference_key = f"projects/{zone.project_id}/thumbnails/{building_id}.png"
+        try:
+            preview_url = await run_in_threadpool(copy_generated_file, source.preview_url, reference_key)
+        except Exception:
+            logger.warning("Could not copy the reference for building %s", source.id, exc_info=True)
     building = Building(
         id=building_id,
         project_id=zone.project_id,
         name=source.name,
         footprint=zone.geometry,
         model_url=model_url,
+        preview_url=preview_url,
+        preview_status="completed" if preview_url else None,
         generation_status="completed",
         generation_engine=source.generation_engine,
         height_meters=source.height_meters,
@@ -171,6 +191,11 @@ async def attach_generated_model(db, zone, user, source_id):
         "native_plot_axes": True,
         "height": float(source.height_meters or 6),
     }
+    studio = ((source.specifications or {}).get("imported_glb") or {}).get("studio_design")
+    if studio:
+        properties["studio_design"] = studio
+    else:
+        properties.pop("studio_design", None)
     if (source.specifications or {}).get("imported_glb") and source.floor_count is None:
         properties.pop("floor_count", None)
         properties.pop("floors", None)

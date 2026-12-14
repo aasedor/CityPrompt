@@ -3,7 +3,7 @@ import type { SiteZone } from '@/types';
 import { CLASSROOM_CHOICES } from './canonicalCatalogue';
 import { bufferLineToPolygon } from '@/utils/roadGeometry';
 import { streetConnectionProblem } from './streetConnectionProblem';
-import { MANUAL_STREET_ASSETS } from './assetRegistry';
+import { MANUAL_STREET_ASSETS, PATHWAY_ASSETS } from './assetRegistry';
 import { PUBLIC_REALM_STREET_SELECTIONS } from '@/components/viewer/globe/streetFamilyCatalog';
 import { detectConnectedStreetIntersections } from '@/components/viewer/globe/streetGraphIntersections';
 import { resolveStreetJunctionLayout } from '@/components/viewer/globe/streetJunctionGeometry';
@@ -78,7 +78,7 @@ describe('ordinary route junction preflight',()=>{
 });
 
 const manualStreet=(id:string,variant:string,points:number[][],saved:boolean):SiteZone=>{
-  const asset=MANUAL_STREET_ASSETS.find(a=>a.model.variantId===variant)!;
+  const asset=[...MANUAL_STREET_ASSETS,...PATHWAY_ASSETS].find(a=>a.model.variantId===variant)!;
   const selection=PUBLIC_REALM_STREET_SELECTIONS.find(s=>s.variantId===variant)!;
   const line=points.map(([x,y])=>[x/111320,y/111320]);
   const properties:Record<string,unknown>={...asset.properties,plan_centerline:line};
@@ -96,6 +96,27 @@ const manualStreet=(id:string,variant:string,points:number[][],saved:boolean):Si
 
 describe('Street Manual junctions',()=>{
   const through=manualStreet('through','calgary_local_draft3_v1',[[-150,0],[150,0]],true);
+  it('lets either end of a path-to-road link move away without requiring an intersection',()=>{
+    const path=manualStreet('walk','asphalt_shared_path_v1',[[0,0],[0,60]],true);
+    const next=manualStreet('walk','asphalt_shared_path_v1',[[0,25],[0,60]],false);
+    const moved=manualStreet('through','calgary_local_draft3_v1',[[-150,-35],[150,-35]],false);
+    const network=[through,path];
+    const [node]=detectConnectedStreetIntersections(network);
+    expect(node).toBeDefined();
+    expect(resolveStreetJunctionLayout(node,network)).not.toBeNull();
+    expect(streetEditConnectionCheck(path,network)(next)).toBe(true);
+    expect(streetEditConnectionCheck(through,network)(moved)).toBe(true);
+    expect(streetConnectionProblem(next,network)).toBeNull();
+  });
+  it('keeps an actual road junction when the same street also meets a path',()=>{
+    const walk=manualStreet('walk','asphalt_shared_path_v1',[[90,0],[90,60]],true);
+    const branch=manualStreet('branch','calgary_local_industrial_draft3_v1',[[-70,0],[-70,80]],true);
+    const network=[through,walk,branch];
+    expect(detectConnectedStreetIntersections(network)).toHaveLength(2);
+    const preservesRoads=streetEditConnectionCheck(through,network);
+    expect(preservesRoads(manualStreet('through','calgary_local_draft3_v1',[[-150,0],[40,0]],false))).toBe(true);
+    expect(preservesRoads(manualStreet('through','calgary_local_draft3_v1',[[0,0],[150,0]],false))).toBe(false);
+  });
   it.each(MANUAL_STREET_ASSETS.map(asset=>asset.model.variantId))('joins %s to a different manual street as T and X',variant=>{
     const crossing=manualStreet('draft-street',variant,[[0,-100],[0,100]],false);
     const tee=manualStreet('draft-street',variant,[[0,0],[0,100]],false);

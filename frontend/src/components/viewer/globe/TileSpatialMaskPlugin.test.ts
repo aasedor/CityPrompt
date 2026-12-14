@@ -4,10 +4,12 @@ import type { SiteZone } from '@/types';
 import {
   createTileSpatialMaskConfig,
   createTileSpatialMaskSetConfig,
+  disposeTileSpatialMaskData,
   isPointInsideSpatialMask,
   patchMaterialForSpatialMask,
   shouldUseSpatialTileMask,
   unpatchMaterialSpatialMask,
+  withUnmaskedSpatialTiles,
 } from './TileSpatialMaskPlugin';
 import { computeCentroid, METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
 import { normalizeTileMaskRing, pointInTileMaskRing } from './tileMaskGeometry';
@@ -35,6 +37,32 @@ function boundary(): SiteZone {
 describe('world-coordinate tile masking', () => {
   const floatingFragment = { id: 'fragment-1', lng: -114, lat: 51, altitude: 1051,
     width: 4, depth: 2, height: 4, yaw: 0, enabled: true };
+
+  it('reveals the city for the existing view and restores both masks even when the draw fails', () => {
+    const config = createTileSpatialMaskSetConfig([boundary()], 1045, [floatingFragment])!;
+    const material = new THREE.MeshBasicMaterial();
+    const tiles = new THREE.Group();
+    const geometry = new THREE.BoxGeometry();
+    tiles.add(new THREE.Mesh(geometry, material), new THREE.Mesh(geometry, material));
+    patchMaterialForSpatialMask(material, config);
+    const shader = {
+      vertexShader: THREE.ShaderLib.basic.vertexShader,
+      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.basic.uniforms),
+    };
+    material.onBeforeCompile(shader as never, {} as never);
+    expect(shader.uniforms.siteMaskCount.value).toBe(1);
+    expect(shader.uniforms.mapCleanupCount.value).toBe(1);
+    expect(() => withUnmaskedSpatialTiles(tiles, () => {
+      expect(shader.uniforms.siteMaskCount.value).toBe(0);
+      expect(shader.uniforms.mapCleanupCount.value).toBe(0);
+      throw new Error('Capture failed');
+    })).toThrow('Capture failed');
+    expect(shader.uniforms.siteMaskCount.value).toBe(1);
+    expect(shader.uniforms.mapCleanupCount.value).toBe(1);
+    geometry.dispose();
+    material.dispose();
+  });
 
   it('can hide a floating fragment without a redevelopment footprint or removing the road below it', () => {
     const config = createTileSpatialMaskSetConfig([], 1045, [floatingFragment]);
@@ -106,8 +134,72 @@ describe('world-coordinate tile masking', () => {
     expect(isPointInsideSpatialMask({ x: 0, y: 0, z: 5 }, config!)).toBe(false);
   });
 
+  it('clips a 35-parcel district while keeping its streets and rail corridor intact', () => {
+    const outline = boundary();
+    const masks = Array.from({ length: 35 }, (_, index) => ({
+      ...outline,
+      id: `district-${index}`,
+      coordinates: outline.coordinates.map(([lng, lat]) => [
+        lng + (index % 7) * .003,
+        lat + Math.floor(index / 7) * .003,
+      ] as [number, number]),
+    }));
+    const config = createTileSpatialMaskSetConfig(masks, 1045)!;
+    expect(config?.maskCount).toBe(35);
+    expect(config.edges).toHaveLength(140);
+    const center = computeCentroid(masks[34].coordinates);
+    const origin = computeCentroid(masks.flatMap(mask => mask.coordinates));
+    const parcel = {
+      x: (center[0] - origin[0]) * metersPerDegLon(origin[1]),
+      y: (center[1] - origin[1]) * METERS_PER_DEG_LAT,
+      z: 0,
+    };
+    expect(isPointInsideSpatialMask(parcel, config)).toBe(true);
+    expect(isPointInsideSpatialMask({ ...parcel, x: parcel.x - .0015 * metersPerDegLon(origin[1]) }, config))
+      .toBe(false);
+    const material = new THREE.MeshBasicMaterial();
+    patchMaterialForSpatialMask(material, config);
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '#include <common>\n#include <project_vertex>',
+      fragmentShader: '#include <common>\n#include <clipping_planes_fragment>',
+    };
+    material.onBeforeCompile(shader as never, {} as never);
+    const texture = shader.uniforms.siteMaskData.value as THREE.DataTexture;
+    expect(texture.image.width).toBe(210);
+    expect(Array.from(texture.image.data.slice(272, 274))).toEqual([136, 4]);
+    expect(shader.fragmentShader).toMatch(/^#define SITE_MASK_TEXTURE/);
+    unpatchMaterialSpatialMask(material);
+    disposeTileSpatialMaskData(config);
+    material.dispose();
+  });
+
+  it('clips the final site of a large district and keeps its adjacent street', () => {
+    const zones = Array.from({ length: 72 }, (_, i) => ({
+      ...boundary(),
+      id: 'festival-' + i,
+      coordinates: Array.from({ length: 9 }, (_, j) => {
+        const theta = 2 * Math.PI * j / 9;
+        return [-114.06 + (i % 9) * .002 + Math.cos(theta) * .0005,
+          51.03 + Math.floor(i / 9) * .002 + Math.sin(theta) * .0004] as [number, number];
+      }),
+    }));
+    const config = createTileSpatialMaskSetConfig(zones, 1027)!;
+    expect(config?.maskCount).toBe(72);
+    expect(config.edges).toHaveLength(648);
+    const [x, y] = computeCentroid(zones.flatMap(zone => zone.coordinates));
+    const at = (lng: number) => isPointInsideSpatialMask({
+      x: (lng - x) * metersPerDegLon(y),
+      y: (51.044 - y) * METERS_PER_DEG_LAT,
+      z: 0,
+    }, config);
+    expect(at(-114.044)).toBe(true);
+    expect(at(-114.045)).toBe(false);
+    expect(createTileSpatialMaskSetConfig([...zones, ...zones.slice(0, 14)], 1027)).toBeNull();
+  });
+
   it('retains context instead of falling back to projected prisms when capacity is exceeded', () => {
-    const masks = Array.from({ length: 9 }, (_, index) => ({
+    const masks = Array.from({ length: 97 }, (_, index) => ({
       ...boundary(),
       id: `site-${index}`,
     }));

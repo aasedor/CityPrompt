@@ -33,7 +33,33 @@ export const GROUND_SURFACES:ReadonlyArray<{id:string;label:string;color:string;
   {id:'cobblestone',label:'Cobblestone',color:'#8a8983',pattern:'pavers'},
 ];
 export const groundSurfaceProperties=(id:string):SiteZoneProperties=>({ground_surface_material:id});
+/** New surfaces start "unassigned": stored and captured as grass (a valid,
+ * server-recognized finish) but shown with a high-contrast hatch in the
+ * editor until the student picks a finish. The hatch never reaches a capture. */
+export const NEW_GROUND_SURFACE_PROPERTIES:SiteZoneProperties={ground_surface_material:'grass',ground_surface_unassigned:true};
+export const isUnassignedGroundSurface=(zone:Pick<SiteZone,'properties'>)=>zone.properties?.ground_surface_unassigned===true&&Boolean(groundSurfaceFor(zone));
+export function chooseGroundSurface(properties:SiteZoneProperties|undefined,id:string):SiteZoneProperties{
+  const next={...properties,ground_surface_material:id};delete next.ground_surface_unassigned;return next;
+}
 export const groundSurfaceFor=(zone:Pick<SiteZone,'properties'>)=>GROUND_SURFACES.find(s=>s.id===zone.properties?.ground_surface_material);
+
+/** A finished parcel can replace the scan with a surface at its own saved grade. */
+export function preparedGroundFinishHeight(zone: SiteZone): number | null {
+  const height = zone.properties?.terrain_elevation_m;
+  return zone.zone_type === 'development_area'
+    && zone.properties?.community_3d_mask_existing_tiles === true
+    && typeof height === 'number' && Number.isFinite(height) && groundSurfaceFor(zone)
+    ? height : null;
+}
+
+export function preparedGroundFinishHeightAt(zones: readonly SiteZone[], contains: (zone: SiteZone) => boolean): number | null {
+  let highest: number | null = null;
+  for (const zone of zones) {
+    const height = preparedGroundFinishHeight(zone);
+    if (height !== null && contains(zone)) highest = highest === null ? height : Math.max(highest, height);
+  }
+  return highest;
+}
 export function groundSurfaceProblem(coordinates:number[][],boundary?:SiteZone|null):string|null {
   const problem=parkOutlineProblem(coordinates); if(problem)return problem;
   if(!boundary)return null;
@@ -47,9 +73,31 @@ export function groundSurfaceProblem(coordinates:number[][],boundary?:SiteZone|n
   } catch { return 'Choose a valid ground surface outline.'; }
 }
 
+export function offsetGroundSurface(coordinates: number[][], boundary: SiteZone | null | undefined, distanceM: number): number[][] | null {
+  if (coordinates.length < 3) return null;
+  const lonM = metersPerDegLon(coordinates[0][1]);
+  for (const [east, north] of [[1,-1], [-1,1], [1,1], [-1,-1], [1,0], [-1,0], [0,1], [0,-1]]) {
+    const shifted = coordinates.map(([lng, lat]) => [lng + east*distanceM/lonM, lat + north*distanceM/METERS_PER_DEG_LAT]);
+    if (!groundSurfaceProblem(shifted, boundary)) return shifted;
+  }
+  return null;
+}
+
 export const GROUND_SURFACE_TEXTURE_TILE_METERS = 2;
 
 /** Small repeatable metric textures; no downloads or generation calls. */
+/** Editor-only overlay: cyan diagonal hatch on a translucent white wash. */
+export function createUnassignedSurfaceTexture(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d');
+  if(ctx){
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(0,0,64,64);
+    ctx.strokeStyle='#0891b2';ctx.lineWidth=10;
+    for(const offset of [-64,0,64]){ctx.beginPath();ctx.moveTo(offset,64);ctx.lineTo(offset+64,0);ctx.stroke();}
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;return texture;
+}
 export function createGroundSurfaceTexture(surface:NonNullable<ReturnType<typeof groundSurfaceFor>>) {
   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d');

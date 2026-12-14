@@ -10,12 +10,16 @@ import { bufferPathwayToPolygon } from '@/utils/pathwayFootprint';
 
 const cache = new Map<string, StreetAsset>();
 
+function fixedSelection({ choice, variant }: CanonicalSelection) {
+  return isFixedNativeScene(choice.option.propertyPresets) || choice.placements.some(asset =>
+    (!variant || asset.model.variantId === variant.id) && asset.kind === 'object' && asset.zoneType === 'road');
+}
+
 /** The live section resolver owns width; catalogue images never define geometry. */
 export function canonicalStreetAsset(selection: CanonicalSelection): StreetAsset {
   const { choice, variant } = selection;
   if (choice.domain !== 'street_pathway') throw new Error('Choose a street archetype.');
-  if (isFixedNativeScene(choice.option.propertyPresets) || choice.placements.some(asset =>
-    (!variant || asset.model.variantId === variant.id) && asset.kind === 'object' && asset.zoneType === 'road')) {
+  if (fixedSelection(selection)) {
     throw new Error('Fixed native scenes support placement only, without a procedural street section.');
   }
   const id = `canonical-street:${choice.option.id}:${variant?.id ?? ''}`;
@@ -45,12 +49,13 @@ export function canonicalStreetForZone(zone: Pick<SiteZone, 'zone_type' | 'prope
   const choice = CANONICAL_CHOICES.find(c => c.domain === 'street_pathway' && c.option.id === props.road_archetype_id);
   if (!choice || props.pick_place_street_section !== props.road_selected_variant_id) return undefined;
   const variant = choice.option.variants?.find(v => v.id === props.road_selected_variant_id);
-  if (!variant) return undefined;
+  // An older drawn route can share its parent and variant with a fixed scene.
+  if (!variant || fixedSelection({ choice, variant })) return undefined;
   return canonicalStreetAsset({ choice, variant });
 }
 
 /** Centreline, identity and buffered footprint must change in one undoable write. */
-export function streetDesignUpdate(zone: SiteZone, asset: StreetAsset): { coordinates: number[][]; properties: SiteZoneProperties } {
+export function streetDesignUpdate(zone: SiteZone, asset: Pick<StreetAsset, 'properties' | 'sectionWidth'>): { coordinates: number[][]; properties: SiteZoneProperties } {
   if (isFixedNativeScene(zone.properties)) throw new Error('Fixed native scenes cannot adopt a procedural street preset.');
   const savedControls = parsePersistedCenterline(zone.properties?.plan_route_controls);
   const controls = savedControls ?? extractZoneCenterline(zone);
@@ -59,6 +64,6 @@ export function streetDesignUpdate(zone: SiteZone, asset: StreetAsset): { coordi
     : controls;
   return { coordinates: isSurfacePath({zone_type:'road',properties:asset.properties})
     ? bufferPathwayToPolygon(line,asset.sectionWidth) : bufferLineToPolygon(line, asset.sectionWidth),
-    properties: { ...zone.properties, ...asset.properties, procedural_road: 0, public_realm_lego: undefined,
+    properties: { ...zone.properties, custom_street_section: undefined, ...asset.properties, procedural_road: 0, public_realm_lego: undefined,
       plan_centerline: line, plan_route_controls: savedControls ?? undefined } };
 }

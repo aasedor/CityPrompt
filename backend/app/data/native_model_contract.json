@@ -49,9 +49,10 @@
         17.449999809265137,
         10.680000305175781
       ],
-      "storeys": 2,
+      "storeys": 3,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/brick-v002/buff-brick-infill-clay-v002.glb"
     },
     {
       "asset_id": "validation_brewery_crystal_brewhouse",
@@ -64,7 +65,8 @@
       ],
       "storeys": 1,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/brewhouse-v003/untried-brewhouse-clay-v003.glb"
     },
     {
       "asset_id": "validation_museum_earth_sheltered",
@@ -77,7 +79,8 @@
       ],
       "storeys": 2,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/museum-v005/showcase-museum-clay-v005.glb"
     },
     {
       "asset_id": "validation_clapboard_north_end",
@@ -103,7 +106,8 @@
       ],
       "storeys": 2,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/machiya-v005/favourites-machiya-clay-v005.glb"
     },
     {
       "asset_id": "validation_cast_iron_italianate",
@@ -114,9 +118,10 @@
         27.145000457763672,
         16.40999984741211
       ],
-      "storeys": 5,
+      "storeys": 3,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/soho-v002/untried-soho-clay-v002.glb"
     },
     {
       "asset_id": "validation_art_deco_streamline_moderne",
@@ -129,7 +134,8 @@
       ],
       "storeys": 8,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/streamline-v003/showcase-streamline-clay-v003.glb"
     },
     {
       "asset_id": "validation_rndsqr_midrise_terraced_garden",
@@ -140,9 +146,10 @@
         28.58899974822998,
         16.349899291992188
       ],
-      "storeys": 3,
+      "storeys": 4,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/terrace-v006/showcase-terrace-clay-v006.glb"
     },
     {
       "asset_id": "validation_rec_centre_timber_hall",
@@ -155,7 +162,8 @@
       ],
       "storeys": 1,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/hall-v004/favourites-hall-clay-v004.glb"
     },
     {
       "asset_id": "validation_contemporary_townhouse_timber_screen",
@@ -166,9 +174,10 @@
         18.100000381469727,
         16.4785213470459
       ],
-      "storeys": 2,
+      "storeys": 5,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/timber-v002/timber-screen-townhouse-clay-v002.glb"
     },
     {
       "asset_id": "validation_beltline_brick_modern",
@@ -179,9 +188,10 @@
         34.15999984741211,
         20.43000030517578
       ],
-      "storeys": 4,
+      "storeys": 5,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/beltline-v005/calgary-beltline-mid-rise-clay-v005.glb"
     },
     {
       "asset_id": "validation_infill_flat_roof_minimal",
@@ -194,7 +204,8 @@
       ],
       "storeys": 2,
       "fixed": true,
-      "current": true
+      "current": true,
+      "validation_model_url": "/validation-assets/infill-v007/calgary-infill-flat-roof-minimal-clay-v007.glb"
     },
     {
       "asset_id": "rlasm_terraced_science_centre",
@@ -1471,6 +1482,202 @@
       "storeys": 5,
       "fixed": true,
       "current": true
+    },
+    {
+      "asset_id": "local_teaching_prairie_school_house",
+      "variant_id": "roman_brick_hip_roof",
+      "revision": "prairie-school-house-clay-v004",
+      "dimensions_m": [
+        18.399999618530273,
+        12.399999618530273,
+        5.800000190734863
+      ],
+      "storeys": 1,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_wartime_victory_house",
+      "variant_id": "cream_clapboard_steep_side_gable",
+      "revision": "wartime-victory-house-clay-v004",
+      "dimensions_m": [
+        8.34000015258789,
+        7.199999809265137,
+        6.119999885559082
+      ],
+      "storeys": 1,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_postwar_side_split_house",
+      "variant_id": "cream_siding_brick_raised_sleeping_wing",
+      "revision": "postwar-side-split-house-clay-v003",
+      "dimensions_m": [
+        14.53499984741211,
+        9.119999885559082,
+        5.722499847412109
+      ],
+      "storeys": 2,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_nordic_twin",
+      "variant_id": "duplex_nordic_twin_authored",
+      "revision": "nordic-v008",
+      "dimensions_m": [
+        14.09000015258789,
+        13.28499984741211,
+        9.670000076293945
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_courtyard_pair",
+      "variant_id": "duplex_courtyard_pair_authored",
+      "revision": "courtyard-pair-v006",
+      "dimensions_m": [
+        16.700000762939453,
+        17.15000057220459,
+        6.635000228881836
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_brick_lantern",
+      "variant_id": "duplex_brick_lantern_authored",
+      "revision": "brick-lantern-23-offline-v004",
+      "dimensions_m": [
+        12.699999809265137,
+        15.800000190734863,
+        10.95159250497818
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_limestone_arc",
+      "variant_id": "duplex_limestone_arc_authored",
+      "revision": "limestone-24-repaired-v002",
+      "dimensions_m": [
+        15.399999618530273,
+        12.799999713897705,
+        8.600000381469727
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_butterfly_cedar",
+      "variant_id": "duplex_butterfly_cedar_authored",
+      "revision": "butterfly-25-fixed-v002",
+      "dimensions_m": [
+        21.799999237060547,
+        14.400000095367432,
+        5.10575008392334
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_copper_fold",
+      "variant_id": "duplex_copper_fold_authored",
+      "revision": "copper-26-exact-v003",
+      "dimensions_m": [
+        14.479999542236328,
+        15.099999904632568,
+        8.812000274658203
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_garden_stack",
+      "variant_id": "duplex_garden_stack_authored",
+      "revision": "garden-27-exact-v002",
+      "dimensions_m": [
+        13,
+        14,
+        7.25
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_terracotta_mews",
+      "variant_id": "duplex_terracotta_mews_authored",
+      "revision": "terracotta-28-r4-static-v001",
+      "dimensions_m": [
+        16.040000915527344,
+        13.279999732971191,
+        8.050000190734863
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_cedar_courtyard",
+      "variant_id": "fourplex_cedar_courtyard_authored",
+      "revision": "cedar-31-v016",
+      "dimensions_m": [
+        18.700000762939453,
+        17.700000762939453,
+        7.860000133514404
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_brick_quartet",
+      "variant_id": "fourplex_brick_quartet_authored",
+      "revision": "brick-quartet-32-raw-v001",
+      "dimensions_m": [
+        19.899999618530273,
+        16.799999237060547,
+        10.520000457763672
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
+    },
+    {
+      "asset_id": "local_teaching_delivery_timber_atrium",
+      "variant_id": "eightplex_timber_atrium_authored",
+      "revision": "timber-atrium-41-exact-v002",
+      "dimensions_m": [
+        18.700000762939453,
+        13.699999809265137,
+        13.199999809265137
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true,
+      "report_only": true
     },
     {
       "asset_id": "validation_minimalist_infill_brick_monolith",

@@ -44,12 +44,13 @@ export function StudentWorkflowNav({ step, onChange }: {
   </nav>;
 }
 
-export function StudentStepPanel({ step, hasSite, drawingSite = false, location, siteOptions, walkControls, canRender, renderReason, landscapeNeedsRefresh = false, automatic3DStatus = 'idle', automatic3DMessage = '', onSite, onDesign, onImage, onVideo, onRefreshLandscape, onRetry3D }: {
+export function StudentStepPanel({ step, hasSite, drawingSite = false, location, siteOptions, walkControls, presentTools, canRender, renderReason, landscapeNeedsRefresh = false, automatic3DStatus = 'idle', automatic3DMessage = '', unassignedSurfaceCount = 0, onUseGrassForAll, onSite, onAddSiteBoundary, onDesign, onImage, onVideo, onRefreshLandscape, onRetry3D }: {
   step: 'site' | 'present'; hasSite: boolean; location?: string | null;
-  drawingSite?: boolean; siteOptions?: ReactNode; walkControls?: ReactNode;
+  drawingSite?: boolean; siteOptions?: ReactNode; walkControls?: ReactNode; presentTools?: ReactNode;
   canRender: boolean; renderReason: string; streetAccessNotice?: string | null; landscapeNeedsRefresh?: boolean;
   automatic3DStatus?: 'idle' | 'updating' | 'ready' | 'error'; automatic3DMessage?: string;
-  onSite: () => void; onDesign: () => void; onImage: () => void; onVideo: () => void; onRefreshLandscape: () => void; onRetry3D?: () => void;
+  unassignedSurfaceCount?: number; onUseGrassForAll?: () => void;
+  onSite: () => void; onAddSiteBoundary?: () => void; onDesign: () => void; onImage: () => void; onVideo: () => void; onRefreshLandscape: () => void; onRetry3D?: () => void;
 }) {
   const [videoEnabled, setVideoEnabled] = useState(false);
   useEffect(() => {
@@ -61,13 +62,15 @@ export function StudentStepPanel({ step, hasSite, drawingSite = false, location,
     return () => { active = false; };
   }, [step]);
   return <section aria-label={step === 'site' ? 'Choose your site' : 'Present your community'}
-    className="space-y-3 rounded-xl border border-slate-900 bg-white/95 p-4 text-slate-950 shadow-md">
+    className="space-y-3 rounded-xl border border-slate-900 bg-white/95 p-4 text-slate-950 shadow-md has-[[data-exploring-360]]:hidden">
     {step === 'site' ? <>
       <h2 className="text-base font-bold">Choose your site</h2>
       {location && <p className="text-xs text-slate-600">{location}</p>}
       <p className="text-sm">{hasSite ? 'Your site boundary is saved. Review it, then start building your community.' : 'Draw a boundary around the place you want to design.'}</p>
       {drawingSite && <p role="status" className="rounded-lg bg-lime-50 p-2 text-sm">Click at least three corners. Press Enter or double-click to finish. Esc clears this drawing.</p>}
       <button type="button" className={`${action} bg-white`} onClick={onSite}>{hasSite ? 'Review site boundary' : 'Draw site boundary'}</button>
+      {hasSite && onAddSiteBoundary && <button type="button" className={`${action} bg-white disabled:opacity-50`}
+        disabled={drawingSite} onClick={onAddSiteBoundary}>Add additional site boundary</button>}
       <button type="button" className={`${action} bg-[#c9ff3d] disabled:opacity-50`} disabled={!hasSite} onClick={onDesign}>Confirm site & design</button>
       {siteOptions}
     </> : <>
@@ -77,6 +80,11 @@ export function StudentStepPanel({ step, hasSite, drawingSite = false, location,
         <p role="status">Your design changed after the last 3D build. Update the site landscape before presenting.</p>
         <button type="button" className="mt-2 min-h-11 font-semibold underline" onClick={onRefreshLandscape}>Update site landscape</button>
       </div>}
+      {unassignedSurfaceCount > 0 && <div className="rounded-lg border border-cyan-300 bg-cyan-50 p-2 text-xs text-cyan-950">
+        <p role="status">{unassignedSurfaceCount === 1 ? '1 ground surface has' : `${unassignedSurfaceCount} ground surfaces have`} no finish yet. Renders show grass for {unassignedSurfaceCount === 1 ? 'it' : 'them'}.</p>
+        <div className="mt-1 flex flex-wrap gap-x-3"><button type="button" className="min-h-11 font-semibold underline" onClick={onDesign}>Choose finishes</button>
+          {onUseGrassForAll && <button type="button" className="min-h-11 font-semibold underline" onClick={onUseGrassForAll}>Use grass for all</button>}</div>
+      </div>}
       {!canRender && automatic3DStatus === 'updating' && <p role="status" className="rounded-lg bg-lime-50 p-2 text-sm">Updating your 3D scene for rendering…</p>}
       {!canRender && automatic3DStatus === 'error' && <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm">
         <p>{automatic3DMessage || 'The 3D update could not finish.'}</p>
@@ -85,6 +93,7 @@ export function StudentStepPanel({ step, hasSite, drawingSite = false, location,
       <button type="button" className={`${action} bg-[#c9ff3d] disabled:opacity-50`} disabled={!canRender} onClick={onImage}><Camera size={18} aria-hidden />Image</button>
       <button type="button" className={`${action} bg-white disabled:opacity-50`} disabled={!canRender} onClick={onVideo}><Video size={18} aria-hidden />{videoEnabled ? 'Video' : 'Video preview · free'}</button>
       {walkControls}
+      {presentTools}
       {!canRender && (automatic3DStatus === 'idle' || automatic3DStatus === 'ready') && <p role="status" className="text-sm text-slate-700">{renderReason}</p>}
       <button type="button" className={`${action} border-transparent underline`} onClick={onDesign}>Back to design</button>
     </>}

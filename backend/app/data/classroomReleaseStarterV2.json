@@ -1,0 +1,540 @@
+{
+  "schema": "cityprompt.classroom-starter@1",
+  "releaseId": "classroom-starter-v2",
+  "status": "prepared-site-runtime-reviewed",
+  "entries": [
+    {
+      "domain": "building",
+      "archetypeId": "calgary_modern_infill_house",
+      "variantId": "infill_flat_roof_minimal",
+      "placementId": "validation_infill_flat_roof_minimal",
+      "revision": "71f9478a6a053be8c43fe1a6c39c4bae700af94f043aac8be42e42ab8bcbdc74",
+      "representation": "exact_fixture",
+      "method": "RLASM 6.1",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/buildings/classroom-heroes/catalogue-infill-flat-roof-minimal-2417d853.webp",
+        "public:validation-assets/infill-v007/reference.png",
+        "public:validation-assets/infill-v007/calgary-infill-flat-roof-minimal-clay-v007.glb",
+        "repository:frontend/src/data/validationCatalogue.json"
+      ]
+    },
+    {
+      "domain": "building",
+      "archetypeId": "calgary_inner_city_bungalow",
+      "variantId": "bungalow_postwar_ranch",
+      "placementId": "trial_postwar_bungalow",
+      "revision": "calgary-inner-city-bungalow-clay-v005",
+      "representation": "model_library",
+      "method": "RLASM 6.1",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/buildings/classroom-heroes/catalogue-postwar-porch-bungalow-99dddd58.webp",
+        "public:archetypes/buildings/calgary-inner-city-bungalow/variant_2.png",
+        "repository:seed/model-library/rlasm-architectural-clay/models/calgary-inner-city-bungalow-clay-v005.glb",
+        "repository:seed/model-library/rlasm-architectural-clay/library.json",
+        "repository:seed/model-library/rlasm-architectural-clay/house-flex-pilot-v001.json"
+      ]
+    },
+    {
+      "domain": "building",
+      "archetypeId": "calgary_beltline_mid_rise",
+      "variantId": "beltline_brick_modern",
+      "placementId": "validation_beltline_brick_modern",
+      "revision": "81d39f92f9f85aa769598bdcfbfe989a628ed52fd1e6da8c27660b6cbec66618",
+      "representation": "exact_fixture",
+      "method": "RLASM 6.1",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/buildings/classroom-heroes/catalogue-beltline-brick-modern-39f3dd92.webp",
+        "public:validation-assets/beltline-v005/reference.png",
+        "public:validation-assets/beltline-v005/calgary-beltline-mid-rise-clay-v005.glb",
+        "repository:frontend/src/data/validationCatalogue.json"
+      ]
+    },
+    {
+      "domain": "street",
+      "archetypeId": "calgary_local",
+      "variantId": "calgary_local_draft3_v1",
+      "placementId": "calgary_local_draft3_v1",
+      "revision": "75c9605ef7bc294eb4722192b311fb7a1888882e353fc9830dd090b1ebdabf31",
+      "representation": "procedural_metric_street",
+      "method": "manual_metric_section_v1",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/streets/calgary-local/variant_0.png",
+        "repository:frontend/src/data/streetManual.json",
+        "repository:frontend/src/data/streetPathArchetypes.json"
+      ]
+    },
+    {
+      "domain": "street",
+      "archetypeId": "neighborhood_main_street",
+      "variantId": "student_main_street_v1",
+      "placementId": "validation_student_main_street_v1",
+      "revision": "7d93e05d06e84e0c722f3a005055329d970698d6dbc2a7a95f94daae2a67e531",
+      "representation": "native-modules",
+      "method": "native_street_modules_v1",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/streets/classroom-heroes/validation_student_main_street_v1-street-v1.webp",
+        "public:validation-assets/main-street-v2/reference.png",
+        "public:street-kits/pilots/student_main_street_v1/bench.glb",
+        "public:street-kits/pilots/student_main_street_v1/bike_rack.glb",
+        "public:street-kits/pilots/student_main_street_v1/bin.glb",
+        "public:street-kits/pilots/student_main_street_v1/grove_tree.glb",
+        "public:street-kits/pilots/student_main_street_v1/heritage_lantern.glb",
+        "public:street-kits/pilots/student_main_street_v1/planter.glb",
+        "public:street-kits/pilots/student_main_street_v1/timber_seat_wall.glb",
+        "public:street-kits/pilots/student_main_street_v1/tree_well_grate.glb",
+        "repository:frontend/src/data/nativeStreetPilots.json"
+      ]
+    },
+    {
+      "domain": "street",
+      "archetypeId": "pedestrian_only_street",
+      "variantId": "student_market_street_v1",
+      "placementId": "validation_student_market_street_v1",
+      "revision": "38a330a8af325cf111a211e68c89a80a0f45e78c04c606784f37ee9c79f72345",
+      "representation": "native-modules",
+      "method": "native_street_modules_v1",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/streets/classroom-heroes/validation_student_market_street_v1-street-v1.webp",
+        "public:validation-assets/market-street-v2/reference.png",
+        "public:street-kits/pilots/student_market_street_v1/bench.glb",
+        "public:street-kits/pilots/student_market_street_v1/cafe_parasol.glb",
+        "public:street-kits/pilots/student_market_street_v1/heritage_lantern.glb",
+        "public:street-kits/pilots/student_market_street_v1/market_stall.glb",
+        "public:street-kits/pilots/student_market_street_v1/planter.glb",
+        "public:street-kits/pilots/student_market_street_v1/stone_fountain.glb",
+        "repository:frontend/src/data/nativeStreetPilots.json"
+      ]
+    },
+    {
+      "domain": "park",
+      "archetypeId": "neighborhood_park",
+      "variantId": "student_clover_neighbourhood_park_v1",
+      "placementId": "native-park:student_clover_neighbourhood_park_v1--native-v1",
+      "revision": "dc11eee4590c01a53235b6fb88a7b36f5c464ec8cd83b0000966b25d0db08342",
+      "representation": "native_park",
+      "method": "native_park_v2",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/openspaces/neighborhood-park/variant_0.png",
+        "public:native-park-assets/7143f78d2759187ae19c87cf9ede8499962b24287d432bb697e93e0bfc931fe6.png",
+        "public:native-park-assets/a320a1aa781522dc4264cce884920eda79c263c6c8a52848fabfab4d5ecc63ad.glb",
+        "repository:frontend/src/data/nativeParks.json"
+      ]
+    },
+    {
+      "domain": "park",
+      "archetypeId": "research_garden_teaching_arboretum",
+      "variantId": "research_garden_teaching_arboretum_variant_3",
+      "placementId": "native-park:research_garden_teaching_arboretum_variant_3--native-v1",
+      "revision": "d76573a0a2a7281b71018a9f75dcee148fb8e401ad547e3053eba4f8a475c38e",
+      "representation": "native_park",
+      "method": "native_park_v2",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/openspaces/research-garden-teaching-arboretum/variant_3.png",
+        "public:validation-assets/teaching-garden-v5-review-connected/reference.png",
+        "public:native-park-assets/bb6646faf8375fa684173c259b69dee6db7c75768a4122db1ba2e2281b71d286.glb",
+        "repository:frontend/src/data/nativeParks.json"
+      ]
+    },
+    {
+      "domain": "park",
+      "archetypeId": "basketball_court",
+      "variantId": "basketball_court_v1",
+      "placementId": "native-park:basketball_court_v1--native-v1",
+      "revision": "4682d83edf8fee509fbe4f4edae8cd524849743fa613046c358a4a6615a36fa3",
+      "representation": "native_park",
+      "method": "native_park_v2",
+      "review": {
+        "asset": "candidate",
+        "runtime": "passed",
+        "evidence": "docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md"
+      },
+      "dependencies": [
+        "public:archetypes/openspaces/basketball-court/variant_1.png",
+        "public:validation-assets/basketball-v4-review/reference.png",
+        "public:native-park-assets/a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd.glb",
+        "public:native-park-assets/da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2.glb",
+        "public:native-park-assets/2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73.glb",
+        "public:native-park-assets/6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278.glb",
+        "repository:frontend/src/data/nativeParks.json"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "public:archetypes/buildings/calgary-inner-city-bungalow/variant_2.png",
+      "location": "public",
+      "path": "archetypes/buildings/calgary-inner-city-bungalow/variant_2.png",
+      "bytes": 1514720,
+      "sha256": "99dddd58994ef0c0f1c1d9abd472420cae16837759c885e9b85c7dca5b8d7ba8"
+    },
+    {
+      "id": "public:archetypes/buildings/classroom-heroes/catalogue-beltline-brick-modern-39f3dd92.webp",
+      "location": "public",
+      "path": "archetypes/buildings/classroom-heroes/catalogue-beltline-brick-modern-39f3dd92.webp",
+      "bytes": 98312,
+      "sha256": "7c1b4a18986eeb070f1e6693ff380458f35dc7d947a5f4d15614dd878ffa95c4"
+    },
+    {
+      "id": "public:archetypes/buildings/classroom-heroes/catalogue-infill-flat-roof-minimal-2417d853.webp",
+      "location": "public",
+      "path": "archetypes/buildings/classroom-heroes/catalogue-infill-flat-roof-minimal-2417d853.webp",
+      "bytes": 110496,
+      "sha256": "09f93611aaf4a63a0b1cc5e2607efcf79b2076481679c9bf60c2d3799d1c4def"
+    },
+    {
+      "id": "public:archetypes/buildings/classroom-heroes/catalogue-postwar-porch-bungalow-99dddd58.webp",
+      "location": "public",
+      "path": "archetypes/buildings/classroom-heroes/catalogue-postwar-porch-bungalow-99dddd58.webp",
+      "bytes": 64598,
+      "sha256": "3a4049bd0ff13d56ffdf5905a560765351d7c82abc00b9d98c9797b8585e455d"
+    },
+    {
+      "id": "public:archetypes/openspaces/basketball-court/variant_1.png",
+      "location": "public",
+      "path": "archetypes/openspaces/basketball-court/variant_1.png",
+      "bytes": 1407609,
+      "sha256": "aab139515a6cbde875f659405b349e8941f1d9ff2a6f0034500a644804b203bf"
+    },
+    {
+      "id": "public:archetypes/openspaces/neighborhood-park/variant_0.png",
+      "location": "public",
+      "path": "archetypes/openspaces/neighborhood-park/variant_0.png",
+      "bytes": 1545419,
+      "sha256": "38c1079127126017edb7945f77f47d73c4d0dde1fe5a566ac5dc0e791473d5c3"
+    },
+    {
+      "id": "public:archetypes/openspaces/research-garden-teaching-arboretum/variant_3.png",
+      "location": "public",
+      "path": "archetypes/openspaces/research-garden-teaching-arboretum/variant_3.png",
+      "bytes": 1557500,
+      "sha256": "c0ac61bcf1e14b6672288d1f750188a655dab931b902f761e84dbff2dfc57308"
+    },
+    {
+      "id": "public:archetypes/streets/calgary-local/variant_0.png",
+      "location": "public",
+      "path": "archetypes/streets/calgary-local/variant_0.png",
+      "bytes": 1418980,
+      "sha256": "caa608c1be23e1c8cd002d820ef32d413712e98e6630cd99e5df6af3a6cbb61c"
+    },
+    {
+      "id": "public:archetypes/streets/classroom-heroes/validation_student_main_street_v1-street-v1.webp",
+      "location": "public",
+      "path": "archetypes/streets/classroom-heroes/validation_student_main_street_v1-street-v1.webp",
+      "bytes": 569736,
+      "sha256": "2b6f7e3a109a44b30912bca6f28e03032a3fdd5941a0727138893fea53dd04c7"
+    },
+    {
+      "id": "public:archetypes/streets/classroom-heroes/validation_student_market_street_v1-street-v1.webp",
+      "location": "public",
+      "path": "archetypes/streets/classroom-heroes/validation_student_market_street_v1-street-v1.webp",
+      "bytes": 525702,
+      "sha256": "a8c6524f4eff23af48692ccd684a60300bb51f700382ae4d3fb754ff2af2ebe0"
+    },
+    {
+      "id": "public:native-park-assets/2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73.glb",
+      "location": "public",
+      "path": "native-park-assets/2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73.glb",
+      "bytes": 34024,
+      "sha256": "2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73"
+    },
+    {
+      "id": "public:native-park-assets/6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278.glb",
+      "location": "public",
+      "path": "native-park-assets/6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278.glb",
+      "bytes": 1287628,
+      "sha256": "6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278"
+    },
+    {
+      "id": "public:native-park-assets/7143f78d2759187ae19c87cf9ede8499962b24287d432bb697e93e0bfc931fe6.png",
+      "location": "public",
+      "path": "native-park-assets/7143f78d2759187ae19c87cf9ede8499962b24287d432bb697e93e0bfc931fe6.png",
+      "bytes": 1584547,
+      "sha256": "7143f78d2759187ae19c87cf9ede8499962b24287d432bb697e93e0bfc931fe6"
+    },
+    {
+      "id": "public:native-park-assets/a320a1aa781522dc4264cce884920eda79c263c6c8a52848fabfab4d5ecc63ad.glb",
+      "location": "public",
+      "path": "native-park-assets/a320a1aa781522dc4264cce884920eda79c263c6c8a52848fabfab4d5ecc63ad.glb",
+      "bytes": 8743796,
+      "sha256": "a320a1aa781522dc4264cce884920eda79c263c6c8a52848fabfab4d5ecc63ad"
+    },
+    {
+      "id": "public:native-park-assets/a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd.glb",
+      "location": "public",
+      "path": "native-park-assets/a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd.glb",
+      "bytes": 2200212,
+      "sha256": "a3c219f333b46938d85499e0b2b41e0ed77a108d2d2996084225b0ced3c55fdd"
+    },
+    {
+      "id": "public:native-park-assets/bb6646faf8375fa684173c259b69dee6db7c75768a4122db1ba2e2281b71d286.glb",
+      "location": "public",
+      "path": "native-park-assets/bb6646faf8375fa684173c259b69dee6db7c75768a4122db1ba2e2281b71d286.glb",
+      "bytes": 4901616,
+      "sha256": "bb6646faf8375fa684173c259b69dee6db7c75768a4122db1ba2e2281b71d286"
+    },
+    {
+      "id": "public:native-park-assets/da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2.glb",
+      "location": "public",
+      "path": "native-park-assets/da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2.glb",
+      "bytes": 790796,
+      "sha256": "da289955236460873f401b7c8f4db85c5101a3670a8c56efe14176946cc7d1e2"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/bench.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/bench.glb",
+      "bytes": 34024,
+      "sha256": "2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/bike_rack.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/bike_rack.glb",
+      "bytes": 96964,
+      "sha256": "bcad060e80d22763fb3c6ee7c15a0fdd009a099417c7dc955653db773a180b76"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/bin.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/bin.glb",
+      "bytes": 80532,
+      "sha256": "31c86a58e7c33c8972ef7bfd6bba9eaf4fa6315203532cce43aa01f74725da3c"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/grove_tree.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/grove_tree.glb",
+      "bytes": 1287628,
+      "sha256": "6bb27b84d9515c60c5095d6dbb2e149c2000955e1f0dbf6b4ae8471003693278"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/heritage_lantern.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/heritage_lantern.glb",
+      "bytes": 30692,
+      "sha256": "cee3838e334ba6e37a0a20707dec80d9173cce79f7f40e783dcc67acd951c4de"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/planter.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/planter.glb",
+      "bytes": 131616,
+      "sha256": "c70db15a31b9d7144b88146c07b87102d842527d2afcee6759e6c42161f3410b"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/timber_seat_wall.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/timber_seat_wall.glb",
+      "bytes": 18172,
+      "sha256": "100ee7db5a4c6889be5a355260bda4670117d7241b1cb7f9ddcebd6e3047dcfd"
+    },
+    {
+      "id": "public:street-kits/pilots/student_main_street_v1/tree_well_grate.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_main_street_v1/tree_well_grate.glb",
+      "bytes": 95608,
+      "sha256": "1112bc81e7a42ca524716cd1641e68348f498b835f857724a90886254cb30618"
+    },
+    {
+      "id": "public:street-kits/pilots/student_market_street_v1/bench.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_market_street_v1/bench.glb",
+      "bytes": 34024,
+      "sha256": "2dcc2e80b3f52fec890be2d410eb25e30025113eb3fef18e477d5870c38b7c73"
+    },
+    {
+      "id": "public:street-kits/pilots/student_market_street_v1/cafe_parasol.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_market_street_v1/cafe_parasol.glb",
+      "bytes": 60396,
+      "sha256": "60d58e1acfb57d9cde82ea33f60b368d9d95bc3446b6b48f8ae97b194af6a38e"
+    },
+    {
+      "id": "public:street-kits/pilots/student_market_street_v1/heritage_lantern.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_market_street_v1/heritage_lantern.glb",
+      "bytes": 30692,
+      "sha256": "cee3838e334ba6e37a0a20707dec80d9173cce79f7f40e783dcc67acd951c4de"
+    },
+    {
+      "id": "public:street-kits/pilots/student_market_street_v1/market_stall.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_market_street_v1/market_stall.glb",
+      "bytes": 65200,
+      "sha256": "5d7c588fbb89704d7b1199432b17bd257a837f5df9f8b8bc45a8694cad80c2b3"
+    },
+    {
+      "id": "public:street-kits/pilots/student_market_street_v1/planter.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_market_street_v1/planter.glb",
+      "bytes": 131616,
+      "sha256": "c70db15a31b9d7144b88146c07b87102d842527d2afcee6759e6c42161f3410b"
+    },
+    {
+      "id": "public:street-kits/pilots/student_market_street_v1/stone_fountain.glb",
+      "location": "public",
+      "path": "street-kits/pilots/student_market_street_v1/stone_fountain.glb",
+      "bytes": 115896,
+      "sha256": "263b17b8a091f076e8e5f784c3315eff9270f3c5516124b02e162877e6de12aa"
+    },
+    {
+      "id": "public:validation-assets/basketball-v4-review/reference.png",
+      "location": "public",
+      "path": "validation-assets/basketball-v4-review/reference.png",
+      "bytes": 1407609,
+      "sha256": "aab139515a6cbde875f659405b349e8941f1d9ff2a6f0034500a644804b203bf"
+    },
+    {
+      "id": "public:validation-assets/beltline-v005/calgary-beltline-mid-rise-clay-v005.glb",
+      "location": "public",
+      "path": "validation-assets/beltline-v005/calgary-beltline-mid-rise-clay-v005.glb",
+      "bytes": 7969952,
+      "sha256": "81d39f92f9f85aa769598bdcfbfe989a628ed52fd1e6da8c27660b6cbec66618"
+    },
+    {
+      "id": "public:validation-assets/beltline-v005/reference.png",
+      "location": "public",
+      "path": "validation-assets/beltline-v005/reference.png",
+      "bytes": 1331259,
+      "sha256": "39f3dd9260e14f262498e67a1923c07b09d3265873f9e5f0908185ce8b856bc3"
+    },
+    {
+      "id": "public:validation-assets/infill-v007/calgary-infill-flat-roof-minimal-clay-v007.glb",
+      "location": "public",
+      "path": "validation-assets/infill-v007/calgary-infill-flat-roof-minimal-clay-v007.glb",
+      "bytes": 936864,
+      "sha256": "71f9478a6a053be8c43fe1a6c39c4bae700af94f043aac8be42e42ab8bcbdc74"
+    },
+    {
+      "id": "public:validation-assets/infill-v007/reference.png",
+      "location": "public",
+      "path": "validation-assets/infill-v007/reference.png",
+      "bytes": 1399202,
+      "sha256": "2417d853c91b9e997bfdc2a34ec7339b80cea76718fbb05417a1d839789240c8"
+    },
+    {
+      "id": "public:validation-assets/main-street-v2/reference.png",
+      "location": "public",
+      "path": "validation-assets/main-street-v2/reference.png",
+      "bytes": 985092,
+      "sha256": "af0d9590d9aac59acd94fe64c0511ca753e6bd3bf4b9e250b9e041f7a706b392"
+    },
+    {
+      "id": "public:validation-assets/market-street-v2/reference.png",
+      "location": "public",
+      "path": "validation-assets/market-street-v2/reference.png",
+      "bytes": 1172072,
+      "sha256": "32fb34cbe478cdba6b1e098ac74f17d61b706c2e28781c754b86608b9645e1ee"
+    },
+    {
+      "id": "public:validation-assets/teaching-garden-v5-review-connected/reference.png",
+      "location": "public",
+      "path": "validation-assets/teaching-garden-v5-review-connected/reference.png",
+      "bytes": 1557500,
+      "sha256": "c0ac61bcf1e14b6672288d1f750188a655dab931b902f761e84dbff2dfc57308"
+    },
+    {
+      "id": "repository:frontend/src/data/nativeParks.json",
+      "location": "repository",
+      "path": "frontend/src/data/nativeParks.json",
+      "normalizeText": true,
+      "bytes": 1193688,
+      "sha256": "e47b2c94dc0bf529f7776b802f747e108c84429fbe10617f364674f0e068f9b9"
+    },
+    {
+      "id": "repository:frontend/src/data/nativeStreetPilots.json",
+      "location": "repository",
+      "path": "frontend/src/data/nativeStreetPilots.json",
+      "normalizeText": true,
+      "bytes": 2010143,
+      "sha256": "ace8fe4c3ed6af28f73fc6fd72e3aaf562db88315cfeff80419df84fce3a754a"
+    },
+    {
+      "id": "repository:frontend/src/data/streetManual.json",
+      "location": "repository",
+      "path": "frontend/src/data/streetManual.json",
+      "normalizeText": true,
+      "bytes": 53036,
+      "sha256": "1e94480a29c1e795c86a0a92471b61da228a83b90838a718df31893747349e6d"
+    },
+    {
+      "id": "repository:frontend/src/data/streetPathArchetypes.json",
+      "location": "repository",
+      "path": "frontend/src/data/streetPathArchetypes.json",
+      "normalizeText": true,
+      "bytes": 803506,
+      "sha256": "692637b6a5f92c9cc54da000dc79d11583bb1c4765d12ca1db7683189c6a017c"
+    },
+    {
+      "id": "repository:frontend/src/data/validationCatalogue.json",
+      "location": "repository",
+      "path": "frontend/src/data/validationCatalogue.json",
+      "normalizeText": true,
+      "bytes": 134074,
+      "sha256": "2ea492df6e6f05575bd3283a0291dd660aa5e3345d4db3826197350287b33f4c"
+    },
+    {
+      "id": "repository:seed/model-library/rlasm-architectural-clay/house-flex-pilot-v001.json",
+      "location": "repository",
+      "path": "seed/model-library/rlasm-architectural-clay/house-flex-pilot-v001.json",
+      "normalizeText": true,
+      "bytes": 5457,
+      "sha256": "8819d0b5ed587c0589f7096616487c88b79bf18efeddde2cfa02573b9517dd94"
+    },
+    {
+      "id": "repository:seed/model-library/rlasm-architectural-clay/library.json",
+      "location": "repository",
+      "path": "seed/model-library/rlasm-architectural-clay/library.json",
+      "normalizeText": true,
+      "bytes": 590755,
+      "sha256": "21f81884d943161da65db03bb133f43deee6977feb333f8254fc699a89b8b14a"
+    },
+    {
+      "id": "repository:seed/model-library/rlasm-architectural-clay/models/calgary-inner-city-bungalow-clay-v005.glb",
+      "location": "repository",
+      "path": "seed/model-library/rlasm-architectural-clay/models/calgary-inner-city-bungalow-clay-v005.glb",
+      "bytes": 1168176,
+      "sha256": "f601299cdb32072119e5484fe3206ddc4aa2263e88cea703a79158f018238153"
+    }
+  ]
+}

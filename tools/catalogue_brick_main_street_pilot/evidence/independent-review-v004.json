@@ -1,0 +1,209 @@
+{
+ "schema": "cityprompt.rlasm-independent-review@1",
+ "candidate": "brick-main-street-victorian-clay-v004",
+ "archetype_id": "historical_brick_main_street",
+ "variant_id": "historical_brick_victorian",
+ "variant_index": 0,
+ "variant_label": "Victorian Polychrome",
+ "model_path": "artifacts/bm/v004/brick-main-street-victorian-clay-v004.glb",
+ "model_sha256": "56b22e99fb960685b765f96b7f630298b2e4df4d5ca8813d89da2e94f14e2d28",
+ "model_bytes": 2197776,
+ "model_triangles": 43173,
+ "reviewer": "Independent AI reviewer with no builder context. Opened: the exact GLB (hash, size and triangle count verified before and during review); the three locked references (variant_0.png, variant_0_angle_60.jpg, variant_0_angle_90.jpg in frontend/public/archetypes/buildings/historical_brick_main_street/, hashes verified); docs/RLASM_LATEST_METHOD.md; the historical_brick_main_street entry in frontend/src/data/buildingArchetypes.json (read with grep and sed only, never written); tools/catalogue_brick_main_street_pilot/review.html (used unchanged as the renderer); my own scripts adapted from earlier independent-review scripts under artifacts/jl/; and the top-level keys of earlier independent-review.json records under artifacts/jl/ for the record layout only. Not opened: build.py, verify.py, boards.py, render.cjs, cameras.json, the test file, README.md, candidate.json, prework-manifest.json, and the evidence/ and integration/ folders in tools/catalogue_brick_main_street_pilot/; any build-report.json, prework-manifest.json or delivery-verification.json under artifacts/bm/; the builder renders in artifacts/bm/v004/renders/; and the builder phone boards in artifacts/bm/v004/boards/. Every finding rests on my own renders and on direct measurement of the GLB.",
+ "reviewed_utc": "2026-12-05T01:15:22Z",
+ "method": "RLASM 6.1",
+ "scope": "architectural clay only; not keeper, runtime or publication approval",
+ "holistic_review_performed": true,
+ "decision": "architectural_clay_refused",
+ "architectural_clay_pass": false,
+ "keeper_approval": false,
+ "runtime_approval": false,
+ "publication_approval": false,
+ "unresolved_p0": 0,
+ "unresolved_p1": 2,
+ "unresolved_p2": 6,
+ "counts": {
+  "P0": 0,
+  "P1": 2,
+  "P2": 6
+ },
+ "summary": "v004 is recognisably the locked Victorian Polychrome main-street block: a 15 x 18 m two-storey red-brick building banded in cream, a green two-shop cast-iron shopfront with arched recessed entries, six arched upper windows grouped pair-single-single-pair, a frieze with consoles, a stepped cornice, a parapet with sunk panels and three pedestals with finials, a banded lane wall with a chimney, and an L of hipped corrugated roofs around a gravel deck that matches the top reference when overlaid. Massing, storey proportions, bay rhythm, window depth and contact are sound, and there are no floating parts. It is refused on two P1 defects. First, the frieze is open: six slots, about 0.2 x 0.54 m, beside the consoles of all three pilasters pass through the facade into the hollow wall shell and the rooms, and the frieze shell is uncapped at both ends; they show at close range, at street eye level and as dark notches in the whole-front view. Second, the chimney flue is a flat dark quad 1 mm above the cap that visibly z-fights in aerial views from about 145-155 m. Six P2 finish items remain: cream-heavy lane banding, bed-joint-only proud mortar (siding read and moire), thin 1-5 mm layers and flat skylights, a roof that reads too pale, shopfront end pilasters oversailing the side lines by 0.35 m, and a faceted arch band with simplified lacework. Fixing the two P1 items should not need any change to the massing, plan or roof topology.",
+ "findings": [
+  {
+   "id": "BM4-P1-01",
+   "severity": "P1",
+   "title": "Open slots through the frieze beside every pilaster console expose the hollow wall shell and the rooms behind",
+   "evidence": "Geometry (axis-aligned rays on the exact GLB, scripts/slotscan.py -> measurements/frieze_slot_scan.txt; also corner_gap_scan.txt and corner_gap_vertical.txt): street rays (+y) at z 8.05, 8.15, 8.30, 8.45 and 8.55 pass the facade plane (frieze face y=-0.12) in six strips, two beside each of the three 0.36 m frieze consoles: x 0.00-0.20 and 0.56-0.74 (west corner pilaster), 7.10-7.32 and 7.68-7.90 (centre pilaster), 14.26-14.44 and 14.80-15.00 (east corner pilaster). Each opening is about 0.16-0.22 m wide and 0.54 m tall (z 8.02-8.56): the stone capital below stops at z 7.98 and the cornice starts at z 8.56; rays at z 7.95 and 8.62 are clean. First opaque hit behind the inner strips is CLAY_INTERIOR at y=0.35 for z below 8.4 and the rear wall at y=18.0 above it; behind the corner strips the ray runs inside the hollow lane/party wall shell to y=18.0. The frieze shell is also uncapped at both ends: lane-to-east rays (+x) at y=-0.10, z 8.05 and 8.30, and at y=-0.08, z 8.05 hit nothing at all across the whole 15.7 m width. Pixels (boxes projected with the render cameras, measurements/frieze_slot_pixels.json; marked copies crops/slots_marked_*.png; montage crops/evidence_frieze_slots.png): renders/c_corner_w_front.png x 589-693 and 882-977, y 463-747 (the back face of the lane brick and the pale room wall are seen through them); renders/c_cornice.png x 669-743 and 857-931, y 759-935 (interior and daylight visible through both slots of the centre pilaster); renders/c_corner_w_obl.png x 740-811 and 929-987, y 474-721; renders/c_corner_e_obl.png x 613-671 and 789-860, y 474-721; renders/c_parapet_above.png x 1274-1352 and 1405-1490, y 967-1045. At street eye level (renders/e_ped_front.png, 22 m) they read as six dark notches at y 420-447, x 418-429, 446-457, 780-791, 809-820, 1143-1154 and 1171-1182, and they remain visible in the whole-front view renders/w_front.png (48 m) at y 436-465, x 393-404, 423-433, 778-790, 810-822, 1167-1177 and 1196-1207 (about 11 x 29 px of a 1600 px frame, about 7 x 19 px at phone width). The locked street and oblique references show a continuous closed frieze under the cornice with the consoles bearing on it; no openings.",
+   "required_change": "Close the street face of the frieze zone (z 7.98-8.56) across all six strips listed, cap the frieze shell between y=-0.12 and y=0 at x=0 and x=15, and close any pilaster return in the same band. Prove it with +y street rays and lane/east rays at 0.02 m spacing between z 7.9 and 8.6 (no ray may pass the facade plane), then re-render the corner closes, the cornice close, the eye-level front and the whole front."
+  },
+  {
+   "id": "BM4-P1-02",
+   "severity": "P1",
+   "title": "Chimney flue is a flat dark quad 1 mm above the cap and visibly z-fights from aerial distance",
+   "evidence": "Geometry: CLAY_BRICK_DARK quad x 0.20-0.63, y 6.95-7.55 at z 11.351 (normal +z) lies over the solid CLAY_STONE cap top at z 11.350: same-facing, 1 mm apart, 0.258 m2 (measurements/coplanar_1mm.json and coplanar_1mm.log, key CLAY_BRICK_DARK|CLAY_STONE|axisz|same-facing). The flue has no depth; the cap is solid beneath it. Pixels: renders/z_chimney_far.png (camera 154 m away) flue box x 545-654, y 415-486 is filled with diagonal cream/brown z-fight stripes (enlarged in crops/evidence_chimney_flue.png, left); renders/z_chimney_far2.png (156 m) x 532-667, y 395-506 shows the same; renders/z_skylight_far.png (145 m, a different direction) shows the striping again at x 59-191, y 797-899. Close up (renders/c_chimney_roof.png x 668-877, y 240-294) it reads as a flat painted rectangle, not a flue opening. This is the only same-facing pair in the 1 mm and 5 mm scans that I saw flicker in long-range checks; it sits on the top surface that every aerial render sees. The brief treats visible same-facing flicker as unacceptable.",
+   "required_change": "Model the flue as a real opening: cut the cap and line a dark recess at least 0.15 m deep (or a pot or open flue with closed sides). If a dark top is kept instead, lift it at least 10 mm with closed sides. Rerun the 1 mm and 5 mm coplanar scans to confirm no visible same-facing pair, and re-render the far chimney views."
+  },
+  {
+   "id": "BM4-P2-01",
+   "severity": "P2",
+   "title": "Lane-wall banding is cream-heavy compared with the references",
+   "evidence": "Two-cluster colour split (measurements/band_ratio_colour.json): model lane wall cream share 0.476 (ground) and 0.561 (upper) in renders/w_lane_ortho.png, 0.489 in the corner lane crop; references 0.367 (ground) and 0.269 (upper) in the street view and 0.138 in the oblique view. The lane wall carries 12 cream bands about 0.28-0.36 m tall at about 0.75 m spacing. Front upper field: model 0.562 against 0.399 (street) and 0.488 (oblique). At phone scale (crops/phone_board_ref_vs_model.png, row 2) the model's lane wall reads as even cream/red stripes, while the oblique reference reads mainly red with thin cream courses. The lit brick colour itself is close.",
+   "required_change": "On the lane (and rear) walls, use thinner or fewer cream courses so the cream share comes to roughly 0.15-0.35; the front can stay near its present rhythm, slightly reduced."
+  },
+  {
+   "id": "BM4-P2-02",
+   "severity": "P2",
+   "title": "Mortar is bed joints only, 3 mm proud; it reads as siding up close and produces moire at distance",
+   "evidence": "CLAY_MORTAR is 22,208 of 43,173 triangles: horizontal strips about 0.02 m tall standing 3 mm proud of the wall planes (lane x=-0.003, rear y=18.003, party x=15.003, front y=-0.003/-0.123/-0.143; measurements/planes.txt), with no perpend (head) joints on the upper storeys, rear and party walls. Same-facing 3 mm pairs: CLAY_BRICK|CLAY_MORTAR 59.7 m2 and CLAY_CREAM|CLAY_MORTAR 11.4 m2 (coplanar_5mm.log); no z-fight seen at 145 m (renders/z_east_mortar_far.png). Close views (renders/c_lane_win_close.png, c_party_base.png, c_rear_window.png) read like lap siding; renders/c_deck.png and w_east_ortho.png show moire banding across the 190.9 m2 party wall and the side walls.",
+   "required_change": "Add perpends in a bond on walls seen close, or replace the geometric joints on the large side and rear walls with a flat tone; prefer recessed joints over proud strips."
+  },
+  {
+   "id": "BM4-P2-03",
+   "severity": "P2",
+   "title": "Several panes and decals sit 1-5 mm over solid carriers; no flicker seen, but fragile, and skylights read as flat plates",
+   "evidence": "Same-facing pairs in measurements/coplanar_5mm.log: CLAY_GLASS 1 mm over CLAY_SHOPFRONT door leaves (2.31 m2, e.g. x 8.10-8.85, y 1.199-1.200); CLAY_GLASS 5 mm over CLAY_METAL skylight plates (1.82 m2, e.g. x 4.43-5.93, y 7.8-9.2); CLAY_MOSAIC/CLAY_STONE entry floor 2 mm (0.64 m2, x 7.9-11.9, y 0-1.2); rear door CLAY_FRAME 1 mm over CLAY_GLASS (0.56 m2, x 12.8-13.8, y 17.88); paving joints CLAY_MORTAR 1 mm over CLAY_PAVING (0.36 m2). Long-range renders show no flicker: renders/z_shopdoor_far.png (161 m), z_rear_door_far.png (152 m), z_mosaic_far.png (117 m), z_paving_far.png (138 m), z_skylight_far.png (145 m), z_lobby_door_far.png (90 m). The skylights read as flat grey plates in a thin frame with no well or glazing depth (z_skylight_far.png centre; renders/c_skylight_lane.png).",
+   "required_change": "Give each layer at least 5-10 mm separation or cut it into its carrier; give the skylights an upstand or shallow well so they read as glazing."
+  },
+  {
+   "id": "BM4-P2-04",
+   "severity": "P2",
+   "title": "Corrugated roofs read near-white against the reference's mid-grey weathered iron",
+   "evidence": "On the front hip run, mean luma is 175.8 (RGB 181/175/166) in my fitted top render renders/fit_top.png (box x 524-694, y 561-602) against 127.8 (RGB 148/124/103) in the top reference at the same projected box (x 524-691, y 559-598). CLAY_ROOFING base colour is linear 0.342/0.328/0.301 and CLAY_RIB is 0.479. The oblique and top rows of crops/phone_board_ref_vs_model.png show a pale roof where the references show darker, rust-streaked iron.",
+   "required_change": "Darken and warm the roofing and ribs (target luma about 120-140 in the fitted top render) so the roof reads as weathered galvanised iron."
+  },
+  {
+   "id": "BM4-P2-05",
+   "severity": "P2",
+   "title": "Shopfront end pilasters oversail both side lines by 0.35 m",
+   "evidence": "CLAY_SHOPFRONT spans x -0.35 to 15.35 and its CLAY_STONE cap x -0.36 to 15.36 for z 0-4.65, y -0.35 to 0.35, while the brick walls span x 0.00-15.00 (+/-0.03). The east pilaster projects 0.35 m past the party-wall line into the neighbour's frontage, and the overall width becomes 15.72 m instead of the 15 m wall. In the references the shopfront ends close to flush with the lane corner (variant_0.png left end; oblique reference corner); see renders/w_front_ortho.png and c_corner_w_obl.png for the model.",
+   "required_change": "Pull the end pilasters and cap back within x 0-15, at least at the party wall, or record the 15.72 m overall width as the native envelope."
+  },
+  {
+   "id": "BM4-P2-06",
+   "severity": "P2",
+   "title": "Shopfront arch band is faceted and the lacework is simplified",
+   "evidence": "renders/c_lace.png (x about 40-1540, y 500-840): each entry arch is a band of about 16 flat segments with visible facet breaks, and the spandrel lacework is plain vertical bars plus one ring each side; the references show denser cast-iron filigree in the spandrels. It reads correctly at phone scale (crops/phone_board_ref_vs_model.png, row 1; renders/z_shopdoor_far.png).",
+   "required_change": "Optional finish: subdivide the arch band (32 or more segments) and enrich the spandrel pattern. Not a blocker."
+  }
+ ],
+ "inspected_files": [
+  {
+   "path": "artifacts/bm/v004/brick-main-street-victorian-clay-v004.glb",
+   "sha256": "56b22e99fb960685b765f96b7f630298b2e4df4d5ca8813d89da2e94f14e2d28"
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0.png",
+   "sha256": "59ac091c291264733db8bad792475ca2007a0a0256c29061366f9a4fb0d958a4"
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0_angle_60.jpg",
+   "sha256": "85195d57bdebe52a3be1ea16439650a3127bc20640e1a141878107cd36a592bf"
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/historical_brick_main_street/variant_0_angle_90.jpg",
+   "sha256": "ebe5689fa9d21a6d5f5ae69aaa57828fb01cd4bc47003b219bda213b2edce0a3"
+  },
+  {
+   "path": "docs/RLASM_LATEST_METHOD.md",
+   "sha256": "c684ca1c9d9a6442ecb3247051e91936342f5e00e412e9213c46ad0b2373c2c0"
+  }
+ ],
+ "geometry_checks": {
+  "hash_verified": true,
+  "bytes": 2197776,
+  "triangles": 43173,
+  "meshes": 18,
+  "materials": 18,
+  "images": 0,
+  "textures": 0,
+  "samplers": 0,
+  "frame": "glTF y-up, street front +Z, lane -X, origin at grade at the west end of the street front; converted to authoring x east, y north (back), z up. Bounds x -0.36..15.36, y -2.50..18.08 (2.5 m paving strip included), z 0.00..11.351; brick walls x 0..15 (+/-0.03), y 0..18.",
+  "dimensions": "15.0 x 18.0 m walls; ground floor 0.15, first floor 4.85, roof eaves 9.0, hip ridges 10.46, parapet pedestals to about 10.5, chimney cap 11.35; shopfront 4.65 of 10.48 m street height (0.44, reference about 0.45).",
+  "mesh_integrity": "no degenerate triangles, no slivers, no flipped windings, no non-manifold edges (measurements/geom_checks.json); 6,967 connected components, none isolated (measurements/floaters.json).",
+  "openings": "upper windows glazed 0.135 m behind the face with sashes and rooms behind; shop glazing at y 0.10 with recess side glass; lane wall 3 arched ground and 2 flat upper windows; rear door and window; parapet sunk panels are closed 0.05 m recesses (verified by rays).",
+  "coplanar_scan": "1 mm and 5 mm scans (measurements/coplanar_1mm.json, coplanar_5mm.json). Opposite-facing pairs are hidden contacts. The CLAY_INTERIOR|CLAY_SHOPFRONT same-facing partition at x=7.4 is hidden (renders/z_partition_through_window.png, z_partition_far.png). Visible same-facing flicker: the chimney flue only (BM4-P1-02).",
+  "phone_scale": "frieze slots visible as dark notches in e_ped_front and w_front; all other identity features legible on crops/phone_board_ref_vs_model.png."
+ },
+ "source_conflict_assessment": [
+  {
+   "conflict": "Lane-wall windows: the oblique reference shows openings along the lane wall that the street reference does not",
+   "assessment": "no conflict",
+   "note": "The lane-wall window frames start 9.23 m back (CLAY_FRAME and CLAY_GLASS at x below 0.4 span y 9.23-16.88), in the part of the lane wall that the street reference's viewpoint does not show; both references are satisfied."
+  },
+  {
+   "conflict": "Rear hip apex position in the top reference",
+   "assessment": "model choice reasonable",
+   "note": "The fitted top camera (measurements/fitted_camera_top2.json, mean error 10.3 px) leaves a 24 px residual at the rear hip apex, but the overlay crops/top_ref_with_model_hips.png shows the same L-of-hips topology around the deck; the ridge end is hard to locate in the reference, so this is not raised as a finding."
+  },
+  {
+   "conflict": "Chimney position along the lane wall",
+   "assessment": "model choice reasonable",
+   "note": "Model chimney 6.6-7.9 m back against about 7.3-10.3 m estimated from the references; within the uncertainty of the oblique estimate."
+  }
+ ],
+ "strengths": [
+  "Unmistakably the locked variant at phone scale: banded red/cream two-storey block with a green two-shop cast-iron shopfront and arched upper windows (crops/phone_board_ref_vs_model.png).",
+  "Fitted street, oblique and top cameras land facade and roof landmarks within about 10 px on average (measurements/fitted_cameras.json, fitted_camera_top2.json; crops/overlay_*.png).",
+  "Upper windows have real depth: 0.135 m reveals, sashes, glass and lit rooms behind (renders/c_win_pair.png, c_glass_close.png).",
+  "Roof plan matches the top reference: hipped L along the front and west round a gravel deck with skylights, hatches and vents, hidden behind the parapet from street eye level within about 40 m.",
+  "Clean mesh: no textures, no floaters, no degenerate or flipped triangles; entry step riser in stone and recessed doors at the backs of the entries."
+ ],
+ "independent_evidence_dir": "artifacts/bm/v004/independent-review/",
+ "independent_render_views": [
+  "renders/c_chimney_lane.png",
+  "renders/c_chimney_roof.png",
+  "renders/c_corner_e_obl.png",
+  "renders/c_corner_w_front.png",
+  "renders/c_corner_w_obl.png",
+  "renders/c_cornice.png",
+  "renders/c_deck.png",
+  "renders/c_deck_wall.png",
+  "renders/c_entry_left.png",
+  "renders/c_entry_right.png",
+  "renders/c_entry_step.png",
+  "renders/c_glass_close.png",
+  "renders/c_hip_e.png",
+  "renders/c_hip_rear.png",
+  "renders/c_hip_w.png",
+  "renders/c_lace.png",
+  "renders/c_lane_win_close.png",
+  "renders/c_lane_windows.png",
+  "renders/c_parapet_above.png",
+  "renders/c_party_base.png",
+  "renders/c_pedestal.png",
+  "renders/c_plinth_lane.png",
+  "renders/c_rear_door.png",
+  "renders/c_rear_window.png",
+  "renders/c_shop_obl.png",
+  "renders/c_skylight_lane.png",
+  "renders/c_win_pair.png",
+  "renders/c_win_pair_obl.png",
+  "renders/e_ped_front.png",
+  "renders/e_ped_left.png",
+  "renders/fit_oblique.png",
+  "renders/fit_street.png",
+  "renders/fit_top.png",
+  "renders/w_east_ortho.png",
+  "renders/w_front.png",
+  "renders/w_front_corner.png",
+  "renders/w_front_east.png",
+  "renders/w_front_ortho.png",
+  "renders/w_lane_ortho.png",
+  "renders/w_rear_east.png",
+  "renders/w_rear_ortho.png",
+  "renders/w_rear_side.png",
+  "renders/w_top_ortho.png",
+  "renders/w_top_persp.png",
+  "renders/z_chimney_far.png",
+  "renders/z_chimney_far2.png",
+  "renders/z_east_mortar_far.png",
+  "renders/z_lobby_door_far.png",
+  "renders/z_mosaic_far.png",
+  "renders/z_partition_far.png",
+  "renders/z_partition_through_window.png",
+  "renders/z_paving_far.png",
+  "renders/z_rear_door_far.png",
+  "renders/z_shopdoor_far.png",
+  "renders/z_skylight_far.png"
+ ]
+}

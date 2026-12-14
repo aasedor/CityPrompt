@@ -18,7 +18,7 @@ export function ZoningLabelsControls({ state, onInspect }: { state: ZoningLabels
   return <section aria-label="Land use" className="max-w-sm space-y-3 rounded-2xl border border-[#151515]/20 bg-[#fffdf6]/95 p-3 text-[#151515] shadow-lg backdrop-blur-sm">
     <header className="flex items-center gap-2.5">
       <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#151515]/15 bg-[#e7eee8]"><MapIcon size={17} strokeWidth={1.8} /></span>
-      <div><h3 className="text-sm font-bold">Land-use map</h3><p className="text-[10px] font-semibold uppercase tracking-widest text-[#5c554d]">Existing · City of Calgary</p></div>
+      <div><h3 className="text-sm font-bold">Land Use Map</h3><p className="text-[10px] font-semibold uppercase tracking-widest text-[#5c554d]">Existing · City of Calgary</p></div>
     </header>
     <label className={`flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[#151515]/15 px-3 py-2 text-xs font-semibold ${!available ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-[#edf2ec]'} ${state.enabled ? 'bg-[#e7eee8]' : 'bg-white/80'}`}>
       Show land-use map
@@ -52,7 +52,7 @@ export function ZoningLabelsControls({ state, onInspect }: { state: ZoningLabels
           {guide.map(([key, entry]) => <div key={key} className="py-2.5">
             <dt className="flex items-center gap-2 font-semibold"><span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-sm border border-black/20" style={{ backgroundColor: entry.color }} /><span className="break-words">{entry.label}</span></dt>
             <dd className="mt-1 pl-5 text-[11px] leading-relaxed text-[#5c554d]">{entry.description}</dd>
-            {onInspect && <dd className="pl-5"><button type="button" disabled={!state.fill || state.fillOpacity <= 0} onClick={() => onInspect(entry.id)} className="min-h-11 text-left text-[11px] font-semibold text-[#37594b] underline disabled:opacity-40">Explore buildings and parks for {entry.label}</button></dd>}
+            {onInspect && <dd className="pl-5"><button type="button" disabled={!state.fill || state.fillOpacity <= 0} onClick={() => onInspect(entry.id)} className="min-h-11 text-left text-[11px] font-semibold text-[#37594b] underline disabled:opacity-40">Read district rules for {entry.label}</button></dd>}
           </div>)}
         </dl>
       </details>}

@@ -1,0 +1,968 @@
+{
+ "schema": "cityprompt.rlasm-independent-review@1",
+ "candidate": "mile-end-cafe-triplex-clay-v006",
+ "archetype_id": "mile_end_cultural_triplex",
+ "variant_id": "mile_end_cafe_ground",
+ "variant_index": 0,
+ "variant_label": "Cafe Ground Floor",
+ "model_path": "artifacts/me/v006/mile-end-cafe-triplex-clay-v006.glb",
+ "model_sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+ "model_bytes": 1967176,
+ "model_triangles": 36079,
+ "reviewer": "Independent AI reviewer with no builder context. I opened only the GLB, the three locked references, the builder renders and phone boards under artifacts/me/v006, tools/catalogue_mile_end_triplex_pilot/review.html (driven by my own render script), docs/RLASM_LATEST_METHOD.md, the catalogue entry in frontend/src/data/buildingArchetypes.json, my own v005 review files and my own renders and scripts. I did not open build.py, verify.py, boards.py, the pilot render.cjs, cameras.json, test_mile_end_triplex.py, README.md, candidate.json, prework-manifest.json, evidence/, integration/, or any build-report, prework-manifest or delivery-verification JSON under artifacts/me/.",
+ "reviewed_utc": "2026-12-03T00:37:10Z",
+ "method": "RLASM 6.1",
+ "scope": "architectural clay only; not keeper, runtime or publication approval",
+ "holistic_review_performed": true,
+ "decision": "architectural_clay_pass",
+ "architectural_clay_pass": true,
+ "keeper_approval": false,
+ "runtime_approval": false,
+ "publication_approval": false,
+ "unresolved_p0": 0,
+ "unresolved_p1": 0,
+ "unresolved_p2": 2,
+ "counts": {
+  "P0": 0,
+  "P1": 0,
+  "P2": 2
+ },
+ "summary": "Repeat review answering the v005 refusal. Both P1s are fixed and match the references: the corner glazed room is now 3.1 m of three-pane glass turning the corner behind the side rail with only a 0.7 m brick end wall, and the side street has three window bays plus a 1.2 m recessed balcony bay over a recessed entry. All eight v005 P2s are resolved. Two small optional P2s remain: the azulejo panels read near-white, and the roof slab sits about 0.2 m high. Geometry is clean: no textures, no degenerate or inverted faces, every pane has a room behind it, no see-through holes in the envelope, the roof edge is closed on all four sides and ground contact is sound.",
+ "prior_findings_status": [
+  {
+   "id": "MEV5-P1-01",
+   "status": "resolved",
+   "note": "Tile panel x 8.80-10.30 (1.50 m); room front glass x 10.36-13.44 at y 1.535 in three panes (mullions at 11.34-11.40 and 12.40-12.46) with a transom at 8.67-8.73; side glass at x 13.465 from y 1.56 to 3.74 in two panes behind the side rail; brick end wall at y 3.80 only x 13.50-14.20. Through my fitted oblique camera the tile east edge projects to x 655 px and the room glass east edge to 792 px, against my v005 reading of the reference room front at 655 -> 790 px. Street and oblique comparisons now show the glazing turning the corner behind the rail as in both references."
+  },
+  {
+   "id": "MEV5-P1-02",
+   "status": "resolved",
+   "note": "Side glass in three window bays (y 5.51-6.39, 7.81-8.69, 10.11-10.99 upper; 5.31-6.59, 7.61-8.89, 9.91-11.19 ground) with tile panels under the upper windows; north bay y 11.90-13.50 recessed 1.20 m (decks x 13.0-14.2 at 3.4 and 6.5, glazed doors at x 12.885, solid guards x 14.11-14.19 to 1.07 m) over a recessed glazed entry; string courses run across; end pier y 13.50-14.00. Projected through my fitted camera the three bays fall at 906/940/970 px and the recess at 986-1003 px, against the reference tile panels at ~900/932/962 px and recess ~985-1012 px."
+  },
+  {
+   "id": "MEV5-P2-01",
+   "status": "resolved (small residual recorded as MEV6-P2-02)",
+   "note": "Slab edge now 0.30 m (9.65-9.95), 0.10 m proud and 0.20 m over the corner loggia (ray-cast from all four sides); ledge 9.95-10.20; parapet 10.20-10.72 with coping to 10.78; west face is brick to the ledge (party side, not visible in any reference)."
+  },
+  {
+   "id": "MEV5-P2-02",
+   "status": "resolved",
+   "note": "Mural now a haloed friar with cowl, cord, book and a lily stem under an arched field with ornament line and spandrel rosettes; the lily reads as a star-tipped staff at distance, acceptable for clay."
+  },
+  {
+   "id": "MEV5-P2-03",
+   "status": "resolved",
+   "note": "Mortar on the loggia west reveal (158 triangles), corner end wall (158), both west-bay reveals (238 each), both side-recess reveals (238 each) and all parapet faces (606), plus the stair house (326). Reveals carry bed joints only, which read as stripes at close range; not graded."
+  },
+  {
+   "id": "MEV5-P2-04",
+   "status": "resolved",
+   "note": "Liners now stop 0.30 m inside every reveal (x 3.9 at the west bay, x 8.5 behind the loggia, y 1.8 behind the tile panel, y 4.1 behind the end wall, x 12.7 at the side recess); no liner edge lands on a reveal face and no dashed line shows in close renders (renders/zoom_reveals.png)."
+  },
+  {
+   "id": "MEV5-P2-05",
+   "status": "resolved",
+   "note": "Upper partitions y 7.00-7.10 land on the pier between side windows (6.39 and 7.81); ground partition y 9.40-9.50 lands between openings (8.89 and 9.91); x 7.2-7.3 upper partition meets the rear wall between rear windows."
+  },
+  {
+   "id": "MEV5-P2-06",
+   "status": "resolved",
+   "note": "West-bay ground glass at y 1.235, recessed 1.2 m under the balconies with lined brick reveals and a lit room behind."
+  },
+  {
+   "id": "MEV5-P2-07",
+   "status": "resolved for brick and ledge (tile panels recorded as MEV6-P2-01)",
+   "note": "Brick #a88b6d reads buff-tan; CLAY_LEDGE #6d7ea6 with a dark blue (#2f4d8f) grid reads as the blue tiled slope of the references."
+  },
+  {
+   "id": "MEV5-P2-08",
+   "status": "resolved",
+   "note": "Mural layers step 10 mm (y -0.05 frame box face, -0.06 field, -0.07 figure, -0.08 details, -0.085 small dots); mortar 5 mm proud. No flicker in any review render; runtime camera distances remain a runtime check."
+  }
+ ],
+ "inspected_files": [
+  {
+   "path": "artifacts/me/v006/mile-end-cafe-triplex-clay-v006.glb",
+   "role": "candidate model (exact GLB under review)",
+   "sha256": "c945ce005e05aa2783d2c81c5f5b25259b30e657f805cf8f5429c5ee776604bb",
+   "bytes": 1967176,
+   "inspection": "Hashed (matches the brief); parsed the glTF JSON (17 nodes/meshes, one per CLAY_* material, 0 images, 0 textures, 36,079 triangles); loaded every primitive into the authoring frame with my own loader; reimported through review.html for my own reviewer renders (listed in reviewer_renders); numeric checks of components, winding, coplanar overlaps, decal offsets, mortar placement, interior liners, partitions, glass-to-room depth, see-through holes, roof-edge closure and each of the nine builder change claims."
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0.png",
+   "role": "locked reference: street view (front)",
+   "sha256": "d6741c3b18e42f5b8c060e1b0794e616d5be12ecd512f0eaed22b1ba4eb14bc7",
+   "bytes": 1440416,
+   "inspection": "Hashed myself (unchanged). Confirmed verticals are vertical (mural frame left edge at x 375-376 px from y 260 to 415), then profiled the slab edges at x 700-760 px to measure the roof edge against the two loggia decks; side-by-side with the builder match_front for the corner room and side elevation."
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0_angle_60.jpg",
+   "role": "locked reference: oblique",
+   "sha256": "59680ae760643211bf7502dd28774da39651524e1875ce588ac20b9f059b96f9",
+   "bytes": 959229,
+   "inspection": "Hashed myself (unchanged). Gridded crops of the loggia corner, west end and north end of the side elevation; rendered the v006 model through my own fitted camera (from the v005 review: 9 landmarks, RMS 9.2 px, f 1040 px) and compared the corner room and side bays side-by-side and by projected positions."
+  },
+  {
+   "path": "frontend/public/archetypes/buildings/mile-end-cultural-triplex/variant_0_angle_90.jpg",
+   "role": "locked reference: roof view (top)",
+   "sha256": "0befc272b06628b3e36723dd78278b0002e09e02dc96ea91f56f1b874d16f351",
+   "bytes": 852918,
+   "inspection": "Hashed myself (unchanged). Compared with my top orthographic render and the builder match_top blend: ledge on front, west and east, parapet set back and on the wall line at the back, stair house back-left, two units south and two east of it."
+  },
+  {
+   "path": "tools/catalogue_mile_end_triplex_pilot/review.html",
+   "role": "shared review renderer",
+   "sha256": "f2af47dded2aa9d6ffaea6994bf603e3fe193f1216248914177ad6ea9c03f98f",
+   "bytes": 5347,
+   "inspection": "Hashed (unchanged from the v005 review, where it was read in full); used unchanged via Playwright/Chromium (SwiftShader) for all reviewer renders, driven by my own scripts/render.cjs."
+  },
+  {
+   "path": "docs/RLASM_LATEST_METHOD.md",
+   "role": "method",
+   "sha256": "c684ca1c9d9a6442ecb3247051e91936342f5e00e412e9213c46ad0b2373c2c0",
+   "bytes": 28335,
+   "inspection": "RLASM 6.1 gates, P0/P1/P2 grading and the architectural-clay scope; read in the v005 review and applied unchanged."
+  },
+  {
+   "path": "frontend/src/data/buildingArchetypes.json",
+   "role": "catalogue entry (mile_end_cultural_triplex)",
+   "sha256": "a6d4e5268178de6fcc7329e066a58dca7bb930501a114e5b7b12db8bf2dbc662",
+   "bytes": 2381918,
+   "inspection": "Read the entry only: suggestedWidth_m 8, suggestedDepth_m 12, maxWidth_m 10, maxDepth_m 15, suggestedFloorHeight 3.2, prose about iron spiral stairs and ornamental cornices; variant 0 is mile_end_cafe_ground \"Cafe Ground Floor\"."
+  },
+  {
+   "path": "artifacts/me/v006/boards/phone-construction.png",
+   "role": "builder evidence: phone board",
+   "sha256": "e5f1886f0e893a3ba578abd3a88ae78f68a6fa267e0a5e2cd9559a3f6da50683",
+   "bytes": 1287119,
+   "inspection": "Viewed as builder evidence only, not as proof."
+  },
+  {
+   "path": "artifacts/me/v006/boards/phone-oblique.png",
+   "role": "builder evidence: phone board",
+   "sha256": "54b91f8439dad9910d75afb5e228ffa852246dc5d09b988fcae75331b917f686",
+   "bytes": 2123342,
+   "inspection": "Viewed as builder evidence only, not as proof."
+  },
+  {
+   "path": "artifacts/me/v006/boards/phone-roof.png",
+   "role": "builder evidence: phone board",
+   "sha256": "53bba679cd01cd4ac01ef9046514c5ed80b15bec9af521f73dd257eb8f868b64",
+   "bytes": 1522727,
+   "inspection": "Viewed as builder evidence only, not as proof."
+  },
+  {
+   "path": "artifacts/me/v006/boards/phone-street.png",
+   "role": "builder evidence: phone board",
+   "sha256": "827864faa0abcba5d0ce02055bbcd568ee542fa6c4a39641c9bea1169813ea4a",
+   "bytes": 2011064,
+   "inspection": "Viewed as builder evidence only, not as proof."
+  },
+  {
+   "path": "artifacts/me/v006/renders/match_front.png",
+   "role": "builder evidence: render",
+   "sha256": "f2875b2f738ae519641a757d23657a9560e70eb183eff4224edb8a53aed4ea64",
+   "bytes": 569383,
+   "inspection": "Viewed in full and side-by-side with variant_0.png (corner room, side elevation, roof edge). Treated as builder evidence only."
+  },
+  {
+   "path": "artifacts/me/v006/renders/match_oblique.png",
+   "role": "builder evidence: render",
+   "sha256": "bd4ad780af66953ab63591a0d3c1ce0d9701ee7c3ed680c6aff46f09b20ad599",
+   "bytes": 721813,
+   "inspection": "Viewed; compared with my own fitted-camera render. Treated as builder evidence only."
+  },
+  {
+   "path": "artifacts/me/v006/renders/match_top.png",
+   "role": "builder evidence: render",
+   "sha256": "e797709b252d30cfd47d6772998a45d716c17758d0175aa472b2dd2456003d78",
+   "bytes": 266877,
+   "inspection": "Blended 50/50 with variant_0_angle_90.jpg; the reference tilt means depth does not register, as the builder notes. Treated as builder evidence only."
+  },
+  {
+   "path": "artifacts/me/v006/renders/side_bay_close.png",
+   "role": "builder evidence: render",
+   "sha256": "a1347215cf3a5a179846531192d9cd3ce1ee5dc11da16ce6cdf5d40b190660b9",
+   "bytes": 915726,
+   "inspection": "Viewed; compared with my own side-bay renders. Treated as builder evidence only."
+  }
+ ],
+ "findings": [
+  {
+   "id": "MEV6-P2-01",
+   "severity": "P2",
+   "title": "Azulejo panels (loggia wall and under the side windows) read as plain near-white panels with a few blue stripes",
+   "evidence": "CLAY_TILE #c3cde0 panels (loggia x 8.80-10.30 at y 1.5 on both upper floors; side panels x 14.20-14.22 under each upper window) carry only 4-5 thin blue lines. In both references these panels are a dense blue-and-white pattern that reads mid-blue against the brick and is one of the identity cues of the loggia. renders/r_street_se.png, renders/close/c_loggia_se_mid.png, renders/m_reviewer_fit_oblique_corner_sbs.png, renders/cmp_street_ref_vs_buildermatch_right.png.",
+   "required_change": "Optional: darken the panel tone toward mid blue or add a denser clay-simple blue grid, like the ledge."
+  },
+  {
+   "id": "MEV6-P2-02",
+   "severity": "P2",
+   "title": "Roof slab edge sits about 0.2 m higher than the street-view reading",
+   "evidence": "variant_0.png has vertical verticals (mural frame left edge at x 375-376 px from y 260 to 415), so vertical scale is constant along a column. At x = 710/720/735 px the three slab edges have matching bands (face 11-13 px); corresponding-edge spacings are 175/176/178 px from lower to upper deck and 183/185/186 px from upper deck to roof (ratio 1.045-1.051, i.e. 3.24-3.26 m). With the model decks at 3.15-3.40 and 6.25-6.50 this puts the reference roof slab at about 9.50-9.75 m (face about 0.20-0.25 m), against the model 9.65-9.95 m. The builder reading (172 px deck to deck, 175 px to the underside, 193 px to the top) matches mine for the underside within about 0.1 m (I read 172-174 px), but the 193 px top includes the dark joint and part of the tiled ledge above the slab face (I read 183-186 px to the face top). So the builder top of about 10.0 m is high and my v005 figure of about 9.85 m was slightly high too. The difference is under 1/15 of a storey (about 11 px in the street view) and does not affect identity.",
+   "required_change": "Optional: lower the slab, ledge and parapet stack by about 0.15-0.2 m (slab about 9.50-9.75 m)."
+  }
+ ],
+ "source_conflict_assessment": [
+  {
+   "conflict": "Catalogue text describes a narrow ~8 x 12 m red-brick triplex with exterior iron spiral stairs and an ornamental cornice; the images show this modern buff-brick corner block.",
+   "assessment": "reasonable",
+   "note": "RLASM 6.1 lets locked pixels override conflicting prose. The catalogue entry is unchanged (suggestedWidth_m 8, suggestedDepth_m 12, spiral-stair and cornice prose) and must be reconciled before publication; not a clay defect."
+  },
+  {
+   "conflict": "At the chosen scale the people in the street view are about 2.2 m tall.",
+   "assessment": "reasonable",
+   "note": "3.1 m upper floor-to-floor heights agree with the slab and string-course cadence; the image people are not a reliable scale."
+  },
+  {
+   "conflict": "Catalogue allows at most 10 m of frontage; the model is 14.2 m.",
+   "assessment": "reasonable for clay, open for runtime",
+   "note": "Images govern the clay; the 14.2 x 14.0 m fixed native footprint is incompatible with maxWidth_m 10 and must be resolved before runtime or publication."
+  },
+  {
+   "conflict": "Depth taken as 14.0 m from the tilt-corrected roof view.",
+   "assessment": "reasonable",
+   "note": "Through my fitted oblique camera the side recess and end pier now land within 0-10 px of the reference; the depth and the side elevation within it both agree."
+  },
+  {
+   "conflict": "Builder reading of the roof slab (top near 10.0 m, from 172/175/193 px in the street view) disagrees with my v005 figure (about 9.85 m).",
+   "assessment": "partly reasonable",
+   "note": "Same features, same method: I reproduce the underside reading within about 0.1 m, but the 193 px top includes the dark joint and part of the tiled ledge above the slab face. Matching like edges gives a slab top of about 9.75 m, so both earlier top estimates were slightly high. Recorded as optional MEV6-P2-02; not blocking."
+  }
+ ],
+ "geometry_checks": {
+  "bounds_min_m": [
+   -0.03,
+   -1.5,
+   0.0
+  ],
+  "bounds_max_m": [
+   15.7,
+   14.05,
+   12.9
+  ],
+  "images": 0,
+  "textures": 0,
+  "triangles": 36079,
+  "components": 11681,
+  "components_by_material": {
+   "CLAY_PAVING": 2,
+   "CLAY_CONCRETE": 61,
+   "CLAY_BRICK": 27,
+   "CLAY_MORTAR": 10900,
+   "CLAY_TILE": 22,
+   "CLAY_TILE_BLUE": 104,
+   "CLAY_LEDGE": 1,
+   "CLAY_FRAME": 190,
+   "CLAY_RAIL": 300,
+   "CLAY_SIGN": 2,
+   "CLAY_DECK": 6,
+   "CLAY_ROOFING": 1,
+   "CLAY_EQUIPMENT": 4,
+   "CLAY_DOOR": 1,
+   "CLAY_FLOOR": 3,
+   "CLAY_INTERIOR": 23,
+   "CLAY_GLASS": 34
+  },
+  "degenerate_faces": 0,
+  "non_axis_aligned_faces": {
+   "count": 158,
+   "by_material": {
+    "CLAY_TILE_BLUE": 152,
+    "CLAY_LEDGE": 6
+   },
+   "note": "mural figure decals and the sloped tiled ledge only"
+  },
+  "winding_vs_stored_normals": "36079 of 36079 triangles agree with their stored normals (no inverted faces); every material is double-sided",
+  "coplanar_overlaps": {
+   "pairs_found": 1883,
+   "visible_risk": "stair-house door threshold coplanar with roofing at z 10.2 (0.25 m2, inside the door recess, no flicker seen); corner-room jamb side faces coplanar with the room liner at x 10.3 (7 cm strip behind glass)",
+   "remaining": "contact faces between touching parts (copings on parapets, units on roof, frames against reveals and sills, liners against partitions and floors, the mural frame box and tile panels against the brick); not visible"
+  },
+  "decal_offsets": "mural layers at y -0.05/-0.06/-0.07/-0.08/-0.085 m; mortar strips 5 mm proud; one 10 mm-proud lily-star decal is the only bbox-isolated part (flat, on the mural field)",
+  "glass_rooms": {
+   "panes": 34,
+   "all_have_room_behind": true,
+   "max_room_depth_m": 13.783,
+   "corner_room_front_depth_m": [
+    5.463,
+    5.463
+   ]
+  },
+  "see_through": {
+   "method": "magenta background, no ground, 11 orthographic directions including below",
+   "enclosed_background_regions": {
+    "st_below.png": 0,
+    "st_east.png": 5,
+    "st_front.png": 6,
+    "st_ne.png": 112,
+    "st_nw.png": 0,
+    "st_rear.png": 6,
+    "st_se.png": 0,
+    "st_se_low.png": 0,
+    "st_sw.png": 116,
+    "st_top.png": 0,
+    "st_west.png": 5
+   },
+   "interpretation": "enclosed background only between rail balusters and between the loggia side rail and the east wall; tinted pixels are glass on both sides of the cafe and the corner room (a real glazed corner); no slit or open seam in the envelope"
+  },
+  "roof_edge_closure": "horizontal rays at z 9.6-10.3 from all four sides hit slab, brick or ledge everywhere; slab 0.10 m proud generally and 0.20 m over the corner loggia; ledge slopes 9.95 -> 10.20 into the parapet base",
+  "ground_contact": "stone plinth z 0-0.35 on paving apron z 0-0.02; ground floor 0.16 m; every ground opening and the recessed west shop front and side entry seated on the plinth",
+  "builder_claims_verified": {
+   "corner_room": {
+    "tile_panels": [
+     [
+      [
+       8.8,
+       1.5,
+       3.4
+      ],
+      [
+       10.3,
+       1.5,
+       6.25
+      ]
+     ],
+     [
+      [
+       8.8,
+       1.5,
+       6.5
+      ],
+      [
+       10.3,
+       1.5,
+       9.65
+      ]
+     ]
+    ],
+    "front_glass": [
+     [
+      [
+       10.361,
+       1.535,
+       3.461
+      ],
+      [
+       13.439,
+       1.535,
+       6.189
+      ]
+     ],
+     [
+      [
+       10.361,
+       1.535,
+       6.561
+      ],
+      [
+       13.439,
+       1.535,
+       9.59
+      ]
+     ]
+    ],
+    "side_glass": [
+     [
+      [
+       13.465,
+       1.561,
+       3.461
+      ],
+      [
+       13.465,
+       3.74,
+       6.189
+      ]
+     ],
+     [
+      [
+       13.465,
+       1.561,
+       6.561
+      ],
+      [
+       13.465,
+       3.74,
+       9.59
+      ]
+     ]
+    ],
+    "end_wall": [
+     [
+      [
+       13.5,
+       3.8,
+       3.4
+      ],
+      [
+       14.2,
+       3.8,
+       6.25
+      ]
+     ],
+     [
+      [
+       13.5,
+       3.8,
+       6.5
+      ],
+      [
+       14.2,
+       3.8,
+       9.65
+      ]
+     ]
+    ]
+   },
+   "side_street": {
+    "recess_decks": [
+     [
+      [
+       13.0,
+       11.9,
+       3.4
+      ],
+      [
+       14.2,
+       13.5,
+       3.4
+      ]
+     ],
+     [
+      [
+       13.0,
+       11.9,
+       6.5
+      ],
+      [
+       14.2,
+       13.5,
+       6.5
+      ]
+     ]
+    ],
+    "recess_guards": [
+     [
+      [
+       14.13,
+       11.92,
+       3.4
+      ],
+      [
+       14.17,
+       13.48,
+       4.47
+      ]
+     ],
+     [
+      [
+       14.11,
+       11.92,
+       4.43
+      ],
+      [
+       14.19,
+       13.48,
+       4.47
+      ]
+     ],
+     [
+      [
+       14.13,
+       11.92,
+       6.5
+      ],
+      [
+       14.17,
+       13.48,
+       7.57
+      ]
+     ],
+     [
+      [
+       14.11,
+       11.92,
+       7.53
+      ],
+      [
+       14.19,
+       13.48,
+       7.57
+      ]
+     ]
+    ]
+   },
+   "roof": {
+    "slab": [
+     [
+      [
+       0.0,
+       -0.2,
+       9.65
+      ],
+      [
+       14.2,
+       1.2,
+       9.95
+      ]
+     ],
+     [
+      [
+       14.2,
+       -0.2,
+       9.65
+      ],
+      [
+       14.4,
+       0.0,
+       9.95
+      ]
+     ],
+     [
+      [
+       13.0,
+       0.0,
+       9.65
+      ],
+      [
+       14.4,
+       14.0,
+       9.95
+      ]
+     ],
+     [
+      [
+       14.2,
+       -0.2,
+       9.65
+      ],
+      [
+       14.4,
+       0.0,
+       9.95
+      ]
+     ],
+     [
+      [
+       8.8,
+       0.0,
+       9.65
+      ],
+      [
+       14.2,
+       3.8,
+       9.65
+      ]
+     ]
+    ],
+    "ledge": [
+     [
+      [
+       0.0,
+       0.0,
+       9.95
+      ],
+      [
+       14.2,
+       13.75,
+       10.2
+      ]
+     ]
+    ],
+    "parapets": [
+     [
+      [
+       0.7,
+       0.7,
+       10.2
+      ],
+      [
+       13.5,
+       0.95,
+       10.72
+      ]
+     ],
+     [
+      [
+       13.25,
+       0.95,
+       10.2
+      ],
+      [
+       13.5,
+       13.75,
+       10.72
+      ]
+     ],
+     [
+      [
+       0.7,
+       0.95,
+       10.2
+      ],
+      [
+       0.95,
+       13.75,
+       10.72
+      ]
+     ]
+    ],
+    "copings": [
+     [
+      [
+       0.67,
+       0.67,
+       10.72
+      ],
+      [
+       13.53,
+       0.98,
+       10.78
+      ]
+     ],
+     [
+      [
+       13.22,
+       0.98,
+       10.72
+      ],
+      [
+       13.53,
+       13.72,
+       10.78
+      ]
+     ],
+     [
+      [
+       0.67,
+       0.98,
+       10.72
+      ],
+      [
+       0.98,
+       13.72,
+       10.78
+      ]
+     ],
+     [
+      [
+       -0.03,
+       13.72,
+       10.72
+      ],
+      [
+       14.23,
+       14.03,
+       10.78
+      ]
+     ]
+    ],
+    "units": 4
+   },
+   "mural_layer_planes": [
+    [
+     "CLAY_TILE_BLUE",
+     -0.05
+    ],
+    [
+     "CLAY_TILE",
+     -0.06
+    ],
+    [
+     "CLAY_TILE_BLUE",
+     -0.07
+    ],
+    [
+     "CLAY_TILE",
+     -0.08
+    ],
+    [
+     "CLAY_TILE_BLUE",
+     -0.085
+    ]
+   ],
+   "mortar_triangles": {
+    "loggia_W_reveal x=8.8 (east-facing, y 0-1.5)": 158,
+    "corner end wall y=3.8 (south-facing)": 158,
+    "westbay E reveal x=3.6 (west-facing)": 238,
+    "westbay W reveal x=0.6 (east-facing)": 238,
+    "side recess S reveal y=11.9 (north-facing)": 238,
+    "side recess N reveal y=13.5 (south-facing)": 238,
+    "parapets z>10.2": 606,
+    "stair house z>10.8": 326
+   },
+   "partitions": [
+    [
+     [
+      0.3,
+      13.7,
+      3.4
+     ],
+     [
+      12.7,
+      13.7,
+      6.25
+     ]
+    ],
+    [
+     [
+      0.3,
+      13.7,
+      6.5
+     ],
+     [
+      12.7,
+      13.7,
+      9.65
+     ]
+    ],
+    [
+     [
+      0.3,
+      9.4,
+      0.15
+     ],
+     [
+      13.9,
+      9.5,
+      3.15
+     ]
+    ],
+    [
+     [
+      0.3,
+      7.0,
+      3.4
+     ],
+     [
+      6.5,
+      7.1,
+      6.25
+     ]
+    ],
+    [
+     [
+      8.4,
+      7.0,
+      3.4
+     ],
+     [
+      13.9,
+      7.1,
+      6.25
+     ]
+    ],
+    [
+     [
+      0.3,
+      7.0,
+      6.5
+     ],
+     [
+      6.5,
+      7.1,
+      9.65
+     ]
+    ],
+    [
+     [
+      8.4,
+      7.0,
+      6.5
+     ],
+     [
+      13.9,
+      7.1,
+      9.65
+     ]
+    ]
+   ],
+   "westbay_ground_glass": [
+    [
+     [
+      1.461,
+      13.885,
+      1.061
+     ],
+     [
+      2.539,
+      13.885,
+      2.339
+     ]
+    ],
+    [
+     [
+      0.66,
+      1.235,
+      0.211
+     ],
+     [
+      3.539,
+      1.235,
+      3.089
+     ]
+    ]
+   ],
+   "material_srgb": {
+    "CLAY_BRICK": "#a88b6d",
+    "CLAY_LEDGE": "#6d7ea6",
+    "CLAY_TILE": "#c3cde0",
+    "CLAY_TILE_BLUE": "#2f4d8f"
+   },
+   "verdict": "all nine change claims hold in the GLB; claim 3 heights hold as built, but my own reading of the reference puts the slab about 0.2 m lower (MEV6-P2-02)"
+  },
+  "reviewer_camera_fit_oblique": {
+   "camera_source": "reviewer v005 fit (9 landmarks, RMS 9.2 px, f 1040 px), unchanged",
+   "projections_v006": {
+    "tile_panel_W_8.8": [
+     597.1,
+     394.0
+    ],
+    "tile_panel_E_10.3": [
+     654.9,
+     407.4
+    ],
+    "room_glass_E_13.44": [
+     791.6,
+     438.3
+    ],
+    "side_tile1_centre": [
+     906.4,
+     407.4
+    ],
+    "side_tile2_centre": [
+     940.4,
+     373.5
+    ],
+    "side_tile3_centre": [
+     970.2,
+     343.8
+    ],
+    "side_recess_S_11.9": [
+     986.0,
+     328.0
+    ],
+    "side_recess_N_13.5": [
+     1003.4,
+     310.7
+    ],
+    "side_end_14.0": [
+     1008.5,
+     305.5
+    ]
+   }
+  }
+ },
+ "strengths": [
+  "Unmistakably the locked corner block at street, oblique and roof scale: buff brick, string courses, west recessed-balcony bay, tall friar mural, corner loggia over a wrap-round cafe, blue tiled ledge in front of a set-back parapet.",
+  "The corner room now matches both references: 1.5 m tile panel, three-pane glazed room front about 3.1 m wide, glazing turning the corner behind the side rail.",
+  "The side street now reads as in both references: three window bays with tile panels, then a recessed balcony bay with solid guards over a recessed entry, string courses running across, end pier.",
+  "Roof matches the roof view: ledge on front, west and east, parapet set back 0.70 m and on the wall line at the back, stair house back-left with its door on the south face, two units south and two east of it.",
+  "Brick joints now run on reveals and parapets; liners and partitions are placed so nothing reads wrongly through the glass; the west shop front is recessed as in the references.",
+  "Clean clay construction: no textures, no degenerate or inverted faces, no floating structure, roof edge closed on all four sides, 34 panes all with lit rooms behind."
+ ],
+ "reviewer_renders": [
+  "artifacts/me/v006/independent-review/renders/close/c_base_corner.png",
+  "artifacts/me/v006/independent-review/renders/close/c_cafe_corner.png",
+  "artifacts/me/v006/independent-review/renders/close/c_corner_room_east.png",
+  "artifacts/me/v006/independent-review/renders/close/c_corner_room_se.png",
+  "artifacts/me/v006/independent-review/renders/close/c_entrance.png",
+  "artifacts/me/v006/independent-review/renders/close/c_loggia_front_eye.png",
+  "artifacts/me/v006/independent-review/renders/close/c_loggia_inside.png",
+  "artifacts/me/v006/independent-review/renders/close/c_loggia_se_mid.png",
+  "artifacts/me/v006/independent-review/renders/close/c_loggia_soffit.png",
+  "artifacts/me/v006/independent-review/renders/close/c_mural_close.png",
+  "artifacts/me/v006/independent-review/renders/close/c_mural_front.png",
+  "artifacts/me/v006/independent-review/renders/close/c_mural_graze.png",
+  "artifacts/me/v006/independent-review/renders/close/c_rear_door.png",
+  "artifacts/me/v006/independent-review/renders/close/c_roof_edge_front.png",
+  "artifacts/me/v006/independent-review/renders/close/c_roof_ne.png",
+  "artifacts/me/v006/independent-review/renders/close/c_roof_nw.png",
+  "artifacts/me/v006/independent-review/renders/close/c_roof_se.png",
+  "artifacts/me/v006/independent-review/renders/close/c_roof_sw.png",
+  "artifacts/me/v006/independent-review/renders/close/c_side_bay_eye.png",
+  "artifacts/me/v006/independent-review/renders/close/c_side_bay_high.png",
+  "artifacts/me/v006/independent-review/renders/close/c_side_bay_into.png",
+  "artifacts/me/v006/independent-review/renders/close/c_side_ground.png",
+  "artifacts/me/v006/independent-review/renders/close/c_side_window.png",
+  "artifacts/me/v006/independent-review/renders/close/c_stairhouse.png",
+  "artifacts/me/v006/independent-review/renders/close/c_west_top.png",
+  "artifacts/me/v006/independent-review/renders/close/c_westbay.png",
+  "artifacts/me/v006/independent-review/renders/close/c_westshop.png",
+  "artifacts/me/v006/independent-review/renders/close/c_westshop_recess.png",
+  "artifacts/me/v006/independent-review/renders/cmp_street_ref_vs_buildermatch_right.png",
+  "artifacts/me/v006/independent-review/renders/grid_east_northedge.png",
+  "artifacts/me/v006/independent-review/renders/grid_obl_loggiacorner.png",
+  "artifacts/me/v006/independent-review/renders/grid_obl_westend.png",
+  "artifacts/me/v006/independent-review/renders/grid_st_loggiacorner.png",
+  "artifacts/me/v006/independent-review/renders/m_reviewer_fit_oblique.png",
+  "artifacts/me/v006/independent-review/renders/m_reviewer_fit_oblique_blend.png",
+  "artifacts/me/v006/independent-review/renders/m_reviewer_fit_oblique_corner_sbs.png",
+  "artifacts/me/v006/independent-review/renders/m_reviewer_fit_oblique_side_sbs.png",
+  "artifacts/me/v006/independent-review/renders/ovl_builder_match_front.png",
+  "artifacts/me/v006/independent-review/renders/ovl_builder_match_front_blend.png",
+  "artifacts/me/v006/independent-review/renders/ovl_builder_match_oblique.png",
+  "artifacts/me/v006/independent-review/renders/ovl_builder_match_oblique_blend.png",
+  "artifacts/me/v006/independent-review/renders/ovl_builder_match_top.png",
+  "artifacts/me/v006/independent-review/renders/ovl_builder_match_top_blend.png",
+  "artifacts/me/v006/independent-review/renders/r_east_ortho.png",
+  "artifacts/me/v006/independent-review/renders/r_front_ortho.png",
+  "artifacts/me/v006/independent-review/renders/r_oblique_se_high.png",
+  "artifacts/me/v006/independent-review/renders/r_oblique_sw_high.png",
+  "artifacts/me/v006/independent-review/renders/r_rear_ne_high.png",
+  "artifacts/me/v006/independent-review/renders/r_rear_nw_high.png",
+  "artifacts/me/v006/independent-review/renders/r_rear_ortho.png",
+  "artifacts/me/v006/independent-review/renders/r_street_se.png",
+  "artifacts/me/v006/independent-review/renders/r_top_ortho.png",
+  "artifacts/me/v006/independent-review/renders/r_west_ortho.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_below.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_east.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_front.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_ne.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_nw.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_rear.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_se.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_se_low.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_sw.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_top.png",
+  "artifacts/me/v006/independent-review/renders/seethrough/st_west.png",
+  "artifacts/me/v006/independent-review/renders/sheet_builder_boards.png",
+  "artifacts/me/v006/independent-review/renders/sheet_builder_sidebay_matchobl.png",
+  "artifacts/me/v006/independent-review/renders/sheet_loggia_inside_westshop.png",
+  "artifacts/me/v006/independent-review/renders/sheet_mural_roof.png",
+  "artifacts/me/v006/independent-review/renders/sheet_orthos.png",
+  "artifacts/me/v006/independent-review/renders/sheet_seethrough_ne_sw.png",
+  "artifacts/me/v006/independent-review/renders/sheet_side_base.png",
+  "artifacts/me/v006/independent-review/renders/sheet_stair_rear.png",
+  "artifacts/me/v006/independent-review/renders/sheet_top_match.png",
+  "artifacts/me/v006/independent-review/renders/zoom_east_northedge.png",
+  "artifacts/me/v006/independent-review/renders/zoom_reveals.png"
+ ],
+ "reviewer_scripts": [
+  "artifacts/me/v006/independent-review/scripts/claim_checks_v006.py",
+  "artifacts/me/v006/independent-review/scripts/geometry_checks.py",
+  "artifacts/me/v006/independent-review/scripts/glass_depth.py",
+  "artifacts/me/v006/independent-review/scripts/grid.py",
+  "artifacts/me/v006/independent-review/scripts/load.py",
+  "artifacts/me/v006/independent-review/scripts/overlay.py",
+  "artifacts/me/v006/independent-review/scripts/raycast.py",
+  "artifacts/me/v006/independent-review/scripts/render.cjs",
+  "artifacts/me/v006/independent-review/scripts/seethrough_check.py",
+  "artifacts/me/v006/independent-review/scripts/sheet.py",
+  "artifacts/me/v006/independent-review/scripts/views_close.json",
+  "artifacts/me/v006/independent-review/scripts/views_fit.json",
+  "artifacts/me/v006/independent-review/scripts/views_main.json",
+  "artifacts/me/v006/independent-review/scripts/views_seethrough.json",
+  "artifacts/me/v006/independent-review/scripts/winding_check.py",
+  "artifacts/me/v006/independent-review/scripts/write_review_v006.py"
+ ],
+ "reviewer_data": [
+  "artifacts/me/v006/independent-review/geometry_checks_raw.json",
+  "artifacts/me/v006/independent-review/glass_depth.json",
+  "artifacts/me/v006/independent-review/seethrough_check.json",
+  "artifacts/me/v006/independent-review/claim_checks.json",
+  "artifacts/me/v006/independent-review/winding_check.json",
+  "artifacts/me/v006/independent-review/fit_oblique_v006_projections.json"
+ ]
+}

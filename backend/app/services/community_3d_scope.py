@@ -65,6 +65,14 @@ def physical_community_3d_zones(zones: Iterable[Any]) -> list[Any]:
     ]
 
 
+def has_legacy_plan_roles(zones: list[Any]) -> bool:
+    """Legacy planner scopes label every physical zone with a standard role."""
+    return len(zones) >= 2 and all(
+        (zone.properties or {}).get("_plan_role") in ("building", "open_space", "street")
+        for zone in zones
+    )
+
+
 def _zone_geometry(zone: Any) -> BaseGeometry:
     geometry = getattr(zone, "geometry", None)
     if isinstance(geometry, BaseGeometry):

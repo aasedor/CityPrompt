@@ -35,6 +35,12 @@ function resourceFor(asset: StreetAsset): Resource {
   }
   return resource;
 }
+export async function loadVerifiedStreetScene(asset: StreetAsset): Promise<Group> {
+  const resource = resourceFor(asset);
+  await resource.promise;
+  if (resource.error) throw resource.error;
+  return resource.scene!;
+}
 export function verifyStreetAssets(assets: StreetAsset[]): void {
   const pending = assets.map(resourceFor);
   const failed = pending.find(resource => resource.error);

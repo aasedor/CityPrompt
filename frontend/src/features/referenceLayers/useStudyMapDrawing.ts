@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useViewerStore } from '@/store';
 import type { ReferenceLayer } from './api';
+import { snapStudyPoint, studyMetadata, studyZones } from './zoningStudy';
+import type { Position } from './zoningLabels';
+
+export interface StudyOutline {
+  id: string;
+  points: Position[];
+  move: (points: Position[]) => void;
+}
 
 export interface StudyMapDrawing {
   begin: (accept: (points: number[][]) => boolean, cancel: () => void) => void;
   cancel: () => void;
   preview: (layer: ReferenceLayer | null) => void;
   onSelect?: (handler: ((id: string | null) => void) | null) => void;
+  editOutline?: (outline: StudyOutline | null) => void;
 }
 
 /** Reuse the globe's polygon picking, touch controls and vertex undo. Complete
@@ -20,6 +29,12 @@ export function useStudyMapDrawing(projectId: string | undefined) {
   const onSelect = useCallback((handler: ((id: string | null) => void) | null) => { selection.current = handler; }, []);
   const select = useCallback((id: string | null) => { selection.current?.(id); }, []);
   const [layer, preview] = useState<ReferenceLayer | null>(null);
+  const [outline, editOutline] = useState<StudyOutline | null>(null);
+  const snap = useMemo(() => {
+    const boundary = layer && studyMetadata(layer)?.boundaryCoordinates;
+    const rings = studyZones(layer ?? undefined).flatMap(zone => zone.rings);
+    return (point: Position) => boundary ? snapStudyPoint(point, boundary, rings) : point;
+  }, [layer]);
   const cancel = useCallback(() => {
     const previous = pending.current;
     pending.current = null;
@@ -52,6 +67,6 @@ export function useStudyMapDrawing(projectId: string | undefined) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [cancel]);
   useEffect(() => () => { pending.current = null; setTool(null); }, [projectId, setTool]);
-  const controls = useMemo(() => ({ begin, cancel, preview, onSelect }), [begin, cancel, onSelect]);
-  return { controls, complete, layer, editing: layer !== null, select };
+  const controls = useMemo(() => ({ begin, cancel, preview, onSelect, editOutline }), [begin, cancel, onSelect]);
+  return { controls, complete, layer, editing: layer !== null, select, outline, snap };
 }

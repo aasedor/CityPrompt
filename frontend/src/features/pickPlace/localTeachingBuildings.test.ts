@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Box3, BoxGeometry, Group, Mesh, Vector3 } from 'three';
-import { localTeachingBuildings, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
+import { localDeliveryBuildings, localTeachingBuildings, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
 import { CATALOGUE_ASSETS, validateRegistry } from './assetRegistry';
 import { CANONICAL_CHOICES } from './canonicalCatalogue';
-import { assetForZone, placementProperties } from './catalogue';
+import { assetForZone, placementPlanRequest, placementProperties } from './catalogue';
 import { nativeBuildingUrl } from './nativeBuildingContract';
 import { rectangleAt, resizeRectangleCorner } from './geometry';
 import { centreNativeClayClone } from '@/features/legoAssembly/nativeClayPlacement';
@@ -15,14 +15,33 @@ import type { SiteZone } from '@/types';
 vi.mock('./localTeachingBuildings', async () => {
   const actual = await vi.importActual<typeof import('./localTeachingBuildings')>('./localTeachingBuildings');
   return { ...actual, LOCAL_TEACHING_BUILDINGS: actual.localTeachingBuildings(true),
+    LOCAL_DELIVERY_BUILDINGS: actual.localDeliveryBuildings(true),
     LOCAL_TEACHING_LESSONS: actual.localTeachingLessons(true),
     LOCAL_TEACHING_HISTORY: actual.localTeachingHistory(true),
     LOCAL_TEACHING_STYLES: actual.localTeachingStyles(true) };
 });
 
 describe('seven exact local teaching buildings', () => {
+  it.each([
+    ['local_teaching_delivery_nordic_twin', '678a39f9f2ab3714876fca21c64dade7b33e445626c893de8e6728a9209c7c50'],
+    ['local_teaching_delivery_skybridge_commons', 'e9d4ba725d9233f0de0766b3c1b60397cebfaa1669870ac2550f26c81fc0aec2'],
+  ])('binds approved private trial model %s at fixed native size', (id, sha256) => {
+    const asset = CATALOGUE_ASSETS.find((candidate) => candidate.id === id);
+    expect(asset?.kind).toBe('object');
+    if (!asset || asset.kind !== 'object') throw new Error('Missing exact trial registration');
+    expect(asset.reshapeMode).toBe('fixed_native');
+    expect(asset.storeyProgram).toBeUndefined();
+    expect(placementPlanRequest(asset, asset.width, asset.depth)).toBeNull();
+    expect(CANONICAL_CHOICES.filter(choice => choice.placements.some(item => item.id === id))).toHaveLength(1);
+    const zone = { properties: placementProperties(asset) };
+    expect(nativeBuildingUrl(zone)).toContain(`/${sha256}.glb`);
+    zone.properties.pick_place_model_revision = 'unreviewed';
+    expect(nativeBuildingUrl(zone)).toBeUndefined();
+  });
+
   it('exposes precisely the reviewed seven in development only', () => {
     expect(localTeachingBuildings(false)).toEqual([]);
+    expect(localDeliveryBuildings(false)).toEqual([]);
     expect(localTeachingBuildings(true)).toHaveLength(7);
     expect(new Set(LOCAL_TEACHING_BUILDINGS.map(a => a.id)).size).toBe(7);
     expect(LOCAL_TEACHING_BUILDINGS.some(a => /shoebox/i.test(a.id))).toBe(false);

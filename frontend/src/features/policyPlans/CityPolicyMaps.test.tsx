@@ -14,7 +14,6 @@ import { useCityPolicyMaps } from "./useCityPolicyMaps";
 import { CityPolicyMapsPanel } from "./CityPolicyMapsPanel";
 import { CityPolicyDetailsCard } from "./CityPolicyDetailsCard";
 import { CITY_PLAN_MAPS, readCityPlanPreferences } from "./citywidePlans";
-import { TRANSPORT_ASSETS } from './transportVectors';
 
 const transitSnapshot = { type: 'FeatureCollection', network: 'transit', retrieved: '2026-10-07',
   sources: { city: { url: 'https://data.calgary.ca/resource/qseb-xcrr.geojson', featureCount: 1 } }, featureCount: 1,
@@ -52,36 +51,38 @@ function App() {
 }
 
 describe("City-wide plan maps", () => {
-  it('defaults to vectors, shares the transit download, and restores PDF comparison per project', async () => {
+  it('opens all official sheets by default, retains explicit vector choices and shares the City network', async () => {
     const { result, rerender } = renderHook(({ project }) => useCityPolicyMaps(project), {
       initialProps: { project: 'vector-pilot' }, wrapper: TestWrapper,
     });
+    expect(result.current.layers.filter(l => l.map.group !== 'TRANSIT').every(l => l.format === 'pdf')).toBe(true);
+    expect(result.current.layers.filter(l => l.map.group === 'TRANSIT').every(l => l.format === 'vector')).toBe(true);
     act(() => result.current.setEnabled('ctp-2', true));
+    await waitFor(() => expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.data?.id).toBe('ctp-2'));
+    expect(fetchMap.mock.calls.every(([url]) => !url.endsWith('/transit.geojson'))).toBe(true);
+
+    act(() => result.current.setFormat('ctp-2', 'vector'));
     await waitFor(() => expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.vectorData).toEqual(transitSnapshot));
-    expect(fetchMap).toHaveBeenCalledWith(`${TRANSPORT_ASSETS}/transit.geojson`, expect.anything());
+    act(() => result.current.setFormat('mdp-2', 'vector'));
     act(() => result.current.setEnabled('mdp-2', true));
-    expect(fetchMap).toHaveBeenCalledTimes(1);
+    expect(fetchMap.mock.calls.filter(([url]) => url.endsWith('/transit.geojson'))).toHaveLength(1);
     act(() => result.current.inspect('ctp-2::test-hub'));
     expect(result.current.selectedFeature?.properties.category).toBe('hub');
     expect(result.current.selectedSnapshot?.sources.city.url).toContain('calgary.ca');
-    act(() => result.current.setFormat('ctp-2', 'pdf'));
-    await waitFor(() => expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.data?.id).toBe('ctp-2'));
-    expect(result.current.selectedFeature).toBeUndefined();
-    expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.vectorData).toBeUndefined();
     rerender({ project: 'another' });
-    expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.format).toBe('vector');
-    rerender({ project: 'vector-pilot' });
     expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.format).toBe('pdf');
-    act(() => result.current.setFormat('ctp-2', 'vector'));
-    expect(fetchMap).toHaveBeenCalledTimes(2);
-    act(() => result.current.inspect('ctp-2::test-hub'));
-    act(() => result.current.setOpacity('ctp-2', 0));
+    rerender({ project: 'vector-pilot' });
+    expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.format).toBe('vector');
+    expect(readCityPlanPreferences(localStorage.getItem('cityprompt:city-policy:v1:vector-pilot'))['ctp-2'].format).toBe('vector');
+    act(() => result.current.setFormat('ctp-2', 'pdf'));
+    expect(result.current.layers.find(l => l.map.id === 'ctp-2')?.vectorData).toBeUndefined();
     expect(result.current.selectedFeature).toBeUndefined();
   });
 
   it('retries a failed vector snapshot without switching to the PDF', async () => {
     fetchMap.mockRejectedValueOnce(new Error('Offline'));
     const { result } = renderHook(() => useCityPolicyMaps('retry-vector'), { wrapper: TestWrapper });
+    act(() => result.current.setFormat('mdp-2', 'vector'));
     act(() => result.current.setEnabled('mdp-2', true));
     await waitFor(() => expect(result.current.layers[1].error).toBe(true));
     act(() => result.current.retry('mdp-2'));

@@ -1,4 +1,15 @@
-# Classroom starter v1
+# Classroom release checks
+
+The current preflight uses 'starter-v2.json' and packages it in
+'backend/app/data/classroomReleaseStarterV2.json'. Run the commands below
+with frontend dependencies installed. The preflight reads the production
+picker, verifies its exact renderer methods and revisions, and checks the
+native street roster and recipes in both applications. See
+[December runtime evidence](../../docs/CLASSROOM_RUNTIME_REVIEW_2026-12-13.md).
+The v1 model installer still owns its three original library paths for
+saved projects. Do not substitute its installation report for v2 preflight.
+
+## Historical classroom starter v1
 
 `starter-v1.json` owns the finite first-release roster: three buildings, three
 streets and three parks. It locks existing model, module, texture and reference
@@ -14,12 +25,16 @@ python scripts/classroom_release.py preflight --public-root <deployed-public-dir
 python scripts/classroom_release.py preflight --public-root <deployed-public-directory> --require-release
 ```
 
-`sync` updates the frontend/backend generated copies. `check` checks schema,
-identity and parity; it does not read asset bytes. `preflight` checks every locked
-dependency and distinguishes missing files, unhydrated LFS pointers and revision
-mismatches. JSON/text locks normalize line endings, binary locks do not.
-`--require-release` additionally requires accepted runtime reviews and packaged
-sources. It intentionally fails while integration remains unfinished.
+`sync` writes the current frozen roster to `backend/app/data/classroomReleaseStarterV2.json`
+for the API readiness check. The frontend and backend `classroomStarter.json`
+files serve their expanded runtime catalogues and follow the catalogue registration workflow.
+`check` validates the frozen roster, its packaged copy and the runtime recipe mirrors.
+`preflight` checks the selected runtime revisions and each dependency's byte count and SHA-256.
+Text locks normalize line endings. Binary locks require the original bytes.
+`--require-release` also reads the actual production picker through the frontend catalogue
+audit, checks each placement and revision, and requires the recorded review evidence.
+Install the frontend dependencies to run this check. API readiness accepts the resulting
+version 2 receipt only when its checked bindings, byte locks and native recipe data agree.
 
 In a sparse checkout, include the manifest's repository dependencies and public
 paths (prefixed with `frontend/public/`) before selective `git lfs pull`/checkout.

@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>City Prompt · Curb returns</title>
+<style>*{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#193c33;background:#faf9f3}main{display:grid;grid-template-columns:minmax(240px,320px) 1fr;height:100dvh}aside{padding:22px;overflow:auto}label{display:block;margin-top:18px;font-weight:600}select,input{width:100%;padding:7px;font:inherit}svg{background:#d6e1cd;width:100%;height:100%;min-height:0}p{line-height:1.45}h1{font-size:25px}@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:48dvh 1fr}svg{grid-row:1}}</style>
+<main><aside><h1>Curb return study</h1><label for="road">Through street</label><select id="road">
+<option value="6.5,0">Calgary local</option><option value="19.6,6" selected>Four-lane arterial (50)</option><option value="20,6">Four-lane arterial (70)</option><option value="30,9">Six-lane arterial</option></select>
+<label for="angle">Collector crossing angle</label><select id="angle"><option>60</option><option selected>90</option><option>120</option></select>
+<label for="corner">Edit corner</label><select id="corner"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+<label for="radius">Physical radius · <output id="value"></output></label><input type="range" id="radius" min="0" max="15" step=".5" value="6">
+<p id="result"></p><p>Gold marks the selected curb. White bars show conceptual crossings beyond the curb returns. Dimensions are in metres.</p><p>The starting 6 m radius is an editable study assumption. Vehicle swept paths, accessibility and traffic controls require separate checks.</p></aside><svg id="plan" viewBox="-44 -44 88 88" role="img" aria-label="Four corners with individually adjustable circular curb returns"></svg></main>
+<script>
+const field=id=>document.getElementById(id);
+const radii=[6,6,6,6];
+const add=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t];
+const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+function draw(){
+ const [width,median]=field('road').value.split(',').map(Number);
+ const angle=Number(field('angle').value)*Math.PI/180;
+ const selected=Number(field('corner').value);
+ const dirs=[0,angle,Math.PI,Math.PI+angle].map(a=>[Math.cos(a),Math.sin(a)]);
+ const halves=[width/2,3.3,width/2,3.3];
+ const normal=d=>[-d[1],d[0]];
+ const corners=dirs.map((d,i)=>{
+   const j=(i+1)%4,e=dirs[j],p=add([0,0],normal(d),halves[i]),q=add([0,0],normal(e),-halves[j]);
+   const vertex=add(p,d,cross(add(q,p,-1),e)/cross(d,e));
+   const interior=Math.acos(dot(d,e)),t=radii[i]/Math.tan(interior/2);
+   return {v:vertex,a:add(vertex,d,t),b:add(vertex,e,t),t};
+ });
+ const outline=corners.map((c,i)=>{
+   const j=(i+1)%4;
+   return 'L '+c.a+' '+(radii[i]?'A '+radii[i]+' '+radii[i]+' 0 0 0 ':'L ')+c.b+
+     ' L '+add(add([0,0],dirs[j],85),normal(dirs[j]),-halves[j])+' L '+add(add([0,0],dirs[j],85),normal(dirs[j]),halves[j]);
+ }).join(' ');
+ const start=add(add([0,0],dirs[0],85),normal(dirs[0]),halves[0]);
+ let svg='<path d="M '+start+' '+outline+' Z" fill="#4d5557" stroke="#ede5d4" stroke-width=".5"/>';
+ for(let i=0;i<4;i++){
+   const d=dirs[i],n=normal(d),h=halves[i],c=corners[i],last=corners[(i+3)%4];
+   const station=Math.max(dot(c.a,d),dot(last.b,d))+2;
+   const m=i%2===0?median:0;
+   const rectangle=(along,across,length,w,color)=>{
+     const pts=[[along,across],[along+length,across],[along+length,across+w],[along,across+w]].map(([s,v])=>add(add([0,0],d,s),n,v));
+     return '<polygon points="'+pts.join(' ')+'" fill="'+color+'"/>';
+   };
+   if(m){svg+=rectangle(station+1.5,-m/2,85,m,'#829064')+rectangle(station-1.5,-m/2,3,m,'#c8c1ae');}
+   for(const [lo,hi] of (m?[[-h,-m/2],[m/2,h]]:[[-h,h]])){
+     const count=Math.max(1,Math.round((hi-lo)/.9)),step=(hi-lo)/count;
+     for(let k=0;k<count;k++)svg+=rectangle(station-1.5,lo+(k+.25)*step,3,step/2,'#fff9e7');
+   }
+   const label=add(add(c.v,d,2),dirs[(i+1)%4],2);
+   svg+='<text x="'+label[0]+'" y="'+label[1]+'" fill="#193c33" style="paint-order:stroke;stroke:#faf9f3;stroke-width:.65" font-size="2.3">'+String.fromCharCode(65+i)+'</text>';
+ }
+ const c=corners[selected],r=radii[selected];
+ if(r)svg+='<path d="M '+c.a+' A '+r+' '+r+' 0 0 0 '+c.b+'" fill="none" stroke="#ebb749" stroke-width=".65"/>';
+ field('plan').innerHTML=svg;field('radius').value=r;field('value').textContent=r+' m';
+ field('result').textContent='The curve meets each straight curb '+c.t.toFixed(1)+' m from their projected intersection.';
+}
+for(const id of ['angle','road','corner'])field(id).onchange=draw;
+field('radius').oninput=()=>{radii[Number(field('corner').value)]=Number(field('radius').value);draw();};draw();
+</script></html>

@@ -29,6 +29,7 @@ def building_contact_geometry(zone, geometry):
         getattr(zone, "zone_type", None) not in ("building", "residential")
         or p.get("native_plot_axes") is not True
         or p.get("native_home_plot") is True
+        or p.get("building_fit") is not None
         or geometry.geom_type != "Polygon"
         or len(geometry.interiors)
     ):

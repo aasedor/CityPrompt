@@ -8,21 +8,26 @@ import { isSurfacePath } from './streetConnectionProblem';
 /** Preserve working junctions, including their full sidewalk/road patch. A
  * touching street polygon alone is not evidence of a usable intersection. */
 export function streetEditConnectionCheck(zone: SiteZone, zones: SiteZone[]) {
+  // Footpath links are optional. Keep the road arms of a mixed junction
+  // connected even if the student moves the path away from it.
+  if (isSurfacePath(zone)) return () => true;
+  const pathIds = new Set(zones.filter(isSurfacePath).map(item => item.id));
+  const roadIds = (node: { zoneIds: readonly string[] }) => node.zoneIds.filter(id => !pathIds.has(id));
   const required = detectConnectedStreetIntersections(zones).filter(node =>
-    node.zoneIds.includes(zone.id) && !node.zoneIds.every(id => zones.some(item => item.id === id && isSurfacePath(item)))
-      && resolveStreetJunctionLayout(node, zones));
+    node.zoneIds.includes(zone.id) && roadIds(node).length >= 2
+      && resolveStreetJunctionLayout(node, zones)).map(roadIds);
   return (candidate: SiteZone) => {
     if (!required.length) return true;
     const preview = { ...candidate, properties: { ...candidate.properties, junction_preview_candidate: true } };
     const next = zones.map(item => item.id === zone.id ? preview : item);
     const available = detectConnectedStreetIntersections(next, true).filter(node =>
-      node.zoneIds.includes(zone.id) && resolveStreetJunctionLayout(node, next));
+      node.zoneIds.includes(zone.id) && resolveStreetJunctionLayout(node, next)).map(roadIds);
     // Consume matches: two crossings of the same streets need two patches.
     return required.every(before => {
       // A complete T and a complete X both preserve the connection. Requiring
       // the old arm count clamps a deliberately shortened branch into a spur.
-      const index = available.findIndex(after => after.zoneIds.length === before.zoneIds.length
-        && before.zoneIds.every(id => after.zoneIds.includes(id)));
+      const index = available.findIndex(after => after.length === before.length
+        && before.every(id => after.includes(id)));
       if (index < 0) return false;
       available.splice(index, 1);
       return true;

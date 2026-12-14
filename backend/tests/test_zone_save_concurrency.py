@@ -198,7 +198,11 @@ async def test_authored_save_waits_for_durable_commit(
     monkeypatch.setattr(site_zones, "_invalidate_residual_landscape", AsyncMock())
     monkeypatch.setattr(site_zones, "_record_zone_history", AsyncMock())
     monkeypatch.setattr(
-        site_zones, "_snapshot_from_zone", lambda z: {"zone_type": z.zone_type, "properties": z.properties}
+        site_zones, "_snapshot_from_zone", lambda z: {
+            "zone_type": z.zone_type,
+            "properties": z.properties,
+            "coordinates": [[-114.06, 51.04], [-114.059, 51.04], [-114.059, 51.041], [-114.06, 51.04]],
+        }
     )
     monkeypatch.setattr(site_zones, "_zone_to_response", lambda z: {"id": str(z.id)})
     entered, release = asyncio.Event(), asyncio.Event()

@@ -959,7 +959,8 @@ async def _refund_render(db, user, reservation):
 
 
 @router.get("/image-models")
-async def image_models(user: User = Depends(require_auth)):
+async def image_models(user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+    from app.services import studio_budget
     from app.services.image_model_availability import get_image_model_availability
     from app.core.render_credits import effective_render_credit_balance
     from app.services.direct_3d_render import minimum_direct_3d_token_cost
@@ -979,7 +980,8 @@ async def image_models(user: User = Depends(require_auth)):
             and settings.direct_3d_street_view_context_enabled
             and settings.google_maps_api_key
         ),
-        "credit_balance": effective_render_credit_balance(user),
+        "credit_balance": (await studio_budget.budget(db, user))["available"]
+        if studio_budget.enrolled(user) else effective_render_credit_balance(user),
         "credit_exempt": is_admin_or_above(user),
         "models": [
             {**model, "minimum_credit_cost": minimum_direct_3d_token_cost(model["id"])}

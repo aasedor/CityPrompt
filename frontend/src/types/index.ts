@@ -149,8 +149,21 @@ export interface CustomStyleAttachment {
 }
 
 export interface SiteZoneProperties {
+  studio_design?: import('@/features/designCreator/design').Design;
+  /** Surveyed pedestrian strips on an imported model. Width is the full corridor in meters. */
+  authored_walk_profile?: {
+    version: 1;
+    paths: Array<{ width_m: number; points: [lng: number, lat: number, ellipsoidHeightM: number][] }>;
+  };
+  site_boundary_role?: 'additional';
+  civic_destination_layers?: Record<string, boolean>;
+  /** Custom presentation label. Null uses the automatic map label. */
+  map_label?: string | null;
+  map_label_hidden?: boolean;
   /** When false, the underlying site surface shows around the model. */
   building_plot_landscaping?: boolean;
+  /** A newly drawn ground surface whose finish the student hasn't chosen yet. */
+  ground_surface_unassigned?: boolean;
   /** Display opacity of the site surface, independent of zoning map layers. */
   site_boundary_opacity?: number;
   /** Prepared site finish preset or a custom six-digit hex colour. */
@@ -553,6 +566,8 @@ export interface LockedLayers {
   green_spaces: number[];
 }
 
+export type PlanMapLabelEdit = Pick<SiteZoneProperties, 'map_label' | 'map_label_hidden'>;
+
 export interface SiteZone {
   id: string;
   project_id: string;
@@ -563,6 +578,8 @@ export interface SiteZone {
   properties?: SiteZoneProperties;
   /** The one authoritative redevelopment boundary for this project. */
   is_active_boundary?: boolean;
+  /** Saved site boundary area in the planning report's metric projection. */
+  site_area_m2?: number | null;
   sort_order: number;
   building_id?: string;
   building_ids?: string[];
@@ -658,7 +675,8 @@ export const ZONE_TYPE_CONFIG: Record<SiteZoneType, ZoneTypeConfig> = {
   },
   development_area: {
     label: 'Development Area',
-    color: '#C8A02A',       // APA Duplex/Medium-density Yellow-Brown
+    // Cyan, not the old yellow-brown: it read as the amber site boundary.
+    color: '#0891B2',
     icon: 'A',
     defaultProperties: { ground_texture: 'grass' },
   },

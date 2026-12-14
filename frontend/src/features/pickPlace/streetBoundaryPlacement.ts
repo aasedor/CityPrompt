@@ -1,4 +1,5 @@
 import type { SiteZone, SiteZoneProperties } from '@/types';
+import { siteBoundaryForFootprint } from '@/utils/siteBoundary';
 import { bufferLineToPolygon, parsePersistedCenterline } from '@/utils/roadGeometry';
 import { placementProblem } from './geometry';
 import { snapFootprintToSiteBoundary } from './siteBoundarySnapping';
@@ -30,6 +31,7 @@ function translatedProperties(properties: SiteZoneProperties, before: number[][]
 }
 
 export function snapStreetBoundaryPlacement(zone: SiteZone, zones: SiteZone[], boundary?: SiteZone | null) {
+  boundary = siteBoundaryForFootprint(zones, zone.coordinates, boundary ?? null);
   let properties = zone.properties ?? {};
   // Explicit public-road extensions keep their existing dedicated validator.
   if (properties.connect_to_public_road === true) {

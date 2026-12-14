@@ -1,0 +1,501 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '@/services/api';
+import { useAuthStore } from '@/store';
+import type { Mark } from './mark';
+import { fitsCourt, isCourt, isSculpted, readBrief, validDesign, type Design } from './design';
+
+type Quote = {
+  enabled: boolean;
+  model?: 'gpt-6.2-astra' | 'gpt-6.3-astra';
+  maximum: number;
+  available: number;
+  pending: number;
+  resets: string;
+  funded: boolean;
+  form_choice?: boolean;
+  sculpt_available?: boolean;
+  revision_available?: boolean;
+  research_available?: boolean;
+  reverse_available?: boolean;
+};
+type Research = {
+  landmark: string;
+  checked: number;
+  views: { view: string; feature: string; source: string }[];
+  check: string;
+};
+type Props = {
+  onReady?: (mode: 'manual' | 'generate' | 'revise') => void;
+  onResult?: (d: Design, charge: number) => void;
+  editing?: boolean;
+  review?: boolean;
+  cancelEdit?: () => void;
+  mark?: Mark;
+  sampling?: boolean;
+  design: Design;
+  brief: string;
+  projectId: string;
+  photos: File[];
+  setBusy: (value: boolean) => void;
+  apply: (d: Design) => void;
+  compare: (d: Design) => void;
+};
+const action =
+  'min-h-11 rounded-lg border border-slate-800 bg-white px-3 font-semibold text-slate-950 hover:bg-lime-100 disabled:opacity-50';
+export const suggestionLabels: Record<string, string> = {
+  form: 'Building form',
+  volumes: 'Building parts',
+  beds: 'Flower beds',
+  centre: 'Centre',
+  colour: 'Colour',
+  pathWidth: 'Path width',
+  entry: 'Entrance',
+  balconyStyle: 'Balcony style',
+  eaves: 'Roof edge',
+};
+export const suggestionValue = (v: unknown) =>
+  Array.isArray(v)
+    ? v.map((x) => x.plan + ' · ' + x.skin).join(', ')
+    : v === undefined
+      ? '—'
+      : typeof v === 'boolean'
+        ? v
+          ? 'Yes'
+          : 'No'
+        : String(v);
+
+export function suggestionChanges(original: Design, proposed: Design) {
+  // The saved straight block has no form property. Compare in both directions.
+  const fields = (d: Design): Record<string, unknown> =>
+    d.kind === 'building' && d.version === 2 ? { ...d, form: d.form ?? 'straight block' } : d;
+  const before = fields(original);
+  return Object.entries(fields(proposed))
+    .filter(
+      ([key, value]) =>
+        JSON.stringify(value) !== JSON.stringify(before[key]) &&
+        (!isSculpted(proposed) ||
+          ['form', 'use', 'entry', 'volumes', 'width', 'depth', 'storeys'].includes(key)),
+    )
+    .map(([key, value]) => ({ key, before: before[key], value }));
+}
+export function StudioSuggestion({
+  design,
+  brief,
+  projectId,
+  photos,
+  setBusy,
+  apply,
+  compare,
+  onReady,
+  onResult,
+  editing,
+  review,
+  cancelEdit,
+  mark,
+  sampling,
+}: Props) {
+  const [quote, setQuote] = useState<Quote>();
+  const [idea, propose] = useState<{ design: Design; charged: number; research?: Research }>();
+  const [waiting, wait] = useState(false);
+  const [warning, warn] = useState('');
+  const [include, sendPhotos] = useState(false);
+  const [suggestForm, setSuggestForm] = useState(false);
+  const [change, setChange] = useState('');
+  const [receipt, setReceipt] = useState<{ design: Design; research: Research }>();
+  const [search, setSearch] = useState(false);
+  const [google, setGoogle] = useState(false);
+  const [refresh, update] = useState(0);
+  const gate = useRef(false);
+  const path = '/api/v1/model-library/projects/' + projectId + '/studio-';
+  const student = useAuthStore((s) => s.user?.id);
+  useEffect(() => {
+    let current = true;
+    api
+      .get<Quote>(path + 'quote')
+      .then(({ data }) => {
+        if (!current) return;
+        setQuote(data);
+        if (data.enabled) {
+          const state = useAuthStore.getState();
+          if (state.user && state.user.id === student)
+            state.setUser({ ...state.user, render_credits: data.available });
+        }
+      })
+      .catch(() => {
+        if (current && refresh > 0)
+          warn('The credit balance could not be refreshed. Reopen the creator before another request.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [path, student, refresh]);
+  useEffect(() => {
+    sendPhotos(false);
+    setSearch(false);
+    setGoogle(false);
+  }, [photos]);
+  useEffect(() => {
+    setSuggestForm(false);
+    setSearch(false);
+    setGoogle(false);
+  }, [design]);
+  useEffect(() => {
+    propose(undefined);
+    setChange('');
+  }, [design, brief, photos]);
+  useEffect(() => {
+    if (!editing) setChange('');
+  }, [editing]);
+  const available =
+    !!quote?.enabled && !!quote.sculpt_available && design.kind === 'building' && design.version === 2;
+  useEffect(() => {
+    onReady?.(!available ? 'manual' : quote?.revision_available ? 'revise' : 'generate');
+  }, [available, quote?.revision_available, onReady]);
+  if (!quote?.enabled) return null;
+  // Earlier servers offered only 6.3 and omitted the model from the quote.
+  const model = quote.model ?? 'gpt-6.3-astra';
+  const enough = quote.funded && quote.available >= quote.maximum && !quote.pending;
+  const selected = available || include ? photos : [];
+  const formAvailable =
+    quote.form_choice && design.kind === 'building' && design.version === 2 && fitsCourt(design);
+  const sculpt = available;
+  const canResearch = !editing && sculpt && !!quote.research_available && selected.length > 0;
+  const research = canResearch && search;
+  // Size changes in the brief must work even without first clicking Apply description.
+  const parsed = sculpt && !editing ? readBrief(design, brief) : undefined;
+  const dimensions = parsed?.design;
+  const request =
+    dimensions?.kind === 'building' && design.kind === 'building'
+      ? {
+          ...design,
+          width: dimensions.width,
+          depth: dimensions.depth,
+          storeys: dimensions.storeys,
+          use: dimensions.use,
+          entry: dimensions.entry,
+        }
+      : design;
+  const sizeErrors = parsed?.issues.filter((v) => /^(Storeys|Width|Depth|Use metres)/.test(v)) ?? [];
+  const allowForm = formAvailable && suggestForm && !sculpt;
+  const canSend =
+    enough &&
+    !sampling &&
+    !warning &&
+    !sizeErrors.length &&
+    validDesign(request) &&
+    (!isSculpted(design) || available) &&
+    (editing
+      ? !!(mark && change.trim() && quote.revision_available && isSculpted(design))
+      : !!(brief.trim() || selected.length));
+  async function submit() {
+    if (!canSend || !quote || gate.current) return;
+    gate.current = true;
+    setBusy(true);
+    wait(true);
+    warn('');
+    try {
+      const data = new FormData();
+      data.append('request_id', crypto.randomUUID());
+      data.append('brief', editing ? change.trim() : brief);
+      if (editing && mark) {
+        data.append('marked_view', mark.image);
+        data.append('target', JSON.stringify(mark.target));
+      }
+      data.append('design', JSON.stringify(request));
+      data.append('maximum', String(quote.maximum));
+      data.append('model', model);
+      if (allowForm) data.append('suggest_form', 'true');
+      if (sculpt) data.append('sculpt', 'true');
+      if (research) data.append('research', 'true');
+      if (research && google && quote.reverse_available) data.append('reverse', 'true');
+      selected.forEach((file, i) => data.append('photos', file, 'photo-' + (i + 1)));
+      const result = await api.post(path + 'suggestion', data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: research ? 195000 : 95000,
+      });
+      const draft = result.data.design;
+      if (
+        !validDesign(draft) ||
+        draft.kind !== design.kind ||
+        draft.version !== design.version ||
+        isSculpted(draft) !== sculpt ||
+        (!allowForm && !sculpt && isCourt(draft) !== isCourt(design)) ||
+        draft.name !== design.name ||
+        draft.width !== request.width ||
+        draft.depth !== request.depth ||
+        (draft.kind === 'building' && request.kind === 'building' && draft.storeys !== request.storeys)
+      )
+        throw Error();
+      if (sculpt && onResult) {
+        setReceipt(result.data.research ? { design: draft, research: result.data.research } : undefined);
+        onResult(draft, result.data.charged);
+      } else propose({ design: draft, charged: result.data.charged, research: result.data.research });
+    } catch (e) {
+      const msg = (e as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
+      warn(
+        typeof msg === 'string'
+          ? msg
+          : 'We could not verify this request. Check your balance before trying again.',
+      );
+    } finally {
+      gate.current = false;
+      wait(false);
+      setBusy(false);
+      update((v) => v + 1);
+    }
+  }
+  const changes = idea ? suggestionChanges(design, idea.design) : [];
+  const researchInfo = idea?.research ?? (receipt?.design === design ? receipt.research : undefined);
+  return (
+    <section
+      aria-label="Optional AI suggestion"
+      className="mt-3 space-y-2 rounded-xl border border-teal-300 bg-teal-50 p-3 text-sm text-slate-900"
+    >
+      <h3 className="font-bold">
+        {editing
+          ? 'Edit the circled area'
+          : (model === 'gpt-6.2-astra' ? 'Astra 6.2' : 'Astra 6.3') + (available ? '' : ' suggestion')}
+      </h3>
+      <p className="text-xs">
+        {quote.available} credits available
+        {(!available || quote.pending > 0) && (
+          <>
+            {' '}
+            · {quote.pending} pending · Resets {quote.resets.slice(0, 10)} UTC
+          </>
+        )}
+      </p>
+      {warning && <p role="alert">{warning}</p>}
+      {warning && !waiting && (
+        <button
+          type="button"
+          className="underline"
+          onClick={() => {
+            warn('');
+            setQuote({ ...quote, funded: false });
+            update((v) => v + 1);
+          }}
+        >
+          Refresh balance
+        </button>
+      )}
+      {!editing && researchInfo && (
+        <div className="rounded-lg border border-teal-200 bg-white p-2 text-xs">
+          <strong>
+            {researchInfo.views.length
+              ? 'Likely match · ' + researchInfo.landmark
+              : 'Used your own photos only'}
+          </strong>
+          <p>
+            {researchInfo.checked} public images checked · {researchInfo.views.length} additional views used
+          </p>
+          <details open={review ? undefined : true}>
+            <summary className="cursor-pointer font-medium">Sources and design notes</summary>
+            {researchInfo.views.map((v) => (
+              <p className="mt-1" key={v.view}>
+                {v.source.startsWith('https://') && (
+                  <a
+                    className="font-semibold underline capitalize"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={v.source}
+                  >
+                    {v.view} source
+                  </a>
+                )}{' '}
+                · {v.feature}
+              </p>
+            ))}
+            {researchInfo.check && <p className="mt-1">{researchInfo.check}</p>}
+          </details>
+        </div>
+      )}
+      {review ? null : idea ? (
+        <div className="space-y-2">
+          <p role="status">
+            {idea.charged} credits used.{' '}
+            {changes.length
+              ? 'Review the suggested settings.'
+              : 'Your current design already matches the suggestion.'}
+          </p>
+          <ul>
+            {changes.map(({ key, value }) => (
+              <li key={key} className="capitalize">
+                {suggestionLabels[key] ?? key} · {suggestionValue(value)}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            {!!changes.length && (
+              <>
+                <button type="button" className={action} onClick={() => compare(idea.design)}>
+                  Compare in 3D
+                </button>
+                <button
+                  type="button"
+                  className={action}
+                  onClick={() => {
+                    apply(idea.design);
+                    propose(undefined);
+                  }}
+                >
+                  Use suggestion
+                </button>
+              </>
+            )}
+            <button type="button" className={action} onClick={() => propose(undefined)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {editing && (
+            <div className="space-y-2">
+              <p role="status" className="text-xs font-medium">
+                {mark
+                  ? 'Part ' + (mark.target.wing + 1) + ' · Storey ' + mark.target.level
+                  : 'Circle a part in the preview to begin.'}
+              </p>
+              <label className="block text-sm font-bold">
+                What should change?
+                <textarea
+                  rows={2}
+                  maxLength={900}
+                  value={change}
+                  onChange={(e) => setChange(e.target.value)}
+                  className="mt-1 block w-full rounded-lg border border-slate-400 p-2 font-normal"
+                  placeholder="Add the distinctive entrance arch"
+                />
+              </label>
+              <p className="text-xs">
+                One change per request. The main arch moves to the marked face. Roof, base, façade and colour
+                edits affect that whole part.
+              </p>
+            </div>
+          )}
+          <p className="text-xs">
+            {available
+              ? 'Submit sends your ' +
+                (editing ? 'marked 3D view, change request' : 'description') +
+                (selected.length
+                  ? ' and ' + selected.length + ' reference photo' + (selected.length > 1 ? 's' : '')
+                  : '') +
+                ' with the design to OpenAI.' +
+                (selected.length && !editing ? ' Only include photos you have permission to share.' : '')
+              : 'Sends the description and design settings to OpenAI. Review the result before applying it.'}
+          </p>
+          {sculpt && !editing && request.kind === 'building' && (
+            <p className="text-xs">
+              <strong>
+                {request.storeys} {request.storeys === 1 ? 'storey' : 'storeys'} · {request.width} ×{' '}
+                {request.depth} m
+              </strong>
+              . Your requested size takes priority over the photo. Unseen sides are estimates.
+            </p>
+          )}
+          {!!sizeErrors.length && <p role="alert">{sizeErrors.join(' ')}</p>}
+          {formAvailable && !sculpt && (
+            <label className="flex gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={suggestForm}
+                disabled={waiting}
+                onChange={(e) => setSuggestForm(e.target.checked)}
+              />
+              Suggest a building form (straight block or curved garden court)
+            </label>
+          )}
+          {!available && photos.length > 0 && (
+            <label className="flex gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={include}
+                onChange={(e) => {
+                  sendPhotos(e.target.checked);
+                  setSearch(false);
+                  setGoogle(false);
+                }}
+              />
+              Include {photos.length} reference {photos.length === 1 ? 'photo' : 'photos'} I have permission
+              to share
+            </label>
+          )}
+          {canResearch && (
+            <div className="space-y-2 border-t border-teal-200 pt-2 text-xs">
+              <label className="flex gap-2">
+                <input
+                  type="checkbox"
+                  checked={search}
+                  disabled={waiting}
+                  onChange={(e) => {
+                    setSearch(e.target.checked);
+                    setGoogle(false);
+                  }}
+                />
+                Find more views of this public building with OpenAI
+              </label>
+              {research && (
+                <p>
+                  Uses the first photo to identify a building and search by name. The search and suggestion
+                  share the {quote.maximum}-credit limit. Avoid private locations.
+                </p>
+              )}
+              {research && quote.reverse_available && (
+                <label className="flex gap-2">
+                  <input
+                    type="checkbox"
+                    checked={google}
+                    disabled={waiting}
+                    onChange={(e) => setGoogle(e.target.checked)}
+                  />
+                  Also send my first resized photo to Google for reverse image search
+                </label>
+              )}
+            </div>
+          )}
+          {(!available || !enough) && (
+            <p className="text-xs">
+              {quote.pending
+                ? 'A previous suggestion is pending. Ask your instructor to check it before trying again.'
+                : !quote.funded
+                  ? 'Class funding unavailable.'
+                  : !enough
+                    ? 'Insufficient credits.'
+                    : 'At least ' + (quote.available - quote.maximum) + ' credits will remain.'}{' '}
+              Manual edits are free.
+            </p>
+          )}
+          <button
+            className={
+              available
+                ? 'min-h-11 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-4 font-extrabold disabled:opacity-50'
+                : action
+            }
+            type="button"
+            disabled={!canSend || waiting}
+            onClick={() => void submit()}
+          >
+            {waiting
+              ? research
+                ? 'Checking views and building…'
+                : editing
+                  ? 'Updating model…'
+                  : available
+                    ? 'Creating model…'
+                    : 'Preparing suggestion…'
+              : (editing ? 'Submit change' : available ? 'Submit' : 'Get suggestion') +
+                ' · up to ' +
+                quote.maximum +
+                ' credits'}
+          </button>
+          {editing && (
+            <button type="button" className="ml-2 min-h-11 font-semibold underline" onClick={cancelEdit}>
+              Cancel
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

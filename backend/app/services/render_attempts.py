@@ -177,7 +177,11 @@ async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceR
         or sum(item.project_id == req.project_id for item in active) >= settings.direct_3d_project_queue_limit
     ):
         raise HTTPException(429, "The image queue is full. Your credits have not been charged. Try later.")
-    _check_credit_admission(user, token_cost)
+    from app.services import studio_budget
+    if studio_budget.enrolled(user):
+        studio_budget.check(await studio_budget.budget(db, user), token_cost)
+    else:
+        _check_credit_admission(user, token_cost)
     attempt = RenderAttempt(
         id=uuid.uuid4(),
         user_id=user.id,

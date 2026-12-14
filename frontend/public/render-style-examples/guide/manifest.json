@@ -1,0 +1,658 @@
+{
+  "version": 1,
+  "sources": {
+    "quay-street": {
+      "file": "quay-street.webp",
+      "original": "03-Quay-Garden-Walk-Exact-3D-Source.png",
+      "originalSha256": "f3c402d437ce6a93bf528730159e5f5851a47cb61e256621a49164fe072d0c25",
+      "previewSha256": "4fccf84eb116be6f598a7d2eab6a669fd5e13ffa23d08521d9aed7b8fcc674bd",
+      "originalPixels": [
+        1440,
+        836
+      ],
+      "previewPixels": [
+        960,
+        557
+      ],
+      "project": "Albert Quay Works | Royal Albert Dock",
+      "projectId": "f979f8ca-9984-4a6d-a408-e3320e9b600c",
+      "camera": {
+        "mode": "eye-level",
+        "label": "Eye level walking east along the greenway beside the public quay and brick frontage",
+        "east": -40,
+        "north": -42.1,
+        "heading": 65,
+        "pitch": 4.5,
+        "verticalFov": 43,
+        "cameraHeightAboveDatumM": 1.68,
+        "lng": 0.056922688471295904,
+        "lat": 51.50728181099533
+      },
+      "archive": "render-style-comparison-20261118/street/delivery-manifest.json"
+    },
+    "quay-plan": {
+      "file": "quay-plan.webp",
+      "original": "Albert-Quay-Works-North-up-Top-Down-Exact-3D-Source.png",
+      "originalSha256": "fe80fee3e103f356d66a21828393004d48c5040b5fc64abb3f8fa20358b022a0",
+      "previewSha256": "b12b179f9bca19288c9db7b4e82a8f9f12c9f9b9c4831510520593c9fd4b21bc",
+      "originalPixels": [
+        1440,
+        836
+      ],
+      "previewPixels": [
+        960,
+        557
+      ],
+      "project": "Albert Quay Works | Royal Albert Dock",
+      "projectId": "f979f8ca-9984-4a6d-a408-e3320e9b600c",
+      "camera": {
+        "projection": "orthographic",
+        "viewAngleFromVerticalDegrees": 0,
+        "heightAboveDatumM": 160,
+        "center": [
+          0.0575,
+          51.50737254042401
+        ],
+        "viewWidthM": 134.35406698564594,
+        "viewHeightM": 78,
+        "northUp": true
+      },
+      "archive": "render-style-comparison-20261118/street/top-down/delivery-manifest.json"
+    },
+    "quay-aerial": {
+      "file": "quay-aerial.webp",
+      "original": "02-Rail-to-Quay-Aerial-Exact-3D-Source.png",
+      "originalSha256": "2ab09158b7f2bbc89b48328be466d4d674f1454aeb5b20f44a9b02d89c1e40e0",
+      "previewSha256": "193f44a65d3846948e619f32337bc17e568bc9d9f27d9e8af166d89d3326cc7c",
+      "originalPixels": [
+        1440,
+        836
+      ],
+      "previewPixels": [
+        960,
+        557
+      ],
+      "project": "Albert Quay Works | Royal Albert Dock",
+      "projectId": "f979f8ca-9984-4a6d-a408-e3320e9b600c",
+      "camera": {
+        "mode": "aerial",
+        "label": "Steep aerial looking south-east across the housing, making court, quay path and dock",
+        "east": -54,
+        "north": 94,
+        "targetEast": 0,
+        "targetNorth": -25,
+        "targetHeight": 1,
+        "verticalFov": 34,
+        "cameraHeightAboveDatumM": 126,
+        "lng": 0.05672062943624947,
+        "lat": 51.50850441250449
+      },
+      "archive": "render-style-comparison-20261118/street/delivery-manifest.json"
+    },
+    "movie-source": {
+      "file": "movie-source.webp",
+      "original": "04-Garden-After-Rain-Exact-3D-Source.png",
+      "originalSha256": "0c7cd6f698a8866563f3f03744875c41894dd6e432a658d7296b164ec24b49f9",
+      "previewSha256": "ee156b2568e1e078921d69bf99d1d08902de90ac195424be9f9253047e511987",
+      "originalPixels": [
+        1440,
+        836
+      ],
+      "previewPixels": [
+        960,
+        557
+      ],
+      "project": "Tsukiji Exchange Courts",
+      "projectId": "7857f3d7-26d6-4e99-86c5-e7586fc9af59",
+      "camera": {
+        "mode": "eye-level",
+        "label": "Garden Court",
+        "lng": 139.77031590423414,
+        "lat": 35.66229310588862,
+        "height": 1.7,
+        "heading": 322,
+        "pitch": 5,
+        "verticalFov": 43
+      },
+      "archive": "movie-still-tsukiji-20261118/delivery-manifest.json"
+    }
+  },
+  "styles": [
+    {
+      "id": "photorealistic",
+      "file": "photorealistic.webp",
+      "original": "01-photorealistic-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "82f14e6aaabbdec38b7fe9f1d8c0b7236e36c17043c9218b17e3b487c9e98e8e",
+      "previewSha256": "50f978cd444162105ef632a9f781f6a64bf440357ca841e96f2ec78536337081",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-1.json",
+      "receiptSha256": "6c92c691c15b4d96d7bf0be42989dfd2ac6f46a4dff4c9216ab8757785c08a7f"
+    },
+    {
+      "id": "photomontage",
+      "file": "photomontage.webp",
+      "original": "02-photomontage-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "ab77c38ac9dc9d87edf418459e8901dc53dbabf77607d1fb54ab2830f4cb4c78",
+      "previewSha256": "1754005dae7ffa90f9330656fbd0c370c50a1e005f0042ad00a7435ae7ddd890",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-2.json",
+      "receiptSha256": "86ce6fe8ea84a53501add89b176a7423a20f419da9b90457e22a35744cfec8b9"
+    },
+    {
+      "id": "development",
+      "file": "development.webp",
+      "original": "03-development-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "c97764f308cb5d0cb314c1250fde416e1ae9d99084e61e3249dbc339fc10567c",
+      "previewSha256": "09a73c7317192e9fe6d8d9fbbb72724b098b860f138a8d5470c615ab20f33319",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-3.json",
+      "receiptSha256": "59aa55d5efce1bd61586fe6d8db804017ba1dc0abb527a370e363a2baa890844"
+    },
+    {
+      "id": "atmospheric",
+      "file": "atmospheric.webp",
+      "original": "04-atmospheric-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "b1bfcf34d79170544f79429797eb67fa6eb77b08dc237ba637b0faaf850fa063",
+      "previewSha256": "3555e152c0a4b76f5e3684eeeb9957bb5afd5c388a27b644889e2e38dc8309cd",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-4.json",
+      "receiptSha256": "d29aec5dedcdce869011d4630971e4a9d5687ffeb36f55bb68cf0dba54965da2"
+    },
+    {
+      "id": "winter",
+      "file": "winter.webp",
+      "original": "05-winter-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "a18a3b65fbc8d76b36f519bcec7b0861827d10a3c3a111ea23bf891bcda1f2f8",
+      "previewSha256": "7f2b38f4d7a7d4c6b07831c0bc72c36ba0c9f6ec758194f7e3c87b2bb43e97db",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-5.json",
+      "receiptSha256": "c52233765b4aaaef3e225421dcafff221f5a32dc92ef153c5c50178b0153557a"
+    },
+    {
+      "id": "night",
+      "file": "night.webp",
+      "original": "06-night-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "5f403cbdcb927f07992dea3173eff0f1bf1ff8e2a386c7e22ccbab610f198118",
+      "previewSha256": "770ec7d8438585745cf90dc63babdf9862155aac9d661ceba3ae379c91cdf960",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-6.json",
+      "receiptSha256": "e0b818949461da26a3b11c9b319f84864a36b8c68a70b3504bd258676fe39182"
+    },
+    {
+      "id": "survey",
+      "file": "survey.webp",
+      "original": "07-survey-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "77e156550daf7ee6922f54efeb3f8fe0efef85e07cf758cbb1eed79033157494",
+      "previewSha256": "40b3cd519aeaf87e132eaf85b8739b2498ef3af74212eb85fe1965dff011d440",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-7.json",
+      "receiptSha256": "2c7c8bbcbecd05b614a0aed79b3195f43bbc7a6a5ee7b02d204f6c818977d1b6"
+    },
+    {
+      "id": "documentary",
+      "file": "documentary.webp",
+      "original": "08-documentary-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "4348345c15ccf64c2a51c3e2acc2d4da6c341530ac1af37e7f9a1292670edce9",
+      "previewSha256": "e0d40594adef0adb0d393b68d9ec6df230cebc9f15a148a07d74b8b145072f82",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-8.json",
+      "receiptSha256": "b185817a7002b993cbc6dc559815379d5a3b1fc2035bcbbe04c624acc41d30b9"
+    },
+    {
+      "id": "watercolour",
+      "file": "watercolour.webp",
+      "original": "09-watercolour-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "ade6bc632602ac47663328671bb237396292b331e4d0abc061d0652bcb85d29d",
+      "previewSha256": "6162505fac063746cde5055f195cee672d0450973c3a051f3188e95db7c9a306",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-9.json",
+      "receiptSha256": "3bc0cba273e49305b7d7f5b254a7fa3f4bebc20bc310f201425c339b0de4a66a"
+    },
+    {
+      "id": "charcoal",
+      "file": "charcoal.webp",
+      "original": "10-charcoal-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "c40174820151e8026a8ab9fb194230feb176c79fea66cc63c8fdf1dd97119072",
+      "previewSha256": "dc3faa6032ff65b432214694168abfe85cd4c3085ac1ec0baf1a8fd8a86e4e4d",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-10.json",
+      "receiptSha256": "d44fb331b58e1f73ac1ebdf8b1cc4cbbcfadcc3c6ad124a792c769e527c9e270"
+    },
+    {
+      "id": "marker-render",
+      "file": "marker-render.webp",
+      "original": "11-marker-render-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "bf18b3ef306848b2cd689b1ed9965a2df3b871a1a5f645ac1ead355902125f5e",
+      "previewSha256": "f60d5e1d60a9a895baeaafacd6319787553eaa1c5f5961142b6e9fcce1b4b8dd",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-11.json",
+      "receiptSha256": "d2119d4aaeaab6fc400d1a8321e76f9a1bbfa353126c18c25fd31bb56209430d"
+    },
+    {
+      "id": "pen-and-ink",
+      "file": "pen-and-ink.webp",
+      "original": "12-pen-and-ink-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "5a3d632ea6cf4742c026d20dfe9fce18288f2a63777520bd5695c8f6ed3e0d93",
+      "previewSha256": "43bab3952fee6da82f1803bba00549571d00354e7602ef80860fad8a00a82fc3",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-12.json",
+      "receiptSha256": "7e1823e4b1bd68f944d200d56322ace034cebf1f8b231732dce2ed602bfdc360"
+    },
+    {
+      "id": "site-plan",
+      "file": "site-plan.webp",
+      "original": "01-site-plan-true-top-down-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "022b5a59f482460af2c5264c54347ae10573a2e9b4c368630d8f4a40e513e475",
+      "previewSha256": "b4bd45482c1e62c0508f40c74dc5061effe5e361e5f6cea85b2052bb51b8bca0",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-plan",
+      "viewType": "plan",
+      "receipt": "render-style-comparison-20261118/street/top-down/paid-slot-1.json",
+      "receiptSha256": "6c0c445c1c957479ff8e3ccfd174721d83b65daf9c404768453af5ebb1cdad30"
+    },
+    {
+      "id": "site-plan-photo",
+      "file": "site-plan-photo.webp",
+      "original": "02-site-plan-photo-true-top-down-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "fc2b8d837fc50d2e5ec523615d3f19476a4659b6980c84580484e372736da818",
+      "previewSha256": "b7c1d104b30b1ea79ab9fbdb72cab6d13bcbfc5c170063aa6a425b30bcf58898",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-plan",
+      "viewType": "plan",
+      "receipt": "render-style-comparison-20261118/street/top-down/paid-slot-2.json",
+      "receiptSha256": "e337a14dbbc59f7f7d618034b25e3d71be90d930c86fafad5e2b33d772f90ee5"
+    },
+    {
+      "id": "blueprint",
+      "file": "blueprint.webp",
+      "original": "03-blueprint-true-top-down-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "8abf6de750068a121ed02882120b01c00e42d802dd679747cb8ba0b3d2728b55",
+      "previewSha256": "f69cb7cf1d7f82c2c39a559c4fea281ed143656f99e8b9d6d57e2d32152910b8",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-plan",
+      "viewType": "plan",
+      "receipt": "render-style-comparison-20261118/street/top-down/paid-slot-3.json",
+      "receiptSha256": "80d94485132a680f44733cda79f7a98ecea3a1287e053f68ff990f89955cd2fd"
+    },
+    {
+      "id": "site-plan-watercolor",
+      "file": "site-plan-watercolor.webp",
+      "original": "04-site-plan-watercolor-true-top-down-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "fd71e71b2618377a76c4211f9cb46692d1e09734ba1f849a8aa930b064265f05",
+      "previewSha256": "0239d3d0935c25b82d62e3a2a6a4ac19fa396672e91081d7a608616ec93a89d4",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-plan",
+      "viewType": "plan",
+      "receipt": "render-style-comparison-20261118/street/top-down/paid-slot-4.json",
+      "receiptSha256": "3d8744eb75d2aecd580caf5113d2b4bca6c88b60a4852718cd9350f77b40b65c"
+    },
+    {
+      "id": "isometric",
+      "file": "isometric.webp",
+      "original": "17-isometric-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "68dd414dfb6e97cc7ebabd61f423617ddf46656d4d5ffe79cb9c297e84aa273d",
+      "previewSha256": "c78cb1970f988117cc8c7cef2f6ee9a79e8e9e08622ffc83bda5d969b52b6e53",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "projection",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-17.json",
+      "receiptSha256": "9ac21b23a0dc441195d9bd0b34aee5872f40ee5dcdd08f5434e97a26f838a1eb",
+      "additionalSource": {
+        "cameraSource": "quay-aerial",
+        "original": "02-Rail-to-Quay-Aerial-Exact-3D-Source.png",
+        "originalSha256": "2ab09158b7f2bbc89b48328be466d4d674f1454aeb5b20f44a9b02d89c1e40e0",
+        "camera": {
+          "mode": "aerial",
+          "label": "Steep aerial looking south-east across the housing, making court, quay path and dock",
+          "east": -54,
+          "north": 94,
+          "targetEast": 0,
+          "targetNorth": -25,
+          "targetHeight": 1,
+          "verticalFov": 34,
+          "cameraHeightAboveDatumM": 126
+        }
+      }
+    },
+    {
+      "id": "clay-maquette",
+      "file": "clay-maquette.webp",
+      "original": "18-clay-maquette-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "042637ab9fc32b942f207abf3a45aea7f35a7c08ec248ae571980e5c44e65898",
+      "previewSha256": "96651b2561843ddd7a6b19085d3b3d98ceec63abcf9a3b898548d62f3d1badc7",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "projection",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-18.json",
+      "receiptSha256": "97ca6902bc6e9458efc31455e8e48017d69ed5a50df45e4f03b86d754a9bb058",
+      "additionalSource": {
+        "cameraSource": "quay-aerial",
+        "original": "02-Rail-to-Quay-Aerial-Exact-3D-Source.png",
+        "originalSha256": "2ab09158b7f2bbc89b48328be466d4d674f1454aeb5b20f44a9b02d89c1e40e0",
+        "camera": {
+          "mode": "aerial",
+          "label": "Steep aerial looking south-east across the housing, making court, quay path and dock",
+          "east": -54,
+          "north": 94,
+          "targetEast": 0,
+          "targetNorth": -25,
+          "targetHeight": 1,
+          "verticalFov": 34,
+          "cameraHeightAboveDatumM": 126
+        }
+      }
+    },
+    {
+      "id": "woodblock",
+      "file": "woodblock.webp",
+      "original": "19-woodblock-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "fab4f1c8ea8074781d85fff0188539e9b0dcf531bf26a4dad0f1670a205e7501",
+      "previewSha256": "fb8a9b0106f7abcad06e229a7495e99b92b3b9f53955075bed767795d5c226a9",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-19.json",
+      "receiptSha256": "00813b30d9cf095a7b2462a85baca0e6ea8696fc192f9b2a9096db722df41b3e"
+    },
+    {
+      "id": "collage",
+      "file": "collage.webp",
+      "original": "20-collage-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "851e06720d7ae1e81a134fa6795c91af823cd3d2d58126b4f34e48a0fd275d45",
+      "previewSha256": "32ee031755a2e82ac71f64bc887c849846f3e25061ad586939800990bb75eb9a",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-20.json",
+      "receiptSha256": "e3a1b9c642e0d58ea5d7608fc56dc7a0be2ab8dbb8e2eb663f4989619038328f"
+    },
+    {
+      "id": "risograph",
+      "file": "risograph.webp",
+      "original": "21-risograph-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "58b831df3c61e300cde074bfc24d5e7b5283211c91a2b317e40fd58fc277a6df",
+      "previewSha256": "a5defc11c89ef318d9438cfad9e48bc52f0fc1430ce8b4eac77cb294c2a6e7d2",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-21.json",
+      "receiptSha256": "8b7f6f2ab406bbe830d5eeb6be2c1bb2484739f20deff213405a9c166bbaf479"
+    },
+    {
+      "id": "pixel-art",
+      "file": "pixel-art.webp",
+      "original": "22-pixel-art-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "9b3f8b467a6e41cb8b480d2755acb5eee1528729ff5c09d106d37cc64e5cd602",
+      "previewSha256": "fee40721877fbea4c7acf3c33595048219c15892515d1a40a9a20fc80980b4d9",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "render-style-comparison-20261118/street/paid-slot-22.json",
+      "receiptSha256": "94ccae3a9484b888c452b50f356548c0076fe6fe9f7d6ddf37eead680fa714ef"
+    },
+    {
+      "id": "after-rain",
+      "file": "after-rain.webp",
+      "original": "01-After-Rain-Street-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "bd0ac1bdc530e3aab354ab48770bd4656eb91e8a03862425121e93a3311abfca",
+      "previewSha256": "d8f46da5efe93cfd79ce465d70a4fb79bb802951c6380f7f3695d6aff1934b68",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "seasonal-render-aesthetics-20261118/paid-slot-1.json",
+      "receiptSha256": "8eb66d61e30bd44cdf64333fbf9e0a114966564f65f1a9f47f4ecd3b149245cd"
+    },
+    {
+      "id": "autumn",
+      "file": "autumn.webp",
+      "original": "03-Autumn-Street-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "7814292c509d3a04db16e2cf4ae9c30ae95f3c503274497f19077ba727bfe93b",
+      "previewSha256": "26434f04bb435d5725db772633a246c73c609791851f64aa524309e04db45f8b",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "quay-street",
+      "viewType": "street",
+      "receipt": "seasonal-render-aesthetics-20261118/paid-slot-3.json",
+      "receiptSha256": "22c8afbde2202197f820ee578bf9c0e88955c58ca815a3fa906f8a7742010e6d"
+    },
+    {
+      "id": "movie-still",
+      "file": "movie-still.webp",
+      "original": "01-Movie-Still-Tsukiji-Street-GPT-Image-2.6-Sunburst-Original.png",
+      "originalSha256": "517b6372d85e9104720fc9f3dc773b7c4106a3e0120dbf672f5992411d2aa37b",
+      "previewSha256": "470e9c85bdad65facaeee395cc7629c1624f6e092e6045578d88171591040b52",
+      "originalPixels": [
+        1920,
+        1120
+      ],
+      "previewPixels": [
+        960,
+        560
+      ],
+      "model": "gpt-image-2.6-sunburst",
+      "cameraSource": "movie-source",
+      "viewType": "street",
+      "receipt": "movie-still-tsukiji-20261118/paid-slot-1.json",
+      "receiptSha256": "5502854774b422a2f6351fe4c813e02dd192e28a56ed5e01deb86a0d6d3dd744"
+    }
+  ],
+  "aliases": {
+    "human-scale": "photorealistic",
+    "clay-model": "clay-maquette"
+  }
+}

@@ -5,6 +5,7 @@ import { CANONICAL_CHOICES } from '@/features/pickPlace/canonicalCatalogue';
 import type { PlaceAsset } from '@/features/pickPlace/assetRegistry';
 import { matchCatalogue, rulesForZone, RULES_REVIEWED_AT } from './matching';
 import type { CatalogueMatch, ZoneInspection } from './types';
+import { DistrictBylawGuide } from './DistrictBylawGuide';
 
 export const ZONING_CATALOGUE_BUILDINGS = [...new Map(CANONICAL_CHOICES.filter(c => c.domain === 'building')
   .flatMap(c => c.placements).filter((a): a is PlaceAsset => a.kind === 'object' && a.zoneType === 'building')
@@ -67,6 +68,20 @@ export function CatalogueMatches({ zone }: { zone: ZoneInspection }) {
   </div>;
 }
 
+function CardBody({ zone }: { zone: ZoneInspection }) {
+  const [catalogue, setCatalogue] = useState(false);
+  const hasCatalogue = Boolean(rulesForZone(zone));
+  if (catalogue && hasCatalogue) return <>
+    <button type="button" onClick={() => setCatalogue(false)} className="mb-3 min-h-11 text-xs font-semibold underline">← District rules</button>
+    <CatalogueMatches zone={zone} />
+  </>;
+  return <>
+    <DistrictBylawGuide zone={zone} />
+    {hasCatalogue && <button type="button" onClick={() => setCatalogue(true)}
+      className="mt-3 min-h-11 w-full rounded-xl border border-[#151515] bg-[#c9ff3d] px-3 text-sm font-semibold">Which catalogue buildings and parks fit?</button>}
+  </>;
+}
+
 function MatchRow({ row, source }: { row: CatalogueMatch; source: string }) {
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const park = row.asset.zoneType === 'green_space';
@@ -95,7 +110,7 @@ function MatchRow({ row, source }: { row: CatalogueMatch; source: string }) {
 export function ZoningCatalogueCard({ zone, onClose }: { zone: ZoneInspection | null; onClose: () => void }) {
   const heading = useId();
   const card = useRef<HTMLElement>(null);
-  const key = zone ? `${zone.layerId ?? 'city'}:${zone.id}` : null;
+  const key = zone ? `${zone.layerId ?? 'city'}:${zone.id}:${zone.district?.designation ?? ''}:${zone.district?.bylaw ?? ''}` : null;
   useEffect(() => { if (key) card.current?.focus({ preventScroll: true }); }, [key]);
   if (!zone) return null;
   return <section ref={card} role="region" aria-labelledby={heading} tabIndex={-1}
@@ -103,9 +118,9 @@ export function ZoningCatalogueCard({ zone, onClose }: { zone: ZoneInspection | 
     className="absolute bottom-16 right-3 z-40 max-h-[72vh] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-[#151515]/25 bg-[#fffdf6] text-[#151515] shadow-2xl focus:outline-none sm:bottom-20 sm:right-4">
     <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-stone-200 bg-[#fffdf6] p-4">
       <span aria-hidden className="mt-1 h-5 w-5 shrink-0 rounded border border-black/20" style={{ backgroundColor: zone.color ?? '#fff7da' }} />
-      <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-widest text-stone-600">{zone.source}</p><h2 id={heading} className="mt-1 text-lg font-bold">{zone.district?.designation ?? zone.label}</h2><p className="text-xs text-stone-600">{zone.district?.description ?? 'Catalogue matches'}</p></div>
+      <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-widest text-stone-600">{zone.source}</p><h2 id={heading} className="mt-1 text-lg font-bold">{zone.district?.designation ?? zone.label}</h2><p className="text-xs text-stone-600">{zone.district?.description ?? 'District rules'}</p></div>
       <button type="button" aria-label="Close zoning catalogue" onClick={onClose} className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-stone-100"><X size={18} aria-hidden /></button>
     </header>
-    <div className="p-4"><CatalogueMatches key={key} zone={zone} /></div>
+    <div className="p-4"><CardBody key={key} zone={zone} /></div>
   </section>;
 }

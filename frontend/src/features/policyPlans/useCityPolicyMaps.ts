@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   readBrowserPreference,
   writeBrowserPreference,
@@ -12,9 +12,57 @@ import {
   type MapPreference,
   type PlanRaster,
 } from "./citywidePlans";
-import { TRANSPORT_ASSETS, parseTransportSnapshot, transportNetworkForMap } from './transportVectors';
+import { transportNetworkForMap } from './transportVectors';
+import { fetchPolicyTransport, policyTransportBounds, type PolicyTransportRequest, type PolicyTransportResult, type PolicyTransportSnapshot } from './policyTransportWindow';
+import { policyMapTextures } from './policyMapTextures';
 
-export function useCityPolicyMaps(projectId: string | undefined) {
+async function loadPolicyTransport(request: PolicyTransportRequest, signal: AbortSignal): Promise<PolicyTransportSnapshot> {
+  if (typeof Worker === 'undefined') return fetchPolicyTransport(request, signal);
+  signal.throwIfAborted();
+  const worker = new Worker(new URL('./policyTransport.worker.ts', import.meta.url), { type: 'module' });
+  let abort: () => void = () => {};
+  try {
+    return await new Promise<PolicyTransportSnapshot>((resolve, reject) => {
+      abort = () => reject(signal.reason);
+      signal.addEventListener('abort', abort, { once: true });
+      worker.onmessage = ({ data }: MessageEvent<PolicyTransportResult>) =>
+        'snapshot' in data ? resolve(data.snapshot) : reject(new Error(data.error));
+      worker.onerror = () => reject(new Error('Transport map unavailable'));
+      worker.postMessage(request);
+    });
+  } finally {
+    signal.removeEventListener('abort', abort);
+    worker.terminate();
+  }
+}
+
+async function fetchPlanRaster(id: string, signal?: AbortSignal): Promise<PlanRaster> {
+  const response = await fetch(`${CITY_PLAN_ASSETS}/${id}/map.json`, { signal });
+  if (!response.ok) throw new Error("Map unavailable");
+  const data = (await response.json()) as PlanRaster;
+  if (data.id !== id || !Array.isArray(data.tiles) || data.gridSize !== 4) throw new Error("Invalid map");
+  return data;
+}
+
+async function warmOverview(url: string) {
+  const lease = policyMapTextures.acquire(url);
+  try { await lease.texture; } finally { lease.release(); }
+}
+
+const overviewUrl = (id: string) => `${CITY_PLAN_ASSETS}/${id}/overview.webp`;
+
+/** Each published raster has a fixed overview path. Warm one map at a time. */
+export async function prefetchPolicyMaps(
+  prefetch: (id: string) => Promise<PlanRaster | undefined>,
+  overview = warmOverview,
+) {
+  for (const map of CITY_PLAN_MAPS) {
+    await Promise.allSettled([prefetch(map.id), overview(overviewUrl(map.id))]);
+  }
+}
+
+export function useCityPolicyMaps(projectId: string | undefined, boundary?: number[][]) {
+  const queryClient = useQueryClient();
   const key = `cityprompt:city-policy:v1:${projectId}`;
   const saved = useMemo(
     () => readCityPlanPreferences(readBrowserPreference(key)),
@@ -29,26 +77,29 @@ export function useCityPolicyMaps(projectId: string | undefined) {
     featureId?: string;
   } | null>(null);
   const preferences = choices[key] ?? saved;
+  const routeId = preferences['service-routes'].routeId;
+  const usesVectors = (map: (typeof CITY_MAP_LAYERS)[number]) =>
+    Boolean(transportNetworkForMap(map.id)) && (map.group === 'TRANSIT' || preferences[map.id].format === 'vector');
+  const bounds = useMemo(() => {
+    const policy = policyTransportBounds(boundary ?? []);
+    const service = policyTransportBounds(boundary ?? [], 1000);
+    return { transit: policy, '5a': policy, 'service-routes': service, 'service-stops': service };
+  }, [boundary]);
+  const scopeFor = (id: string) => {
+    if (id === 'service-routes' && routeId) return null;
+    const network = transportNetworkForMap(id);
+    return network && !preferences[id].citywide ? bounds[network] : null;
+  };
   const queries = useQueries({
     queries: CITY_PLAN_MAPS.map((map) => ({
       queryKey: ["city-policy-2026-v1", map.id],
-      queryFn: async ({ signal }: { signal: AbortSignal }) => {
-        const response = await fetch(`${CITY_PLAN_ASSETS}/${map.id}/map.json`, {
-          signal,
-        });
-        if (!response.ok) throw new Error("Map unavailable");
-        const data = (await response.json()) as PlanRaster;
-        if (
-          data.id !== map.id ||
-          !Array.isArray(data.tiles) ||
-          data.gridSize !== 4
-        )
-          throw new Error("Invalid map");
-        return data;
+      queryFn: ({ signal }: { signal: AbortSignal }) => {
+        void warmOverview(overviewUrl(map.id)).catch(() => undefined);
+        return fetchPlanRaster(map.id, signal);
       },
       enabled: Boolean(
         projectId &&
-        (!transportNetworkForMap(map.id) || preferences[map.id].format === 'pdf') &&
+        !usesVectors(map) &&
         preferences[map.id].enabled &&
         preferences[map.id].opacity > 0,
       ),
@@ -58,39 +109,35 @@ export function useCityPolicyMaps(projectId: string | undefined) {
     })),
   });
   const networks = ['transit', '5a', 'service-routes', 'service-stops'] as const;
-  const vectorQueries = useQueries({ queries: networks.map(network => ({
-    queryKey: ['transport-vectors-v1', network],
-    queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const response = await fetch(`${TRANSPORT_ASSETS}/${network}.geojson`, { signal });
-      if (!response.ok) throw new Error('Transport map unavailable');
-      return parseTransportSnapshot(await response.json(), network);
-    },
-    enabled: Boolean(projectId && CITY_MAP_LAYERS.some(map => transportNetworkForMap(map.id) === network
-      && preferences[map.id].enabled && preferences[map.id].opacity > 0 && preferences[map.id].format !== 'pdf')),
+  const transportRequests = networks.flatMap<PolicyTransportRequest>(network => {
+    if (network === 'service-routes' && routeId) return [{ network, bounds: null, routeId }];
+    return bounds[network] ? [{ network, bounds: bounds[network] }, { network, bounds: null }] : [{ network, bounds: null }];
+  });
+  const vectorQueries = useQueries({ queries: transportRequests.map(request => ({
+    queryKey: ['transport-vectors-v1', request.network, request.bounds, request.routeId ?? ''],
+    queryFn: ({ signal }: { signal: AbortSignal }) => loadPolicyTransport(request, signal),
+    enabled: Boolean(projectId && CITY_MAP_LAYERS.some(map => transportNetworkForMap(map.id) === request.network
+      && scopeFor(map.id) === request.bounds && preferences[map.id].enabled && preferences[map.id].opacity > 0 && usesVectors(map))),
     staleTime: Infinity, gcTime: 30 * 60_000, retry: false,
   })) });
-  const serviceRoutes = vectorQueries[2].data;
-  const routeId = preferences['service-routes'].routeId;
-  const filteredRoutes = useMemo(() => {
-    if (!serviceRoutes || !routeId) return serviceRoutes;
-    const features = serviceRoutes.features.filter(f => f.id === routeId);
-    return features.length ? { ...serviceRoutes, features, featureCount: features.length } : serviceRoutes;
-  }, [serviceRoutes, routeId]);
+  const vectorQueryFor = (id: string) => vectorQueries[transportRequests.findIndex(request =>
+    request.network === transportNetworkForMap(id) && request.bounds === scopeFor(id))];
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
   const [retryVersion, setRetryVersion] = useState<Record<string, number>>({});
   const layers = CITY_MAP_LAYERS.map((map, i) => {
     const network = transportNetworkForMap(map.id);
-    const vector = network && preferences[map.id].format !== 'pdf';
-    const query = network ? vectorQueries[networks.indexOf(network)] : undefined;
+    const vector = usesVectors(map);
+    const query = network ? vectorQueryFor(map.id) : undefined;
     return ({
     map,
     ...preferences[map.id],
     format: vector ? 'vector' as const : 'pdf' as const,
+    hasLocalScope: Boolean(network && bounds[network] && !(network === 'service-routes' && routeId)),
     data: vector ? undefined : queries[i]?.data,
-    vectorData: network === 'service-routes' ? filteredRoutes : vector ? query?.data : undefined,
-    routeOptions: network === 'service-routes' ? serviceRoutes?.features : undefined,
+    vectorData: vector ? query?.data : undefined,
+    routeOptions: network === 'service-routes' ? query?.data?.routeOptions : undefined,
     loading: vector ? Boolean(query?.isFetching) : Boolean(queries[i]?.isFetching),
-    error: vector ? Boolean(query?.error) : Boolean(queries[i]?.error || imageErrors[map.id]),
+    error: Boolean((vector ? query?.error : queries[i]?.error) || imageErrors[map.id]),
   }); });
   const update = (id: string, patch: Partial<MapPreference>) => {
     if (!preferences[id]) return;
@@ -100,7 +147,18 @@ export function useCityPolicyMaps(projectId: string | undefined) {
     if (patch.enabled === false || patch.opacity === 0)
       setSelection((current) => (current?.id === id ? null : current));
   };
+  const prefetch = useCallback(() => queryClient.fetchQuery({
+    queryKey: ['policy-map-overview-prefetch'],
+    queryFn: async () => {
+      await prefetchPolicyMaps(id => queryClient.fetchQuery({
+    queryKey: ["city-policy-2026-v1", id], queryFn: ({ signal }) => fetchPlanRaster(id, signal), staleTime: Infinity,
+      }));
+      return true;
+    },
+    staleTime: 5 * 60_000,
+  }), [queryClient]);
   return {
+    prefetch,
     layers,
     retryVersion,
     selectedFeature: selection?.key === key && selection.featureId
@@ -116,6 +174,7 @@ export function useCityPolicyMaps(projectId: string | undefined) {
       update(id, { format }); setSelection(null);
     },
     setRouteId: (routeId: string) => { update('service-routes', { routeId }); setSelection(null); },
+    setCitywide: (id: string, citywide: boolean) => { update(id, { citywide }); setSelection(null); },
     setOpacity: (id: string, opacity: number) => {
       if (Number.isFinite(opacity))
         update(id, { opacity: Math.max(0, Math.min(1, opacity)) });
@@ -139,8 +198,8 @@ export function useCityPolicyMaps(projectId: string | undefined) {
         ...current,
         [id]: (current[id] ?? 0) + 1,
       }));
-      const network = transportNetworkForMap(id);
-      if (network && preferences[id].format !== 'pdf') void vectorQueries[networks.indexOf(network)].refetch();
+      const map = CITY_MAP_LAYERS.find(candidate => candidate.id === id);
+      if (map && usesVectors(map)) void vectorQueryFor(id)?.refetch();
       else void queries[CITY_PLAN_MAPS.findIndex((map) => map.id === id)]?.refetch();
     },
     hideAll: () => {

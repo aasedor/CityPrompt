@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { legoAssemblyApi } from '@/features/legoAssembly/legoAssemblyApi';
 import { buildPlanRequestForItem, deriveItems } from '@/features/legoAssembly/communityCompiler';
 import { getApiErrorMessage } from '@/services/api';
@@ -16,9 +16,10 @@ const field = 'mt-1 min-h-11 w-full rounded border border-slate-400 bg-white px-
 const heightText = (value: unknown) => String(Math.round(Number(value) * 100) / 100);
 
 /** Essential design properties share the existing save/undo/compiler path. */
-export function BuildingDesignControls({ zone, disabled, onSave, requireExplicitSelection = false }: {
+export function BuildingDesignControls({ zone, disabled, onSave, renderPlanning, replaceOnly = false, requireExplicitSelection = false }: {
   zone: SiteZone; disabled: boolean; onSave: (properties: SiteZoneProperties) => void;
-  requireExplicitSelection?: boolean;
+  renderPlanning?: (candidate: SiteZone) => ReactNode;
+  requireExplicitSelection?: boolean; replaceOnly?:boolean;
 }) {
   const savedProperties = zone.properties ?? {};
   const initialParent = String(savedProperties.development_subcategory ?? savedProperties.development_archetype_id ?? '');
@@ -68,7 +69,8 @@ export function BuildingDesignControls({ zone, disabled, onSave, requireExplicit
   const floorCountValid = Number.isInteger(Number(floors))
     && Number(floors) >= (storeyProgram?.minStoreys ?? 1)
     && Number(floors) <= (storeyProgram?.maxStoreys ?? 100);
-  const valid = choice && (!choice.option.variants?.length || Boolean(variant)) && floorCountValid
+  const replacing=choiceId!==initialChoice?.id || variantId!==initialVariant;
+  const valid = (!replaceOnly || replacing) && choice && (!choice.option.variants?.length || Boolean(variant)) && floorCountValid
     && !(choiceId === initialChoice?.id && variantId === initialVariant && savedProperties.pick_place_model_revision && !initialAsset)
     && height.trim() !== '' && Number.isFinite(Number(height)) && Number(height) > 0 && Number(height) <= 1000
     && (!storeyProgram || storeyProgramSupports(storeyProgram, floors, height))
@@ -91,12 +93,13 @@ export function BuildingDesignControls({ zone, disabled, onSave, requireExplicit
       : Number(value) * (variant?.suggestedFloorHeight ?? choice?.option.suggestedFloorHeight ?? 3.2)));
     setHeightEdited(true);
   };
-  return <form className="mb-3 space-y-2 border-b border-slate-300 pb-3" onSubmit={async event => {
-    event.preventDefault(); if (!valid || !choice || disabled || pending.current) return;
+  const Section=replaceOnly?'details':'div';
+  const designProperties = (choice: typeof choices[number]) => {
     const changedType = choiceId !== initialChoice?.id || variantId !== savedProperties.development_selected_variant_id;
     const selection = { choice, variant };
     const native = choice.placements.find(a => a.kind === 'object' && a.model.variantId === variantId);
-    const properties = changedType ? { ...savedProperties, native_home_plot: undefined,
+    const properties = changedType ? { ...savedProperties, native_home_plot: undefined, building_fit:undefined,
+      validation_native_url:undefined,validation_fixed_fixture:undefined,
       building_footprint_scale: undefined, building_footprint_program_id: undefined,
       building_footprint_native_width_m: undefined, building_footprint_native_depth_m: undefined,
       model_native_dimensions_m: undefined, model_dimensions_revision: undefined, pick_place_model_revision: undefined,
@@ -123,6 +126,16 @@ export function BuildingDesignControls({ zone, disabled, onSave, requireExplicit
         ? { development_height_override_m: storeyProgram.mode === 'fixed_authored_assembly' ? undefined : Number(height) }
         : heightEdited ? { development_height_override_m: Number(height) } : {}),
     };
+    return { nextProperties, selectedFootprintScale };
+  };
+  const preview = renderPlanning && valid && choice && !replacing
+    && (Number(floors) !== Number(initialFloors) || Number(footprintScale) !== Number(savedProperties.building_footprint_scale ?? 1))
+    ? { ...zone, properties: designProperties(choice).nextProperties } : zone;
+  return <>
+  {renderPlanning?.(preview)}
+  <form className="mb-3 space-y-2 border-b border-slate-300 pb-3" onSubmit={async event => {
+    event.preventDefault(); if (!valid || !choice || disabled || pending.current) return;
+    const { nextProperties, selectedFootprintScale } = designProperties(choice);
     setRuntimeError('');
     const needsAuthoredAssembly = storeyProgram && storeyProgram.mode !== 'fixed_authored_assembly'
       && (Number(floors) !== storeyProgram.nativeStoreys || Number(floors) !== Number(savedFloors));
@@ -148,6 +161,8 @@ export function BuildingDesignControls({ zone, disabled, onSave, requireExplicit
     }
     onSave(nextProperties);
   }}>
+    <Section>
+    {replaceOnly && <summary className="min-h-10 cursor-pointer py-2 text-xs font-semibold text-slate-700">Change building type</summary>}
     <fieldset disabled={checking} className="min-w-0 space-y-2">
     {Boolean(savedProperties.pick_place_model_revision) && !initialAsset && choiceId === initialChoice?.id && variantId === initialVariant
       && <p role="alert" className="text-xs text-amber-800">This saved model revision is unavailable. Your design is preserved. Select another building explicitly to replace it.</p>}
@@ -159,7 +174,7 @@ export function BuildingDesignControls({ zone, disabled, onSave, requireExplicit
     {Boolean(choice?.option.variants?.length) && <label className="block text-xs font-semibold">Building variant<select value={variantId} onChange={e => choose(choiceId, e.target.value)} className={field}>
       {choice?.option.variants?.map(v => <option value={v.id} key={v.id}>{v.label}</option>)}
     </select></label>}
-    {storeyProgram?.mode==='fixed_authored_assembly' ? <p className="text-sm text-slate-700">{floors} {Number(floors)===1?'storey':'storeys'} · {height} m high</p> : <div className="grid grid-cols-2 gap-2">
+    {(!replaceOnly || replacing) && <>{storeyProgram?.mode==='fixed_authored_assembly' ? <p className="text-sm text-slate-700">{floors} {Number(floors)===1?'storey':'storeys'} · {height} m high</p> : <div className="grid grid-cols-2 gap-2">
       <label className="text-xs font-semibold">Storeys{storeyProgram?.supportedStoreys
         ? <select value={floors} onChange={e=>changeStoreys(e.target.value)} className={field}>
           {!storeyProgram.supportedStoreys.includes(Number(floors)) && <option value={floors} disabled>Saved: {floors}</option>}
@@ -187,7 +202,9 @@ export function BuildingDesignControls({ zone, disabled, onSave, requireExplicit
         : `Choose ${storeyProgram.minStoreys}–${storeyProgram.maxStoreys} storeys.${storeyProgram.recommendedMinStoreys && storeyProgram.recommendedMinStoreys !== storeyProgram.minStoreys ? ` Recommended: ${storeyProgram.recommendedMinStoreys}–${storeyProgram.recommendedMaxStoreys ?? storeyProgram.maxStoreys}.` : ''} The podium and roof stay complete while authored floors repeat at full proportions.`
       : 'Your footprint stays in place. Unsupported sizes use design massing.'}</p>
     {runtimeError && <p role="alert" className="text-xs text-amber-900">{runtimeError}</p>}
-    <button disabled={disabled || !valid || checking} className="min-h-11 w-full rounded-lg border border-slate-700 bg-lime-200 text-sm font-semibold disabled:opacity-40">{checking?'Checking detailed model…':'Apply building'}</button>
+    <button disabled={disabled || !valid || checking} className="min-h-11 w-full rounded-lg border border-slate-700 bg-lime-200 text-sm font-semibold disabled:opacity-40">{checking?'Checking detailed model…':'Apply building'}</button></>}
     </fieldset>
-  </form>;
+    </Section>
+  </form>
+  </>;
 }

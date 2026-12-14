@@ -13,6 +13,7 @@ import { unpatchMaterialStencil } from './StencilMaskPlugin';
 import type { SiteZone } from '@/types';
 import {
   createTileSpatialMaskSetConfig,
+  disposeTileSpatialMaskData,
   patchMaterialForSpatialMask,
   unpatchMaterialSpatialMask,
 } from './TileSpatialMaskPlugin';
@@ -41,10 +42,10 @@ export function TileStencilPatcher({ zones, terrainHeight, assemblyZones = NO_AS
   const spatialMask = useMemo(
     () => {
       const siteBoundary = getActiveSiteBoundary(zones);
+      const hasPreparedBoundary = zones.some(zone => zone.zone_type === 'site_boundary');
       return createTileSpatialMaskSetConfig(
-        // The caller already reduces a prepared site to its boundary plus
-        // supported public-road extensions. Do not discard those outside cuts.
-        siteBoundary ? zones.filter(zone => zone.id !== siteBoundary.id || siteBoundaryOpacity(siteBoundary.properties) === 1)
+        // Preserve each parcel's independent opacity and the public-road extensions.
+        hasPreparedBoundary ? zones.filter(zone => zone.zone_type !== 'site_boundary' || siteBoundaryOpacity(zone.properties) === 1)
           : [...zones, ...parkGroundOwners.filter(owner => !zones.some(zone => zone.id === owner.id))],
         siteBoundary ? resolvePreparedSiteTerrainHeight(siteBoundary, terrainHeight) : terrainHeight,
         cleanupBoxes,
@@ -109,6 +110,7 @@ export function TileStencilPatcher({ zones, terrainHeight, assemblyZones = NO_AS
     return () => {
       tiles.removeEventListener('load-model', handleLoadModel);
       unpatchAll();
+      disposeTileSpatialMaskData(spatialMask);
     };
   }, [spatialMask, tiles]);
 

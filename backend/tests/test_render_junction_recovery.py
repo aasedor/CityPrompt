@@ -100,17 +100,19 @@ def test_verified_image_junction_keeps_topology():
     assert junction["junction_topology"] == topology.model_dump()
 
 
-@pytest.mark.parametrize("degrees", [30, 37, 60, 90, 120, 143, 150])
+@pytest.mark.parametrize("degrees", [1, 15, 29, 30, 37, 60, 89.75, 90, 120, 143, 150, 165, 179])
 @pytest.mark.parametrize("arms", [3, 4])
 def test_angled_junction_capture_matches_the_browser(degrees, arms):
     streets = _tee_street_zones()
     sx = 111320 * math.cos(math.radians(51.04))
     angle = math.radians(degrees)
-    far = [100 * math.cos(angle), 100 * math.sin(angle)]
+    reach = max(100, 40 / math.sin(angle))
+    far = [reach * math.cos(angle), reach * math.sin(angle)]
 
     def ll(p):
         return [-114.08 + p[0] / sx, 51.04 + p[1] / 111320]
 
+    streets[0].properties["plan_centerline"] = [ll([-reach, 0]), ll([reach, 0])]
     streets[1].properties["plan_centerline"] = [ll([0, 0] if arms == 3 else [-v for v in far]), ll(far)]
     assert api._validate_junction_topology(streets, streets, _junction_topology(streets, arms=arms))
 

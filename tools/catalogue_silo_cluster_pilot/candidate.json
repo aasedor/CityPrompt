@@ -1,0 +1,88 @@
+{
+  "candidate": "silo-cluster-clay-v006",
+  "method": "RLASM 6.1",
+  "scope": "architectural clay; local pilot only",
+  "canonical_promotion_approved": false,
+  "external_directory": "artifacts/silo/v006 (ignored by Git; rebuild with build.py)",
+  "model_sha256": "6aca47ab9da5f66943d62592c93171e5e1e8a30dcfd77ec5a7dfc2f6c1507a19",
+  "model_bytes": 1255800,
+  "delivered_bounds_gltf_m": [
+    [
+      -47.0,
+      0.0,
+      -13.4
+    ],
+    [
+      47.0,
+      51.1,
+      25.4
+    ]
+  ],
+  "native_dimensions_m": {
+    "width": 94.0,
+    "depth": 38.8,
+    "height": 51.1
+  },
+  "heights_m": {
+    "silo_wall": 26.0,
+    "cap_tip": 29.0,
+    "gallery_ridge": 35.0,
+    "shaft": 36.0,
+    "head_house_eave": 47.0,
+    "head_house_ridge": 49.5
+  },
+  "silos": 16,
+  "runtime": {
+    "path": "silo-cluster-clay-v006.glb",
+    "bytes": 1255800,
+    "sha256": "6aca47ab9da5f66943d62592c93171e5e1e8a30dcfd77ec5a7dfc2f6c1507a19",
+    "meshes": 15,
+    "materials": 15,
+    "textures": 0,
+    "images": 0,
+    "triangles": 26433
+  },
+  "entrances": {
+    "truck bay": 4,
+    "shaft door": 1
+  },
+  "entrance_note": "Every door is listed with its position in the build report; entrances() in build.py recomputes them.",
+  "builder_review": {
+    "file": "evidence/builder-pixel-review.json",
+    "decision": "builder_pass"
+  },
+  "independent_review": {
+    "status": "pass",
+    "decision": "architectural_clay_pass",
+    "candidate": "silo-cluster-clay-v006",
+    "file": "evidence/independent-review-v006.json",
+    "sha256": "fea5cb13ac34e3c2969ff19c76cb9ad8b59206018e2ae07d23384fc74f6bb9b2",
+    "reviewed_utc": "2026-11-23T04:03:38Z",
+    "counts": {
+      "P0": 0,
+      "P1": 0,
+      "P2": 5
+    },
+    "open_p2": [
+      "R1: The walkways' new inner rails have no posts",
+      "R2: The head house louvre is still a panel on the gable, not an opening",
+      "R3: The loading yard is still simplified against the reference",
+      "R4: Walkway brackets above the sheds dip into the steepened shed roofs",
+      "R5: The inclined steel member on the shaft's south face is not modelled"
+    ],
+    "scope": "architectural clay only; not keeper, runtime or publication approval",
+    "previous": [
+      {
+        "candidate": "silo-cluster-clay-v004",
+        "decision": "architectural_clay_refused",
+        "counts": {
+          "P0": 0,
+          "P1": 3,
+          "P2": 5
+        },
+        "file": "evidence/independent-review-v004.json"
+      }
+    ]
+  },
+  "gate_a": "accepted by a person on 2026-11-23: variant_2.png is a grey render of the old LEGO model and stays excluded; the oblique and roof views govern (integration/promotion.json, human_decisions)"
+}

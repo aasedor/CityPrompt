@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -77,9 +78,30 @@ class PolicyMapEvidence(BaseModel):
     design_inputs: ComparisonInputs | None = None
 
 
+class SelectionFact(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    label: Literal[
+        "Use", "Size", "Building type", "Catalogue category", "Design reference",
+        "Type and drawn area", "Drawn park area", "Amenities", "Planned amenities", "Walking connections",
+        "Authored access points", "Calgary district examples", "Land-use screening", "Study district screening",
+        "District source", "Road classification", "Design type", "Right-of-way", "Section width", "Route length",
+        "Drawn placement area", "Street features", "Base section",
+    ]
+    value: str = Field(min_length=1, max_length=1000)
+
+
+class PlanningSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    zone_id: uuid.UUID
+    updated_at: datetime
+    facts: list[SelectionFact] = Field(min_length=1, max_length=12)
+    traffic_section: int | None = Field(default=None, strict=True, ge=0, le=4294967295)
+
+
 class StudentReportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     zone_ids: list[uuid.UUID] | None = Field(default=None, max_length=5000)
+    planning_selections: list[PlanningSelection] = Field(default_factory=list, max_length=5000)
     park_access_snapshot: ParkAccessSnapshot | None = None
     policy_map_evidence: PolicyMapEvidence | None = None
 

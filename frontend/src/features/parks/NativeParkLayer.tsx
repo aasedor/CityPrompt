@@ -83,7 +83,9 @@ function Module({asset}:{asset:Asset}) {
 export function NativeParkModel({layout}:{layout:NativeParkLayout}) {
   // Resolve all dependencies before mounting any part or claiming readiness.
   verifyParkAssets(Object.values(layout.assets));
-  if (layout.mode==='native_assembly') return <group rotation={[Math.PI/2,0,0]}><Module asset={layout.assets.assembly!}/></group>;
+  if (layout.mode==='native_assembly') return <group position={[0, 0, -(layout.gradeDatumM ?? 0)]} rotation={[Math.PI/2,0,0]}>
+    <Module asset={layout.assets.assembly!}/>
+  </group>;
   const w=layout.widthM,d=layout.depthM,regions=layout.surfaceRegions;
   const xs=[...new Set([-w/2,w/2,...regions.flatMap(r=>[r.x-r.width/2,r.x+r.width/2])])].sort((a,b)=>a-b);
   const ys=[...new Set([-d/2,d/2,...regions.flatMap(r=>[r.y-r.depth/2,r.y+r.depth/2])])].sort((a,b)=>a-b);

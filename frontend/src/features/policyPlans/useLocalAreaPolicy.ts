@@ -4,7 +4,8 @@ import type { SiteZone } from '@/types';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
 import { readBrowserPreference, writeBrowserPreference } from '@/utils/browserPreferences';
 import { policyOverlay, selectPolicySite } from './rileyPolicy';
-import { loadLocalAreaPlan, localAreaPlan, matchLocalAreaPlans, readLocalPolicyPreferences, type LocalPolicyPreferences } from './localAreaPlans';
+import { isLocalPolicyPlanChoice, loadLocalAreaPlan, localAreaPlan, matchLocalAreaPlans, readLocalPolicyPreferences, type LocalPolicyMap, type LocalPolicyPreferences } from './localAreaPlans';
+import { loadRiversDistrictMap, riversDistrictMap, RIVERS_DISTRICT_MAPS, RIVERS_DISTRICT_PLAN_ID } from './riversDistrictPlans';
 
 const EMPTY_COORDINATES: number[][] = [];
 
@@ -19,10 +20,14 @@ export function useLocalAreaPolicy(projectId: string | undefined, zones: SiteZon
   const coordinates = boundary?.coordinates ?? EMPTY_COORDINATES;
   const matchCoordinates = boundary ? coordinates : exploration;
   const coverage = useMemo(() => matchLocalAreaPlans(matchCoordinates), [matchCoordinates]);
-  const plan = preferences.planId === 'auto' ? coverage.matches[0] : localAreaPlan(preferences.planId);
+  const riversMap = preferences.planId === RIVERS_DISTRICT_PLAN_ID ? riversDistrictMap(preferences.riversMapId) : undefined;
+  const plan: LocalPolicyMap | undefined = riversMap ?? (preferences.planId === 'auto' ? coverage.matches[0] : localAreaPlan(preferences.planId));
   const inspectionKey = `${key}:${plan?.snapshot}`;
   const query = useQuery({ queryKey: ['local-area-urban-form', plan?.snapshot],
-    queryFn: () => { if (!plan) throw new Error('Select a plan'); return loadLocalAreaPlan(plan.id); },
+    queryFn: () => {
+      if (!plan) throw new Error('Select a plan');
+      return riversMap ? loadRiversDistrictMap(riversMap) : loadLocalAreaPlan(plan.id);
+    },
     enabled: Boolean(projectId && preferences.enabled && plan), staleTime: Infinity, gcTime: 30 * 60_000, retry: false });
   const selection = useMemo(() => {
     if (!preferences.enabled || !plan || !query.data) return undefined;
@@ -49,7 +54,7 @@ export function useLocalAreaPolicy(projectId: string | undefined, zones: SiteZon
     writeBrowserPreference(key, JSON.stringify(next));
     setChoices(current => ({ ...current, [key]: next }));
   };
-  return { ...preferences, hasBoundary: Boolean(boundary), plan, matchingPlans: coverage.matches, data, legend, selected, problem,
+  return { ...preferences, hasBoundary: Boolean(boundary), plan, riversMap, matchingPlans: coverage.matches, data, legend, selected, problem,
     loading: query.isFetching, error: query.error,
     outsideSite: Boolean(boundary && selection?.value && !selection.value.hasCoverage),
     selectCategory: (category: string) => {
@@ -61,7 +66,13 @@ export function useLocalAreaPolicy(projectId: string | undefined, zones: SiteZon
     },
     clearSelection: () => setInspection(null),
     partial: selection?.value?.partial ?? false,
-    setPlan: (planId: string) => { if (planId === 'auto' || localAreaPlan(planId)) { setInspection(null); update({ planId }); } },
+    setPlan: (planId: string) => { if (isLocalPolicyPlanChoice(planId)) { setInspection(null); update({ planId }); } },
+    setRiversMap: (riversMapId: string) => {
+      if (riversMap && RIVERS_DISTRICT_MAPS.some(map => map.mapId === riversMapId)) {
+        setInspection(null);
+        update({ riversMapId });
+      }
+    },
     setEnabled: (enabled: boolean) => { if (!enabled) setInspection(null); update({ enabled }); },
     setClipToSite: (clipToSite: boolean) => { setInspection(null); update({ clipToSite }); },
     setOpacity: (opacity: number) => { if (Number.isFinite(opacity)) { if (opacity <= 0) setInspection(null); update({ opacity: Math.min(1, Math.max(0, opacity)) }); } },

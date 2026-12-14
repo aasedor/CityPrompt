@@ -24,7 +24,7 @@ from app.tasks.worker import celery_app as celery_app  # noqa: E402
 import redis  # noqa: E402
 
 client = redis.from_url(settings.redis_url)
-direct._validate_direct_3d_project_zones = lambda *_: []
+direct._validate_direct_3d_project_zones = lambda *_, project_details=None: []
 direct.build_render_source_snapshot = lambda *_args, **_kw: {"mocked_probe": True}
 direct.persist_render_to_gallery = AsyncMock(return_value=None)
 direct._finalize_direct_audit = AsyncMock()

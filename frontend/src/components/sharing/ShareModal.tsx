@@ -99,8 +99,8 @@ export function ShareModal({ projectId, projectName, onClose }: ShareModalProps)
       </section>}
 
       <section aria-labelledby="presentation-link-heading" className="border-t border-slate-200 pt-5">
-        <h2 id="presentation-link-heading" className="text-lg font-semibold">Presentation link</h2>
-        <p className="mt-1 text-sm text-slate-600">Anyone with this link can view your plan and saved images and videos. It does not allow editing. Disable it when you no longer want to share.</p>
+        <h2 id="presentation-link-heading" className="text-lg font-semibold">View-only presentation link</h2>
+        <p className="mt-1 text-sm text-slate-600">Anyone with this link can view your plan and saved images and videos. Disable the link to end access.</p>
         {publicUrl ? <div className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2"><input aria-label="Public presentation link" readOnly value={publicUrl} onFocus={(event) => event.target.select()} className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-2 text-sm" /><button type="button" onClick={() => void copy(publicUrl)} className={buttonClass}><Copy size={16} /> Copy presentation link</button></div>
           <div className="flex flex-wrap gap-2"><a href={publicUrl} target="_blank" rel="noreferrer" className={buttonClass}>Preview presentation</a><button type="button" onClick={() => revokePublic.mutate()} disabled={revokePublic.isPending} className={buttonClass}>Disable presentation link</button></div>

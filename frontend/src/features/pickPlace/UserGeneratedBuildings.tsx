@@ -23,7 +23,7 @@ export function UserGeneratedBuildings({ query, onPick }: { query: string; onPic
   const matches = models.filter(model => model.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <div>
     <p className="mb-3 text-sm text-slate-600">Your imported GLBs and completed AI models. Reusing a model costs no generation credits.</p>
-    {!models.length ? <p className="p-4 text-sm">No models yet. Use Import GLB to add your own building, or generate a building from photos. Your completed models appear here.</p>
+    {!models.length ? <p className="p-4 text-sm">No models yet. Use Import building to add your own building, or generate a building from photos. Your completed models appear here.</p>
       : !matches.length ? <p className="p-4 text-sm">No models match your search.</p>
       : <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {matches.map(model => <article key={model.id} className="overflow-hidden rounded-xl border border-slate-300 bg-white">
@@ -31,7 +31,7 @@ export function UserGeneratedBuildings({ query, onPick }: { query: string; onPic
             <GeneratedPreview source={model.preview_url ? resolveApiFileUrl(model.preview_url) : null} />
             <div className="space-y-2 p-3">
               <h3 className="font-bold">{model.name}</h3>
-              <p className="text-xs text-slate-600">{model.source_kind==='imported_glb'?'Imported GLB':'User generated · AI concept model'}{model.floor_count ? ` · ${model.floor_count} storeys` : ''}</p>
+              <p className="text-xs text-slate-600">{model.studio_design?'Your building design':model.source_kind==='imported_glb'?'Imported GLB':'User generated · AI concept model'}{model.floor_count ? ` · ${model.floor_count} storeys` : ''}</p>
               <p className="min-h-11 rounded-lg bg-[#c9ff3d] px-3 py-3 text-center text-sm font-bold">Choose & place</p>
             </div>
           </button>

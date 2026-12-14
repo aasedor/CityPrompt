@@ -1,5 +1,6 @@
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
-import { GROUND_SURFACE_TEXTURE_TILE_METERS, groundSurfaceFor, createGroundSurfaceTexture } from '@/features/groundSurfaces/groundSurfaces';
+import { GROUND_SURFACE_TEXTURE_TILE_METERS, groundSurfaceFor, createGroundSurfaceTexture, createUnassignedSurfaceTexture, isUnassignedGroundSurface } from '@/features/groundSurfaces/groundSurfaces';
+import { createAlleyAsphalt } from '@/features/groundSurfaces/alleyAsphalt';
 import { resolveSiteBoundarySurface } from '@/features/siteLandscape/siteBoundarySurface';
 import { isDrawnParking } from '@/features/parks/drawnParking';
 import { createDrawnParkingTexture } from '@/features/parks/drawnParkingTexture';
@@ -471,8 +472,21 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
   const isWaterSurface = zone.zone_type === 'water';
   const surfaceFinish=groundSurfaceFor(zone);
   const parkingSurface=useMemo(()=>isDrawnParking(zone)?createDrawnParkingTexture(zone):null,[zone]);
-  const surfaceTexture=useMemo(()=>parkingSurface?.texture??(surfaceFinish?createGroundSurfaceTexture(surfaceFinish):null),[surfaceFinish,parkingSurface]);
+  const matchesAlley = surfaceFinish?.id === 'asphalt' && !parkingSurface;
+  const alleyAsphalt = useMemo(() => {
+    if (!matchesAlley) return null;
+    const resources = createAlleyAsphalt();
+    resources.material.polygonOffset = true;
+    resources.material.polygonOffsetFactor = -6;
+    resources.material.polygonOffsetUnits = -12;
+    return resources;
+  }, [matchesAlley]);
+  useEffect(() => alleyAsphalt ? retainResourceForDeferredDisposal(alleyAsphalt, value => value.dispose()) : undefined, [alleyAsphalt]);
+  const surfaceTexture=useMemo(()=>parkingSurface?.texture??(surfaceFinish&&!matchesAlley?createGroundSurfaceTexture(surfaceFinish):null),[surfaceFinish,parkingSurface,matchesAlley]);
   useDeferredDisposable(surfaceTexture);
+  const unassignedSurface=isUnassignedGroundSurface(zone)&&!isDrawnParking(zone);
+  const unassignedTexture=useMemo(()=>unassignedSurface?createUnassignedSurfaceTexture():null,[unassignedSurface]);
+  useDeferredDisposable(unassignedTexture);
   const isPreparedBoundary = isSiteBoundary && sitePrepared;
   const boundaryOpacity = siteBoundaryOpacity(zone.properties);
   const siteSurface = resolveSiteBoundarySurface(zone.properties?.site_boundary_surface);
@@ -678,12 +692,13 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
   useDeferredLocalGeometryDisposal(geoData);
   const surfaceGeo=useMemo(()=>{
     if(!surfaceFinish||!geoData?.flatTopGeo)return null;
+    if(matchesAlley)return createMetricSurfaceGeometry(geoData.flatTopGeo);
     const geometry=geoData.flatTopGeo.clone(),p=geometry.getAttribute('position');
     const uv=new THREE.Float32BufferAttribute(p.count*2,2);
     for(let i=0;i<p.count;i++)uv.setXY(i,parkingSurface?(p.getX(i)-parkingSurface.minX)/parkingSurface.widthM:p.getX(i)/GROUND_SURFACE_TEXTURE_TILE_METERS,
       parkingSurface?(p.getY(i)-parkingSurface.minY)/parkingSurface.heightM:p.getY(i)/GROUND_SURFACE_TEXTURE_TILE_METERS);
     geometry.setAttribute('uv',uv);return geometry;
-  },[surfaceFinish,geoData,parkingSurface]);
+  },[surfaceFinish,geoData,parkingSurface,matchesAlley]);
   useDeferredDisposable(surfaceGeo);
 
   const preparedEdgeProfile = useMemo(() => isPreparedBoundary ? readPreparedEdges(zone) : null, [isPreparedBoundary, zone]);
@@ -748,7 +763,7 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
     ? sharedGround.heightAt(centroid[0], centroid[1])
       ?? sharedGround.heightAt(zone.coordinates[0][0], zone.coordinates[0][1])
     : null;
-  const shouldBakeImportedTerrain = !usesSharedGround && preparedTerrain === null && isImported && !isBuilding && !isCompiledGround;
+  const shouldBakeImportedTerrain = Boolean(tiles) && !usesSharedGround && preparedTerrain === null && isImported && !isBuilding && !isCompiledGround;
   const hasBakedElevationRelief = (
     shouldBakeImportedTerrain && hasUsableElevationRelief(bakedElevations)
   );
@@ -1245,7 +1260,9 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
         >
           {/* key remounts the material when the ground drape toggles so the
               map define recompiles (toggling `map` in place leaves it white) */}
-          {surfaceFinish ? <meshStandardMaterial color="#ffffff" map={surfaceTexture!} roughness={.96} side={THREE.DoubleSide} depthTest depthWrite polygonOffset polygonOffsetFactor={-6} polygonOffsetUnits={-12}/> : sectionOwnsGround ? (
+          {/* Fiber leaves primitives to their owner. A dispose prop would replace the material's disposer. */}
+          {alleyAsphalt ? <primitive attach="material" object={alleyAsphalt.material} />
+          : surfaceFinish ? <meshStandardMaterial color="#ffffff" map={surfaceTexture!} roughness={.96} side={THREE.DoubleSide} depthTest depthWrite polygonOffset polygonOffsetFactor={-6} polygonOffsetUnits={-12}/> : sectionOwnsGround ? (
             // Retain the editor hit target, but not an independently seated
             // slab covering street bands or recessed park assemblies.
             <meshBasicMaterial colorWrite={false} depthWrite={false} />
@@ -1316,6 +1333,19 @@ function ZoneMesh({ zone, landscapeZones, isSelected, terrainHeight, onZoneClick
               polygonOffsetUnits={isBuilding ? -1 : FLAT_ZONE_DEPTH_OFFSET_UNITS}
             />
           )}
+        </mesh>
+      )}
+      {unassignedTexture && geoData.flatTopGeo && (
+        // Editor-only hatch for a surface with no chosen finish; excluded
+        // from Direct 3D captures, which show the stored grass finish.
+        <mesh
+          geometry={sharedFillGeo ?? surfaceGeo ?? importedOrthoGeo ?? orthoGeo ?? importedFillGeo ?? preparedSiteGeo ?? woonerfGroundGeo ?? publicRealmBaseGeo ?? compiledGroundGeo ?? geoData.flatTopGeo}
+          renderOrder={124}
+          frustumCulled={false}
+          raycast={() => {}}
+          userData={DIRECT_3D_CAPTURE_EXCLUDE_USER_DATA}
+        >
+          <meshBasicMaterial map={unassignedTexture} transparent depthTest depthWrite={false} polygonOffset polygonOffsetFactor={-7} polygonOffsetUnits={-14} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
       )}
 

@@ -1,0 +1,82 @@
+{
+ "schema": "cityprompt.rlasm-independent-review@1",
+ "candidate": "light-rail-stop-steel-glass-clay-v001",
+ "archetype_id": "urban_light_rail_stop",
+ "variant_id": "stop_steel_glass_shelter",
+ "variant_index": 0,
+ "variant_label": "Steel & Glass Shelter",
+ "model_path": "artifacts/lr/v001/light-rail-stop-steel-glass-clay-v001.glb",
+ "model_sha256": "ab425ad54f4b8703d655df5450dcf01936c8ec3992f743421a2b4d8527b9aaec",
+ "model_bytes": 207860,
+ "model_triangles": 3688,
+ "reviewer": "Independent AI reviewer with no builder context. Opened: the exact GLB (SHA-256, 207,860 bytes and 3,688 triangles verified before and after review); the three locked references variant_0.png, variant_0_angle_60.jpg and variant_0_angle_90.jpg in frontend/public/archetypes/buildings/urban_light_rail_stop/ (hashes verified); docs/RLASM_LATEST_METHOD.md; the urban_light_rail_stop entry of frontend/src/data/buildingArchetypes.json (read-only load, never written); tools/catalogue_light_rail_stop_pilot/review.html (used unchanged as the renderer, driven by my own Playwright script); the builder phone boards in artifacts/lr/v001/boards/ (as claims only); my own scripts, two of them (GLB loader and coplanar scanner) copied from artifacts/bm/v004/independent-review/scripts/; and the findings of earlier independent-review.json records under artifacts/ for record layout and severity precedent. Not opened: build.py, verify.py, boards.py, render.cjs, cameras.json, the test file, README.md, candidate.json, prework-manifest.json and the evidence/ and integration/ folders in tools/catalogue_light_rail_stop_pilot/; any build-report.json, prework-manifest.json or delivery-verification.json under artifacts/lr/; and the builder renders in artifacts/lr/v001/renders/ (listed only). Every finding rests on my own renders and direct measurement of the GLB.",
+ "reviewed_utc": "2026-12-05T01:35:48Z",
+ "method": "RLASM 6.1",
+ "scope": "architectural clay only; not keeper, runtime or publication approval",
+ "holistic_review_performed": true,
+ "decision": "architectural_clay_refused",
+ "architectural_clay_pass": false,
+ "keeper_approval": false,
+ "runtime_approval": false,
+ "publication_approval": false,
+ "unresolved_p0": 0,
+ "unresolved_p1": 2,
+ "unresolved_p2": 5,
+ "counts": {
+  "P0": 0,
+  "P1": 2,
+  "P2": 5
+ },
+ "summary": "v001 is recognisably the locked Steel & Glass Shelter. Measured from the GLB: a 30.0 x 4.4 m platform 0.30 m high with full-width 1:12 ramps (3.6 m), a 0.30 m track-edge coping and 0.5 m tactile strips 6 mm proud on both edges; an 18.5 x 4.3 m stadium glass canopy inside a stainless ring, vaulted 0.18 m across (glass 3.57 m at the edges, 3.75 m at the crown); eight transverse ribs with LED strips, a crown member and a beam on one line of six columns at y 2.88 (0.34 of the width from the street edge, as in the roof view), bays 2.1/1.9/3.1/1.9/2.1 m, columns 3.05 m above the platform, which matches the street-view proportion scaled from the ticket machine. The furniture order matches the references (display over the first bay, machine, bench under the second display, map case, patterned end screens), the plan outline overlays the roof reference, grade datum is z 0, nothing floats or sinks, and the model is texture-free with no emissive materials. It is refused on two P1 defects: display 1 is pierced by column 2 and continues 0.12 m out the far side, visible from both sides and at phone scale; and the amber display faces, machine screen and slot are flat panels 1 mm over their carriers that z-fight in the review renderer at 120-150 m. Five P2 items cover the orange-bar displays and dull LED lines, the column-driven rib cadence and off-centre main longitudinal in the roof view, the spine-less faceted canopy ends and glazing that does not bear on the ribs, screens 2.2 m tall where the references run nearly to the canopy, and square columns where the references show round tubes. Opposite-facing coplanar pairs are hidden contacts.",
+ "findings": [
+  {
+   "id": "LR1-01",
+   "severity": "P1",
+   "title": "Real-time display 1 is pierced by column 2 and runs 0.12 m out the far side",
+   "evidence": "Geometry: display 1 housing (CLAY_DISPLAY) x 9.85-11.75, y 2.82-2.94, z 2.96-3.30; column 2 (CLAY_STEEL) x 11.47-11.63, y 2.80-2.96, z 0.30-3.35. The column passes through the full housing depth: overlap 0.16 x 0.12 x 0.34 m. The amber faces (y 2.819 and 2.941, x 9.91-11.69) run 0.22 m past the column west face, the housing continues 0.12 m beyond its east face (x 11.63-11.75) and the east hanger (x 11.485-11.515) lies inside the column. The bay clear width is 1.94 m (x 9.53-11.47), the display is 1.90 m wide and centred at x 10.80 against a bay centre of 10.50. Display 2 (x 13.70-16.30) is clear of columns 3 and 4. Reference: in variant_0.png display 1 (x 242-420, y 205-255) hangs wholly between the columns at x ~215 and ~420. Pixels: artifacts/lr/v001/independent-review/renders/close_display1_column2_track.png column x 940-1030 crosses the housing x 65-1090, y 395-590, with the stub at x 1030-1090; close_display1_column2_street.png column x 615-712 across housing x 555-1535, y 392-612; close_display1_oblique_up.png housing end box x 885-1000, y 315-545 beyond the column; eye_track_side_far.png (eye level, 9 m) display x 424-563, y 407-432 crossed by the column at x 542-554; also visible at phone scale in match_street.png (display x 247-409, column at x 396) and phone_track_portrait.png. Enlarged in crops/evidence_display1_column2.png and crops/evidence_display1_eye_level.png. A hung sign passing through a structural column is a visible construction impossibility on an advertised feature in the primary track-side view.",
+   "required_change": "Shorten and recentre display 1 inside its bay (for example at most 1.6 m wide, centred on x 10.50) with both hangers on the beam clear of the columns, then confirm no hung element, hanger or screen intersects any column and rerender the track-side, street-side and phone views."
+  },
+  {
+   "id": "LR1-02",
+   "severity": "P1",
+   "title": "Display faces, ticket-machine screen and slot are flat panels 1 mm over their carriers and z-fight at range",
+   "evidence": "Coplanar scan of all 3,688 triangles at 1 mm (artifacts/lr/v001/independent-review/measurements/coplanar_1mm.json, coplanar_same_facing_detail.txt): different-material same-facing pairs are CLAY_AMBER over CLAY_DISPLAY 1.704 m2 in 16 pairs, separation 0.001 m (track faces y 2.819 over 2.820, street faces y 2.941 over 2.940, both displays); CLAY_SCREEN over CLAY_MACHINE 0.153 m2 (screen y 2.339 over machine face y 2.340, x 12.46-12.97, z 1.55-1.85); and the CLAY_STEEL slot over CLAY_MACHINE 0.027 m2 (x 12.58-12.85, z 0.85-0.95). All other same-facing pairs are same-material STEEL corner overlaps of the pattern bars and the column/base-plate undersides at z 0.30 (hidden or identically shaded); opposite-facing pairs are hidden contacts (LED strips on rib soffits, machine plinth and cap, bench bearers, platform/steel bases). Pixels in the review renderer: renders/zf_display_150m.png both amber faces broken by dark diagonal wedges (display 1 x 115-510, display 2 x 968-1518, y 328-372); zf_display_oblique_140m.png display 2 face x 948-1402, y 272-345 striped and machine screen x 765-859, y 668-715 hatched; zf_machine_120m.png upper screen x 405-607, y 282-401 cut by a dark vertical bar and slot x 452-560, y 639-679 broken; zf_display_rear_150m.png specks on both street-side faces. Clean at 80 m (zf_display_80m.png); first slot specks at 60 m (zf_machine_60m.png x 460-490, y 672-676). Enlarged in crops/evidence_zfight_displays_150m.png and crops/evidence_zfight_oblique_machine.png. These are visible faces of the identity-bearing displays and machine; visible same-facing flicker is not acceptable.",
+   "required_change": "Separate every flat-colour face from its carrier by at least 5-10 mm with closed edges, or set it into a recess in the housing, for both faces of both displays, the machine screen and the slot. Rerun the 1 mm and 5 mm coplanar scans and the 120-150 m renders and show no striping."
+  },
+  {
+   "id": "LR1-03",
+   "severity": "P2",
+   "title": "Displays read as solid orange bars and the LED rib lines barely read, unlike the source",
+   "evidence": "The amber field covers about 55 % of each housing face (1.78 x 0.20 m on 1.90 x 0.34 m; 2.48 x 0.20 m on 2.60 x 0.34 m), so at phone scale the displays read as bright orange bars (artifacts/lr/v001/independent-review/renders/match_street.png display 1 x 247-409, y 227-279, display 2 x 545-690, y 252-294; crops/phone_street.png) where the reference shows dark boards carrying amber lettering (variant_0.png x 242-420 and 560-733). The LED strips (40 x 15 mm, base colour 0.90/0.76/0.46, not emissive) face down and render as thin olive lines (canopy_underside_track.png, rib_beam_junction.png, eye_platform_east.png); the warm lit rib lines that dominate the street and oblique references are lost at phone scale.",
+   "required_change": "Within flat colour, make each display face predominantly near-black with a narrow amber band or a few amber blocks suggesting text, and give the LED strips a lighter, higher-value finish (or a modest emissive value if the clay profile allows) so the rib lines read under the canopy."
+  },
+  {
+   "id": "LR1-04",
+   "severity": "P2",
+   "title": "Roof-view structure differs from the top reference: column-driven uneven ribs and an off-centre main longitudinal",
+   "evidence": "Reference variant_0_angle_90.jpg: seven transverse ribs at about 2.4 m (x 262, 394, 515, 635, 755, 872, 945) and a strong double-line spine on the canopy centreline (y ~447 of 340-555) running into both rounded ends to the tips. Model: eight ribs at the column positions x 7.90, 9.45, 11.55, 13.45, 16.55, 18.45, 20.55, 22.10, giving panels of 1.55/2.10/1.90/3.10/1.90/2.10/1.55 m with a 3.1 m centre panel; the strongest longitudinal member is the 0.18 x 0.20 m beam on the column line (y 2.79-2.97, 0.68 m north of the canopy centreline); the centreline crown is 0.06 x 0.09 m (y 2.17-2.23) and stops at the end ribs. The stadium outline itself matches (18.5 x 4.3 m against ~940 x 215 px, ratio 4.3 vs 4.37; crops/overlay_top_edges.png). Compare crops/model_top_canopy_x2.png with crops/ref_top_canopy_x2.png and crops/pair_top.png.",
+   "required_change": "Space the intermediate ribs evenly (about 2.3-2.4 m) with the beam carrying them between columns, and make the centreline spine the dominant longitudinal member (wider, with its LED line) carried to both tips."
+  },
+  {
+   "id": "LR1-05",
+   "severity": "P2",
+   "title": "Rounded canopy ends are carried only by a faceted ring; glazing does not bear on the ribs",
+   "evidence": "The beam and crown stop at x 7.85-7.94 and 22.06-22.15, so each semicircular end (x 5.75-7.90 and 22.10-24.25, radius 2.15 m) is an empty glass half-disc framed only by the 80 x 130 mm ring, cantilevering 2.15 m past the end rib and 3.70 m past the outer columns (artifacts/lr/v001/independent-review/renders/end_bay_from_below.png, canopy_underside_west.png, canopy_tip_west_close.png). The reference top view continues the spine to each tip. The ring arcs use 16 flat segments per half (11.25 degrees) and show facet bands close up (end_bay_from_below.png ring, canopy_tip_west_close.png x 575-1000, y 410-530). The single-surface glass sits 11-12 mm above every rib and the crown (at x 9.45, y 2.0: glass 3.7465, rib top 3.7350) and bears only at the ring; this gap is not visible in glass_rib_gap_edge.png.",
+   "required_change": "Carry the spine, or a radial member, from the end rib to the ring at each tip with a bounded node; smooth the ring arcs (more segments or smooth normals); seat the glazing on the ribs (zero gap or modelled gaskets)."
+  },
+  {
+   "id": "LR1-06",
+   "severity": "P2",
+   "title": "Windscreens and end screens stop 2.2 m above the platform where the references run nearly to the canopy",
+   "evidence": "All screen frames run z 0.30-2.50 (2.20 m above the platform; glass 0.44-2.46), leaving an open band of 0.85-0.95 m under the beam soffit (3.35) and canopy edge (~3.45). Reference variant_0.png: the glass behind the bench runs from its bottom rail (y ~505) to the display/beam underside (y ~285), and the patterned end panels reach y ~300-305 beside a column spanning y ~285-545, i.e. about 2.85-3.05 m above the platform; in variant_0_angle_60.jpg the left end-screen posts reach the canopy edge (x ~130-150, y ~500-520). Model artifacts/lr/v001/independent-review/renders/match_street.png: screen tops at y ~333-336 against the beam at y ~253. The screen frames stand free 10 mm behind the column faces (frames y 2.97-3.01, columns y 2.80-2.96), and the pattern rectangles are 8 mm bars floating 4 mm off the glass (x 7.738-7.746 against glass x 7.75; y 2.978-2.986 against glass y 2.99) with no attachment.",
+   "required_change": "Raise the windscreens and end screens to about 2.8 m above the platform or to the beam soffit, fix their frames to the columns, and seat the pattern on or in the glass."
+  },
+  {
+   "id": "LR1-07",
+   "severity": "P2",
+   "title": "Columns are square box sections where the references show slender round stainless tubes; the ticket machine does not stand against its column",
+   "evidence": "Columns are 0.16 x 0.16 m boxes (for example x 9.37-9.53, y 2.80-2.96). In variant_0.png the columns are cylindrical tubes about 0.11 m across (the column at x ~215 is ~14 px wide where the machine scales to ~120 px/m), and the roof view shows round post tops (x 447 and 542, y 412). Close views read as square posts (artifacts/lr/v001/independent-review/renders/machine_close.png, eye_platform_east.png, column_base_close.png). The machine (x 12.28-13.15) stands 0.22 m from column 3 (x 13.37), whereas the reference machine (x 452-545) abuts the column at x ~545.",
+   "required_change": "Use round columns of about 0.10-0.12 m diameter (smooth-shaded), and move the ticket machine to abut its column."
+  }
+ ]
+}

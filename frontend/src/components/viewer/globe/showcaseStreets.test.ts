@@ -36,4 +36,11 @@ describe('showcase source programs',()=>{
     const poses=placeNativeStreetModules(pilot,[{x:0,y:0},{x:0,y:144}],[{x:0,y:72,clearanceM:10}],[{id:'stop',stationM:72}]);
     expect(poses.filter(p=>p.kind===TRAM_STOP_MODULE)).toHaveLength(2);
   });
+  it('keeps deliberately placed tram platforms out of a measured junction footprint',()=>{
+    const pilot = nativeStreetPilot('student_grass_tram_avenue_v1')!;
+    const route = [{ x: 0, y: 0 }, { x: 0, y: 144 }];
+    const junction = { x: 0, y: 72, clearanceM: 10, overlapsFootprint: () => true };
+    const poses = placeNativeStreetModules(pilot, route, [junction], [{ id: 'stop', stationM: 72 }]);
+    expect(poses.filter(pose => pose.kind === TRAM_STOP_MODULE)).toHaveLength(0);
+  });
 });

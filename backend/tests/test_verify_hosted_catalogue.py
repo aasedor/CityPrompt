@@ -474,3 +474,20 @@ def test_public_alternate_lod_cannot_hide_behind_private_base_model():
     )[0]
     assert result["issues"] == ["object_publicly_readable"]
     assert result["private_storage"] == "unverified"
+
+
+def test_report_only_trial_records_are_explicit_and_cannot_hide_a_release(tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    contract = json.loads((root / "backend/app/data/native_model_contract.json").read_text(encoding="utf-8"))
+    teaching = json.loads((root / "frontend/src/data/localTeachingBuildings.json").read_text(encoding="utf-8"))
+    records = [record for record in contract["records"] if record.get("report_only")]
+    assert records and teaching["local_trial_only"] is True
+    assets = [r["asset"] for r in teaching["models"] + teaching["offlineDeliveries"]]
+    expected = {(a["id"], a["model"]["variantId"], a["model"]["revision"]) for a in assets}
+    assert {(r["asset_id"], r["variant_id"], r["revision"]) for r in records} <= expected
+    records[0]["asset_id"] = "release_model"
+    contract["records"] = records
+    path = tmp_path / "contract.json"
+    path.write_text(json.dumps(contract))
+    with pytest.raises(ValueError, match="Unexpected report-only"):
+        verify.load_expected(path, root / "seed/model-library/rlasm-architectural-clay/library.json")

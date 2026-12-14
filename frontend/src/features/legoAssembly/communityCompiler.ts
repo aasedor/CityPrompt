@@ -1,3 +1,4 @@
+import { readFit, fitHeight } from '../pickPlace/catalogueFit';
 import type { Building, SiteZone } from '@/types';
 import { buildingsApi, getApiErrorMessage, siteZonesApi } from '@/services/api';
 import {
@@ -245,7 +246,7 @@ export function deriveItems(zones: SiteZone[]): ZoneBuildItem[] {
     const footprintScale = Number(zone.properties?.building_footprint_scale);
     const footprintNativeWidth = Number(zone.properties?.building_footprint_native_width_m);
     const footprintNativeDepth = Number(zone.properties?.building_footprint_native_depth_m);
-    const usesAuthoredFootprintScale = (
+    const usesAuthoredFootprintScale = !readFit(zone.properties) && (
       typeof zone.properties?.building_footprint_program_id === 'string'
       && zone.properties.building_footprint_program_id.length > 0
       && Number.isFinite(footprintScale) && footprintScale > 0
@@ -417,7 +418,8 @@ export function assertCommunityCompileResponse(
       ? typeof result.building_id === 'string' && result.building_id.trim().length > 0
       : result?.building_id === null;
     const hasExpectedSourceLock = result?.generator !== 'meshy'
-      || result.source_locked_rlasm === true || result.source_locked_user_generated === true;
+      || result.source_locked_rlasm === true || result.source_locked_user_generated === true
+      || result.source_locked_catalogue === true;
     if (
       matches.length === 1
       && result.kind === item.kind
@@ -465,7 +467,9 @@ function isExplicitlyMissingFamily(error: unknown, archetypeId: string | undefin
 
 /** Keep the panel preview and atomic compiler on the same authoritative plot recipe. */
 export function buildPlanRequestForItem(item: ZoneBuildItem, allowForcedFit = false): LegoPlanRequest {
+  const fit=readFit(item.zone.properties);
   return {
+    ...(fit ? {building_fit:{version:1,width:fit.width,depth:fit.depth},target_height_m:fitHeight(fit)} : {}),
     native_home_plot: item.zone.properties?.native_home_plot === true,
     target_width_m: item.targets.width_m,
     target_depth_m: item.targets.depth_m,

@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { resolveCommunity3DKind } from "@/features/community3d/community3d";
 import { DataTexture, RGBAFormat, SRGBColorSpace } from "three";
 import { createGroundSurfaceTexture } from "@/features/groundSurfaces/groundSurfaces";
 import { resolveSiteBoundarySurface } from "./siteBoundarySurface";
@@ -38,15 +40,20 @@ export function useSiteLandscapeTexture(
   enabled: boolean,
   zones: SiteZone[] = NO_ZONES,
 ) {
+  // A plain prepared finish uses only its boundary. Rebuilding it on every
+  // zone edit also invalidates every building material using that texture.
+  const selectBuildings = useShallow((items: SiteZone[]) =>
+    items.filter(item => resolveCommunity3DKind(item) === "building"));
+  const landscapeZones = recipe && enabled ? selectBuildings(zones) : NO_ZONES;
   const texture = useMemo(() => {
     if (!enabled) return null;
     const value = recipe
-      ? createResidualLandscapeTexture(zone, recipe, undefined, zones)
+      ? createResidualLandscapeTexture(zone, recipe, undefined, landscapeZones)
       : createPreparedSurfaceTexture(zone);
     if (recipe?.surface_image_url)
       value.userData.siteLandscapeStatus = "loading";
     return value;
-  }, [enabled, recipe, zone, zones]);
+  }, [enabled, recipe, zone, landscapeZones]);
   useEffect(() => {
     if (!texture || !recipe?.surface_image_url) return;
     const imagePath = siteLandscapeImagePath(

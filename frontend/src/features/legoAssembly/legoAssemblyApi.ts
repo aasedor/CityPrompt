@@ -87,6 +87,7 @@ export interface LegoAssemblyPlan {
 export interface LegoPlanRequest {
   /** Explicit plot of complete, unscaled houses; never repeat floors or landmarks. */
   native_home_plot?: boolean;
+  building_fit?: {version:number; width:number; depth:number};
   target_width_m: number;
   target_depth_m: number;
   target_floors: number;
@@ -235,6 +236,7 @@ export interface Community3DCompileResponse {
      * linked, source-locked RLASM keeper rather than an arbitrary stale model. */
     source_locked_rlasm?: boolean;
     source_locked_user_generated?: boolean;
+    source_locked_catalogue?: boolean;
   }>;
 }
 

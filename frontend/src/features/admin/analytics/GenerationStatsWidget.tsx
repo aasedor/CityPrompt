@@ -1,4 +1,4 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { StatusRing } from './MetricCharts';
 import type { GenerationStatsResponse } from '@/services/api';
 
 interface Props {
@@ -32,27 +32,9 @@ export function GenerationStatsWidget({ data }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Pie chart */}
         <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={pieData}
-                cx="50%"
-                cy="50%"
-                innerRadius={45}
-                outerRadius={75}
-                paddingAngle={3}
-                dataKey="value"
-              >
-                {pieData.map((entry) => (
-                  <Cell key={entry.name} fill={STATUS_COLORS[entry.name] || '#6b7280'} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{ borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '13px', backgroundColor: 'rgba(15,15,30,0.9)', color: '#e5e7eb' }}
-              />
-              <Legend wrapperStyle={{ fontSize: '12px', color: '#9ca3af' }} />
-            </PieChart>
-          </ResponsiveContainer>
+          <StatusRing entries={pieData.map(entry => ({
+            ...entry, color: STATUS_COLORS[entry.name] || '#6b7280',
+          }))} />
         </div>
 
         {/* Stat cards */}

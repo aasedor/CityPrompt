@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -19,9 +19,8 @@ export function ProjectListPage() {
   const { user: currentUser } = useAuthStore();
   const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'cofounder';
   const queryClient = useQueryClient();
-  const location = useLocation();
   const navigate = useNavigate();
-  const [showCreate, setShowCreate] = useState(() => location.pathname === '/projects/new');
+  const showCreate = useMatch('/projects/new') !== null;
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [addressQuery, setAddressQuery] = useState('');
@@ -113,12 +112,6 @@ export function ProjectListPage() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
-  useEffect(() => {
-    if (location.pathname === '/projects/new') {
-      setShowCreate(true);
-    }
-  }, [location.pathname]);
-
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects', currentUser?.id],
     enabled: Boolean(currentUser?.id),
@@ -162,7 +155,6 @@ export function ProjectListPage() {
       if (newProject?.id) {
         queryClient.setQueryData(['project', newProject.id], newProject);
       }
-      setShowCreate(false);
       setNewName('');
       setNewDescription('');
       setAddressQuery('');
@@ -170,7 +162,7 @@ export function ProjectListPage() {
       setError('');
       toast.success('Project created!');
       if (newProject?.id) {
-        navigate(`/projects/${newProject.id}`);
+        navigate(`/projects/${newProject.id}`, { replace: true });
       }
     },
     onError: (err: any) => {
@@ -237,11 +229,8 @@ export function ProjectListPage() {
   };
 
   const handleCancel = () => {
-    setShowCreate(false);
     setError('');
-    if (location.pathname === '/projects/new') {
-      navigate('/projects');
-    }
+    navigate('/projects', { replace: true });
   };
 
   const stepExpandedRender = useCallback((direction: -1 | 1) => {
@@ -302,7 +291,7 @@ export function ProjectListPage() {
         </div>
         {!showCreate && Boolean(projects?.length) && (
           <button
-            onClick={() => setShowCreate(true)}
+            onClick={() => navigate('/projects/new')}
             className="inline-flex items-center rounded-full border-2 border-[#151515] bg-[#c9ff3d] px-5 py-3 text-sm font-black uppercase text-[#151515] shadow-[5px_5px_0_0_#151515] transition hover:bg-[#d7ff66] active:translate-x-0.5 active:translate-y-0.5"
           >
             <Plus size={16} className="mr-2" />
@@ -415,7 +404,7 @@ export function ProjectListPage() {
             Create your first project to start visualizing developments in 3D.
           </p>
           <button
-            onClick={() => setShowCreate(true)}
+            onClick={() => navigate('/projects/new')}
             className="mt-6 inline-flex items-center rounded-full border-2 border-[#151515] bg-[#c9ff3d] px-5 py-3 text-sm font-black uppercase text-[#151515] shadow-[5px_5px_0_0_#151515] transition hover:bg-[#d7ff66]"
           >
             <Plus size={16} className="mr-2" />

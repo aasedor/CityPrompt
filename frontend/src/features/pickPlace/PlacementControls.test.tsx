@@ -76,7 +76,7 @@ describe('pre-placement reshaping', () => {
     expect(screen.queryByLabelText('Placement width')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Placement depth')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Placement degrees')).toBeEnabled();
-    expect(screen.getByRole('status')).toHaveTextContent(/fixed.*move.*rotate/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/after placement to change width, depth and storeys/i);
   });
   it('describes fixed dimensions without promising an unavailable resize range', () => {
     const fixed = PLACE_ASSETS.find(candidate=>candidate.properties.validation_fixed_fixture===true)!;

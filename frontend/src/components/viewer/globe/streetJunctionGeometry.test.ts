@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildSectionJunctionGeometry, buildStreetJunctionSurface, clipStreetGeometryOutsideJunction, streetJunctionContainsPoint, type StreetJunctionLayout } from './streetJunctionGeometry';
+import { buildSectionJunctionGeometry, buildStreetJunctionSurface, clipStreetGeometryOutsideJunction, streetJunctionContainsPoint, streetJunctionOverlapsFootprint, type StreetJunctionLayout } from './streetJunctionGeometry';
 import { buildAccessibleFourWayIntersectionGeometry } from './streetMesh3D';
 
 const tee: StreetJunctionLayout = {
@@ -14,6 +14,19 @@ describe('catalogue cross-section junctions', () => {
     expect(streetJunctionContainsPoint(rotated,-11,0,2)).toBe(true);
     expect(streetJunctionContainsPoint(rotated,-15,0,2)).toBe(false);
     expect(streetJunctionContainsPoint(tee,0,-11,0)).toBe(false);
+  });
+  it('keeps a sidewalk landing clear even where the crossing extends past the junction mesh', () => {
+    const junction: StreetJunctionLayout = { ...tee, crossingClearance: [
+      [[10, 5], [13, 5], [16, 8], [13, 8]],
+    ] };
+    expect(streetJunctionContainsPoint(junction, 14, 7)).toBe(true);
+    expect(streetJunctionContainsPoint(junction, 15.2, 7)).toBe(false);
+    expect(streetJunctionOverlapsFootprint(junction, [{x: 14,y: 7}, {x: 15.5,y: 7},
+      {x: 15.5,y: 7.5}, {x: 14,y: 7.5}])).toBe(true);
+    const source = new THREE.PlaneGeometry(50, 50);
+    const clipped = clipStreetGeometryOutsideJunction(source, junction);
+    expect(covers(clipped, 14, 7)).toBe(true);
+    source.dispose(); clipped.dispose();
   });
   const layout: StreetJunctionLayout = { ...tee, sections: [
     { low: -2, high: 4, roadZ: 0.1, edgeZ: 0.245, raised: true },
@@ -53,10 +66,68 @@ describe('catalogue cross-section junctions', () => {
     const section = {low: -2.7, high: 2.7, roadZ: 0.11, edgeZ: 0.09, raised: false};
     const g = buildSectionJunctionGeometry({...layout, sections: [section, section]});
     expect(g.curbRamps.getAttribute('position').count).toBe(0);
-    expect(g.crosswalks.getAttribute('position').count).toBe(3 * 7 * 6);
+    expect(g.crosswalks.getAttribute('position').count).toBe(3 * 6 * 6);
     const p = g.pavement.getAttribute('position');
     for (let i = 0; i < p.count; i++) expect(p.getZ(i)).toBeCloseTo(0.11, 6);
     Object.values(g).forEach(item => item.dispose());
+  });
+  it.each([32.7, 147.3])('lays short crossings across the individual legs at %s°', (angle) => {
+    const radians = angle * Math.PI / 180;
+    const sine = Math.sin(radians), cosine = Math.cos(radians);
+    const rowA = 12, rowB = 8 / sine;
+    const skew: StreetJunctionLayout = {
+      ...tee, rowA, rowB, shear: cosine / sine,
+      sections: [{low: -5.5, high: 0.5, roadZ: .025, edgeZ: .025, raised: false},
+        {low: -3.25 / sine, high: 3.25 / sine, roadZ: .1, edgeZ: .245, raised: true}],
+      walkingBands: [[{low: -12, high: -9}, {low: 9, high: 12}],
+        [{low: -7.7 / sine, high: -5.9 / sine}, {low: 5.9 / sine, high: 7.7 / sine}]],
+      cycleBands: [[{low: 2.5, high: 6.5}], []],
+      bounds: [{minX: -rowB - 4, maxX: rowB + 4, minY: -rowA, maxY: rowA},
+        {minX: -rowB, maxX: rowB, minY: 0, maxY: rowA + 4}],
+    };
+    const surfaces = buildSectionJunctionGeometry(skew);
+    try {
+      const positions = surfaces.crosswalks.getAttribute('position');
+      const wideRoadStripeCount = Math.round(6 / .85) * 6;
+      const minorRoadStripeCount = Math.round(6.5 / .85) * 6;
+      const coords = (start: number, count: number, project: (x: number, y: number) => number) =>
+        Array.from({length: count}, (_, i) => project(positions.getX(start + i), positions.getY(start + i)));
+      const compactWidth = (values: number[]) => Math.max(...values) - Math.min(...values);
+      expect(positions.count).toBe(2 * wideRoadStripeCount + minorRoadStripeCount);
+      const left = coords(0, wideRoadStripeCount, x => x);
+      const right = coords(wideRoadStripeCount, wideRoadStripeCount, x => x);
+      expect(compactWidth(angle < 90 ? left : right)).toBeLessThanOrEqual(3.01);
+      expect(compactWidth(coords(2 * wideRoadStripeCount, minorRoadStripeCount,
+        (x, y) => x * cosine + y * sine))).toBeLessThanOrEqual(3.01);
+      const sideCrossing = coords(2 * wideRoadStripeCount, minorRoadStripeCount, (_, y) => y);
+      expect(Math.min(...sideCrossing)).toBeGreaterThan(6.5);
+      for (let i = 0; i < positions.count; i += 3) {
+        const sample = (values: (index: number) => number) => (values(i) + values(i + 1) + values(i + 2)) / 3;
+        expect(covers(surfaces.pavement, sample(j => positions.getX(j)), sample(j => positions.getY(j)))).toBe(true);
+      }
+      expect(surfaces.tactilePads.getAttribute('position').count).toBe(12);
+    } finally {
+      Object.values(surfaces).forEach(geometry => geometry.dispose());
+    }
+  });
+  it('keeps the original cycle surface on the closed side and marks the actual conflict', () => {
+    const cycleColor = '#935a42';
+    const skew = {...layout, shear: .6, cycleBands: [[{low: -6, high: -4, color: cycleColor},
+      {low: 5.5, high: 7.5, color: cycleColor}], []]};
+    const surfaces = buildSectionJunctionGeometry(skew);
+    try {
+      const positions = surfaces.cycleCrossings.getAttribute('position');
+      const colors = surfaces.cycleCrossings.getAttribute('color');
+      const expected = new THREE.Color(cycleColor);
+      expect(colors?.count).toBe(positions.count);
+      const closedSide = Array.from({length: positions.count}, (_, i) => i).filter(i => positions.getY(i) < 0);
+      expect(closedSide.length).toBeGreaterThan(0);
+      expect(closedSide.every(i => Math.abs(colors.getX(i) - expected.r) < 1e-6)).toBe(true);
+      const openSide = Array.from({length: positions.count}, (_, i) => i).filter(i => positions.getY(i) > 0);
+      expect(openSide.some(i => Math.abs(colors.getX(i) - expected.r) > .01)).toBe(true);
+    } finally {
+      Object.values(surfaces).forEach(geometry => geometry.dispose());
+    }
   });
 });
 function area(geometry: THREE.BufferGeometry) {

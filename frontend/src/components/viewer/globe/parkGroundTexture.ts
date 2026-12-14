@@ -1466,7 +1466,7 @@ export function buildParkDiagram(
     zone_type: zone.zone_type,
   });
   const placements = (isNeighborhoodParkPilot(zone) || isParkTrio(zone)) ? [] : computeParkPlacements(
-    { id: zone.id, coordinates: ring },
+    { id: zone.id, coordinates: ring, properties: zone.properties },
     recipe,
     plantingStructure,
     resolveParkProgramAnchorLayout(zone),

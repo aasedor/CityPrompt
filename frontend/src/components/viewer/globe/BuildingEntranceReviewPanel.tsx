@@ -14,8 +14,8 @@ export function BuildingEntranceReviewPanel({zones,reviews,issues,groundRevision
   const houses=zones.filter(zone=>zone.building_id || zone.building_ids?.length);
   return <StudioDialog title="Review entrances" onClose={onClose}>
     <p className="mb-3 text-sm text-slate-700">Follow each route from the sidewalk to the door. These measurements cover the added approach to the model base; the house’s own steps continue beyond it.</p>
-    <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
-      <p className="font-semibold">Design checks still open</p>
+    <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900">
+      <p className="font-semibold">About these measurements</p>
       <p className="mt-1">The platform added beneath a model is support geometry. Its exposed edges are not verified walking areas. Review the join to the house’s steps, rail ends and nearby furniture.</p>
       <p className="mt-2">Step-free access to the door has not been assessed. A nearly level approach can still lead to steps on the house. Explore a flatter placement or an entrance without steps, then review the whole route.</p>
     </div>

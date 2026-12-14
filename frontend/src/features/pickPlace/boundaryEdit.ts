@@ -18,3 +18,21 @@ export function boundaryEditProblem(coordinates:number[][], zones:SiteZone[], bo
     || (zone.zone_type==='road'?'Street':zone.zone_type==='green_space'?'Park':'Building'));
   return `Site boundary not changed. Keep ${labels.join(', ')}${outside.length>3?` and ${outside.length-3} more objects`:''} inside the site. Move these objects before reducing the boundary.`;
 }
+
+/** S11 (Lux L-B9): zones whose corners a student may remove one at a time. */
+export function canRemoveCorners(zone: Pick<SiteZone,'zone_type'|'coordinates'>): boolean {
+  return (zone.zone_type==='site_boundary' || zone.zone_type==='development_area') && openRing(zone.coordinates).length>3;
+}
+
+function openRing(coordinates:number[][]):number[][] {
+  const last=coordinates[coordinates.length-1], first=coordinates[0];
+  return coordinates.length>1 && first && last && first[0]===last[0] && first[1]===last[1] ? coordinates.slice(0,-1) : coordinates;
+}
+
+/** Remove one corner and keep at least three. Returns null when it cannot. */
+export function removeCorner(coordinates:number[][], index:number):number[][]|null {
+  const ring=openRing(coordinates);
+  if(ring.length<=3 || index<0 || index>=ring.length)return null;
+  const next=ring.filter((_,i)=>i!==index).map(point=>[...point]);
+  return ring.length===coordinates.length ? next : [...next,[...next[0]]];
+}

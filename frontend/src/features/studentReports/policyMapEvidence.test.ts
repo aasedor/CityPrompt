@@ -15,6 +15,14 @@ describe('site policy evidence for reports', () => {
     expect(result?.sources[0].excerpt).toContain('Public recreation land.');
     expect(result?.sources[0].url).toBe('https://www.calgary.ca/plan.pdf');
   });
+  it('cites the same passage for a mapped designation and its design comparison', async () => {
+    const coordinates: [number, number][] = [[0,0],[.5,0],[.5,.5],[0,.5]];
+    const result = await collectPolicyMapEvidence(coordinates, [{
+      id: 'park', name: 'Park', project_id: 'test', zone_type: 'green_space', coordinates,
+      properties: {}, color: '#eeeeee', sort_order: 1, created_at: '', updated_at: '',
+    }]);
+    expect(result.comparisons?.find(finding => finding.comparison?.group === 'local_plan')?.sources).toEqual(result.sources);
+  });
   it('does not attach designations outside the site', async () => {
     expect((await collectPolicyMapEvidence([[1.2,1.2],[1.5,1.2],[1.5,1.5],[1.2,1.5]]))?.sources).toEqual([]);
   });

@@ -14,6 +14,7 @@ from typing import Any, Protocol
 
 from pyproj import CRS, Transformer
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Polygon
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform, unary_union
 
 from app.services.osm_context import OSMContextFetcher
@@ -35,7 +36,7 @@ class OSMStreetContextFetcher(Protocol):
         """Fetch OSM context for a WGS84 site polygon."""
 
 
-def local_metric_crs_for_polygon(site_polygon: Polygon) -> CRS:
+def local_metric_crs_for_polygon(site_polygon: BaseGeometry) -> CRS:
     """Choose a local UTM CRS based on the polygon centroid."""
     centroid = site_polygon.centroid
     lon = centroid.x
@@ -48,6 +49,11 @@ def local_metric_crs_for_polygon(site_polygon: Polygon) -> CRS:
 def build_transformer(source_crs: CRS | str, target_crs: CRS | str) -> Transformer:
     """Create a Shapely-friendly transformer."""
     return Transformer.from_crs(source_crs, target_crs, always_xy=True)
+
+
+def local_metric_transformer(site_geometry: BaseGeometry) -> Transformer:
+    """Use the same site-centred metric projection for saved plan measurements."""
+    return build_transformer(WGS84_CRS, local_metric_crs_for_polygon(site_geometry))
 
 
 def project_geometry(

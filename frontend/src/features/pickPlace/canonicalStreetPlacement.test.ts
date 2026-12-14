@@ -21,6 +21,17 @@ it('uses the rendered section width for every current eligible street variant', 
   }
 });
 
+it('does not open fixed street scenery as a route for an older shared variant id', () => {
+  for (const id of ['barcelona_passatge', 'bow_river_pathway', 'inglewood_main_street',
+    'montreal_plateau_residential_rue', 'road_diet_complete_street']) {
+    const variant = `${id}_v0`;
+    const zone = { zone_type: 'road' as const, properties: {
+      road_archetype_id: id, road_selected_variant_id: variant, pick_place_street_section: variant,
+    } };
+    expect(canonicalStreetForZone(zone)).toBeUndefined();
+  }
+});
+
 it('rejects fixed native scenes before they can inherit a procedural section or preset', () => {
   const historical = PUBLIC_REALM_RELEASE_ASSETS.filter(asset => asset.zoneType === 'road');
   const { choices: fixed, unavailable } = resolveCatalogueRoster(historical.map(asset => ({

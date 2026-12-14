@@ -1,0 +1,2112 @@
+{
+  "CC-MH": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1123(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1124(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1124(1)",
+      "definition": "322"
+    }
+  ],
+  "CC-MHX": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1133(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1133(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1134(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1134(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1134(1)",
+      "definition": "204"
+    }
+  ],
+  "CC-X": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1163(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1163(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1164(3)",
+      "definition": "165"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "1164(3)",
+      "definition": "203.2"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1164(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1164(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1164(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1164(1)",
+      "definition": "270"
+    }
+  ],
+  "CC-COR": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1180(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1180(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1181(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1181(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1181(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1181(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1181(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1181(1)",
+      "definition": "270"
+    }
+  ],
+  "CC-ET": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1244(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1245(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1245(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "1245(3)",
+      "definition": "203.2"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1245(3)",
+      "definition": "204"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1245(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1245(3)",
+      "definition": "322"
+    }
+  ],
+  "CC-EIR": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1254(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1255(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1255(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1255(3)",
+      "definition": "204"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1255(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1255(3)",
+      "definition": "322"
+    }
+  ],
+  "CC-EMU": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1260(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1261(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1261(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1261(3)",
+      "definition": "204"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1261(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1261(3)",
+      "definition": "322"
+    }
+  ],
+  "CC-EPR": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1266(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1267(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1267(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1267(3)",
+      "definition": "204"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1267(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1267(3)",
+      "definition": "322"
+    }
+  ],
+  "CC-ERR": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1272(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1273(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1273(1)",
+      "definition": "198.1"
+    }
+  ],
+  "CC-ER": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1278",
+      "definition": "270"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1279(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1279(1)",
+      "definition": "322"
+    }
+  ],
+  "CR20-C20/R20": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1306(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1306(3)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1307(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1307(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1307(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1307(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1307(1)",
+      "definition": "204"
+    }
+  ],
+  "MU-1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1366(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1366(3)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1367(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1367(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1367(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1367(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1367(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1367(1)",
+      "definition": "204"
+    }
+  ],
+  "MU-2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1376(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1376(3)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1377(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "1377(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "1377(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1377(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1377(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1377(1)",
+      "definition": "204"
+    }
+  ],
+  "H-GO": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1387",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1388(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1388(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-MH": [
+    {
+      "use": "Manufactured Home",
+      "category": "permitted",
+      "section": "507",
+      "definition": "227"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "507",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "508",
+      "definition": "322"
+    }
+  ],
+  "R-CG": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "526(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "527(2)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "527(3)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-CGex": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "526(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "527(2)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "527(3)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-G": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "547.1",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "547.2(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "547.2(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-Gm": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "547.1",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "547.2(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "547.2(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-C1L": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "367",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "368(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "368(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-C1Ls": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "367",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "368(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "368(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-C1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "385(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "386(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "386(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "386(5)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-C1s": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "385(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "386(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "386(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "386(5)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-C1N": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "405",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "406(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "406(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-C2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "425(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "426(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "426(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "426(5)",
+      "definition": "165",
+      "review": "Additional conditions in this use section need a site-specific check."
+    }
+  ],
+  "R-1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "445",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "446(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "446(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-1s": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "445",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "446(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "446(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-1N": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "460",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "461(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "461(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "475",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "476(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "476(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "R-2M": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "490",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "491(2)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "491(3)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "M-H3": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "658",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "659(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "659(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "659(1)",
+      "definition": "322"
+    }
+  ],
+  "M-X1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "669",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "670(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "670(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "670(1)",
+      "definition": "322"
+    }
+  ],
+  "M-X2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "679",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "680(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "680(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "680(1)",
+      "definition": "322"
+    }
+  ],
+  "M-CG": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "577(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "578(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "578(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "M-C1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "587(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "588(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "588(1)",
+      "definition": "322"
+    }
+  ],
+  "M-C2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "596(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "597(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "597(1)",
+      "definition": "322"
+    }
+  ],
+  "M-G": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "606",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "607",
+      "definition": "322"
+    }
+  ],
+  "M-1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "617",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "618",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "618",
+      "definition": "322"
+    }
+  ],
+  "M-2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "626",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "627",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "627",
+      "definition": "322"
+    }
+  ],
+  "M-H1": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "636",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "637(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "637(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "637(1)",
+      "definition": "322"
+    }
+  ],
+  "M-H2": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "647",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "648(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "648(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "648(1)",
+      "definition": "322"
+    }
+  ],
+  "C-R1": [
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "845(1)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "845(1)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "845(1)",
+      "definition": "322"
+    }
+  ],
+  "C-R2": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "862(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "862(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "863(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "863(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "863(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "863(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "863(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "863(1)",
+      "definition": "270"
+    }
+  ],
+  "C-R3": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "881(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "881(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "882(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "882(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "882(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "882(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "882(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "882(1)",
+      "definition": "270"
+    }
+  ],
+  "C-N1": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "702(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "702(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "703(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "703(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "703(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "703(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "703(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "703(1)",
+      "definition": "270"
+    }
+  ],
+  "C-N2": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "722(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "722(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "723(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "723(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "723(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "723(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "723(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "723(1)",
+      "definition": "270"
+    }
+  ],
+  "C-C1": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "739(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "739(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "740(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "740(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "740(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "740(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "740(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "740(1)",
+      "definition": "270"
+    }
+  ],
+  "C-C2": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "758(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "758(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "759(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "759(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "759(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "759(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "759(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "759(1)",
+      "definition": "270"
+    }
+  ],
+  "C-COR1": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "777(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "777(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "778(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "778(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "778(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "778(3)",
+      "definition": "322"
+    }
+  ],
+  "C-COR2": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "797(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "797(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "798(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "798(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "798(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "798(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "798(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "798(1)",
+      "definition": "270"
+    }
+  ],
+  "C-COR3": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "814(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "814(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "815(3)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "815(3)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "815(3)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "815(3)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "815(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "815(1)",
+      "definition": "270"
+    }
+  ],
+  "C-O": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "829(3)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "829(3)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "830(4)",
+      "definition": "165"
+    },
+    {
+      "use": "Food Production",
+      "category": "discretionary",
+      "section": "830(4)",
+      "definition": "198.1"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "830(4)",
+      "definition": "322"
+    }
+  ],
+  "I-G": [
+    {
+      "use": "General Industrial – Light",
+      "category": "permitted",
+      "section": "907(2)",
+      "definition": "203.2",
+      "review": "Additional conditions in this use section need a site-specific check."
+    },
+    {
+      "use": "Municipal Works Depot",
+      "category": "permitted",
+      "section": "907(2)",
+      "definition": "241",
+      "review": "Additional conditions in this use section need a site-specific check."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "907(2)",
+      "definition": "270",
+      "review": "Additional conditions in this use section need a site-specific check."
+    },
+    {
+      "use": "Utility Building",
+      "category": "permitted",
+      "section": "907(2)",
+      "definition": "322",
+      "review": "Additional conditions in this use section need a site-specific check."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "908(2)",
+      "definition": "165"
+    },
+    {
+      "use": "Storage Yard",
+      "category": "discretionary",
+      "section": "908(2)",
+      "definition": "313"
+    }
+  ],
+  "I-B": [
+    {
+      "use": "General Industrial – Light",
+      "category": "permitted",
+      "section": "923(2)",
+      "definition": "203.2",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "923(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "923(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "924(2)",
+      "definition": "165"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "924(2)",
+      "definition": "322"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "924(1)",
+      "definition": "203.2"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "924(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "924(1)",
+      "definition": "270"
+    }
+  ],
+  "I-E": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "938(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "938(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "939(2)",
+      "definition": "165"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "939(2)",
+      "definition": "203.2"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "939(2)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "939(2)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "939(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "939(1)",
+      "definition": "270"
+    }
+  ],
+  "I-C": [
+    {
+      "use": "General Industrial – Light",
+      "category": "permitted",
+      "section": "954(2)",
+      "definition": "203.2",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "954(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "954(2)",
+      "definition": "270",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "955(2)",
+      "definition": "165"
+    },
+    {
+      "use": "Liquor Store",
+      "category": "discretionary",
+      "section": "955(2)",
+      "definition": "225"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "955(2)",
+      "definition": "322"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "955(1)",
+      "definition": "203.2"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "955(1)",
+      "definition": "204"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "955(1)",
+      "definition": "270"
+    }
+  ],
+  "I-R": [
+    {
+      "use": "General Industrial – Light",
+      "category": "permitted",
+      "section": "968",
+      "definition": "203.2"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "968",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "permitted",
+      "section": "968",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "969",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "969",
+      "definition": "204"
+    },
+    {
+      "use": "Storage Yard",
+      "category": "discretionary",
+      "section": "969",
+      "definition": "313"
+    }
+  ],
+  "I-O": [
+    {
+      "use": "Storage Yard",
+      "category": "permitted",
+      "section": "983",
+      "definition": "313"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "984(1)",
+      "definition": "322"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "984(2)",
+      "definition": "203.2",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "I-H": [
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1001(1)",
+      "definition": "322"
+    },
+    {
+      "use": "General Industrial – Light",
+      "category": "discretionary",
+      "section": "1001(2)",
+      "definition": "203.2",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "S-TUC": [
+    {
+      "use": "Municipal Works Depot",
+      "category": "permitted",
+      "section": "1093(1)",
+      "definition": "241"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1094(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Storage Yard",
+      "category": "discretionary",
+      "section": "1094(2)",
+      "definition": "313",
+      "review": "Only applies to the lands identified in section 1094(3)."
+    }
+  ],
+  "S-UN": [],
+  "S-SPR": [
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1027(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1027(2)",
+      "definition": "165",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    }
+  ],
+  "S-CS": [
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1035",
+      "definition": "165"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1035",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1035",
+      "definition": "322"
+    }
+  ],
+  "S-R": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1043(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1043(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1043(2)",
+      "definition": "165"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1043(2)",
+      "definition": "204"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1043(4)",
+      "definition": "165"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1043(5)",
+      "definition": "165"
+    }
+  ],
+  "S-CI": [
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1054",
+      "definition": "270"
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1055(1)",
+      "definition": "165"
+    },
+    {
+      "use": "Hospital",
+      "category": "discretionary",
+      "section": "1055(1)",
+      "definition": "208.1"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1055(1)",
+      "definition": "322"
+    }
+  ],
+  "S-CRI": [
+    {
+      "use": "Municipal Works Depot",
+      "category": "permitted",
+      "section": "1067(1)",
+      "definition": "241"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "permitted",
+      "section": "1067(1)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "permitted",
+      "section": "1067(1)",
+      "definition": "322"
+    },
+    {
+      "use": "Storage Yard",
+      "category": "discretionary",
+      "section": "1068(1)",
+      "definition": "313"
+    }
+  ],
+  "S-URP": [
+    {
+      "use": "Health Care Service",
+      "category": "permitted",
+      "section": "1075(2)",
+      "definition": "204",
+      "review": "This route depends on an existing building or previous site use; it is not confirmed for a new catalogue building."
+    },
+    {
+      "use": "Child Care Service",
+      "category": "discretionary",
+      "section": "1076(2)",
+      "definition": "165"
+    },
+    {
+      "use": "Protective and Emergency Service",
+      "category": "discretionary",
+      "section": "1076(2)",
+      "definition": "270"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1076(2)",
+      "definition": "322"
+    },
+    {
+      "use": "Health Care Service",
+      "category": "discretionary",
+      "section": "1076(1)",
+      "definition": "204"
+    }
+  ],
+  "S-FUD": [
+    {
+      "use": "Manufactured Home",
+      "category": "permitted",
+      "section": "1086",
+      "definition": "227"
+    },
+    {
+      "use": "Utility Building",
+      "category": "discretionary",
+      "section": "1087(1)",
+      "definition": "322"
+    }
+  ]
+}

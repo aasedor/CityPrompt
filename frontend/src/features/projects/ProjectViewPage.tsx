@@ -1,5 +1,9 @@
+import { customStreetProperties, readCustomSection } from '@/features/pickPlace/customStreetSection';
 import { useStreetNames } from '@/features/referenceLayers/useStreetNames';
 import { StreetNamesControl } from '@/features/referenceLayers/StreetNamesControl';
+import { StreetTypesControl } from '@/features/referenceLayers/StreetTypesControl';
+import { useStreetTypes } from '@/features/referenceLayers/useStreetTypes';
+import { fitCoordinates } from '@/features/pickPlace/DesignFitControls';
 import { nativeParkEditProperties, nativeParkFitProblem } from '@/features/parks/nativeParkRegistry';
 import {ProjectDetailEditor,useProjectDetails} from '@/features/parks/ProjectDetailEditor';
 import { DetailPlacementPanel } from '@/features/parks/DetailPlacementPanel';
@@ -13,8 +17,8 @@ import { canonicalBuildingAsset } from '@/features/pickPlace/canonicalBuildingPl
 import { canonicalStreetAsset } from '@/features/pickPlace/canonicalStreetPlacement';
 import { streetFacingDegrees } from '@/features/pickPlace/streetFacing';
 import { catalogueZoneForBuilding } from '@/features/pickPlace/catalogueDeletion';
-import { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect, type PointerEvent as ReactPointerEvent } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Camera, CheckCircle, FileDown, Layers3, MapPin, Share2, Sparkles, Trash2, Trees, Video, Wand2, X } from 'lucide-react';
@@ -24,9 +28,18 @@ import { AIGenerateModal } from '@/components/buildings/AIGenerateModal';
 import { LegoAssemblyPreview } from '@/features/legoAssembly/LegoAssemblyPreview';
 import { AddBuildingModal } from '@/components/buildings/AddBuildingModal';
 import { ShareModal } from '@/components/sharing/ShareModal';
+import { SiteMenuSections } from '@/features/projects/SiteMenuSections';
+import { TeammateChangesBanner, VersionsPanel } from '@/features/projectVersions/VersionsPanel';
+import { describeTeammateChanges, useTeammateChanges } from '@/features/projectVersions/teammateChanges';
+import { useDailyVersion, versionBeforeBulkChange } from '@/features/projectVersions/automaticVersions';
 import { SitePlannerToolbar } from '@/components/viewer/SitePlannerToolbar';
 import { PlacementPalette } from '@/features/pickPlace/PlacementPalette';
 import { ReshapePanel } from '@/features/pickPlace/ReshapePanel';
+import { validDesign } from '@/features/designCreator/design';
+import { GenericPlanningInformation } from '@/features/pickPlace/GenericPlanningInformation';
+import { selectionDistrict } from '@/features/pickPlace/selectionDistrict';
+import { reportSelections } from '@/features/studentReports/selectionSchedules';
+import { zoningBounds, zoningCoverageProblem } from '@/features/referenceLayers/zoningLabels';
 import { buildingOnlySelectionCoordinates } from '@/features/pickPlace/buildingOnlySelection';
 import { parkOutlineProblem } from '@/features/pickPlace/parkOutline';
 import { flexibleParkFitProblem, isFlexiblePark } from '@/features/parks/flexibleParkFit';
@@ -35,7 +48,7 @@ import { duplicateStreet } from '@/features/pickPlace/duplicateStreet';
 import { streetConnectionProblem } from '@/features/pickPlace/streetConnectionProblem';
 import { publicRoadConnectionFits } from '@/features/pickPlace/publicRoadConnection';
 import { ConnectionEditor } from '@/features/pickPlace/ConnectionEditor';
-import {groundSurfaceFor,groundSurfaceProblem} from '@/features/groundSurfaces/groundSurfaces';
+import {NEW_GROUND_SURFACE_PROPERTIES,groundSurfaceFor,groundSurfaceProblem,isUnassignedGroundSurface,chooseGroundSurface,offsetGroundSurface} from '@/features/groundSurfaces/groundSurfaces';
 import {GroundSurfacePanel} from '@/features/groundSurfaces/GroundSurfacePanel';
 import { DrawnParkingPanel } from '@/features/parks/DrawnParkingPanel';
 import { drawnParkingProperties, isDrawnParking, parkingOutlineProblem } from '@/features/parks/drawnParking';
@@ -55,27 +68,34 @@ import { snapPlacement } from '@/features/pickPlace/snapPlacement';
 import { snapStreetBoundaryPlacement, streetBoundaryEditCoordinates } from '@/features/pickPlace/streetBoundaryPlacement';
 import { useAutomatic3D } from '@/features/pickPlace/useAutomatic3D';
 import type { PlacementDraft } from '@/features/pickPlace/GlobePlacementPreview';
-import { generatedPlacementDraft, placementDraftProperties } from '@/features/pickPlace/generatedPlacement';
+import { generatedPlacementDraft, parkPlacementDraft, placementDraftProperties } from '@/features/pickPlace/generatedPlacement';
 import { HistoryPanel } from '@/components/viewer/HistoryPanel';
 import { GlobeAIRenderPanel } from '@/components/viewer/globe/GlobeAIRenderPanel';
 import { VideoGeneratePanel, type VideoAttempt } from '@/components/viewer/VideoGeneratePanel';
 import { buildPeopleDirection } from '@/features/people/peopleActions';
 import { captureCompleteVideoFrame, type VideoCaptureScene } from '@/components/viewer/videoCaptureInventory';
 import type { VideoRouteCaptureRequest, VideoRouteCaptureResult } from '@/components/viewer/videoRouteControls';
-import { nearestAspectRatio, useGlobeAIRender } from '@/components/viewer/globe/useGlobeAIRender';
+import { nearestAspectRatio } from '@/components/viewer/globe/useGlobeAIRender';
 import type { StreetCaptureResult } from '@/components/viewer/useStreetViewRender';
 import { useGlobeCamera } from '@/components/viewer/globe/useGlobeCamera';
 import { ZonePropertiesPanel, useZonePropertiesReload } from '@/components/viewer/ZonePropertiesPanel';
 import { AIRenderPanel } from '@/components/viewer/AIRenderPanel';
 import { RenderResultModal } from '@/components/viewer/RenderResultModal';
 import { RenderEditModal } from '@/components/viewer/RenderEditModal';
-import { ZoneLegend } from '@/components/viewer/ZoneLegend';
 import { StreetViewPanel } from '@/components/viewer/StreetViewPanel';
 import { ProjectPdfDownloadButton } from './ProjectPdfDownloadButton';
 import { StudioControls, StudioDialog, StudioSaveStatus, StudioToolSheet } from './StudioControls';
 import { polygonOutlineProblem } from '@/utils/polygonOutline';
+import { useViews360 } from '@/features/presentationStudy/useViews360';
+import { pinNumber, type Saved360, type Job360 } from '@/features/presentationStudy/viewRecords';
 import { ReadOnlyProject } from './ReadOnlyProject';
 import { StudentWorkflowNav, StudentStepPanel, studentLandscapeNeedsRefresh, studentStreetAccessNotice, type StudentStep } from './StudentWorkflow';
+import {
+  currentShadowHours, minuteLabel, useShadowTool, type CalculateShadowHours,
+  type CaptureDesignShadows, type ShadowArea,
+} from '@/features/presentationStudy/shadowStudySettings';
+import { computeCentroid } from '@/components/viewer/mapEngine/geoUtils';
+import type { EditorFrame } from '@/components/viewer/globe/direct3dCapture';
 import { defaultStudentStep } from './studentNavigation';
 import { StudentPlanningReport } from '@/features/studentReports/StudentPlanningReport';
 import { collectPolicyMapEvidence } from '@/features/studentReports/policyMapEvidence';
@@ -92,7 +112,7 @@ import { useLocalAreaPolicy } from '@/features/policyPlans/useLocalAreaPolicy';
 import { LocalAreaPlanPanel } from '@/features/policyPlans/LocalAreaPlanPanel';
 import { PolicyDetailsCard } from '@/features/policyPlans/PolicyDetailsCard';
 import { useCityPolicyMaps } from '@/features/policyPlans/useCityPolicyMaps';
-import { CityPolicyMapsPanel } from '@/features/policyPlans/CityPolicyMapsPanel';
+import { CityPolicyMapsPanel, POLICY_MAP_GROUPS, TRANSIT_MAP_GROUPS } from '@/features/policyPlans/CityPolicyMapsPanel';
 import { CityPolicyDetailsCard } from '@/features/policyPlans/CityPolicyDetailsCard';
 import { ZoningCatalogueCard } from '@/features/zoningCatalogue/ZoningCatalogueCard';
 import { resolveZoneInspection } from '@/features/zoningCatalogue/zoningInspection';
@@ -100,9 +120,12 @@ import type { ZoneInspection } from '@/features/zoningCatalogue/types';
 import { existingTransport } from '@/features/referenceLayers/existingTransport';
 import { ReferenceLayersPanel } from '@/features/referenceLayers/ReferenceLayersPanel';
 import { usePublicDataLayers } from '@/features/publicData/usePublicDataLayers';
-import { PublicDataLayersPanel } from '@/features/publicData/PublicDataLayersPanel';
+import { COMMUNITY_LAYER_ID } from '@/features/publicData/communityProfile';
+import type { ReferenceSelection } from '@/features/referenceLayers/referenceInspection';
+import { CITY_DATASET_IDS, CITY_REFERENCE_IDS, DEMOGRAPHIC_DATASET_IDS, DEMOGRAPHIC_REFERENCE_IDS, PublicDataLayersPanel } from '@/features/publicData/PublicDataLayersPanel';
 import { SiteElevation } from '@/features/referenceLayers/SiteElevation';
 import { ShapefileImportButton } from './ShapefileImportButton';
+import { ProjectExportButton } from '@/features/projectExport/ProjectExportButton';
 import { LayersPanel } from './LayersPanel';
 import { OnboardingTour } from '@/components/viewer/OnboardingTour';
 import type { AIRenderResult } from '@/components/viewer/useAIRender';
@@ -116,7 +139,8 @@ import { savedRenderNotice } from '@/utils/renderPresentation';
 import { SavedRenderCard } from './SavedRenderCard';
 import { AnimateRenderButton } from '@/components/viewer/AnimateRenderButton';
 import { isTextEntryTarget } from '@/utils/domEvents';
-import { getActiveSiteBoundary } from '@/utils/siteBoundary';
+import { getActiveSiteBoundary, siteBoundaryForFootprint } from '@/utils/siteBoundary';
+import { applyStreetCameraProjection } from '@/components/viewer/globe/streetRenderProfile';
 import { authoredCameraGround } from '@/components/viewer/globe/authoredCameraGround';
 import { isPersistedZoneId } from '@/utils/zoneIdentity';
 import {
@@ -129,10 +153,39 @@ import type {
   Direct3DCaptureOptions,
 } from '@/components/viewer/globe/direct3dCapture';
 
-const GLOBE_RENDER_PANEL_WIDTH = 704;
 const PLAN_LAYER_PREFIX = 'Plan — ';
+const DesignCreator = lazy(()=>import('../designCreator/DesignCreator').then(m=>({default:m.DesignCreator})));
 const SitePlannerMap = lazy(() => import('@/components/viewer/SitePlannerMap').then((module) => ({ default: module.SitePlannerMap })));
 const GlobeSitePlannerMap = lazy(() => import('@/components/viewer/globe/GlobeSitePlannerMap').then((module) => ({ default: module.GlobeSitePlannerMap })));
+const ShadowStudyPanel = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? lazy(() => import('@/features/presentationStudy/ShadowStudyPanel')) : null;
+const ShadowHoursControls = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? lazy(() => import('@/features/presentationStudy/ShadowHoursControls')) : null;
+const ViewPicker = lazy(() => import('@/features/presentationStudy/ViewPicker'));
+const SavedView360 = lazy(() => import('@/features/presentationStudy/SavedView360'));
+const Explore360 = lazy(() => import('@/features/presentationStudy/Explore360'));
+const BeforeAfterPanel = import.meta.env.VITE_BEFORE_AFTER === '1'
+  ? lazy(() => import('@/features/presentationStudy/BeforeAfterPanel')) : null;
+
+function useEnabledShadowProposal(siteZones: SiteZone[], visibleZones: SiteZone[], visibleBuildings: unknown, renderDetailsRevision: number | undefined) {
+  const shadowDesign = useMemo(() => JSON.stringify([visibleZones, visibleBuildings, renderDetailsRevision]),
+  [visibleZones, visibleBuildings, renderDetailsRevision]);
+  const shadowAreas = useMemo<ShadowArea[]>(() => {
+    const boundary = getActiveSiteBoundary(siteZones);
+    const area = (zone: SiteZone, id: string, label: string): ShadowArea => ({
+      id, label, coordinates: zone.coordinates.map(([longitude, latitude]) => [longitude, latitude] as const),
+    });
+    return [
+      ...(boundary ? [area(boundary, 'site', 'Site boundary')] : []),
+      ...visibleZones.filter(zone => zone.zone_type === 'green_space').map((zone, index) =>
+        area(zone, zone.id, zone.properties?.map_label || zone.name || 'Park or open space ' + (index + 1))),
+    ];
+  }, [siteZones, visibleZones]);
+  return { shadowDesign, shadowAreas };
+}
+const inactiveShadowProposal = { shadowDesign: '', shadowAreas: [] as ShadowArea[] };
+const useShadowProposal = import.meta.env.VITE_SHADOW_STUDY === '1'
+  ? useEnabledShadowProposal : () => inactiveShadowProposal;
 
 function MapLoadingFallback({ mode }: { mode: '2D' | '3D' }) {
   return (
@@ -162,10 +215,19 @@ export function ProjectViewPage() {
     },
   });
   const [placementDraft, setPlacementDraft] = useState<PlacementDraft | null>(null);
+  const [creatorZone,setCreatorZone]=useState<string|null>(null);
   const [advancedZoneId, setAdvancedZoneId] = useState<string | null>(null);
   const placementPending = useRef(false);
   const [showAddBuilding, setShowAddBuilding] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
+  const shadowTool = useShadowTool(id);
+  const setShadowOpen = import.meta.env.VITE_SHADOW_STUDY === '1' ? shadowTool?.setShadowOpen : undefined;
+  const shadowSettings = shadowTool?.shadowSettings;
+  const shadowRun = shadowTool?.shadowRun;
+  const [explore, setExplore] = useState<import('@/features/presentationStudy/Explore360').ExploreSession | null>(null);
+  const [showBeforeAfter, setShowBeforeAfter] = useState(false);
+  const closeBeforeAfter = useCallback(() => setShowBeforeAfter(false), []);
   const [showReferenceLayers, setShowReferenceLayers] = useState(false);
   const [showPlanningReport, setShowPlanningReport] = useState(false);
   const [editingBenchDetails, setEditingBenchDetails] = useState(false);
@@ -203,26 +265,33 @@ export function ProjectViewPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [measureActive, setMeasureActive] = useState(false);
   const [aiPanelLightboxOpen, setAiPanelLightboxOpen] = useState(false);
-  const [globeRenderPosition, setGlobeRenderPosition] = useState<{ x: number; y: number } | null>(null);
-  const [isDraggingGlobeRender, setIsDraggingGlobeRender] = useState(false);
   const [globeRefs, setGlobeRefs] = useState<{
+    exploreSource?: () => import('@/features/presentationStudy/Explore360').ExploreSession | null;
     clearBuildingSelection?: () => void;
     getMapCentre?: () => { lng: number; lat: number };
     canvas: HTMLCanvasElement;
     camera: any;
     terrainHeight: number;
     isSettled?: boolean;
+    isImageViewportReady?: boolean;
     waitForTilesSettled?: () => Promise<boolean>;
     setBuildingModelsVisible?: (visible: boolean) => void;
     captureDirect3D?: (options?: {
       landscapeBoundary?: number[][];
       skipTileWait?: boolean;
+      videoSource?: boolean;
       includeGeometryPasses?: boolean;
       maxLongEdge?: number;
+      lockViewport?: boolean;
+      designShadowTime?: NonNullable<Direct3DCaptureOptions['designShadowTime']>;
     }) => Promise<Direct3DCaptureBundle>;
-    withStreetCaptureScene?: <T>(fn: (kind: 'model3d' | 'context3d') => Promise<T>) => Promise<T>;
     captureStreetDirect3D?: (options?: Direct3DCaptureOptions, captureCamera?: import('three').Camera) => Promise<Direct3DCaptureBundle | null>;
     captureVideoRouteControls?: (request: VideoRouteCaptureRequest) => Promise<VideoRouteCaptureResult>;
+    captureShadowStudy?: CaptureDesignShadows;
+    calculateShadowHours?: CalculateShadowHours;
+    shadowGroundLabel?: string;
+    shadowGroundReady?: boolean;
+    captureBeforeAfter?: (signal: AbortSignal) => Promise<{ existing: EditorFrame; proposed: EditorFrame }>;
   } | null>(null);
   // Buildings whose generated GLB is currently placed on the globe — the
   // render panel keys "render with 3D models" behavior off this set.
@@ -230,70 +299,33 @@ export function ProjectViewPage() {
   const videoCaptureSceneRef = useRef<VideoCaptureScene>({ projectId: id, zones: [], buildings: [] });
   const queryClient = useQueryClient();
   const prevStatusMap = useRef<Record<string, string>>({});
-  const globeRenderDragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
 
   // Globe street view capture
-  const { captureStreetView } = useGlobeAIRender();
-  const { flyToStreetLevel, restoreAerialView, saveCameraState } = useGlobeCamera();
-
+  const { flyToStreetLevel } = useGlobeCamera();
   const handleGlobeStreetCapture = useCallback(async (
-    options: Pick<Direct3DCaptureOptions, 'allowEmptyProposal'> = {},
+    options: Pick<Direct3DCaptureOptions, 'allowEmptyProposal' | 'designShadowTime'> = {},
   ): Promise<StreetCaptureResult | null> => {
-    if (!globeRefs?.canvas || !globeRefs?.camera) return null;
     const pegman = useViewerStore.getState().streetViewPegman;
-    if (!pegman?.position) return null;
+    if (!pegman?.position || !globeRefs?.isImageViewportReady || !globeRefs.captureStreetDirect3D || !globeRefs.camera) {
+      throw new Error('Place the street camera and wait for the 3D editor to load.');
+    }
+    const camera = globeRefs.camera.clone();
+    applyStreetCameraProjection(camera);
     const [lng, lat] = pegman.position;
-    const terrainHeight = authoredCameraGround(videoCaptureSceneRef.current.zones, lng, lat, pegman.terrainHeight ?? globeRefs.terrainHeight);
-    const runCapture = async (kind: 'model3d' | 'context3d'): Promise<StreetCaptureResult | null> => {
-      // Strip a data: URL prefix — the render API expects raw base64.
-      const rawB64 = (value: string) => (value.includes(',') ? value.split(',')[1] : value);
-      // With authored models in scene, grab the full Direct 3D pass stack
-      // while the camera is parked at street level: clean off-screen beauty
-      // (no editor affordances by construction) + the class-ID semantic frame
-      // that anchors depth ordering. Falls back to a plain screenshot.
-      const captureState: { bundle: Direct3DCaptureBundle | null } = { bundle: null };
-      const captureFrame = kind === 'model3d' && globeRefs.captureStreetDirect3D
-        ? async () => {
-          // Map controls can restore the live camera while street tiles load.
-          // Capture from an independent camera at the pegman's exact pose.
-          const captureCamera = globeRefs.camera!.clone();
-          flyToStreetLevel(lat, lng, pegman.angle, terrainHeight, captureCamera);
-          captureState.bundle = await globeRefs.captureStreetDirect3D!(options, captureCamera);
-          return captureState.bundle ? rawB64(captureState.bundle.beautyImageBase64) : null;
-        }
-        : undefined;
-      const imageBase64 = await captureStreetView(
-        globeRefs.canvas, globeRefs.camera,
-        lat, lng, pegman.angle,
-        terrainHeight,
-        flyToStreetLevel, restoreAerialView, saveCameraState,
-        globeRefs.waitForTilesSettled,
-        captureFrame,
-      );
-      if (!imageBase64) return null;
-      const captured = captureState.bundle;
-      return {
-        imageBase64,
-        kind,
-        aspectRatio: captured
-          ? nearestAspectRatio(captured.width, captured.height)
-          : nearestAspectRatio(globeRefs.canvas.width, globeRefs.canvas.height),
-        semanticBase64: captured ? rawB64(captured.classIdImageBase64) : undefined,
-        direct3d: captured ?? undefined,
-      };
-    };
-    // Scene hygiene (hide pegman marker; models vs overlays per kind) lives in
-    // the globe component. Without it, fall back to a plain existing-context
-    // capture — same behavior street view had before 3D models existed.
-    return globeRefs.withStreetCaptureScene
-      ? globeRefs.withStreetCaptureScene(runCapture)
-      : runCapture('context3d');
-  }, [globeRefs, captureStreetView, flyToStreetLevel, restoreAerialView, saveCameraState]);
+    const ground = authoredCameraGround(videoCaptureSceneRef.current.zones, lng, lat, pegman.terrainHeight ?? globeRefs.terrainHeight);
+    flyToStreetLevel(lat, lng, pegman.angle, ground, camera);
+    const captured = await globeRefs.captureStreetDirect3D(options, camera);
+    if (!captured) throw new Error('The street view could not be captured. Try again after the site and surrounding streets load.');
+    const raw = (url: string) => url.slice(url.indexOf(',') + 1);
+    return { imageBase64: raw(captured.beautyImageBase64), kind: 'model3d',
+      aspectRatio: nearestAspectRatio(captured.width, captured.height),
+      semanticBase64: raw(captured.classIdImageBase64), direct3d: captured };
+  }, [globeRefs, flyToStreetLevel]);
 
   const captureVideoAerialFrame = useCallback(async (): Promise<string | null> => {
     const capture = globeRefs?.captureDirect3D;
     if (!capture) throw new Error('Wait for your 3D scene to finish loading, then capture your video again.');
-    return captureCompleteVideoFrame(() => capture({ skipTileWait: true }), () => videoCaptureSceneRef.current);
+    return captureCompleteVideoFrame(() => capture({ lockViewport: true, videoSource: true }), () => videoCaptureSceneRef.current);
   }, [globeRefs]);
 
   const captureVideoRouteControls = useCallback(async (
@@ -337,19 +369,53 @@ export function ProjectViewPage() {
     handleZoneCreated,
     handleZoneUpdated,
   } = useSiteZones(id);
+  const [surfaceClipboard,setSurfaceClipboard] = useState<Pick<SiteZone,'project_id'|'zone_type'|'coordinates'|'properties'> | null>(null);
+  const nextSurfaceOffset = useRef(4);
+  const canPasteSurface = references.canEdit && surfaceClipboard !== null && surfaceClipboard.project_id === id;
+  const copySurface = useCallback((zoneId: string) => {
+    const zone = siteZones.find(item => item.id === zoneId);
+    if (!references.canEdit || !zone || !groundSurfaceFor(zone) || isDrawnParking(zone)) return false;
+    setSurfaceClipboard(structuredClone({
+      project_id: zone.project_id, zone_type: zone.zone_type, coordinates: zone.coordinates, properties: zone.properties,
+    }));
+    nextSurfaceOffset.current = 4;
+    toast.success('Ground surface copied.');
+    return true;
+  }, [references.canEdit,siteZones]);
+  const pasteSurface = useCallback(() => {
+    if (!canPasteSurface || !surfaceClipboard) return;
+    const coordinates = offsetGroundSurface(surfaceClipboard.coordinates,siteBoundaryForFootprint(siteZones, surfaceClipboard.coordinates),nextSurfaceOffset.current);
+    if (!coordinates) {
+      toast.error('There is no room to offset this surface inside the site boundary.');
+      return;
+    }
+    nextSurfaceOffset.current += 4;
+    handleZoneCreated(coordinates,surfaceClipboard.zone_type,surfaceClipboard.properties);
+  }, [canPasteSurface,handleZoneCreated,siteZones,surfaceClipboard]);
   const readMapCentre = useMemo(() => globeRefs?.getMapCentre ?? (mapInstance ? () => mapInstance.getCenter() : undefined), [globeRefs?.getMapCentre, mapInstance]);
   const exploration = useMapExploration(id, readMapCentre,
     project?.location?.longitude, project?.location?.latitude, !getActiveSiteBoundary(siteZones));
+  const projectStreetSections = useMemo(() => {
+    const unique = new Map<string, NonNullable<ReturnType<typeof readCustomSection>>>();
+    for (const zone of siteZones) {
+      const section = readCustomSection(zone.properties);
+      if (section) unique.set(JSON.stringify(section), section);
+    }
+    return [...unique.values()];
+  }, [siteZones]);
   const siteAssessment = useSiteAssessment(siteZones, id);
   const streetNames = useStreetNames(id, siteZones, exploration);
+  const streetTypes = useStreetTypes(id, siteZones, exploration);
   const zoningLabels = useZoningLabels(id, siteZones, exploration);
   const publicData = usePublicDataLayers(id, siteZones);
+  const [referenceSelection, setReferenceSelection] = useState<ReferenceSelection | null>(null);
   const localPolicy = useLocalAreaPolicy(id, siteZones, exploration);
-  const cityPolicyMaps = useCityPolicyMaps(id);
+  const cityPolicyMaps = useCityPolicyMaps(id, getActiveSiteBoundary(siteZones)?.coordinates);
   const [zoningSelection, setZoningSelection] = useState<{ projectId?: string; zone: ZoneInspection | null; overlay: typeof zoningLabels.data } | null>(null);
   const selectZoning = useCallback((zone: ZoneInspection | null) => setZoningSelection({ projectId: id, zone, overlay: zoningLabels.data }), [id, zoningLabels.data]);
   const inspectZoningLegend = (zoneId: string) => {
     setShowReferenceLayers(false);
+    setReferenceSelection(null);
     localPolicy.clearSelection(); cityPolicyMaps.clearSelection();
     selectZone(null);
     selectZoning({ id: zoneId, label: '', source: '' });
@@ -360,23 +426,37 @@ export function ProjectViewPage() {
     && (zoningSelection.zone?.layerId || zoningSelection.overlay === zoningLabels.data) ? zoningSelection.zone : null,
     zoningLabels, references.visibleLayers), [id, zoningSelection, zoningLabels, references.visibleLayers]);
   const localPolicyPanel = { ...localPolicy, selectCategory: (category: string) => {
-    setShowReferenceLayers(false); selectZone(null);
+    setShowReferenceLayers(false); selectZone(null); setReferenceSelection(null);
     selectZoning(null); cityPolicyMaps.clearSelection(); localPolicy.selectCategory(category);
   } };
   const cityPolicyPanel = { ...cityPolicyMaps, inspect: (mapId: string) => {
-    setShowReferenceLayers(false); selectZone(null);
+    setShowReferenceLayers(false); selectZone(null); setReferenceSelection(null);
     selectZoning(null); localPolicy.clearSelection(); cityPolicyMaps.inspect(mapId);
   } };
   const studyMap = useStudyMapDrawing(id);
+  const communityLayer = publicData.states.find(state => state.dataset.id === 'community')?.layer;
+  useEffect(() => {
+    if (referenceSelection?.layerId === COMMUNITY_LAYER_ID && (studyMap.editing || selectedZoneId ||
+      !communityLayer || referenceSelection.revision !== (communityLayer.content_hash ?? communityLayer.created_at))) setReferenceSelection(null);
+  }, [referenceSelection, communityLayer, studyMap.editing, selectedZoneId]);
+  const inspectCommunity = (selection: ReferenceSelection) => {
+    setShowReferenceLayers(false); selectZone(null); selectZoning(null);
+    localPolicy.clearSelection(); cityPolicyMaps.clearSelection(); setReferenceSelection(selection);
+  };
   useEffect(() => { if (studyMap.editing) selectZone(null); }, [studyMap.editing, selectZone]);
   useEffect(() => {
     if (zoningSelection?.zone && (!selectedZoning || studyMap.editing || selectedZoneId)) selectZoning(null);
   }, [zoningSelection, selectedZoning, studyMap.editing, selectedZoneId, selectZoning]);
   const { savedVersionReload, reloadSavedVersion } = useZonePropertiesReload(id, selectedZoneId, reloadZones);
+  const navigate = useNavigate();
+  const teammateChanges = useTeammateChanges(id, siteZones, isSaving || pendingDrafts.length > 0, projectDetails.data?.revision);
+  useDailyVersion(id, Boolean(project && project.permission !== 'viewer'));
 
   const initializedSiteToolProjectRef = useRef<string | null>(null);
 
   const selectedZone = siteZones.find((z) => z.id === selectedZoneId) || null;
+  const selectedDesign=import.meta.env.VITE_DESIGN_CREATOR==='1' && validDesign(selectedZone?.properties?.studio_design)
+    ? selectedZone.properties.studio_design : null;
   const [connectionZoneId, setConnectionZoneId] = useState<string | null>(null);
   const [entrancePick,setEntrancePick] = useState<EntrancePickRequest|null>(null);
   const connectionZone = siteZones.find(zone=>zone.id===connectionZoneId);
@@ -404,17 +484,17 @@ export function ProjectViewPage() {
   useEffect(() => { setPlacementDraft(null); setAdvancedZoneId(null); setEntrancePick(null); setConnectionZoneId(null); }, [id]);
   const placeObject = async (point: [number, number], height: number) => {
     if (!placementDraft || placementDraft.inputError || placementPending.current || isSaving) return;
-    const asset=placementDraft.generatedModel?null:placeAsset(placementDraft.assetId);
+    const asset=placementDraft.generatedModel||placementDraft.park?null:placeAsset(placementDraft.assetId);
     const degrees = placementDraft.faceStreet ? streetFacingDegrees(point, siteZones, placementDraft.degrees) : placementDraft.degrees;
     const proposed = rectangleAt(point, placementDraft.width, placementDraft.depth, degrees);
     const { coordinates, problem } = snapPlacement(
-      proposed, siteZones, getActiveSiteBoundary(siteZones), undefined,
-      placementDraftProperties(placementDraft),
+      proposed, siteZones, siteBoundaryForFootprint(siteZones, proposed), undefined,
+      placementDraftProperties(placementDraft), placementDraft.park?'green_space':undefined,
     );
     if(problem) { toast.error(problem, { position: 'top-center' }); return; }
     placementPending.current = true;
     try {
-      const zone = await createZone.mutateAsync({ coordinates, zone_type: asset?.zoneType??'building',
+      const zone = await createZone.mutateAsync({ coordinates, zone_type: placementDraft.park?'green_space':asset?.zoneType??'building',
         properties: placementDraftProperties(placementDraft, height, coordinates) });
       setPlacementDraft(null); setAdvancedZoneId(null); selectZone(zone.id);
     } catch {
@@ -423,14 +503,14 @@ export function ProjectViewPage() {
     }
     finally { placementPending.current = false; }
   };
-  const reshapeObject = (zoneId: string, coordinates: number[][]): boolean => {
+  const reshapeObject = (zoneId: string, coordinates: number[][], mode: 'snap' | 'exact' = 'snap'): boolean => {
     if (siteZones.find(zone => zone.id === zoneId)?.zone_type === 'site_boundary') {
       const problem = polygonOutlineProblem(coordinates, 'site boundary');
       if (problem) { toast.error(problem, {id:'boundary-outline-validation',position:'top-center'}); return false; }
     }
     const zone = siteZones.find(item => item.id === zoneId);
     if (zone && groundSurfaceFor(zone)) {
-      const problem=groundSurfaceProblem(coordinates,getActiveSiteBoundary(siteZones));
+      const problem=groundSurfaceProblem(coordinates,siteBoundaryForFootprint(siteZones, coordinates));
       if(problem){toast.error(problem,{position:'top-center'});return false;}
       if (isDrawnParking(zone)) {
         const outlineProblem = parkingOutlineProblem(coordinates);
@@ -440,12 +520,12 @@ export function ProjectViewPage() {
     }
     if (zone && isFixedSectionStreet(zone)) coordinates = snapConnectedStreetEdit(zone, coordinates, siteZones);
     if (zone?.zone_type === 'road') {
-      const snapped = snapStreetBoundaryPlacement({ ...zone, ...streetCoordinateUpdate(zone, coordinates) }, siteZones, getActiveSiteBoundary(siteZones));
+      const snapped = snapStreetBoundaryPlacement({ ...zone, ...streetCoordinateUpdate(zone, coordinates) }, siteZones, siteBoundaryForFootprint(siteZones, coordinates));
       if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
       coordinates = streetBoundaryEditCoordinates(zone, snapped);
     }
     if (zone && ['building', 'residential', 'green_space'].includes(zone.zone_type)) {
-      const snapped = snapPlacement(coordinates, siteZones, getActiveSiteBoundary(siteZones), zoneId,zone.properties);
+      const snapped = snapPlacement(coordinates, siteZones, siteBoundaryForFootprint(siteZones, coordinates), zoneId, zone.properties, zone.zone_type, mode);
       if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
       coordinates = snapped.coordinates;
     }
@@ -456,13 +536,13 @@ export function ProjectViewPage() {
       const problem = specialistConnectionProblem({...zone,...(streetUpdate??{coordinates})},siteZones)
         ?? brtConnectionProblem({...zone,...(streetUpdate??{coordinates})},siteZones)
         ?? streetConnectionProblem({...zone,...(streetUpdate??{coordinates})},siteZones)
-        ?? nativeStreetRouteProblem({...zone,...(streetUpdate??{coordinates})},getActiveSiteBoundary(siteZones))
+        ?? nativeStreetRouteProblem({...zone,...(streetUpdate??{coordinates})},siteBoundaryForFootprint(siteZones, coordinates))
         ?? nativeParkFitProblem({...zone,coordinates,properties:nativeParkEditProperties(zone,coordinates)}) ?? (zone.zone_type === 'green_space' ? parkOutlineProblem(coordinates) ?? flexibleParkFitProblem(coordinates,zone.properties)
         : assetForZone(zone)?.reshapeMode === 'authored_footprint' ? parkOutlineProblem(coordinates)?.replace(/park/g, 'building') : null)
         ?? (isFixedSectionStreet(zone) ? streetRouteProblem(coordinates, streetSectionWidth(zone),
           parsePersistedCenterline(streetUpdate?.properties?.plan_route_controls) ?? undefined, streetUpdate?.properties ?? zone.properties) : null)
         ?? placementProblem(footprint, siteZones,
-          publicRoadConnectionFits(zone, footprint, getActiveSiteBoundary(siteZones)) ? null : getActiveSiteBoundary(siteZones), zoneId,
+          publicRoadConnectionFits(zone, footprint, siteBoundaryForFootprint(siteZones, coordinates)) ? null : siteBoundaryForFootprint(siteZones, coordinates), zoneId,
           { allowStreetIntersections: isFixedSectionStreet(zone), properties:streetUpdate?.properties ?? zone.properties });
       if(problem) { toast.error(problem, { position: 'top-center' }); return false; }
     }
@@ -489,6 +569,20 @@ export function ProjectViewPage() {
       return !(typeof src === 'string' && hiddenLayers.has(src));
     });
   }, [siteZones, hiddenLayers]);
+
+  const selectionIsCalgary = Boolean(selectedZone && !zoningCoverageProblem(zoningBounds(selectedZone.coordinates)));
+  const districtFor = useCallback((zone: SiteZone) => {
+    if (!selectionIsCalgary || zone.zone_type === 'road') return;
+    return selectionDistrict(zone.coordinates, zoningLabels.enabled ? zoningLabels.data?.districts ?? [] : [], references.visibleLayers);
+  }, [selectionIsCalgary, zoningLabels.enabled, zoningLabels.data, references.visibleLayers]);
+  const district = useMemo(() => selectedZone ? districtFor(selectedZone) : undefined, [selectedZone, districtFor]);
+  const parkAccessFor = useCallback((candidate: SiteZone) => {
+    if (candidate.zone_type !== 'green_space') return;
+    const streets = visibleZones.filter(zone => zone.zone_type === 'road').map(zone => zone.id);
+    const zones = siteZones.map(zone => zone.id === candidate.id ? candidate : zone);
+    return resolveManualParkAccess(zones, {}, streets, transportContext).parks.find(park => park.parkZoneId === candidate.id);
+  }, [visibleZones, siteZones, transportContext]);
+  const selectedParkAccess = useMemo(() => selectedZone ? parkAccessFor(selectedZone) : undefined, [selectedZone, parkAccessFor]);
 
   const visiblePlanLayers = useMemo(() => [...new Set(visibleZones.flatMap((zone) => {
     const source = zone.properties?._imported_from;
@@ -598,6 +692,11 @@ export function ProjectViewPage() {
     if (zones.length === 0) return;
     setDeletingLayer(name);
     const toastId = toast.loading(`Deleting layer "${name}"…`);
+    if (id && !(await versionBeforeBulkChange(id, `deleting layer “${name}”`))) {
+      toast.error('An automatic version could not be saved first, so nothing was deleted. Try again.', { id: toastId });
+      setDeletingLayer(null);
+      return;
+    }
     try {
       for (const z of zones) await siteZonesApi.delete(z.id);
       await queryClient.invalidateQueries({ queryKey: ['site-zones', id] });
@@ -676,74 +775,6 @@ export function ProjectViewPage() {
     selectZone(zoneId);
   }, [selectZone]);
 
-  const clampGlobeRenderPosition = useCallback((position: { x: number; y: number }) => {
-    if (typeof window === 'undefined') return position;
-    const panelWidth = Math.min(GLOBE_RENDER_PANEL_WIDTH, Math.max(320, window.innerWidth - 32));
-    return {
-      x: Math.min(Math.max(12, position.x), Math.max(12, window.innerWidth - panelWidth - 12)),
-      y: Math.min(Math.max(12, position.y), Math.max(12, window.innerHeight - 96)),
-    };
-  }, []);
-
-  const getDefaultGlobeRenderPosition = useCallback(() => {
-    if (typeof window === 'undefined') return { x: 320, y: 420 };
-    const panelWidth = Math.min(GLOBE_RENDER_PANEL_WIDTH, Math.max(320, window.innerWidth - 32));
-    const panelHeight = Math.min(420, window.innerHeight * 0.44);
-    return clampGlobeRenderPosition({
-      x: (window.innerWidth - panelWidth) / 2,
-      y: window.innerHeight - panelHeight - 16,
-    });
-  }, [clampGlobeRenderPosition]);
-
-  const handleGlobeRenderDragStart = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-
-    const handleRect = event.currentTarget.getBoundingClientRect();
-    const origin = globeRenderPosition ?? (
-      handleRect.width > 0 && handleRect.height > 0
-        ? clampGlobeRenderPosition({ x: handleRect.left, y: handleRect.top })
-        : getDefaultGlobeRenderPosition()
-    );
-    globeRenderDragRef.current = {
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: origin.x,
-      originY: origin.y,
-    };
-    setGlobeRenderPosition(origin);
-    setIsDraggingGlobeRender(true);
-
-    const handlePointerMove = (moveEvent: PointerEvent) => {
-      const drag = globeRenderDragRef.current;
-      if (!drag) return;
-      setGlobeRenderPosition(clampGlobeRenderPosition({
-        x: drag.originX + moveEvent.clientX - drag.startX,
-        y: drag.originY + moveEvent.clientY - drag.startY,
-      }));
-    };
-
-    const handlePointerUp = () => {
-      globeRenderDragRef.current = null;
-      setIsDraggingGlobeRender(false);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
-  }, [clampGlobeRenderPosition, getDefaultGlobeRenderPosition, globeRenderPosition]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setGlobeRenderPosition((position) => position ? clampGlobeRenderPosition(position) : position);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [clampGlobeRenderPosition]);
-
   const handleMeasureModeChange = useCallback((active: boolean) => {
     setMeasureActive(active);
     if (active) {
@@ -792,6 +823,16 @@ export function ProjectViewPage() {
     setActiveSitePlannerTool('site_boundary');
   }, [siteZones, selectZone, setActiveSitePlannerTool, setWorkflowStep]);
 
+  const handleAddSiteBoundary = useCallback(() => {
+    const boundary = getActiveSiteBoundary(siteZones);
+    if (!boundary || !isPersistedZoneId(boundary.id)) return;
+    setMeasureActive(false);
+    setShowHistory(false);
+    setWorkflowStep(1);
+    selectZone(null);
+    setActiveSitePlannerTool('site_boundary', { site_boundary_role: 'additional' });
+  }, [siteZones, selectZone, setActiveSitePlannerTool, setWorkflowStep]);
+
   const masterPlanActive =
     workflowStep === 1 && !showHistory && selectedZone?.zone_type === 'site_boundary';
 
@@ -802,11 +843,12 @@ export function ProjectViewPage() {
     }
     setShowHistory(false);
     setMeasureActive(false);
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+    setShowBeforeAfter(false);
     setShowVideoRender(false);
-    setGlobeRenderPosition(null);
     setShowGlobeRender(true);
     setShowProjectRenders(false);
-  }, [cityPromptWorkflow]);
+  }, [cityPromptWorkflow, setShadowOpen]);
 
   const handleOpenVideoRender = useCallback(() => {
     if (!cityPromptWorkflow.canRender) {
@@ -815,17 +857,29 @@ export function ProjectViewPage() {
     }
     setShowHistory(false);
     setMeasureActive(false);
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+    setShowBeforeAfter(false);
     setShowGlobeRender(false);
     selectZone(null);
     setShowVideoRender(true);
-  }, [cityPromptWorkflow, selectZone]);
+  }, [cityPromptWorkflow, selectZone, setShadowOpen]);
 
 
   // Presentation navigation is transient UI state; the saved design and camera stay authoritative.
   const activeStudentStep = studentStep ?? defaultStudentStep(cityPromptWorkflow);
+  useEffect(() => {
+    if (import.meta.env.VITE_SHADOW_STUDY === '1' && activeStudentStep !== 'present') setShadowOpen?.(false);
+    if (activeStudentStep !== 'present') setExplore(null);
+  }, [activeStudentStep, setShadowOpen]);
+  useEffect(() => { setExplore(null); }, [id]);
+
   const changeStudentStep = (step: StudentStep) => {
     cancelPlacement();
     selectZone(null);
+    setReferenceSelection(null);
+    selectZoning(null);
+    localPolicy.clearSelection();
+    cityPolicyMaps.clearSelection();
     setActiveSitePlannerTool(null);
     useViewerStore.getState().setStreetViewActive(false);
     setMeasureActive(false);
@@ -833,7 +887,16 @@ export function ProjectViewPage() {
     setShowGlobeRender(false);
     setShowVideoRender(false);
     setShowReferenceLayers(false);
+    if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+    setShowBeforeAfter(false);
     setStudentStep(step);
+  };
+
+  const changeProjectMap = (mapMode: 'mapbox' | 'globe') => {
+    changeStudentStep(activeStudentStep);
+    setWorkflowStep(1);
+    setGlobeRefs(null);
+    useViewerStore.getState().updateSettings({ mapMode });
   };
 
   const prepareForAIRenderCapture = useCallback(async () => {
@@ -1072,9 +1135,15 @@ export function ProjectViewPage() {
     ),
     [project?.buildings, siteZones, visibleZones],
   );
+  const views360 = useViews360(id, visibleZones, visibleBuildings, renderDetailsRevision);
+  const [regenerating, setRegenerating] = useState<Saved360>();
   const automatic3D = useAutomatic3D(project && project.permission !== 'viewer' ? id : undefined, visibleZones, isSaving,
     { hiddenLayers, comparingPlans: visiblePlanLayers.length > 1 });
   videoCaptureSceneRef.current = { projectId: id, zones: visibleZones, buildings: visibleBuildings, detailsRevision: renderDetailsRevision };
+  const { shadowDesign, shadowAreas } = useShadowProposal(siteZones, visibleZones, visibleBuildings, renderDetailsRevision);
+  const hoursRun = shadowRun?.projectId === id ? shadowRun?.value ?? null : null;
+  const hoursGrid = import.meta.env.VITE_SHADOW_STUDY === '1' && shadowSettings
+    && currentShadowHours(hoursRun, shadowSettings, shadowDesign) ? hoursRun?.grid : undefined;
 
   const deleteModeledBuilding = useMutation({
     mutationFn: async (buildingId: string) => {
@@ -1129,7 +1198,15 @@ export function ProjectViewPage() {
     <Link to="/projects" className="ml-4 underline">Your projects</Link>
   </div>;
 
-  if (project.permission === 'viewer') return <ReadOnlyProject project={project} zones={siteZones} renders={savedRenders} videos={savedVideos} />;
+  if (project.permission === 'viewer') return <>
+    <ReadOnlyProject project={project} zones={siteZones} renders={savedRenders} videos={savedVideos}
+      views={views360.views} onView={views360.open} />
+    {views360.selected && <Suspense fallback={<p role="status">Opening 360°…</p>}>
+      <SavedView360 item={views360.selected} number={pinNumber(views360.views, views360.selected)}
+        stale={Boolean(views360.design && views360.selected.design !== views360.design)}
+        onClose={()=>views360.setSelected(undefined)}/>
+    </Suspense>}
+  </>;
 
   const globeRenderZones = withModeledBuildingRenderZones(
     visibleZones,
@@ -1138,13 +1215,71 @@ export function ProjectViewPage() {
     project.id,
   );
 
+  // Site menu (S1): one definition shared by the Site step and the Map layers drawer.
+  const siteMenuSections = {
+    'site-context': [
+      <StreetNamesControl key="street-names" state={streetNames} />,
+      <StreetTypesControl key="street-types" state={streetTypes} />,
+      <CityPolicyMapsPanel key="transit" state={cityPolicyPanel} groups={TRANSIT_MAP_GROUPS} title="Calgary Transit" intro="Service routes and stops near your site." />,
+      <PublicDataLayersPanel key="demographics" state={publicData} title="Demographic Data" datasetIds={DEMOGRAPHIC_DATASET_IDS} referenceIds={DEMOGRAPHIC_REFERENCE_IDS} onInspectCommunity={inspectCommunity} />,
+      <PublicDataLayersPanel key="city-data" state={publicData} title="City Data" datasetIds={CITY_DATASET_IDS} referenceIds={CITY_REFERENCE_IDS} />,
+      <SiteAssessmentPanel key="assessment" zones={siteZones} projectId={id} state={siteAssessment} />,
+      <div key="gis-import" className="w-80 max-w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900">
+        <p className="mb-2 text-sm font-semibold">Your own GIS data</p>
+        <ShapefileImportButton projectId={project.id} label="Import GIS layer (zipped Shapefile or GeoJSON)" />
+        <p className="mt-2 text-xs text-slate-600">Shows as a reference layer. It never changes your design.</p>
+      </div>,
+    ],
+    'land-use': [
+      <ZoningLabelsControls key="land-use-map" state={zoningLabels} onInspect={inspectZoningLegend} />,
+      <ZoningStudyPanel key="land-use-studio" projectId={project.id} projectName={project.name} zones={siteZones} layers={references.layers} canEdit={references.canEdit} isLoading={references.isLoading} zoningData={zoningLabels.data} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer} mapDrawing={studyMap.controls}/>,
+    ],
+    policy: [
+      <LocalAreaPlanPanel key="laps" state={localPolicyPanel} />,
+      <CityPolicyMapsPanel key="city-plans" state={cityPolicyPanel} groups={POLICY_MAP_GROUPS} />,
+    ],
+  };
+
   // --- Globe mode: full-screen Google 3D Tiles ---
   if (settings.mapMode === 'globe') {
+    const shadowAvailable = import.meta.env.VITE_SHADOW_STUDY === '1'
+      && Boolean(project.location) && activeStudentStep === 'present';
+    const shadowPanelOpen = shadowAvailable && shadowTool?.shadowOpen && !showGlobeRender && !showVideoRender && !showBeforeAfter;
+    const shadowsVisible = shadowPanelOpen && !automatic3D.sceneError;
+    const [shadowLongitude, shadowLatitude] = shadowPanelOpen
+      ? shadowAreas[0]?.id === 'site'
+        ? computeCentroid(shadowAreas[0].coordinates.map(coordinate => [...coordinate]))
+        : [project.location?.longitude ?? 0, project.location?.latitude ?? 0]
+      : [0, 0];
+    const shadowToggle = shadowAvailable && <button type="button" aria-pressed={shadowPanelOpen}
+      className={'min-h-11 w-full rounded-lg border border-slate-900 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-teal-800 ' +
+        (shadowPanelOpen ? 'bg-[#c9ff3d]' : 'bg-white')}
+      onClick={() => {
+        setShowGlobeRender(false);
+        setShowVideoRender(false);
+        setShowBeforeAfter(false);
+        setShadowOpen?.(!shadowPanelOpen);
+      }}>Shadows from your design</button>;
     return (
-      <div className="fixed inset-x-0 bottom-0 top-16 z-50 bg-black">
+      <div className="fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col bg-black md:flex-row">
+        <div className="relative min-h-0 min-w-0 flex-1">
         <Suspense fallback={<MapLoadingFallback mode="3D" />}>
           <GlobeSitePlannerMap
+            {...(import.meta.env.VITE_SHADOW_STUDY === '1' && shadowTool && shadowSettings ? {
+              shadowStudy: shadowsVisible && shadowSettings.mode === 'time' ? shadowSettings.time : null,
+              shadowHoursView: shadowsVisible && shadowSettings.mode === 'hours' && hoursGrid
+                ? { grid: hoursGrid, threshold: shadowSettings.threshold, cell: shadowTool.shadowCell, onInspect: shadowTool.setShadowCell } : null,
+            } : {})}
             walkControlTarget={walkControlTarget}
+            onExplore360={session => {
+              if (import.meta.env.VITE_SHADOW_STUDY === '1') setShadowOpen?.(false);
+              setShowBeforeAfter(false);
+              views360.setLive(false);
+              setRegenerating(undefined);
+              views360.setNotice(undefined);
+              setShowProjectRenders(false);
+              setExplore(session);
+            }}
             mapToolsTarget={mapToolsTarget}
             entrancePick={entrancePick}
             placementDraft={placementDraft}
@@ -1178,11 +1313,7 @@ export function ProjectViewPage() {
               } }, previousData: { properties: boundary.properties } });
             }}
             onSaveMapCleanup={async (zoneId, boxes) => {
-              const boundary = siteZones.find(zone => zone.id === zoneId && zone.zone_type === 'site_boundary');
-              if (!boundary) throw new Error('Site boundary no longer exists');
-              await updateZone.mutateAsync({ zoneId, data: { properties: { ...boundary.properties,
-                map_cleanup: { version: 1, boxes },
-              } }, previousData: { properties: boundary.properties } });
+              await updateZone.mutateAsync({ zoneId, data: {}, mapCleanupBoxes: boxes });
             }}
             onPlaceAsset={placeObject}
             onCancelPlacement={cancelPlacement}
@@ -1197,13 +1328,16 @@ export function ProjectViewPage() {
             projectSurfaces={projectDetails.data?.surfaces}
             siteZones={visibleZones}
             allSiteZones={siteZones}
-            referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers]}
+            referenceLayers={[...(studyMap.layer ? [...references.visibleLayers.filter(layer=>!studyMetadata(layer)),studyMap.layer] : references.visibleLayers), ...publicData.layers, ...(streetTypes.layer && !studyMap.editing ? [streetTypes.layer] : [])]}
+            referenceSelection={referenceSelection} onSelectReference={setReferenceSelection}
             siteAssessment={siteAssessment.mapData}
             streetNames={studyMap.editing ? { ...streetNames, enabled: false } : streetNames}
               zoningLabels={studyMap.editing ? {...zoningLabels,enabled:false} : zoningLabels}
             zoningInspection={studyMap.editing
               ? { editing: true, selected: null, select: zone => studyMap.select(zone?.id ?? null) }
               : { selected: selectedZoning, select: selectZoning }}
+            studyOutline={studyMap.outline}
+            snapStudyVertex={studyMap.snap}
             policyMap={studyMap.editing ? { ...localPolicy, enabled: false } : localPolicy}
             cityPolicyMaps={studyMap.editing ? { ...cityPolicyMaps, layers: [] } : cityPolicyMaps}
             transportContext={transportContext}
@@ -1218,7 +1352,7 @@ export function ProjectViewPage() {
                 }
               }
               if (groundSurfaceFor({properties})) {
-                const problem=groundSurfaceProblem(coordinates,getActiveSiteBoundary(siteZones));
+                const problem=groundSurfaceProblem(coordinates,siteBoundaryForFootprint(siteZones, coordinates));
                 if(problem){toast.error(problem,{position:'top-center'});return false;}
                 if (isDrawnParking({ properties })) {
                   const outlineProblem = parkingOutlineProblem(coordinates);
@@ -1226,7 +1360,7 @@ export function ProjectViewPage() {
                 }
               }
               if (['building', 'residential', 'green_space'].includes(type)) {
-                const snapped = snapPlacement(coordinates, siteZones, getActiveSiteBoundary(siteZones), undefined, properties, type);
+                const snapped = snapPlacement(coordinates, siteZones, siteBoundaryForFootprint(siteZones, coordinates), undefined, properties, type);
                 if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
                 coordinates = snapped.coordinates;
               }
@@ -1234,76 +1368,99 @@ export function ProjectViewPage() {
                 const snapped = snapStreetBoundaryPlacement({
                   id: 'boundary-street-preview', zone_type: type, project_id: id ?? '', color: '',
                   sort_order: 0, created_at: '', updated_at: '', coordinates, properties,
-                }, siteZones, getActiveSiteBoundary(siteZones));
+                }, siteZones, siteBoundaryForFootprint(siteZones, coordinates));
                 if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
                 coordinates = snapped.coordinates; properties = snapped.properties;
               }
               if (type === 'green_space' && isFlexiblePark(properties)) {
                 const problem = parkOutlineProblem(coordinates)
                   ?? flexibleParkFitProblem(coordinates, properties)
-                  ?? placementProblem(coordinates, siteZones, getActiveSiteBoundary(siteZones), undefined);
+                  ?? placementProblem(coordinates, siteZones, siteBoundaryForFootprint(siteZones, coordinates), undefined);
                 if (problem) { toast.error(problem, {position:'top-center'}); return false; }
               }
               if (isFixedSectionStreet({zone_type:type, properties})) {
                 const problem = specialistConnectionProblem({coordinates,properties},siteZones)
                   ?? brtConnectionProblem({coordinates,properties},siteZones)
                   ?? streetConnectionProblem({coordinates,properties},siteZones)
-                  ?? nativeStreetRouteProblem({coordinates,properties},getActiveSiteBoundary(siteZones))
+                  ?? nativeStreetRouteProblem({coordinates,properties},siteBoundaryForFootprint(siteZones, coordinates))
                   ?? streetRouteProblem(coordinates, streetSectionWidth({zone_type:type, properties}),
                   parsePersistedCenterline(properties?.plan_route_controls) ?? undefined, properties)
                   ?? placementProblem(coordinates, siteZones,
-                    publicRoadConnectionFits({ zone_type: type, properties }, coordinates, getActiveSiteBoundary(siteZones))
-                      ? null : getActiveSiteBoundary(siteZones), undefined, { allowStreetIntersections: true, properties });
+                    publicRoadConnectionFits({ zone_type: type, properties }, coordinates, siteBoundaryForFootprint(siteZones, coordinates))
+                      ? null : siteBoundaryForFootprint(siteZones, coordinates), undefined, { allowStreetIntersections: true, properties });
                 if (problem) { toast.error(problem, {id:'street-route-validation',position:'top-center'}); return false; }
               }
               handleZoneCreated(coordinates, type, properties);
             }}
             onZoneUpdated={reshapeObject}
+            onCopyZone={copySurface}
+            onPasteZone={pasteSurface}
+            canPasteZone={canPasteSurface}
             onZoneSelected={(zoneId) => { if (zoneId) selectZone(zoneId); else selectZone(null); }}
             onZoneDeleted={(zoneId) => deleteZone.mutate(zoneId)}
             onBuildingDeleted={(buildingId) => deleteModeledBuilding.mutate(buildingId)}
             onGlobeReady={setGlobeRefs}
             onModeledBuildingsChange={setModeledBuildingIds}
             measureModeActive={measureActive}
-            interactionPaused={editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
+            interactionPaused={Boolean(explore || views360.selected) || editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showVersions || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
             onMeasureModeChange={handleMeasureModeChange}
           />
         </Suspense>
 
-        {/* Toolbar - hidden on phones during focused vertex placement. */}
+        {/* On narrow screens the workflow sheet shares the space used by the Walk controls. */}
         <div
           style={entrancePick ? {display:'none'} : undefined}
-          className={`pointer-events-none absolute inset-x-3 bottom-3 z-30 min-h-0 max-h-[42dvh] overflow-y-auto overscroll-contain lg:inset-x-auto lg:left-4 lg:top-28 lg:bottom-16 lg:w-64 lg:max-h-none lg:overflow-y-auto lg:pr-2 ${activeSitePlannerTool || placementDraft || showDetailCatalogue || (selectedZone && (assetForZone(selectedZone) || isFixedSectionStreet(selectedZone))) ? 'hidden lg:block' : ''}`}
+          className={`pointer-events-none absolute inset-x-3 bottom-3 z-30 min-h-0 max-h-[42dvh] overflow-y-auto overscroll-contain max-lg:peer-data-[walk-mode=active]/globe:hidden lg:inset-x-auto lg:left-4 lg:top-28 lg:bottom-16 lg:w-64 lg:max-h-none lg:overflow-y-auto lg:pr-2 ${activeSitePlannerTool || placementDraft || showDetailCatalogue || (selectedZone && (assetForZone(selectedZone) || isFixedSectionStreet(selectedZone))) ? 'hidden lg:block' : ''}`}
         >
           <StudioToolSheet navigation={<StudentWorkflowNav step={activeStudentStep} onChange={changeStudentStep} />}
             notice={(pendingDrafts.length > 0 || saveError || siteZonesError) && <StudioSaveStatus
               saving={isSaving} draftCount={pendingDrafts.length} draftsPersistOnDevice={draftsPersistOnDevice}
               loadError={Boolean(siteZonesError)} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
               discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}>
+            {showGlobeRender && shadowToggle}
             {activeStudentStep !== 'design' && !showGlobeRender && !showVideoRender && <StudentStepPanel
               siteOptions={null}
               walkControls={<div ref={setWalkControlTarget} />}
+              presentTools={<>
+                {!showBeforeAfter && shadowToggle}
+                {ShadowStudyPanel && shadowPanelOpen && shadowTool && shadowSettings && <div className="lg:fixed lg:bottom-16 lg:right-4 lg:top-28 lg:w-[21rem] lg:overflow-y-auto lg:overscroll-contain">
+                  {automatic3D.sceneError ? <section aria-label="Design shadow analysis" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                    <h3 className="font-bold">Shadows from your design</h3>
+                    <div role="alert">
+                      <p className="font-semibold">Update the 3D design before studying shadows.</p>
+                      {cityPromptWorkflow.canRender && <p>{automatic3D.sceneError}</p>}
+                    </div>
+                  </section> : <Suspense fallback={<p role="status">Loading shadows…</p>}>
+                  <ShadowStudyPanel time={shadowSettings.time} onChange={time => shadowTool.setShadowSettings({ ...shadowSettings, time })}
+                    mode={shadowSettings.mode} onModeChange={mode => shadowTool.setShadowSettings({ ...shadowSettings, mode })}
+                    latitude={shadowLatitude} longitude={shadowLongitude}
+                    capture={globeRefs?.shadowGroundReady ? globeRefs.captureShadowStudy : undefined}
+                    projectName={project.name} groundLabel={globeRefs?.shadowGroundLabel}
+                    hoursLegend={hoursGrid && hoursRun ? hoursRun.area.label + ' · ' + minuteLabel(shadowSettings.start) + '–' +
+                      minuteLabel(shadowSettings.end) + ' Alberta Time · ' + (hoursGrid.daylightMinutes / 60).toFixed(2) + ' h daylight' : undefined}
+                    hoursControls={ShadowHoursControls && <ShadowHoursControls areas={shadowAreas} settings={shadowSettings}
+                      updateSettings={shadowTool.setShadowSettings} design={shadowDesign}
+                      calculate={globeRefs?.shadowGroundReady ? globeRefs.calculateShadowHours : undefined}
+                      comparisonKey={shadowTool.comparisonKey}
+                      run={hoursRun} onRun={value => shadowTool.setShadowRun({ projectId: id, value })}
+                      cell={shadowTool.shadowCell} onInspect={shadowTool.setShadowCell} />} />
+                  </Suspense>}
+                </div>}
+              </>}
               step={activeStudentStep} hasSite={Boolean(cityPromptWorkflow.activeBoundary && isPersistedZoneId(cityPromptWorkflow.activeBoundary.id))}
               drawingSite={activeSitePlannerTool === 'site_boundary'} location={project.location?.address}
               canRender={cityPromptWorkflow.canRender} renderReason={cityPromptWorkflow.renderReason}
               streetAccessNotice={streetAccessNotice}
               landscapeNeedsRefresh={studentLandscapeNeedsRefresh(cityPromptWorkflow.activeBoundary)}
               automatic3DStatus={automatic3D.status} automatic3DMessage={automatic3D.message}
-              onSite={() => { setStudentStep('site'); handleSiteBoundary(); }} onDesign={() => changeStudentStep('design')}
+              unassignedSurfaceCount={siteZones.filter(isUnassignedGroundSurface).length}
+              onUseGrassForAll={() => siteZones.filter(isUnassignedGroundSurface).forEach(zone => updateZone.mutate({ zoneId: zone.id, data: { properties: chooseGroundSurface(zone.properties, 'grass') }, previousData: { properties: zone.properties } }))}
+              onSite={() => { setStudentStep('site'); handleSiteBoundary(); }}
+              onAddSiteBoundary={handleAddSiteBoundary}
+              onDesign={() => changeStudentStep('design')}
               onImage={handleOpenGlobeRender} onVideo={handleOpenVideoRender} onRefreshLandscape={automatic3D.retry} onRetry3D={automatic3D.retry} />}
             {activeStudentStep === 'site' && <div className="mt-3 space-y-3">
-              <details open className="rounded-2xl border border-slate-300 bg-white/95 p-3" aria-label="Site Context">
-                <summary className="min-h-11 cursor-pointer text-sm font-bold">Site Context</summary>
-                <p className="mb-3 text-xs text-slate-600">What exists in and around your site.</p>
-                <div className="space-y-3"><StreetNamesControl state={streetNames}/><ZoningLabelsControls state={zoningLabels} onInspect={inspectZoningLegend}/>
-                  <PublicDataLayersPanel state={publicData}/><SiteAssessmentPanel zones={siteZones} projectId={id} state={siteAssessment}/></div>
-              </details>
-              <details className="rounded-2xl border border-slate-300 bg-white/95 p-3" aria-label="Policy">
-                <summary className="min-h-11 cursor-pointer text-sm font-bold">Policy</summary>
-                <p className="mb-3 text-xs text-slate-600">Plans and policies for your site and its surroundings.</p>
-                <div className="space-y-3"><LocalAreaPlanPanel state={localPolicyPanel}/><CityPolicyMapsPanel state={cityPolicyPanel}/></div>
-              </details>
-              <ZoningStudyPanel projectId={project.id} projectName={project.name} zones={siteZones} layers={references.layers} canEdit={references.canEdit} isLoading={references.isLoading} zoningData={zoningLabels.data} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer} mapDrawing={studyMap.controls}/>
+              <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} />
             </div>}
             <div hidden={activeStudentStep !== 'design'}>
             <SitePlannerToolbar
@@ -1311,17 +1468,28 @@ export function ProjectViewPage() {
               streetInPlacement
               groundSurfaceInPlacement
               advancedSlot={<div ref={setMapToolsTarget} className="grid gap-2" aria-label="3D viewing tools" />}
-              placementSlot={<PlacementPalette projectId={id} primaryAction={<div className="grid gap-2">
+              placementSlot={<PlacementPalette projectId={id} projectZones={siteZones}
+                onPickPark={park=>{
+                  setActiveSitePlannerTool(null);selectZone(null);setMeasureActive(false);
+                  useViewerStore.getState().setStreetViewActive(false);
+                  setPlacementDraft(parkPlacementDraft(park));
+                  toast('Click to place your park.');
+                }} primaryAction={<div className="grid gap-2">
                 <button type="button" aria-pressed={activeSitePlannerTool === 'development_area'}
                   onClick={() => {
                     cancelPlacement(); useViewerStore.getState().setStreetViewActive(false);
                     handleMeasureModeChange(false);
-                    setActiveSitePlannerTool('development_area', { ground_surface_material: 'grass' });
+                    setActiveSitePlannerTool('development_area', NEW_GROUND_SURFACE_PROPERTIES);
                   }}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-2 text-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   title="Draw a ground surface">
                   <Layers3 size={20} aria-hidden="true" /> Ground surface
                 </button>
+                {canPasteSurface && <button type="button"
+                  onClick={pasteSurface} disabled={isSaving||Boolean(activeSitePlannerTool||placementDraft)}
+                  className="min-h-11 rounded-lg border-2 border-slate-900 bg-white px-3 text-sm font-bold disabled:opacity-50">
+                  Paste surface
+                </button>}
                 <button type="button"
                   onClick={async () => {
                     const result = await projectDetails.refetch();
@@ -1360,6 +1528,12 @@ export function ProjectViewPage() {
                   setActiveSitePlannerTool(drawing.type, drawing.properties);
                 }}
                 activeStreetVariant={activeSitePlannerTool === 'road' ? String(activeToolProperties?.road_selected_variant_id ?? '') : undefined}
+                projectSections={projectStreetSections}
+                onCustomStreet={section => {
+                  cancelPlacement(); selectZone(null); setMeasureActive(false);
+                  useViewerStore.getState().setStreetViewActive(false);
+                  setActiveSitePlannerTool('road', customStreetProperties(section));
+                }}
                 onPickStreet={asset => {
                   cancelPlacement(); selectZone(null); setMeasureActive(false);
                   useViewerStore.getState().setStreetViewActive(false);
@@ -1381,11 +1555,11 @@ export function ProjectViewPage() {
                   <div className="flex flex-col gap-1">
                     {pendingDrafts.length === 0 && !saveError && !siteZonesError && <StudioSaveStatus saving={isSaving} draftCount={0} draftsPersistOnDevice={draftsPersistOnDevice} loadError={false} onRetry={() => pendingDrafts.forEach(retryDraft)} onReload={() => { void reloadSavedVersion(); }}
                       discardableCount={discardableDrafts.length} onDiscardRejected={() => discardableDrafts.forEach(discardDraft)} saveError={saveError} />}
-
-                    <button type="button" data-tour="ai-render-btn" onClick={() => changeStudentStep('present')}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-950 bg-[#c9ff3d] px-3 py-2 text-sm font-bold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700">
-                      <Camera size={16} aria-hidden /> Render this view
-                    </button>
+                    <ProjectExportButton key={project.id} projectName={project.name} zones={siteZones} layers={references.layers}
+                      buildings={project.buildings} details={projectDetails.data}
+                      fallbackOrigin={project.location?[project.location.longitude,project.location.latitude]:undefined}
+                      blockedReason={isSaving||pendingDrafts.length||saveError?'Save your changes before exporting.':
+                        projectDetails.isLoading?'Loading saved project details…':projectDetails.isError?'Reload the project to restore its saved details.':undefined} />
                   </div>
                 ) : null
               }
@@ -1396,17 +1570,15 @@ export function ProjectViewPage() {
 
         <div className="absolute right-3 top-16 z-40 max-w-[calc(100vw-1.5rem)] sm:right-4 sm:top-2">
           <StudioControls layersOpen={showReferenceLayers} onLayers={() => { selectZone(null); setShowReferenceLayers((open) => !open); }}
-            onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onHelp={() => setShowTour(true)} />
+            onPlanMap={import.meta.env.VITE_MAPBOX_TOKEN ? () => changeProjectMap('mapbox') : undefined}
+            onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onVersions={() => { setActiveSitePlannerTool(null); setShowVersions(true); }} onHelp={() => setShowTour(true)} />
+          {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
+            onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch(), projectDetails.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
         </div>
-        {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className="absolute bottom-20 right-3 top-32 z-40 flex max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20">
+        {showReferenceLayers && !showPlanningReport && <aside aria-label="Map layers" className={`absolute bottom-20 right-3 top-32 z-40 max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl bg-white/95 p-3 shadow-xl sm:right-4 sm:top-20 ${studyMap.editing?'hidden':'flex'}`}>
           <div className="sticky -top-3 z-10 flex items-center justify-between bg-white py-1"><h2 className="font-semibold text-slate-900">Map layers</h2><button onClick={() => setShowReferenceLayers(false)} aria-label="Close layers" className="flex h-11 w-11 items-center justify-center"><X size={18} /></button></div>
-          <PublicDataLayersPanel state={publicData} />
-          <ZoningLabelsControls state={zoningLabels} onInspect={inspectZoningLegend} />
-          <LocalAreaPlanPanel state={localPolicyPanel} />
-          <CityPolicyMapsPanel state={cityPolicyPanel} />
-          <ZoningStudyPanel projectId={project.id} projectName={project.name} zones={siteZones} layers={references.layers} canEdit={references.canEdit} isLoading={references.isLoading} zoningData={zoningLabels.data} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer} mapDrawing={studyMap.controls}/>
-          <SiteAssessmentPanel zones={siteZones} projectId={id} state={siteAssessment} />
-          <ShapefileImportButton projectId={project.id} />
+          <SiteMenuSections onOpen={{ policy: () => { void cityPolicyMaps.prefetch(); } }} sections={siteMenuSections} className="rounded-xl border border-slate-200 bg-white p-2" />
+          <h3 className="pt-1 text-sm font-bold text-slate-900">Project layers</h3>
           <ReferenceLayersPanel layers={references.layers} hiddenIds={references.hiddenIds} onToggle={references.toggleLayer}
             onDelete={references.canEdit ? references.removeLayer : undefined} deletingId={references.deletingId}
             isLoading={references.isLoading} error={references.error} onRetry={() => { void references.refetch(); }} />
@@ -1420,6 +1592,8 @@ export function ProjectViewPage() {
           <TerraceSummary zones={siteZones}/>
           <StudentPlanningReport projectId={project.id} zoneIds={visibleZones.filter((zone) => isPersistedZoneId(zone.id)).map((zone) => zone.id)}
             getPolicyMapEvidence={() => collectPolicyMapEvidence(getActiveSiteBoundary(siteZones)?.coordinates ?? [], siteZones, references.layers)}
+            getSelections={access => reportSelections(visibleZones.filter(zone => isPersistedZoneId(zone.id)),
+              zoningLabels.enabled ? zoningLabels.data?.districts ?? [] : [], references.visibleLayers, access)}
             getParkAccessSnapshot={() => siteZones.every(zone => isPersistedZoneId(zone.id) && zone.updated_at)
               ? resolveManualParkAccess(siteZones, {}, visibleZones.filter(zone => zone.zone_type === 'road').map(zone => zone.id), transportContext)
               : undefined}
@@ -1427,6 +1601,56 @@ export function ProjectViewPage() {
             onSelectZone={(zoneId) => { closePlanningReport(); selectZone(zoneId); }} />
         </StudioDialog>}
         {showShare && <ShareModal projectId={project.id} projectName={project.name} onClose={() => setShowShare(false)} />}
+        {views360.selected && <Suspense fallback={<p role="status">Opening 360°…</p>}>
+          <SavedView360 item={views360.selected}
+            number={pinNumber(views360.views, views360.selected)}
+            stale={Boolean(views360.design && views360.selected.design !== views360.design)}
+            onClose={()=>views360.setSelected(undefined)}
+            regenerate={globeRefs?.exploreSource ? ()=>{
+              const source=globeRefs.exploreSource?.();
+              if(!source)return;
+              changeStudentStep('present');
+              setRegenerating(views360.selected);
+              setExplore(source);
+              views360.setLive(false);
+              views360.setSelected(undefined);
+            }:undefined} />
+        </Suspense>}
+        {explore && !views360.selected && !views360.live && activeStudentStep === 'present' &&
+          <Suspense fallback={<p role="status">Opening viewpoint map…</p>}>
+            <ViewPicker source={explore} title={project.name} data={views360} initial={regenerating}
+              buildings={visibleBuildings} zones={visibleZones}
+              canEdit
+              reason={isSaving || pendingDrafts.length || saveError ? 'Wait for your design to save.'
+                : automatic3D.busy || automatic3D.sceneError || !globeRefs?.isImageViewportReady
+                  ? 'Finish the 3D update before generating.' : ''}
+              onClose={()=>{setExplore(null);setRegenerating(undefined);views360.setNotice(undefined)}}/>
+          </Suspense>}
+        {!explore && !views360.selected && !showProjectRenders && (views360.job || views360.notice) &&
+          <div className="absolute bottom-16 left-3 z-30 flex max-w-[92%] items-center gap-3 rounded-xl bg-slate-950 p-3 text-sm text-white shadow-lg">
+            {views360.job ? <><span role="status">360° · {views360.job.message} {views360.job.error?'':views360.job.progress+'%'}</span>
+              {views360.job.progress<96 && <button className="underline" onClick={views360.cancel}>{views360.job.error?'Dismiss':'Cancel'}</button>}</>
+              : <><button className="text-lime-300" onClick={()=>views360.open(views360.notice!)}>360° ready · Open view</button>
+              <button aria-label="Dismiss view notification" onClick={()=>views360.setNotice(undefined)}><X size={16}/></button></>}
+          </div>}
+        {explore && views360.live && activeStudentStep === 'present' &&
+          <Suspense fallback={<p role="status" className="fixed left-1/2 top-1/2 z-50 rounded-lg bg-white p-4">Opening 360° view…</p>}>
+            <Explore360 source={explore} title={project.name} onClose={() => setExplore(null)}
+              onSaved={BeforeAfterPanel && globeRefs?.captureBeforeAfter && globeRefs.isImageViewportReady
+                ? () => { setExplore(null); setShowBeforeAfter(true); } : undefined} />
+          </Suspense>}
+        {BeforeAfterPanel && showBeforeAfter && globeRefs?.captureBeforeAfter &&
+          <StudioDialog title="Compare before and after" onClose={closeBeforeAfter}>
+            {shadowToggle && <nav aria-label="Present toolbar" className="mb-3 sm:max-w-52">{shadowToggle}</nav>}
+            <Suspense fallback={<p role="status">Loading the comparison…</p>}>
+              <BeforeAfterPanel capture={globeRefs.captureBeforeAfter} savedRenders={savedRenders} />
+            </Suspense>
+          </StudioDialog>}
+        {showVersions && <StudioDialog title="Versions" onClose={() => setShowVersions(false)}>
+          <VersionsPanel projectId={project.id} projectName={project.name} hasUnsavedDrawings={pendingDrafts.length > 0}
+            onRestored={async () => { selectZone(null); await Promise.all([reloadZones(), reloadProject()]); }}
+            onOpenCopy={(copyId) => { setShowVersions(false); navigate(`/projects/${copyId}`); }} />
+        </StudioDialog>}
         {showTour && <OnboardingTour placementMode forceShow onComplete={() => setShowTour(false)} />}
 
         {editingProjectDetails && projectDetails.data && <ProjectDetailEditor project={project} zones={siteZones} data={projectDetails.data} onClose={()=>setEditingProjectDetails(false)}/>}
@@ -1435,14 +1659,14 @@ export function ProjectViewPage() {
           onArrange={() => { detailPlacement.choose(null); setShowDetailCatalogue(false); setEditingProjectDetails(true); }} />}
         {/* Zone properties panel */}
         {selectedZone && !entrancePick && assetForZone(selectedZone) && advancedZoneId !== selectedZone.id && !placementDraft && !showHistory && !measureActive && (
-          <ReshapePanel key={`${selectedZone.id}:${JSON.stringify(selectedZone.coordinates)}`} zone={selectedZone} disabled={isSaving}
+          <ReshapePanel previewDistrict={districtFor} previewParkAccess={parkAccessFor} district={district} calgary={selectionIsCalgary} parkAccess={selectedParkAccess} zone={selectedZone} disabled={isSaving}
             onSaveDetails={properties => updateZone.mutateAsync({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}
             onDetailsEditingChange={setEditingBenchDetails}
             zones={siteZones} onUpdateParkLayout={data => updateZone.mutateAsync({zoneId:selectedZone.id,data,previousData:{coordinates:selectedZone.coordinates,properties:selectedZone.properties}})}
             onUpdateDesign={properties => {
               const footprintChanged=properties.building_footprint_scale!==selectedZone.properties?.building_footprint_scale;
               const nextAsset=assetForZone({properties});
-              const coordinates=nextAsset ? buildingOnlySelectionCoordinates(selectedZone,nextAsset) : selectedZone.coordinates;
+              const coordinates=fitCoordinates(selectedZone,properties) ?? (nextAsset ? buildingOnlySelectionCoordinates(selectedZone,nextAsset) : selectedZone.coordinates);
               const resized=coordinates!==selectedZone.coordinates;
               const problem=footprintChanged || resized ? placementProblem(coordinates,siteZones,getActiveSiteBoundary(siteZones),selectedZone.id,{properties}) : null;
               if(problem){toast.error(problem,{position:'top-center'});return;}
@@ -1450,11 +1674,11 @@ export function ProjectViewPage() {
                 previousData: { properties: selectedZone.properties,...(resized?{coordinates:selectedZone.coordinates}:{}) } });
             }}
             onTerrace={['building','residential','green_space'].includes(selectedZone.zone_type)?()=>setTerraceZoneId(selectedZone.id):undefined}
-            onReshape={coordinates => reshapeObject(selectedZone.id, coordinates)} onClose={closeObjectProperties}
+            onReshape={(coordinates, mode) => reshapeObject(selectedZone.id, coordinates, mode)} onClose={closeObjectProperties}
             onDelete={() => deleteZone.mutate(selectedZone.id)} onDuplicate={pickObject} onMore={() => setAdvancedZoneId(selectedZone.id)} />
         )}
         {selectedZone && !entrancePick && isFixedSectionStreet(selectedZone) && advancedZoneId !== selectedZone.id && !placementDraft && !showHistory && !measureActive && (
-          <StreetRoutePanel zone={selectedZone} disabled={isSaving} onReshape={coords=>reshapeObject(selectedZone.id, coords)}
+          <StreetRoutePanel key={selectedZone.id} zone={selectedZone} zones={siteZones} disabled={isSaving} onReshape={coords=>reshapeObject(selectedZone.id, coords)}
             onDuplicate={async (eastM, northM) => {
               if (pendingDrafts.length > 0) throw new Error('Resolve the pending save with Retry or Discard before creating another copy.');
               const copy = duplicateStreet(selectedZone, eastM, northM);
@@ -1480,10 +1704,13 @@ export function ProjectViewPage() {
                 ?? placementProblem(data.coordinates, siteZones,
                   publicRoadConnectionFits({ ...selectedZone, ...data }, data.coordinates, getActiveSiteBoundary(siteZones)) ? null : getActiveSiteBoundary(siteZones), selectedZone.id,
                   { allowStreetIntersections: true, properties:data.properties });
-              if (problem) { toast.error(problem); return; }
+              if (problem) { toast.error(problem); return false; }
               updateZone.mutate({ zoneId: selectedZone.id, data,
                 previousData: { coordinates: selectedZone.coordinates, properties: selectedZone.properties } });
             }}
+            onSaveTraffic={properties => updateZone.mutate({
+              zoneId: selectedZone.id, data: { properties }, previousData: { properties: selectedZone.properties },
+            })}
             connectionLeavesSite={publicRoadConnectionFits(selectedZone, selectedZone.coordinates, getActiveSiteBoundary(siteZones))}
             onPublicConnection={enabled => updateZone.mutate({zoneId: selectedZone.id, data: {
               properties: {...selectedZone.properties, connect_to_public_road: enabled},
@@ -1491,11 +1718,38 @@ export function ProjectViewPage() {
             onClose={closeObjectProperties} onDelete={()=>deleteZone.mutate(selectedZone.id)} onMore={()=>setAdvancedZoneId(selectedZone.id)} />
         )}
         {selectedZone && isDrawnParking(selectedZone) && <DrawnParkingPanel zone={selectedZone} disabled={isSaving} onClose={closeObjectProperties} onDelete={()=>deleteZone.mutate(selectedZone.id)} onChange={properties=>updateZone.mutate({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}/>}
-        {selectedZone && groundSurfaceFor(selectedZone) && !isDrawnParking(selectedZone) && <GroundSurfacePanel zone={selectedZone} disabled={isSaving} onClose={closeObjectProperties} onDelete={()=>deleteZone.mutate(selectedZone.id)} onChange={properties=>updateZone.mutate({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}/>}
-        {selectedZone && !groundSurfaceFor(selectedZone) && !entrancePick && ((!assetForZone(selectedZone) && !isFixedSectionStreet(selectedZone)) || advancedZoneId === selectedZone.id) && !showHistory && !measureActive && (
+        {selectedZone && groundSurfaceFor(selectedZone) && !isDrawnParking(selectedZone) && <GroundSurfacePanel zone={selectedZone} disabled={isSaving} onClose={closeObjectProperties} onCopy={()=>copySurface(selectedZone.id)} onDelete={()=>deleteZone.mutate(selectedZone.id)} onChange={properties=>updateZone.mutate({zoneId:selectedZone.id,data:{properties},previousData:{properties:selectedZone.properties}})}/>}
+        {selectedZone && selectedDesign?.kind==='park' && !showHistory && !measureActive && !placementDraft && !showCatalogue &&
+          <aside aria-label="Your park" className="absolute right-3 top-28 z-40 max-h-[65dvh] w-72 max-w-[94vw] overflow-auto rounded-xl border-2 border-slate-900 bg-[#fff9ec] p-3 text-slate-900 shadow-xl max-lg:bottom-3 max-lg:top-auto">
+            <div className="flex items-center justify-between"><h2 className="break-words font-bold">{selectedDesign.name}</h2>
+              <button type="button" className="min-h-11 min-w-11" aria-label="Close park settings" onClick={closeObjectProperties}>×</button></div>
+            <button type="button" className="min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] font-bold" disabled={isSaving}
+              onClick={()=>setCreatorZone(selectedZone.id)}>Edit park</button>
+            <GenericPlanningInformation zone={selectedZone} district={district} access={selectedParkAccess}/>
+            <button type="button" className="mt-3 min-h-11 w-full rounded-lg border border-red-800 text-sm text-red-800" disabled={isSaving}
+              onClick={()=>deleteZone.mutate(selectedZone.id)}>Delete park</button>
+          </aside>}
+        {selectedZone && selectedDesign && creatorZone===selectedZone.id && id &&
+          <Suspense fallback={<p role="status">Opening creator…</p>}>
+            <DesignCreator key={selectedZone.id} projectId={id} kind={selectedDesign.kind} initial={selectedDesign}
+              zones={siteZones} onClose={()=>setCreatorZone(null)}
+              onUpdatePark={selectedDesign.kind==='park'?async park=>{
+                await updateZone.mutateAsync({zoneId:selectedZone.id,data:{name:park.name,properties:{
+                  ...selectedZone.properties,studio_design:park,map_label:park.name,
+                }},previousData:{name:selectedZone.name,properties:selectedZone.properties}});
+              }:undefined}
+              onPark={park=>{setCreatorZone(null);closeObjectProperties();setPlacementDraft(parkPlacementDraft(park));}}
+              onBuilding={model=>{setCreatorZone(null);closeObjectProperties();setPlacementDraft(generatedPlacementDraft(model));}}/>
+          </Suspense>}
+        {selectedZone && selectedDesign?.kind!=='park' && !groundSurfaceFor(selectedZone) && !entrancePick && ((!assetForZone(selectedZone) && !isFixedSectionStreet(selectedZone)) || advancedZoneId === selectedZone.id) && !showHistory && !measureActive && (
           <ZonePropertiesPanel
             key={selectedZone.id}
             belowGlobeControls
+            planningInfo={!assetForZone(selectedZone) && !isFixedSectionStreet(selectedZone) && (
+              <><GenericPlanningInformation zone={selectedZone} district={district} access={selectedParkAccess} />
+                {selectedDesign?.kind==='building'&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] text-sm font-bold text-slate-900"
+                  onClick={()=>setCreatorZone(selectedZone.id)}>Edit a copy of this building</button>}</>
+            )}
             captureLandscapeContext={globeRefs?.captureDirect3D ? boundary => globeRefs.captureDirect3D!({
               landscapeBoundary: boundary, includeGeometryPasses: false, maxLongEdge: 1280,
             }) : undefined}
@@ -1544,56 +1798,19 @@ export function ProjectViewPage() {
           />
         )}
 
-        {/* AI Render expanded panel — bottom dock keeps the properties panel reachable. */}
-        {showGlobeRender && (
-          <div
-            className="absolute z-30"
-            style={{
-              left: globeRenderPosition?.x ?? '50%',
-              top: globeRenderPosition?.y,
-              bottom: globeRenderPosition ? undefined : 48,
-              transform: globeRenderPosition ? undefined : 'translateX(-50%)',
-            }}
-          >
-            <div className="w-[44rem] max-w-[calc(100vw-2rem)]">
-              <GlobeAIRenderPanel
-                canvas={globeRefs?.canvas ?? null}
-                camera={globeRefs?.camera ?? null}
-                siteZones={globeRenderZones}
-                communitySourceZones={visibleZones}
-                detailsRevision={renderDetailsRevision}
-                buildings={visibleBuildings}
-                terrainHeight={globeRefs?.terrainHeight ?? 1045}
-                projectId={project?.id}
-                selectedZoneId={selectedZoneId}
-                modeledBuildingIds={modeledBuildingIds}
-                setBuildingModelsVisible={globeRefs?.setBuildingModelsVisible}
-                captureDirect3D={globeRefs?.captureDirect3D}
-                onBeforeRender={prepareForAIRenderCapture}
-                isDragging={isDraggingGlobeRender}
-                onLightboxOpenChange={setAiPanelLightboxOpen}
-                onRenderSaved={rememberSavedRender}
-                dragHandleProps={{
-                  onPointerDown: handleGlobeRenderDragStart,
-                }}
-                onClose={() => setShowGlobeRender(false)}
-              />
-            </div>
-          </div>
-        )}
+        {showGlobeRender && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 border-2 border-lime-300" />}
 
         {showVideoRender && id && (
           <VideoGeneratePanel
             projectId={id}
-            canvas={globeRefs?.canvas ?? null}
             siteZones={visibleZones}
             buildings={visibleBuildings}
-            waitForTilesSettled={globeRefs?.waitForTilesSettled}
             onBeforeCapture={prepareForVideoCapture}
             captureAerialFrame={captureVideoAerialFrame}
             captureRouteControls={captureVideoRouteControls}
             detailsRevision={renderDetailsRevision}
             onVideoSaved={rememberSavedVideo}
+            presentTools={shadowToggle}
             peopleDirection={buildPeopleDirection(projectDetails.data?.props)}
             onClose={() => setShowVideoRender(false)}
           />
@@ -1612,6 +1829,9 @@ export function ProjectViewPage() {
         {/* Street View Panel — with globe 3D tiles capture */}
 
         <ProjectRendersTray
+          views={views360.views}
+          job={views360.job}
+          onSelect360={v=>{setShowProjectRenders(false);views360.open(v)}}
           renders={savedRenders}
           videos={savedVideos}
           open={showProjectRenders}
@@ -1625,6 +1845,7 @@ export function ProjectViewPage() {
           siteZones={visibleZones}
           projectId={project?.id}
           globeCapture={handleGlobeStreetCapture}
+          {...(import.meta.env.VITE_SHADOW_STUDY === '1' ? { shadowCaptureTime: shadowSettings?.time } : {})}
           detailsRevision={renderDetailsRevision}
           buildings={visibleBuildings}
           onRenderSaved={rememberSavedRender}
@@ -1774,6 +1995,30 @@ export function ProjectViewPage() {
             onClose={() => setLegoZone(null)}
           />
         )}
+        </div>
+        {showGlobeRender && (
+          <aside aria-label="Image render options" className="z-30 h-[48%] shrink-0 md:h-full md:w-[25rem]">
+            <GlobeAIRenderPanel
+              canvas={globeRefs?.isImageViewportReady ? globeRefs.canvas : null}
+              camera={globeRefs?.camera ?? null}
+              siteZones={globeRenderZones}
+              communitySourceZones={visibleZones}
+              detailsRevision={renderDetailsRevision}
+              buildings={visibleBuildings}
+              terrainHeight={globeRefs?.terrainHeight ?? 1045}
+              projectId={project.id}
+              selectedZoneId={selectedZoneId}
+              modeledBuildingIds={modeledBuildingIds}
+              setBuildingModelsVisible={globeRefs?.setBuildingModelsVisible}
+              captureDirect3D={globeRefs?.isImageViewportReady ? globeRefs.captureDirect3D : undefined}
+              {...(import.meta.env.VITE_SHADOW_STUDY === '1' ? { shadowCaptureTime: shadowSettings?.time } : {})}
+              onBeforeRender={prepareForAIRenderCapture}
+              onLightboxOpenChange={setAiPanelLightboxOpen}
+              onRenderSaved={rememberSavedRender}
+              onClose={() => setShowGlobeRender(false)}
+            />
+          </aside>
+        )}
       </div>
     );
   }
@@ -1800,6 +2045,7 @@ export function ProjectViewPage() {
           </div>
         </div>
         <div className="flex gap-2 self-start sm:self-auto">
+          <button type="button" data-tour="back-to-3d" className="btn-secondary shrink-0" onClick={() => changeProjectMap('globe')}>Back to 3D</button>
           <ProjectPdfDownloadButton projectId={project.id} />
           <button
             onClick={() => setShowShare(true)}
@@ -1828,11 +2074,10 @@ export function ProjectViewPage() {
               onZoneUpdated={handleZoneUpdated}
               onZoneSelected={handleZoneSelected}
               onZoneDeleted={(zoneId) => deleteZone.mutate(zoneId)}
+              onSaveLabel={(zoneId, mapLabelEdit) => updateZone.mutateAsync({ zoneId, data: {}, mapLabelEdit })}
               interactionPaused={renderViewerActive}
             />
           </Suspense>
-          {/* GIS color legend */}
-          <ZoneLegend siteZones={siteZones} />
 
           {/* Street View Panel */}
           <StreetViewPanel siteZones={siteZones} projectId={project?.id} onRenderSaved={rememberSavedRender} />
@@ -2199,6 +2444,9 @@ export function ProjectViewPage() {
 }
 
 interface ProjectRendersTrayProps {
+  views?: Saved360[];
+  job?: Job360;
+  onSelect360?: (view:Saved360)=>void;
   renders: SavedRender[];
   videos: VideoAttempt[];
   open: boolean;
@@ -2255,8 +2503,9 @@ function videoRenderLabel(video: VideoAttempt): string {
   return `${provider} · ${video.style.split(/[_-]/).join(' ')} · ${motion}`;
 }
 
-function ProjectRendersTray({ renders, videos, open, onToggle, onClose, onSelect, onSelectVideo }: ProjectRendersTrayProps) {
+function ProjectRendersTray({ views = [], job, onSelect360, renders, videos, open, onToggle, onClose, onSelect, onSelectVideo }: ProjectRendersTrayProps) {
   const items = [
+    ...views.map((view) => ({kind: '360' as const, created_at:view.created_at, view})),
     ...renders.map((render) => ({ kind: 'image' as const, created_at: render.created_at, render })),
     ...videos.map((video) => ({ kind: 'video' as const, created_at: video.created_at, video })),
   ].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime());
@@ -2295,15 +2544,27 @@ function ProjectRendersTray({ renders, videos, open, onToggle, onClose, onSelect
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {items.length === 0 ? (
+        {job && <div className="mb-2 rounded-lg bg-slate-900 p-3 text-xs text-white" role="status">360° · {job.message} {job.error?'':job.progress+'%'}</div>}
+        {items.length === 0 && !job ? (
           <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed border-primary-950/[0.12] px-4 py-6 text-center">
             <Sparkles size={22} className="text-primary-950/25" />
             <p className="mt-2 text-sm font-medium text-primary-950/70">No renders yet</p>
-            <p className="mt-1 text-xs text-primary-950/45">New images and videos save here automatically.</p>
+            <p className="mt-1 text-xs text-primary-950/45">Images, videos and 360° views save here automatically.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            {items.map((item) => item.kind === 'image' ? (
+            {items.map((item) => item.kind === '360' ? (
+              <button key={item.view.id} className="relative overflow-hidden rounded-xl bg-slate-950 text-left text-white"
+                aria-label={'Open saved 360° view from '+new Date(item.created_at).toLocaleString()}
+                onClick={()=>onSelect360?.(item.view)}>
+                <img className="aspect-square w-full object-cover" src={resolveApiFileUrl(item.view.image_url)} alt=""/>
+                <span className="absolute left-2 top-2 rounded-full bg-lime-300 px-2 py-1 text-xs font-bold text-slate-950">360°</span>
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 pt-7 text-xs capitalize">
+                  View {pinNumber(views,item.view)} · {item.view.style}
+                  <span className="block text-[10px]">{new Date(item.created_at).toLocaleString()}</span>
+                </span>
+              </button>
+            ) : item.kind === 'image' ? (
               <SavedRenderCard key={`image-${item.render.id}`} render={item.render} onSelect={onSelect} />
             ) : (
               <button key={`video-${item.video.id}`} type="button" onClick={() => onSelectVideo(item.video)} className="group relative overflow-hidden rounded-lg border border-primary-950/[0.08] bg-black text-left transition hover:border-[#28c7e8]">

@@ -1,4 +1,5 @@
 import { isFixedNativeScene } from '@/features/pickPlace/fixedNativeScene';
+import { buildingEditLabel } from './catalogueFit';
 import { hasFixedBuildingFootprint } from './buildingFootprintProgram';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { placeAsset } from './catalogue';
@@ -16,8 +17,9 @@ export function PlacementControls({ draft, onChange, getPreviewDegrees }: {
   const generated=draft.generatedModel;
   const imported = generated?.source_kind === 'imported_glb';
   const sizeLabel = `${+draft.width.toFixed(1)} × ${+draft.depth.toFixed(1)} m`;
-  const asset=generated?null:placeAsset(draft.assetId);
-  const fixed = imported || isFixedNativeScene(asset?.properties) || asset?.reshapeMode==='fixed_native' || Boolean(asset?.properties.green_space_native_layout_id) || hasFixedBuildingFootprint(asset ?? undefined);
+  const asset=generated||draft.park?null:placeAsset(draft.assetId);
+  const fixed = Boolean(draft.park) || imported || isFixedNativeScene(asset?.properties) || asset?.reshapeMode==='fixed_native' || Boolean(asset?.properties.green_space_native_layout_id) || hasFixedBuildingFootprint(asset ?? undefined);
+  const editLabel = asset && buildingEditLabel(asset);
   const entrance=asset?reviewedEntranceForAsset(asset):null;
   const minWidth=asset?.minWidth??2, minDepth=asset?.minDepth??2;
   const maxWidth=asset?(asset.maxWidth??asset.maxSize):100;
@@ -59,7 +61,7 @@ export function PlacementControls({ draft, onChange, getPreviewDegrees }: {
     return () => window.removeEventListener('keydown', rotate, true);
   }, [draft.degrees, draft.faceStreet, draft.inputError, getPreviewDegrees, update]);
   return <div className="space-y-2 text-left" aria-keyshortcuts="Q E Shift+Q Shift+E">
-    <p className="font-bold">{generated?.name??asset?.label}</p>
+    <p className="font-bold">{draft.park?.name??generated?.name??asset?.label}</p>
     {narrow && <><p className="text-xs">{sizeLabel} · {Math.round(draft.degrees)}°</p>
       <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)} className="min-h-11 rounded-lg border border-slate-400 px-3 text-sm">{expanded?'Hide size & rotation':'Size & rotation'}</button></>}
     {(!narrow || expanded) && <>
@@ -77,10 +79,10 @@ export function PlacementControls({ draft, onChange, getPreviewDegrees }: {
       </label>)}
     </div>
     <p className="text-xs text-slate-600">Q: rotate left · E: rotate right (15°). Hold Shift for 1°.</p>
-    <p id={hintId} className="text-xs">{fixed ? `Fixed size ${sizeLabel}. Move or rotate to fit.` : <>Minimum {minWidth} × {minDepth} m; maximum {maxWidth} × {maxDepth} m.{asset?.properties.native_home_plot === true ? ' Houses repeat at their native size.' : ''}</>}
+    <p id={hintId} className="text-xs">{editLabel ? `Starting size ${sizeLabel}.` : fixed ? `Fixed size ${sizeLabel}. Move or rotate to fit.` : <>Minimum {minWidth} × {minDepth} m; maximum {maxWidth} × {maxDepth} m.{asset?.properties.native_home_plot === true ? ' Houses repeat at their native size.' : ''}</>}
       {generated && !imported && (generated.size_estimated ? ' The original plot size was unavailable; adjust this starting size if needed.' : ' The starting size matches the original plot.')}
     </p>
-    <p role="status" className={draft.inputError ? 'text-xs text-red-700' : 'text-xs text-slate-600'}>{draft.inputError ?? (fixed ? 'Fixed-size model: move and rotate to fit. Size cannot be changed.' : draft.faceStreet ? 'The preview faces a nearby street. Enter a rotation for manual control.' : 'Size and rotation update automatically.')}</p>
+    <p role="status" className={draft.inputError ? 'text-xs text-red-700' : 'text-xs text-slate-600'}>{draft.inputError ?? (editLabel ? `Select the building after placement to change ${editLabel}.` : fixed ? 'Fixed-size model: move and rotate to fit. Size cannot be changed.' : draft.faceStreet ? 'The preview faces a nearby street. Enter a rotation for manual control.' : 'Size and rotation update automatically.')}</p>
     {(generated || asset?.zoneType === 'building') && <p className="text-xs text-slate-600">Buildings settle into available space beside other plots.{imported ? ' Your imported model keeps its original dimensions.' : generated ? ' Your saved model keeps its proportions as its plot size changes.' : ''}
       {entrance && (entrance.fixedNative || (Math.abs(draft.width-entrance.plotWidthM)<.05 && Math.abs(draft.depth-entrance.plotDepthM)<.05))
         ? ' This building connects to a nearby sidewalk automatically.' : ''}</p>}

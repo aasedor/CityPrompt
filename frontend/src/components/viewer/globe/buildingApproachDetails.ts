@@ -72,7 +72,7 @@ export function buildApproachDetails(input: {
       const distance=from+(to-from)*i/bays,offset=side*(widthM/2-.1),half=.07;
       const ring=[xy(distance-half,offset-half),xy(distance+half,offset-half),
         xy(distance+half,offset+half),xy(distance-half,offset+half)];
-      const pad=resolveBuildingGroundContact([ring],lng,lat,ground);
+      const pad=resolveBuildingGroundContact([ring],lng,lat,ground,{capAtWallTop:true});
       if(pad.status!=='ready')return {status:'unresolved',reason:'incomplete_footprint_ground'};
       const underside=section.endHeightM-bodyDepthM;
       // Where terrain already meets the slab, it needs no visible post.

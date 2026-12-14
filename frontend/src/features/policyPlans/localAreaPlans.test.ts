@@ -74,6 +74,16 @@ describe('approved local area plan collection', () => {
     expect(localAreaPlan('riley')!.designations.find(d => d.name === 'Natural Areas')!.considerations.join(' ')).toContain('McHugh Bluff');
     expect(localAreaPlan('heritage')!.designations.find(d => d.name === 'Natural Areas')!.considerations.join(' ')).not.toContain('McHugh Bluff');
   });
+  it('assigns the six adopted Limited Scale amendments to the right plan snapshots', () => {
+    expect(LOCAL_AREA_PLANS.filter(plan => plan.limitedScaleBylaw).map(plan => [plan.id, plan.limitedScaleBylaw])).toEqual([
+      ['chinook', '42P2026'],
+      ['east-calgary', '39P2026'],
+      ['north-hill', '38P2026'],
+      ['riley', '40P2026'],
+      ['south-shaganappi', '41P2026'],
+      ['west-elbow', '43P2026'],
+    ]);
+  });
   it('migrates Riley preferences and rejects unknown or malformed saved plan choices', async () => {
     expect(readLocalPolicyPreferences('{"enabled":true,"opacity":0.4,"clipToSite":true}')).toEqual({ enabled:true, opacity:.4, clipToSite:true, planId:'auto' });
     expect(readLocalPolicyPreferences('{"planId":"chinook"}').planId).toBe('chinook');

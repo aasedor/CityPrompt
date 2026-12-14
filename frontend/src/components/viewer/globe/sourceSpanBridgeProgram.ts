@@ -72,7 +72,7 @@ export function deformSourceBridgePoint(point:[number,number,number],d:BridgeDef
   return [center*k+dx/r*target,y,z/r*target];
 }
 
-function mappedWalkingPoint(bridge:SourceSpanBridge,point:[number,number,number],length:number,partKind?:string):[number,number,number] {
+export function mappedWalkingPoint(bridge:SourceSpanBridge,point:[number,number,number],length:number,partKind?:string):[number,number,number] {
   const layout=sourceSpanBridgeLayout(bridge,length).filter(p=>!p.companion);
   let nativeStart=0;
   for(const part of bridge.parts){

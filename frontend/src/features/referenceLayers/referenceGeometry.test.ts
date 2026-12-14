@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { referenceFeatureLabel, referenceGeometryPaths } from './referenceGeometry';
+import { referenceFeatureLabel, referenceGeometryPaths, referencePolygonAreas } from './referenceGeometry';
 import type { ReferenceGeometry } from './api';
 
 describe('Reference cartography', () => {
@@ -12,6 +12,12 @@ describe('Reference cartography', () => {
     const paths = referenceGeometryPaths(geometry);
     expect(paths.lines).toHaveLength(2);
     expect(paths.points).toEqual([]);
+    const areas = referencePolygonAreas({ type: 'GeometryCollection', geometries: [
+      geometry, { type: 'Point', coordinates: [20, 21] }, { type: 'MultiPolygon', coordinates: [[[[2, 4], [5, 6], [9, 7], [2, 4]]]] },
+    ] }, 'selected');
+    expect(areas.map(area => area.id)).toEqual(['selected', 'selected']);
+    expect(areas[0].polygon).toEqual(geometry.coordinates);
+    expect(areas[1].anchor).toEqual([2, 4]);
     expect(JSON.stringify(geometry)).toBe(before);
   });
   it('keeps open lines and points instead of buffering them into design areas', () => {

@@ -1,4 +1,9 @@
-import { siteMaskFragmentDeclarations, siteMaskFragmentTest } from './siteMaskShader';
+import {
+  siteMaskFragmentDeclarations,
+  siteMaskFragmentTest,
+  UNIFORM_SITE_EDGES,
+  UNIFORM_SITE_MASKS,
+} from './siteMaskShader';
 import * as THREE from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 import type { SiteZone } from '@/types';
@@ -10,8 +15,9 @@ import {
 import { normalizeTileMaskRing, pointInTileMaskRing } from './tileMaskGeometry';
 import { validMapCleanupBoxes, type MapCleanupBox } from './mapCleanup';
 
-const MAX_SITE_MASKS = 8;
-const MAX_SITE_EDGES = 32;
+// Large districts use the packed texture, bounded to 960 RGBA texels.
+const MAX_SITE_MASKS = 96;
+const MAX_SITE_EDGES = 768;
 const SPATIAL_PATCH_STATE_KEY = '__cityPromptTileSpatialMaskPatch';
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -56,14 +62,57 @@ interface SpatialPatchState {
 // Keep the uniform objects for the material's lifetime. Three may reuse a
 // previously compiled program without calling onBeforeCompile after undo.
 const spatialUniforms = new WeakMap<THREE.Material, Record<string, THREE.IUniform>>();
+const siteMaskTextures = new WeakMap<TileSpatialMaskConfig, THREE.DataTexture>();
+
+function getSiteMaskTexture(config: TileSpatialMaskConfig) {
+  if (config.maskCount <= UNIFORM_SITE_MASKS && config.edges.length <= UNIFORM_SITE_EDGES) return null;
+  const existing = siteMaskTextures.get(config);
+  if (existing) return existing;
+
+  // Two texels per ring hold its edge span and its bounding box. Follow them
+  // with the four coordinates of each directed edge, in the existing order.
+  const edgeOffset = config.maskCount * 2;
+  const width = edgeOffset + config.edges.length;
+  const data = new Float32Array(width * 4);
+  config.maskRanges.forEach((range, index) => {
+    const bounds = new THREE.Box2();
+    for (let edgeIndex = range.x; edgeIndex < range.x + range.y; edgeIndex++) {
+      const { x, y } = config.edges[edgeIndex];
+      bounds.min.x = Math.min(bounds.min.x, x);
+      bounds.min.y = Math.min(bounds.min.y, y);
+      bounds.max.x = Math.max(bounds.max.x, x);
+      bounds.max.y = Math.max(bounds.max.y, y);
+    }
+    const offset = index * 8;
+    data.set([range.x, range.y], offset);
+    data.set([bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y], offset + 4);
+  });
+  config.edges.forEach((edge, index) => edge.toArray(data, (edgeOffset + index) * 4));
+  const texture = new THREE.DataTexture(data, width, 1, THREE.RGBAFormat, THREE.FloatType);
+  texture.needsUpdate = true;
+  siteMaskTextures.set(config, texture);
+  return texture;
+}
+
+export function disposeTileSpatialMaskData(config: TileSpatialMaskConfig) {
+  siteMaskTextures.get(config)?.dispose();
+  siteMaskTextures.delete(config);
+}
 
 function updateSpatialUniforms(material: THREE.Material, config: TileSpatialMaskConfig) {
+  const texture = getSiteMaskTexture(config);
   const uniforms = spatialUniforms.get(material) ?? {};
   const values: Record<string, unknown> = {
     siteMaskWorldToLocal: config.worldToLocal,
-    siteMaskEdges: Array.from({ length: MAX_SITE_EDGES }, (_, i) => config.edges[i] ?? new THREE.Vector4()),
+    siteMaskEdges: texture ? [] : Array.from(
+      { length: UNIFORM_SITE_EDGES }, (_, i) => config.edges[i] ?? new THREE.Vector4(),
+    ),
+    siteMaskRanges: texture ? [] : Array.from(
+      { length: UNIFORM_SITE_MASKS }, (_, i) => config.maskRanges[i] ?? new THREE.Vector2(),
+    ),
     siteMaskEdgeCount: config.edges.length,
-    siteMaskRanges: Array.from({ length: MAX_SITE_MASKS }, (_, i) => config.maskRanges[i] ?? new THREE.Vector2()),
+    siteMaskData: texture,
+    siteMaskTexelWidth: texture ? 1 / texture.image.width : 0,
     siteMaskCount: config.maskCount,
     siteMaskHeightRange: new THREE.Vector2(config.minHeight, config.maxHeight),
     mapCleanupCount: config.cleanupCenters?.length ?? 0,
@@ -186,6 +235,17 @@ export function isPointInsideSpatialMask(
     });
 }
 
+export function materialForRayHit(hit: THREE.Intersection): THREE.Material | undefined {
+  const material = (hit.object as THREE.Mesh).material;
+  return Array.isArray(material) ? material[hit.face?.materialIndex ?? 0] : material;
+}
+
+/** Raycasts see uncropped tile triangles. Apply the material's current cut to the hit. */
+export function isSpatiallyMaskedTileHit(hit: THREE.Intersection): boolean {
+  const state = materialForRayHit(hit)?.userData[SPATIAL_PATCH_STATE_KEY] as SpatialPatchState | undefined;
+  return Boolean(state && isPointInsideSpatialMask(hit.point.clone().applyMatrix4(state.config.worldToLocal), state.config));
+}
+
 export function patchMaterialForSpatialMask(
   material: THREE.Material,
   config: TileSpatialMaskConfig,
@@ -231,7 +291,8 @@ vSiteMaskLocalPosition = (siteMaskWorldToLocal * modelMatrix * siteMaskPosition)
 
     // MeshNormalMaterial has no <common> fragment chunk. Prefix declarations
     // so beauty, depth and normal variants all receive the same coverage test.
-    shader.fragmentShader = `${siteMaskFragmentDeclarations}\n${shader.fragmentShader}`
+    const textureDefine = uniforms.siteMaskData.value ? '#define SITE_MASK_TEXTURE\n' : '';
+    shader.fragmentShader = `${textureDefine}${siteMaskFragmentDeclarations}\n${shader.fragmentShader}`
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
@@ -252,6 +313,32 @@ export function inheritTileSpatialMask(source: THREE.Material, target: THREE.Mat
 export function isWorldPointSpatiallyMasked(material: THREE.Material, worldPoint: THREE.Vector3): boolean {
   const state = material.userData[SPATIAL_PATCH_STATE_KEY] as SpatialPatchState | undefined;
   return !!state && isPointInsideSpatialMask(worldPoint.clone().applyMatrix4(state.config.worldToLocal), state.config);
+}
+
+/** Draw the existing city for one synchronous capture without changing any
+ * saved masks, recompiling materials or allowing a tile update between views. */
+export function withUnmaskedSpatialTiles<T>(tiles: THREE.Object3D | null | undefined, capture: () => T): T {
+  const restored = new Set<THREE.Material>();
+  const undo: (() => void)[] = [];
+  tiles?.traverse(object => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      const uniforms = spatialUniforms.get(material);
+      if (!uniforms || restored.has(material)) continue;
+      restored.add(material);
+      const siteCount = uniforms.siteMaskCount.value;
+      const cleanupCount = uniforms.mapCleanupCount.value;
+      uniforms.siteMaskCount.value = 0;
+      uniforms.mapCleanupCount.value = 0;
+      undo.push(() => {
+        uniforms.siteMaskCount.value = siteCount;
+        uniforms.mapCleanupCount.value = cleanupCount;
+      });
+    }
+  });
+  try { return capture(); } finally { for (const restore of undo) restore(); }
 }
 
 export function unpatchMaterialSpatialMask(material: THREE.Material): void {

@@ -4,7 +4,7 @@ import { verifiedScene } from './nativeParkAssets';
 
 type Point = [number, number];
 type PavingProbe = (point: Point) => number | null;
-type SurfaceLayout = Pick<NativeParkLayout, 'mode' | 'surfaceRegions' | 'assets'> & { walkSurfaceMaterials?: readonly string[] };
+type SurfaceLayout = Pick<NativeParkLayout, 'mode' | 'surfaceRegions' | 'assets' | 'gradeDatumM'> & { walkSurfaceMaterials?: readonly string[] };
 const pavingMeshes = new WeakMap<THREE.Group, Map<string, THREE.Mesh[]>>();
 
 /** Read the verified assembly's actual paving; never infer a path from its bbox. */
@@ -42,7 +42,7 @@ export function nativePavingProbe(layout: SurfaceLayout, includeLawn = false): P
       const material = Array.isArray(mesh.material) ? mesh.material[candidate.face?.materialIndex ?? 0] : mesh.material;
       return materials.has(material.name);
     });
-    return hit ? hit.point.y : null;
+    return hit ? hit.point.y - (layout.gradeDatumM ?? 0) : null;
   };
 }
 

@@ -6,11 +6,26 @@ import preserved from '@/data/savedModelRevisions.json';
 
 const current = placeAsset('validation_minimalist_infill_brick_monolith');
 describe('authored building identity and dimensions', () => {
+  it.each([
+    'validation_minimalist_infill_brick_monolith', 'validation_beltline_brick_modern',
+    'validation_cast_iron_italianate', 'validation_contemporary_townhouse_timber_screen',
+  ])('loads the original %s directly from its exact catalogue file', id => {
+    const properties = placementProperties(placeAsset(id));
+    expect(isStandaloneNativeBuilding({ properties })).toBe(true);
+    for (const edit of [
+      { validation_fixed_fixture: false }, { validation_native_url: '/another.glb' },
+      { development_selected_variant_id: 'other' }, { pick_place_model_revision: 'other' },
+      { floors: 32 }, { height_m: 100 }, { building_footprint_scale: 0.8 }, { _plan_scenario: 'A' },
+    ]) expect(isStandaloneNativeBuilding({ properties: { ...properties, ...edit } })).toBe(false);
+  });
+  it('retains the assembly route for a building with alternate authored storeys', () => {
+    expect(isStandaloneNativeBuilding({ properties: placementProperties(placeAsset('validation_clapboard_north_end')) })).toBe(false);
+  });
   it('uses authored geometry rather than generic/stale height properties', () => {
     const properties = { ...placementProperties(current), height: 30, height_m: 6.4 };
     const contract = nativeBuildingContract({ properties })!;
     expect(contract.heightM).toBeCloseTo(10.68, 2);
-    expect(contract.storeys).toBe(2);
+    expect(contract.storeys).toBe(3);
     expect(contract.rigid).toBe(true);
     expect(properties.height).toBe(30);
     expect(placementProperties(current).height).toBe(contract.heightM);

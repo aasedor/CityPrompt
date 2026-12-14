@@ -1,4 +1,4 @@
-import { nativeParkLayouts } from '@/features/parks/nativeParkRegistry';
+import { localNativeParkLayouts, nativeParkLayouts } from '@/features/parks/nativeParkRegistry';
 import validation from '@/data/validationCatalogue.json';
 import expansion from '@/data/classroomExpansion.json';
 import courtOnlySports from '@/data/courtOnlySports.json';
@@ -21,8 +21,9 @@ import manualStreets from '@/data/streetManual.json';
 import { reviewedAssetClassification } from './catalogueClassification';
 import { localTowerStoreyMetadata } from './localTowerStoreyPrograms';
 import { LOCAL_CLAUDE_SAVED_ASSETS } from './claudeAssetLocalTrial';
-import { LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
-import { validationNativeBuildingBinding } from './validationNativeBuildingBinding';
+import { LOCAL_DELIVERY_BUILDINGS, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
+import { CIVIC_DESTINATION_ASSETS } from './civicDestinations';
+import { validationNativeBuildingBinding } from './validationModelRegistry';
 import { CLAUDE_BUILDING_RELEASE_ASSETS } from './claudeBuildingRelease';
 import { PUBLIC_REALM_RELEASE_SAVED_ASSETS } from './publicRealmRelease';
 import { classifyCalgaryAsset, calgaryGroup, CALGARY_GROUPS, type CalgaryClassification } from '@/features/calgaryCatalogue/guide';
@@ -207,7 +208,7 @@ export function additionalStreet(archetypeId: string, label: string, description
 
 const NATIVE_STREET_ASSETS: StreetAsset[] = nativeStreets.map(street => ({
   id: street.id, kind: 'street', definitionVersion: 1, readiness: 'pilot', reshapeMode: 'fixed_section_route',
-    label: street.title, description: street.program?.adapter === 'modular-bridge-v1' ? 'Draw two endpoints. The bridge repeats its structural bays to fit your span, with compact stairs at each end. Prepared level site; no surrounding river or landscape.' : street.program?.adapter === 'source-span-bridge-v1' ? `Draw two endpoints, ${Math.ceil(street.program.minLengthM)}–${Math.floor(street.program.maxLengthM)} m apart. The bridge adapts its source-derived span; prepared level site. ${street.program.bridge?.trafficKind==='rail'||street.program.bridge?.trafficKind==='road'?'Elevated concept span; pedestrian walking access and automatic road/rail junctions are unsupported.':'Compact source-derived approaches; no surrounding scenery.'}` : street.id === 'amsterdam_gracht_v1' ? 'Draw a canal route with bends and a length that fits your site. Native-size banks, trees and arch crossing on prepared level ground.' : street.program ? `${street.widthM} m wide · ${street.program.minLengthM}–${nativeStreetMaxLength(street.id)} m routes · prepared level site` : `${street.widthM} m wide · curved routes with native-size furniture`,
+    label: street.title, description: street.program?.adapter === 'modular-bridge-v1' ? 'Draw two endpoints. The bridge repeats its structural bays to fit your span, with compact stairs at each end. Prepared level site; no surrounding river or landscape.' : street.program?.adapter === 'source-span-bridge-v1' ? `Draw two endpoints, ${Math.ceil(street.program.minLengthM)}–${Math.floor(street.program.maxLengthM)} m apart. The bridge adapts its source-derived span; prepared level site. ${street.program.bridge?.trafficKind==='road'?'Both ends carry the roadway and sidewalks to level or raised banks. Connect streets and paths at the landings.':street.program.bridge?.trafficKind==='rail'?'Elevated concept span; pedestrian walking access and automatic road/rail junctions are unsupported.':'Compact source-derived approaches; no surrounding scenery.'}` : street.id === 'amsterdam_gracht_v1' ? 'Draw a canal route with bends and a length that fits your site. Native-size banks, trees and arch crossing on prepared level ground.' : street.program ? `${street.widthM} m wide · ${street.program.minLengthM}–${nativeStreetMaxLength(street.id)} m routes · prepared level site` : `${street.widthM} m wide · curved routes with native-size furniture`,
   thumbnail: street.thumbnailUrl, sectionWidth: street.widthM,
   calgaryGuide: ['modular-bridge-v1','source-span-bridge-v1'].includes(street.program?.adapter??'')
     ? {groupId:'bridges',basis:'form_reference'} : classifyCalgaryAsset('street_pathway', { id: street.sourceArchetypeId }),
@@ -238,7 +239,7 @@ export const ALL_MANUAL_STREET_ASSETS: StreetAsset[] = manualStreets.map(street 
   reshapeMode: 'fixed_section_route', label: street.title,
   description: `${street.widthM} m right of way | ${street.sourceEdition ?? 'Street Manual draft · source check pending'} | ${street.section.limitations?.join(' ') ?? 'fixed lane and sidewalk widths'}`,
   thumbnail: street.thumbnailUrl, sectionWidth: street.widthM,
-  calgaryGuide: classifyCalgaryAsset('street_pathway', { id: street.archetypeId }),
+  calgaryGuide: classifyCalgaryAsset('street_pathway', { id: street.archetypeId, aestheticCategory: 'calgary_street_manual' }),
   model: { variantId: street.variantId, revision: street.sourceSectionSha256, method: 'manual_metric_section_v1' },
   properties: { road_archetype_id: street.archetypeId, road_selected_variant_id: street.variantId,
     width: street.widthM, pick_place_street_section: street.variantId, pick_place_automatic_3d: true,
@@ -253,7 +254,7 @@ export const STREET_ASSETS: StreetAsset[] = [...NATIVE_STREET_ASSETS.map(asset =
 // Saved metric streets stay editable without adding them to the seven candidates.
 export const LEGACY_SECTION_STREET_ASSETS: StreetAsset[] = [
   ...ALL_MANUAL_STREET_ASSETS.filter(asset => supersededManualVariants.has(asset.model.variantId)), LOCAL_STREET_ASSET,
-  additionalStreet('calgary_collector', 'Calgary collector street', 'Existing metric section', {groupId:'local',basis:'draft_manual'})];
+  additionalStreet('calgary_collector', 'Calgary collector street', 'Existing metric section', {groupId:'collector',basis:'draft_manual'})];
 
 /** New starter houses place one native model. Existing saved home plots keep
  * their explicit repeat flag and are resolved by assetForZone as legacy plots. */
@@ -268,7 +269,18 @@ export function individualStarterHome(asset: CatalogueAsset): CatalogueAsset {
   };
 }
 
-export const LEGACY_VALIDATION_ASSETS = validation.assets as CatalogueAsset[];
+// Local review fixtures retain their saved identity, but do not offer a new
+// placement in hosted builds until the exact model has a runtime binding.
+export function validationAssetsForBuild(hosted: boolean): CatalogueAsset[] {
+  const assets = validation.assets as CatalogueAsset[];
+  if (!hosted) return assets;
+  const reviewOnly = new Set(validation.entries
+    .filter(row => row.domain === 'building' && row.binding === 'fixed-native-review')
+    .map(row => row.placement_id));
+  return assets.map(asset => reviewOnly.has(asset.id) ? { ...asset, readiness: 'candidate' } : asset);
+}
+
+export const LEGACY_VALIDATION_ASSETS = validationAssetsForBuild(import.meta.env.PROD);
 export function withStoreyMetadata(asset: CatalogueAsset, localTowerPilot = import.meta.env.DEV): CatalogueAsset {
   const localTower = localTowerPilot ? localTowerStoreyMetadata(asset) : undefined;
   if (localTower) return localTower;
@@ -350,11 +362,50 @@ export function courtOnlySportsAssets(localPilots: boolean): PlaceAsset[] {
   }));
 }
 export const COURT_ONLY_SPORT_ASSETS = courtOnlySportsAssets(import.meta.env.DEV);
+const trialParkCategories: Record<string, string> = {
+  tanner_springs_park: 'ecological_resilience',
+  calgary_riverfront_terrace: 'waterfront_spaces',
+  four_season_hill_skating_trail: 'sports_recreation',
+  landform_playground: 'sports_recreation',
+  green_schoolyard: 'neighborhood_public_realm',
+};
+export const LOCAL_NATIVE_PARK_ASSETS: PlaceAsset[] = localNativeParkLayouts.map(layout => ({
+  id: `native-park:${layout.id}`,
+  kind: 'object',
+  definitionVersion: 2,
+  label: layout.title,
+  description: layout.trialDescription,
+  thumbnail: layout.trialThumbnail,
+  calgaryGuide: classifyCalgaryAsset('park_plaza', {
+    id: layout.archetypeId, spaceType: layout.trialKind, aestheticCategory: trialParkCategories[layout.archetypeId],
+  }),
+  readiness: 'pilot',
+  reshapeMode: 'fixed_native',
+  model: { variantId: layout.variantId, revision: layout.contentRevision, method: 'native_park_v2' },
+  zoneType: 'green_space',
+  preparedLevelOnly: true,
+  width: layout.occupiedWidthM,
+  depth: layout.occupiedDepthM,
+  minWidth: layout.occupiedWidthM,
+  minDepth: layout.occupiedDepthM,
+  maxSize: Math.max(layout.occupiedWidthM, layout.occupiedDepthM),
+  reshapeDescription: 'Move or rotate this fixed-size park. Its authored surfaces align to prepared street grade.',
+  properties: {
+    green_space_archetype_id: layout.archetypeId,
+    green_space_selected_variant_id: layout.variantId,
+    green_space_native_layout_id: layout.id,
+    pick_place_automatic_3d: true,
+  },
+}));
 /** Published native40 is discoverable; alternate height programmes stay local. */
 export const LOCAL_TOWER_ASSETS = CATALOGUE_BUILDING_ASSETS.filter(asset =>
   asset.readiness === 'ready' && asset.id === 'clay_twisting_glass_sky_garden_tower'
   && asset.model.variantId === 'glass_tower_twisted' && asset.model.revision === 'glass-tower-twisted-clay-v005');
-export const CATALOGUE_ASSETS: CatalogueAsset[] = [...LEGACY_VALIDATION_ASSETS, ...expansion.assets as CatalogueAsset[], ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS, ...MANUAL_STREET_ASSETS, ...PATHWAY_ASSETS].map((asset): CatalogueAsset => {
+export const LOCAL_RESTORED_BUILDING_ASSETS = import.meta.env.DEV && import.meta.env.MODE === 'development'
+  ? CATALOGUE_BUILDING_ASSETS.filter(asset => asset.readiness === 'ready' && (
+    asset.id === 'trial_sandstone_civic' || asset.id === 'clay_classic_courtyard_motel'
+  )) : [];
+export const CATALOGUE_ASSETS: CatalogueAsset[] = [...LEGACY_VALIDATION_ASSETS, ...expansion.assets as CatalogueAsset[], ...OCTOBER_BUILDING_ASSETS, ...COMMUNITY_BUILDING_ASSETS, ...FINAL_FIVE_BUILDING_ASSETS, ...CLAUDE_FIVE_TRIAL_ASSETS, ...PARKADE_BUILDING_ASSETS, ...PARKADE_TRIAL_ASSETS, ...CLAUDE_BUILDING_RELEASE_ASSETS, ...LOCAL_TOWER_ASSETS, ...LOCAL_RESTORED_BUILDING_ASSETS, ...MANUAL_STREET_ASSETS, ...PATHWAY_ASSETS].map((asset): CatalogueAsset => {
   if(asset.kind==='object' && asset.zoneType==='building' && asset.model.revision
     && Object.prototype.hasOwnProperty.call(buildingOnlyContracts,asset.model.revision)) {
     asset=withBuildingOnlyFootprint({...asset,description:'Building only, at its authored size. Add streets and site landscape separately. Prepared level site required.',
@@ -386,8 +437,9 @@ export const CATALOGUE_ASSETS: CatalogueAsset[] = [...LEGACY_VALIDATION_ASSETS, 
     model:{...asset.model,revision:layout.contentRevision,method:'native_park_v2'},
     width:layout.occupiedWidthM,depth:layout.occupiedDepthM,minWidth:layout.occupiedWidthM,minDepth:layout.occupiedDepthM,
     properties:{...properties,green_space_native_layout_id:layout.id,pick_place_automatic_3d:true}};
-}).concat(MODULAR_BRIDGE_ASSETS, LOCAL_TEACHING_BUILDINGS, COURT_ONLY_SPORT_ASSETS, FLEXIBLE_PARK_ASSETS, PUBLIC_REALM_RELEASE_SAVED_ASSETS, LOCAL_CLAUDE_SAVED_ASSETS.filter(asset =>
-  !CLAUDE_BUILDING_RELEASE_ASSETS.some(release => release.id === asset.id))).map(reviewedAssetClassification).map(withCompactBuildingPlacement);
+}).concat(MODULAR_BRIDGE_ASSETS, LOCAL_TEACHING_BUILDINGS, LOCAL_DELIVERY_BUILDINGS, COURT_ONLY_SPORT_ASSETS, FLEXIBLE_PARK_ASSETS, LOCAL_NATIVE_PARK_ASSETS, PUBLIC_REALM_RELEASE_SAVED_ASSETS, LOCAL_CLAUDE_SAVED_ASSETS.filter(asset =>
+  !CLAUDE_BUILDING_RELEASE_ASSETS.some(release => release.id === asset.id))).map(reviewedAssetClassification).map(withCompactBuildingPlacement)
+  .concat(CIVIC_DESTINATION_ASSETS);
 /** Pilot visibility preserves the existing local trial; it is not release approval. */
 export function isPlaceable(asset: CatalogueAsset): boolean {
   return asset.readiness === 'pilot' || asset.readiness === 'ready';

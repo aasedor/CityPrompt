@@ -246,7 +246,7 @@ export const CITY_MAP_LAYERS: CityPlanMap[] = [...CITY_PLAN_MAPS, {
   legendText: 'Teal circles indicate active Calgary Transit stops.',
 }];
 export const CITY_PLAN_ASSETS = "/policy-maps/citywide-2026-v1";
-export type MapPreference = { enabled: boolean; opacity: number; format?: 'vector' | 'pdf'; routeId?: string };
+export type MapPreference = { enabled: boolean; opacity: number; format?: 'vector' | 'pdf'; routeId?: string; citywide?: boolean };
 export function readCityPlanPreferences(
   raw: string | null,
 ): Record<string, MapPreference> {
@@ -265,7 +265,8 @@ export function readCityPlanPreferences(
         map.id,
         {
           enabled: saved?.enabled === true,
-          ...(map.group !== 'TRANSIT' && saved?.format === 'pdf' ? { format: 'pdf' as const } : {}),
+          ...(saved?.citywide === true ? { citywide: true } : {}),
+          ...(map.group !== 'TRANSIT' && (saved?.format === 'pdf' || saved?.format === 'vector') ? { format: saved.format } : {}),
           ...(map.id === 'service-routes' && typeof saved?.routeId === 'string' ? { routeId: saved.routeId } : {}),
           opacity:
             typeof saved?.opacity === "number" && Number.isFinite(saved.opacity)

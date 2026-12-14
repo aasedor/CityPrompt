@@ -353,6 +353,7 @@ def community_3d_source_properties(
     kind = community_3d_kind_for_source(zone_type, props)
     common = {
         "custom_style": _semantic_custom_style(props),
+        **({"studio_design": _canonical_semantic_value(props["studio_design"])} if props.get("studio_design") else {}),
     }
     if kind in {"park", "street"} and (
         props.get("public_realm_release_asset")
@@ -389,6 +390,7 @@ def community_3d_source_properties(
                 **common,
                 **({"native_home_plot": True} if props.get("native_home_plot") is True else {}),
                 **({"native_plot_axes": True} if props.get("native_plot_axes") is True else {}),
+                **({"building_fit": props["building_fit"]} if props.get("building_fit") is not None else {}),
                 "dimensions": _compact_semantic_mapping(
                     {
                         "floors": _semantic_number(props.get("floors"), positive=True),
@@ -508,6 +510,7 @@ def community_3d_source_properties(
                             "road_archetype_id",
                             "road_selected_variant_id",
                             "road_native_stops",
+                            "custom_street_section",
                             "street_role",
                             "width",
                             "lane_count",

@@ -11,6 +11,11 @@ import { snapStreetBoundaryPlacement } from './streetBoundaryPlacement';
 import { isSurfacePath } from './surfacePath';
 import { bufferPathwayToPolygon } from '@/utils/pathwayFootprint';
 import { fitBridgeDrawingSpan } from './bridgeDrawingSpan';
+import { bridgeGroundApproachFootprint, supportsBridgeGroundApproaches } from '@/components/viewer/globe/bridgeGroundApproaches';
+import { roadBridgeBankOffsets, roadBridgeSection } from '@/components/viewer/globe/roadBridgeAccess';
+import { bridgeRoadClass } from '@/components/viewer/globe/bridgeApproachRules';
+import { connectedBankTerrace, matchBridgeBankOffsets } from '@/components/viewer/globe/bridgeBankTerraces';
+import { fitRoadBridgeDeck } from './roadBridgeDeckFit';
 
 /** One geometry path for the unsaved preview and the final authored road. */
 export function streetDrawingGeometry(points: number[][], properties: SiteZoneProperties, zones: SiteZone[], options: {
@@ -24,14 +29,28 @@ export function streetDrawingGeometry(points: number[][], properties: SiteZonePr
   if (connection) return connection;
   const bounded = bridge ? fitted : options.skipSnapping ? points : snapStreetToBoundary(points, width, boundary, properties);
   const authored = bridge ? fitted : options.skipSnapping ? points : properties.pick_place_street_section
-    ? snapStreetEnds(bounded, zones, undefined, width)
+    ? snapStreetEnds(bounded, zones, undefined, width, properties)
     : snapRoadEndpoints(bounded, zones, properties.road_level);
   const centerline = roundAuthoredStreetRoute(authored, width, properties);
-  const geometry = { coordinates: isSurfacePath({zone_type:'road',properties})
-    ? bufferPathwayToPolygon(centerline,width) : bufferLineToPolygon(centerline, width), properties: {
-    ...properties, plan_centerline: centerline,
+  const bridgeProperties = bridge && supportsBridgeGroundApproaches(properties.road_selected_variant_id)
+    ? { ...properties, bridge_ground_approaches: true, ...(roadBridgeSection(properties.road_selected_variant_id) && {
+      bridge_approach_road_class: bridgeRoadClass(properties.bridge_approach_road_class),
+      bridge_bank_offsets_m: properties.bridge_bank_offsets_m === undefined
+        ? matchBridgeBankOffsets(centerline, properties, zones) : roadBridgeBankOffsets(properties),
+    }) } : properties;
+  if (bridge && roadBridgeSection(properties.road_selected_variant_id) && properties.bridge_deck_height_m === undefined) {
+    bridgeProperties.bridge_deck_height_m = fitRoadBridgeDeck(centerline, bridgeProperties, bridge.bridge.deckHeightM, boundary);
+  }
+  const approachFootprint = bridge ? bridgeGroundApproachFootprint(centerline, bridgeProperties, width) : null;
+  const geometry = { coordinates: approachFootprint ?? (isSurfacePath({zone_type:'road',properties})
+    ? bufferPathwayToPolygon(centerline,width) : bufferLineToPolygon(centerline, width)), properties: {
+    ...bridgeProperties, plan_centerline: centerline,
     ...(properties.pick_place_street_section ? { plan_route_controls: authored } : { procedural_road: 1 }),
   } };
+  if (!bridge && !options.skipSnapping) {
+    const bank = connectedBankTerrace(centerline, geometry.coordinates, zones);
+    if (bank) Object.assign(geometry.properties, { bridge_bank_terrace_id: bank.id });
+  }
   if (options.skipSnapping) return geometry;
   const snapped = snapStreetBoundaryPlacement({
     id: 'boundary-street-preview', zone_type: 'road', project_id: '', color: '',

@@ -1937,7 +1937,7 @@ function liveProgrammedParkPlacements(zone: SiteZone): PropPlacement[] {
   const plantingStructure = resolveParkPlantingStructure(zone);
   return [
     ...computeParkPlacements(
-      { id: zone.id, coordinates: zone.coordinates },
+      zone,
       recipe,
       plantingStructure,
       resolveParkProgramAnchorLayout(zone),
@@ -2088,7 +2088,7 @@ function ParkKitInstance({
   }, [dressingFamilyId, localProgramFrame, programGuideFit, zone]);
   const placements = useMemo(() => [
     ...(specialtyStructureKind === 'basketball_court_assembly' ? [] : computeParkPlacements(
-      { id: zone.id, coordinates: zone.coordinates },
+      zone,
       recipe,
       plantingStructure,
       programAnchors,

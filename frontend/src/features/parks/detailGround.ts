@@ -3,8 +3,8 @@ import { authoredCameraGround } from '@/components/viewer/globe/authoredCameraGr
 import { sharedSiteGroundContains } from '@/components/viewer/globe/sharedSiteGround';
 import { getPreparedSiteBoundaryIds, resolvePreparedSiteTerrainForZone } from '@/components/viewer/globe/sitePreparationSurface';
 import { PUBLIC_REALM_GROUND_SURFACE_LIFT_METERS } from '@/components/viewer/globe/publicRealmDepthPolicy';
-import { groundSurfaceFor } from '@/features/groundSurfaces/groundSurfaces';
-import { getActiveSiteBoundary } from '@/utils/siteBoundary';
+import { groundSurfaceFor, preparedGroundFinishHeightAt } from '@/features/groundSurfaces/groundSurfaces';
+import { getSiteBoundaries } from '@/utils/siteBoundary';
 import type { DetailAsset } from './detailCatalogue';
 
 /** Common placement datum for saved details and the placement cursor. */
@@ -12,11 +12,12 @@ export function detailPlacementGroundHeight(asset: Pick<DetailAsset, 'datumLift'
   lng: number, lat: number, measured: number, supportHeight?: number): number {
   // Registered road supports already include the rendered road/sidewalk lift.
   if (supportHeight !== undefined) return supportHeight;
-  const ground = authoredCameraGround(zones, lng, lat, measured);
   const contains = (zone: SiteZone) => sharedSiteGroundContains(zone.coordinates as [number, number][], lng, lat);
+  const baseHeight = preparedGroundFinishHeightAt(zones, contains) ?? measured;
+  const ground = authoredCameraGround(zones, lng, lat, baseHeight);
   let visibleSurface: number | undefined;
-  const boundary = getActiveSiteBoundary(zones);
-  if (boundary && contains(boundary) && boundary.properties?.terrain_strategy !== 'landscape'
+  const boundary = getSiteBoundaries(zones).find(contains);
+  if (boundary && boundary.properties?.terrain_strategy !== 'landscape'
     && getPreparedSiteBoundaryIds(zones).has(boundary.id)) {
     const base = resolvePreparedSiteTerrainForZone(boundary, zones, measured);
     // Native park paths, terraces, bridges and canals can own a different
@@ -25,7 +26,7 @@ export function detailPlacementGroundHeight(asset: Pick<DetailAsset, 'datumLift'
   }
   for (const zone of zones) {
     if (!groundSurfaceFor(zone) || !contains(zone)) continue;
-    const base = resolvePreparedSiteTerrainForZone(zone, zones, measured) ?? measured;
+    const base = resolvePreparedSiteTerrainForZone(zone, zones, baseHeight) ?? baseHeight;
     visibleSurface = Math.max(visibleSurface ?? -Infinity, base + PUBLIC_REALM_GROUND_SURFACE_LIFT_METERS);
   }
   // The original .084 m furniture datum already clears the .08 m surface.

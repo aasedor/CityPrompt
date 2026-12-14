@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { SiteZone } from '@/types';
-import { isCommunity3DCompiled } from '@/features/community3d/community3d';
-import { getActiveSiteBoundary } from '@/utils/siteBoundary';
+import { isCommunity3DCompiled, resolveCommunity3DKind } from '@/features/community3d/community3d';
+import { getSiteBoundaries } from '@/utils/siteBoundary';
 import { normalizeTileMaskRing, pointInTileMaskRing, type TileMaskPoint } from './tileMaskGeometry';
 import { terraceOffset } from './terraceDefinition';
+import { preparedGroundFinishHeight } from '@/features/groundSurfaces/groundSurfaces';
+import { bridgeStreetBankOffset } from './bridgeBankTerraces';
 
 /** Whether this scene already contains compiled authored 3D content. */
 export function hasCompiledCommunity(zones: SiteZone[]): boolean {
@@ -11,11 +13,9 @@ export function hasCompiledCommunity(zones: SiteZone[]): boolean {
 }
 
 export function getPreparedSiteBoundaryIds(zones: SiteZone[]): Set<string> {
-  const activeBoundary = getActiveSiteBoundary(zones);
-  const properties = activeBoundary?.properties as Record<string, unknown> | undefined;
-  return activeBoundary && properties?.community_3d_mask_existing_tiles !== false
-    ? new Set([activeBoundary.id])
-    : new Set();
+  return new Set(getSiteBoundaries(zones)
+    .filter(zone => zone.properties?.community_3d_mask_existing_tiles !== false)
+    .map(zone => zone.id));
 }
 
 /** One authoritative elevation for both the whole-site tile mask and its
@@ -38,8 +38,9 @@ export function resolvePreparedSiteTerrainHeight(
 /** A retained site's ground preference applies only to objects inside it.
  * Individual zones may explicitly override it. */
 export function getActiveBoundaryTileMaskPreference(zones: SiteZone[], zone?: SiteZone): boolean | null {
-  const boundary = getActiveSiteBoundary(zones);
-  if (!boundary || (zone && zone.id !== boundary.id && !preparedSiteContainsZone(boundary, zone))) return null;
+  const boundaries = getSiteBoundaries(zones);
+  const boundary = zone ? boundaries.find(parcel => parcel.id === zone.id || preparedSiteContainsZone(parcel, zone)) : boundaries[0];
+  if (!boundary) return null;
   const preference = (boundary.properties as Record<string, unknown> | undefined)?.community_3d_mask_existing_tiles;
   return typeof preference === 'boolean' ? preference : null;
 }
@@ -51,27 +52,33 @@ export function resolvePreparedSiteTerrainForZone(
   zones: SiteZone[],
   fallbackTerrainHeight: number,
 ): number | null {
-  const boundary = getActiveSiteBoundary(zones);
   if (!zone || zone.properties?.park_terrain) return null;
-  if (!boundary) {
-    // Native/flexible parks already own a complete ground surface. Without a
-    // site boundary, prepare only this footprint at its saved picked datum.
+  const parcelGrade = preparedGroundFinishHeight(zone);
+  if (parcelGrade !== null) return parcelGrade;
+  const boundaries = getSiteBoundaries(zones);
+  if (boundaries.length === 0) {
+    // Native, flexible and explicitly prepared parks can own a surface without
+    // a site boundary. Prepare only this footprint at its saved datum.
     // Share it with ground rendering, camera/walking and capture; never use the
     // scene-wide fallback (which may belong to a different placed object).
     const props = zone.properties;
     const height = props?.terrain_elevation_m;
-    return zone.zone_type === 'green_space'
-      && (props?.green_space_native_layout != null || props?.pick_place_flexible_park != null)
+    return resolveCommunity3DKind(zone) === 'park'
+      && (props?.green_space_native_layout != null
+        || props?.pick_place_flexible_park != null
+        || props?.community_3d_mask_existing_tiles === true)
       && props?.community_3d_mask_existing_tiles !== false
       && props?.terrain_strategy !== 'landscape'
       && typeof height === 'number' && Number.isFinite(height)
       ? height + (terraceOffset(zone) ?? 0) : null;
   }
+  const boundary = boundaries.find(parcel => parcel.id === zone.id || preparedSiteContainsZone(parcel, zone));
+  if (!boundary) return null;
   const landscape = boundary.properties?.terrain_strategy === 'landscape';
-  if (!landscape && !getPreparedSiteBoundaryIds(zones).has(boundary.id)) return null;
+  if (!landscape && boundary.properties?.community_3d_mask_existing_tiles === false) return null;
   if (landscape && zone.id !== boundary.id && (zone.zone_type === 'green_space' || terraceOffset(zone) === null)) return null;
-  if (zone.id !== boundary.id && !preparedSiteContainsZone(boundary, zone)) return null;
-  return resolvePreparedSiteTerrainHeight(boundary, fallbackTerrainHeight) + (zone.id === boundary.id ? 0 : terraceOffset(zone) ?? 0);
+  return resolvePreparedSiteTerrainHeight(boundary, fallbackTerrainHeight) +
+    (zone.id === boundary.id ? 0 : terraceOffset(zone) ?? bridgeStreetBankOffset(zone, zones) ?? 0);
 }
 
 /** Split every authored edge at boundary intersections, then test every open

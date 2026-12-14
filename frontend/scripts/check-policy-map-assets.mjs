@@ -1,10 +1,17 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const publicRoot = process.env.CITYPROMPT_PUBLIC_DIR || fileURLToPath(new URL('../public/', import.meta.url));
 const root = path.join(publicRoot, 'policy-maps/citywide-2026-v1');
-const ids = ['mdp-1', 'mdp-2', 'mdp-3', 'mdp-4', 'mdp-5', 'mdp-6', 'ctp-1', 'ctp-2', 'ctp-3', 'ctp-5', 'ctp-6', 'ctp-7'];
+const terrain = JSON.parse(readFileSync(new URL('../src/features/policyPlans/calgaryPolicyTerrain.json', import.meta.url), 'utf8'));
+const grid = readFileSync(path.join(publicRoot, terrain.asset.slice(1)));
+if (grid.length !== terrain.columns * terrain.rows * 2 || createHash('sha256').update(grid).digest('hex') !== terrain.sha256) {
+  throw Error('Calgary policy terrain does not match the reviewed grid.');
+}
+const ids = ['mdp-1', 'mdp-2', 'mdp-3', 'mdp-4', 'mdp-5', 'mdp-6', 'ctp-1', 'ctp-2', 'ctp-3', 'ctp-5', 'ctp-6', 'ctp-7',
+  ...Array.from({ length: 8 }, (_, index) => 'calgary-plan-' + (index + 1))];
 let assets = 0, bytes = 0;
 for (const id of ids) {
   const directory = path.join(root, id);
@@ -19,4 +26,4 @@ for (const id of ids) {
     assets++; bytes += data.length;
   }
 }
-console.log(`Policy maps: ${ids.length} maps, ${assets} hydrated images, ${(bytes / 1048576).toFixed(1)} MiB on disk; loaded on demand.`);
+console.log(`Policy maps: ${ids.length} maps, ${assets} hydrated images, ${(bytes / 1048576).toFixed(1)} MiB on disk; verified bare-earth grid (${grid.length} bytes).`);

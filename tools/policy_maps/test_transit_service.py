@@ -19,6 +19,14 @@ class TransitServiceTests(unittest.TestCase):
         self.assertEqual(stops['features'][0]['properties']['stopNumber'], '1234')
         self.assertEqual([r['number'] for r in stops['features'][0]['properties']['routes']], ['7', '9'])
 
+    def test_preserves_saved_route_ids_across_city_source_republication(self):
+        route = {'globalid': 'new-city-id', 'route_category': 'LRT', 'route_short_name': '201',
+                 'route_long_name': 'Red Line', 'multilinestring': {'type': 'MultiLineString', 'coordinates': [[[-114.1, 51.05], [-114.11, 51.06]]]}}
+        routes, _ = build_snapshots([route], [], [], {}, previous_route_ids={'201': 'saved-red-line-id'})
+        feature = routes['features'][0]
+        self.assertEqual(feature['id'], 'saved-red-line-id')
+        self.assertEqual(feature['properties']['sourceId'], 'new-city-id')
+
     def test_rejects_unknown_categories_instead_of_misclassifying_routes(self):
         with self.assertRaises(ValueError):
             build_snapshots([{'route_category': 'UNREVIEWED'}], [], [], {})

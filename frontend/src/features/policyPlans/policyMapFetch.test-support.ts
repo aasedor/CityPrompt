@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from 'vitest';
-const fixtures = import.meta.glob(['./data/*UrbanForm.json','./data/*LandUseConcept.json'], { eager:true, import:'default' });
+const fixtures = import.meta.glob(['./data/*UrbanForm.json', './data/*LandUseConcept.json', './data/rivers-district-*.json'], { eager:true, import:'default' });
 
 /** Serve the actual reviewed JSON in tests, through the same fetch boundary. */
 export function installPolicyMapFetch() {

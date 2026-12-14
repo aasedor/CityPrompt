@@ -39,7 +39,8 @@ vi.mock('@/services/api', () => ({
 }));
 
 // Deterministic catalogue entry so default width/depth/floors are known.
-vi.mock('@/components/viewer/aestheticCatalog', () => ({
+vi.mock('@/components/viewer/aestheticCatalog', async importOriginal => ({
+  ...await importOriginal<typeof import('@/components/viewer/aestheticCatalog')>(),
   BUILDING_AESTHETIC_OPTIONS_V2: [
     {
       id: 'nordic_timber_midrise',

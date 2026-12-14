@@ -27,7 +27,7 @@ describe('Student drawing toolbar', () => {
     expect(screen.getByRole('button', { name: 'Water' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ground surface' }));
     expect(useViewerStore.getState().activeSitePlannerTool).toBe('development_area');
-    expect(useViewerStore.getState().activeToolProperties).toEqual({ ground_surface_material: 'grass' });
+    expect(useViewerStore.getState().activeToolProperties).toEqual({ ground_surface_material: 'grass', ground_surface_unassigned: true });
   });
   it('switches drawing modes and keeps Select reachable with clear completion instructions', () => {
     const measure = vi.fn();

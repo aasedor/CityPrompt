@@ -60,6 +60,12 @@ def load_expected(contract_path: Path, library_path: Path, additional_libraries=
         if row["asset_id"] in seen:
             raise ValueError("Duplicate current catalogue identity")
         seen.add(row["asset_id"])
+        # Trial-only geometry supports reopening designs and reporting. It is
+        # never a required hosted picker binding. Reject mislabeled releases.
+        if row.get("report_only") is True:
+            if not row["asset_id"].startswith("local_teaching_"):
+                raise ValueError("Unexpected report-only asset in hosted catalogue")
+            continue
         if "static_model_sha256" in row:
             if not SHA256.fullmatch(str(row["static_model_sha256"])):
                 raise ValueError("Invalid static model SHA-256")

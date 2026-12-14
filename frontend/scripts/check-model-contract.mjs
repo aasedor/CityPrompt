@@ -5,6 +5,8 @@ import { createServer } from 'vite';
 import { resolve } from 'node:path';
 const read = relative => JSON.parse(readFileSync(new URL(relative, import.meta.url), 'utf8'));
 const revisions = read('../src/data/savedModelRevisions.json');
+const quantities = read('../src/data/catalogueBuildingQuantities.json');
+const teaching = read('../src/data/localTeachingBuildings.json');
 const root = fileURLToPath(new URL('..',import.meta.url));
 const server = await createServer({root,configFile:resolve(root,'vite.config.ts'),logLevel:'silent',mode:'test',
   // Backend supports every authored selection, including opt-in trial cards.
@@ -17,19 +19,26 @@ try {
   const { CATALOGUE_ASSETS } = await server.ssrLoadModule('/src/features/pickPlace/assetRegistry.ts');
   const { CATALOGUE_BUILDING_ASSETS } = await server.ssrLoadModule('/src/features/pickPlace/publishedBuildingAssets.ts');
   const { withBuildingOnlyFootprint } = await server.ssrLoadModule('/src/features/pickPlace/buildingOnlyFootprint.ts');
-  const { validationNativeBuildingBinding } = await server.ssrLoadModule('/src/features/pickPlace/validationNativeBuildingBinding.ts');
+  const { validationNativeBuildingBinding, fixedValidationModelUrl } = await server.ssrLoadModule('/src/features/pickPlace/validationModelRegistry.ts');
   // Saved local trials need exact report facts without becoming production picker choices.
   // Prefer registered programmes for published assets; add only missing authored identities.
   const authored = CATALOGUE_BUILDING_ASSETS.filter(row => !CATALOGUE_ASSETS.some(asset => asset.id === row.id))
     .map(withBuildingOnlyFootprint);
-  records = [...CATALOGUE_ASSETS, ...authored]
+  // Include only reportable trial models. No file paths, URLs or picker activation.
+  const teachingAssets = [...teaching.models, ...teaching.offlineDeliveries].map(row => row.asset)
+    .filter(row => quantities.records.some(q => q.variant_id === row.model.variantId && q.revision === row.model.revision)
+      && ![...CATALOGUE_ASSETS, ...authored].some(asset => asset.id === row.id));
+  records = [...CATALOGUE_ASSETS, ...authored, ...teachingAssets]
     .filter(row => row.zoneType === 'building' && row.reshapeMode === 'fixed_native')
     .map(row => {
       const binding = validationNativeBuildingBinding(row.id, row.model.revision);
+      const validationUrl = fixedValidationModelUrl(row);
       return {
         asset_id: row.id, variant_id: row.model.variantId, revision: row.model.revision,
-        dimensions_m: row.nativeDimensions, storeys: row.properties.floor_count ?? row.properties.floors,
+        dimensions_m: row.nativeDimensions, storeys: row.properties.floor_count ?? row.properties.floors ?? null,
         fixed: (row.storeyProgram?.mode ?? 'fixed_authored_assembly') === 'fixed_authored_assembly', current: true,
+        ...(teachingAssets.includes(row) ? { report_only: true } : {}),
+        ...(validationUrl ? { validation_model_url: validationUrl } : {}),
         ...(binding?.model_revision && binding.standalone_native ? { static_model_sha256: binding.sha256 } : {}),
       };
     });
@@ -42,10 +51,8 @@ if(process.argv.includes('--write')) writeFileSync(target,content);
 else if(readFileSync(target,'utf8').replace(/\r\n/g,'\n') !== content) throw new Error('Backend model contract is stale; run node scripts/check-model-contract.mjs --write');
 console.log('Backend model contract matches authored catalogue: '+fileURLToPath(target));
 
-const quantities = read('../src/data/catalogueBuildingQuantities.json');
 const quantityIdentities = new Set();
 const areaMethods = new Set(['storey_sections', 'typical_plate', 'source_programme']);
-const authoredQuantities = [];
 for (const { estimated_gross_floor_area_m2, estimated_dwellings_range, area_method, ...authored } of quantities.records) {
   const { variant_id, revision, gross_floor_area_m2, dwellings } = authored;
   const identity = `${variant_id}@${revision}`;
@@ -67,11 +74,9 @@ for (const { estimated_gross_floor_area_m2, estimated_dwellings_range, area_meth
     throw new Error(`Invalid catalogue quantity: ${identity}`);
   }
   quantityIdentities.add(identity);
-  // The backend reports use authored programmes. Planning estimates belong to the picker.
-  if (hasAuthoredQuantity) authoredQuantities.push(authored);
 }
 const quantityTarget = new URL('../../backend/app/data/catalogue_dwelling_programmes.json', import.meta.url);
-const quantityContent = JSON.stringify({ ...quantities, records: authoredQuantities }, null, 2) + '\n';
+const quantityContent = JSON.stringify(quantities, null, 2) + '\n';
 if (process.argv.includes('--write')) writeFileSync(quantityTarget, quantityContent);
 else if (readFileSync(quantityTarget, 'utf8').replace(/\r\n/g, '\n') !== quantityContent) {
   throw new Error('Backend catalogue quantities are stale; run node scripts/check-model-contract.mjs --write');

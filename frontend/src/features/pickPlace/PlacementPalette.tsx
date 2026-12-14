@@ -1,5 +1,9 @@
+import { isSpecialistStreet } from '@/components/viewer/globe/specialistStreetProgram';
+import { localStreetChoices, localStreetTrials } from './LocalStreetTrials';
+import { customStreetPresets } from './customStreetPresets';
+import { CUSTOM_STREET_ID, type CustomSection } from './customStreetSection';
 import { modularBridgeProgramFor } from '@/components/viewer/globe/modularBridgeProgram';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Building2, Trees, Route, ParkingSquare, Upload } from 'lucide-react';
 import { ImportGlbDialog } from './ImportGlbDialog';
 import type { PlaceAssetId } from './catalogue';
@@ -15,6 +19,9 @@ import { CatalogueCategoryTiles } from './CatalogueCategoryTiles';
 import { CatalogueFacetControls } from './CatalogueFacetControls';
 import { choiceMatchesFacets, type CatalogueFacets } from './catalogueFacets';
 
+const DesignCreator = lazy(() => import('../designCreator/DesignCreator').then(module=>({default:module.DesignCreator})));
+const CustomSectionEditor = lazy(() => import('./CustomSectionEditor').then(module => ({ default: module.CustomSectionEditor })));
+
 const sections = [
   { id: 'building', label: 'Buildings', icon: Building2 },
   { id: 'park_plaza', label: 'Parks', icon: Trees },
@@ -26,8 +33,12 @@ type Section = typeof sections[number]['id'];
 const filterStyle = 'min-h-11 min-w-0 rounded-lg border border-slate-400 bg-white px-3 text-sm text-slate-900';
 const browseButtonStyle = 'min-h-11 rounded-full border border-slate-400 bg-white px-3 font-semibold hover:bg-lime-100 aria-pressed:border-slate-900 aria-pressed:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 
-export function PlacementPalette({ projectId, selected, onPick, onCancel, status, message, onRetry, canRefreshDetail, onPickStreet, activeStreetVariant, onBrowseChange, onPickCanonical, onPickGenerated, primaryAction, onDrawParkingLot }: {
+export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCustomStreet, projectSections = [], selected, onPick, onCancel, status, message, onRetry, canRefreshDetail, onPickStreet, activeStreetVariant, onBrowseChange, onPickCanonical, onPickGenerated, primaryAction, onDrawParkingLot }: {
   projectId?: string;
+  projectZones?: import('@/types').SiteZone[];
+  onPickPark?: (design:import('../designCreator/design').ParkPlan)=>void;
+  onCustomStreet?: (section: CustomSection) => void;
+  projectSections?: CustomSection[];
   onDrawParkingLot?: () => void;
   primaryAction?: ReactNode;
   selected: PlaceAssetId | null; onPick: (id: PlaceAssetId) => void; onCancel: () => void;
@@ -38,7 +49,11 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
   onPickGenerated?: (model: UserGeneratedBuilding) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
   const [importOpen,setImportOpen] = useState(false);
+  const [creating,create]=useState<'building'|'park'|null>(null);
+  const enabled=import.meta.env.VITE_DESIGN_CREATOR==='1' && Boolean(projectId && onPickGenerated && onPickPark);
+  const launch=(kind:'building'|'park')=>{setOpen(false);create(kind);onBrowseChange?.(true);};
   const [expanded, setExpanded] = useState(false);
   const [categoryView, setCategoryView] = useState(true);
   const [browseMode,setBrowseMode] = useState<'use'|'style'|'planning'|'era'>('use');
@@ -56,7 +71,8 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
   const chooseSection = (id: Section) => { setSection(id); showCategories(); };
   const choosePurpose = (id: string) => { clearFilters(); setBrowseMode('use'); setPurposeId(id); setCategoryView(false); };
   const browseTeaching = (mode:'style'|'planning'|'era') => { clearFilters(); setBrowseMode(mode); setCategoryView(false); };
-  const choices = collection === 'starter' ? CLASSROOM_CHOICES : CANONICAL_CHOICES;
+  const localStreets = import.meta.env.DEV && section === 'street_pathway';
+  const choices = localStreets ? localStreetChoices : collection === 'starter' ? CLASSROOM_CHOICES : CANONICAL_CHOICES;
   const groups = availablePickerCategories(section, choices);
   const matchingAssets = useMemo(() => filterCanonicalChoices(section, query, purposeId, choices)
     .filter(choice => (!groupId || pickerCategory(choice) === groupId) && choiceMatchesFacets(choice, facets)), [section, query, purposeId, choices, groupId, facets]);
@@ -65,7 +81,8 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
   const assets = section === 'street_pathway' && !showFixedStreetSegments
     ? matchingAssets.filter(choice => choice.placements[0]?.kind === 'street' || isBridgeChoice(choice)) : matchingAssets;
   const visibleSections = sections.filter(item => onPickStreet || item.id !== 'street_pathway');
-  const activeStreet = STREET_ASSETS.find(asset => asset.model.variantId === activeStreetVariant);
+  const activeStreet = STREET_ASSETS.find(asset => asset.model.variantId === activeStreetVariant)
+    ?? (import.meta.env.DEV && activeStreetVariant ? localStreetTrials.find(asset => asset.model.variantId === activeStreetVariant) : undefined);
   const activeBridge=modularBridgeProgramFor(activeStreet?.model.variantId);
   const userGenerated = section === 'building' && groupId === 'user-generated' && Boolean(onPickGenerated);
   return <section aria-label="Place 3D objects" className="space-y-2">
@@ -78,21 +95,35 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
         <Icon size={22} />{label}
       </button>)}
     </div>
+    {enabled&&<div className="grid grid-cols-2 gap-1">
+      {(['building','park'] as const).map(kind=><button type="button" key={kind} aria-haspopup="dialog" onClick={()=>launch(kind)}
+        className="min-h-12 rounded-lg border-2 border-slate-900 bg-white px-1 text-xs font-bold hover:bg-lime-100">Create {kind}</button>)}
+    </div>}
+    {creating&&projectId&&onPickGenerated&&onPickPark&&<Suspense fallback={<p role="status">Opening creator…</p>}>
+      <DesignCreator kind={creating} projectId={projectId} zones={projectZones}
+        onClose={()=>{create(null);close();}}
+        onBuilding={model=>{create(null);close();onPickGenerated(model);}}
+        onPark={park=>{create(null);close();onPickPark(park);}}/>
+    </Suspense>}
     {projectId && onPickGenerated && <button type="button" aria-haspopup="dialog"
       onClick={() => { setImportOpen(true); onBrowseChange?.(true); }}
       className="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-3 text-sm font-extrabold text-slate-950 shadow-[2px_2px_0_0_#151515] hover:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-      <Upload size={22} aria-hidden="true"/>Import GLB
+      <Upload size={22} aria-hidden="true"/>Import building
     </button>}
     {primaryAction}
     {importOpen && projectId && onPickGenerated && <ImportGlbDialog projectId={projectId}
       onClose={() => { setImportOpen(false); onBrowseChange?.(false); }}
       onImported={model => { setImportOpen(false); onBrowseChange?.(false); onPickGenerated(model); }}/>}
+    {activeStreetVariant === CUSTOM_STREET_ID && <p role="status" className="text-sm font-medium">Draw route points, then press Enter to finish.</p>}
     {activeStreet && <p className="rounded-lg border border-lime-400 bg-lime-50 px-2 py-2 text-xs text-slate-900">
       <strong>{activeStreet.label} · {activeStreet.sectionWidth} m wide</strong><br />{activeBridge
         ? `Draw two endpoints. The bridge automatically fits a supported span (${Math.ceil(activeBridge.minLengthM)}–${Math.floor(activeBridge.maxLengthM)} m). Move the crosshair or pointer to preview it in 3D. Set the end, then tap Finish or press Enter.`
         : activeStreet.model.variantId === 'amsterdam_gracht_v1'
         ? 'Draw the canal to fit your site. Click route points to bend or extend it, then press Enter to finish. The banks stay 36 m wide; the arch stays its original size and fits on a straight stretch.'
         : 'Place the first point, then move to preview the street in 3D. Start near a site edge to snap an entrance, then draw inward. Enter finishes the route.'}
+      {import.meta.env.DEV && !isSpecialistStreet(activeStreet.model.variantId) && <a
+        className="mt-1 block underline" target="_blank" rel="noreferrer"
+        href={'/four-way-trials.html?street=' + encodeURIComponent(activeStreet.model.variantId)}>Open intersection study</a>}
     </p>}
     {selected && <button onClick={onCancel} className="min-h-11 w-full rounded-lg border border-slate-500 bg-white text-sm text-slate-900">Cancel placement · Esc</button>}
     <div role="status" aria-live="polite" className={`rounded-lg px-2 py-1 text-xs ${status === 'error' ? 'bg-amber-50 text-amber-950' : 'bg-emerald-50 text-emerald-950'}`}>
@@ -101,16 +132,23 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
       {status === 'error' && <button onClick={onRetry} className="mt-1 min-h-11 underline">Retry 3D update</button>}
       {status === 'ready' && canRefreshDetail && <button onClick={onRetry} className="mt-1 min-h-11 underline">Refresh detailed models</button>}
     </div>
+    {customOpen && onCustomStreet && (
+      <Suspense fallback={<p role="status">Loading street editor…</p>}>
+        <CustomSectionEditor projectId={projectId} presets={[...projectSections, ...customStreetPresets]}
+          onClose={() => { setCustomOpen(false); setOpen(true); }}
+          onApply={section => { setCustomOpen(false); close(); onCustomStreet(section); }} />
+      </Suspense>
+    )}
     {open && <StudioDialog title="Community catalogue" onClose={close} layout="catalogue" expanded={expanded} onToggleExpand={() => setExpanded(value => !value)}>
       <div className="h-full min-h-0 space-y-3 overflow-y-auto overscroll-contain text-slate-900">
         <div className="shrink-0 space-y-3">
           <label className="flex items-center gap-2 text-sm font-semibold">Collection
             <select aria-label="Catalogue collection" value={collection} className={filterStyle}
               onChange={event => { setCollection(event.target.value as 'starter' | 'explore'); showCategories(); }}>
-              <option value="starter">Approved & validation candidates</option>
+              <option value="starter">{localStreets ? 'Street catalogue (local trial)' : 'Approved & validation candidates'}</option>
             </select>
           </label>
-          <p className="text-xs text-slate-600">{userGenerated ? 'Your private creations, separate from the reviewed catalogue.' : collection === 'starter'
+          <p className="text-xs text-slate-600">{userGenerated ? 'Your private creations, separate from the reviewed catalogue.' : localStreets ? 'Choose a street, then draw its route on the project map.' : collection === 'starter'
             ? classroomSummary
             : 'Local validation catalogue.'}</p>
           {UNAVAILABLE_CATALOGUE_ENTRIES.length > 0 && <p role="status" className="text-xs text-amber-900">
@@ -120,6 +158,10 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
             {visibleSections.map(({ id, label, icon: Icon }) => <button key={id} aria-pressed={section === id} onClick={() => chooseSection(id)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${section === id ? 'border-slate-900 bg-[#c9ff3d]' : 'border-slate-300 bg-white hover:bg-lime-50'}`}><Icon size={18} />{label}</button>)}
           </nav>
+          {enabled && section!=='street_pathway' && <button type="button" className={browseButtonStyle}
+            onClick={()=>launch(section==='building'?'building':'park')}>Create {section==='building'?'building':'park'}</button>}
+          {section === 'street_pathway' && onCustomStreet && <button type="button" className={browseButtonStyle}
+            onClick={() => { setOpen(false); setCustomOpen(true); }}>Custom cross-section</button>}
           {!userGenerated && <div role="group" aria-label="Ways to browse" className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold">Explore by</span>
             <button type="button" onClick={showCategories} aria-pressed={browseMode==='use'} className={browseButtonStyle}>Use</button>
@@ -157,9 +199,9 @@ export function PlacementPalette({ projectId, selected, onPick, onCancel, status
         <div key={`${section}:${categoryView ? 'categories' : purposeId || 'all'}`} aria-label="Available objects" className="p-1">
           {section === 'street_pathway' && <div className="mb-3 grid gap-2 sm:grid-cols-2">
           {PARKADE_BUILDING_ASSETS.length + PARKADE_TRIAL_ASSETS.length > 0 && <button type="button"
-            aria-label="Browse parkade buildings" onClick={() => { setSection('building'); choosePurpose('parkades'); }}
+            aria-label="Browse parking structures" onClick={() => { setSection('building'); choosePurpose('parkades'); }}
             className="flex min-h-11 items-center gap-3 rounded-xl border-2 border-slate-900 bg-[#fff9ec] px-3 py-2 text-sm font-bold text-slate-950 hover:bg-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-            <Building2 size={22} aria-hidden="true" />Parkades <span className="ml-auto text-xs font-medium">Browse buildings →</span>
+            <Building2 size={22} aria-hidden="true" />Parking structures <span className="ml-auto text-xs font-medium">Browse buildings →</span>
           </button>}
           {onDrawParkingLot && <button type="button" aria-label="Parking lots · Draw parking lot"
             onClick={() => { close(); onDrawParkingLot(); }}

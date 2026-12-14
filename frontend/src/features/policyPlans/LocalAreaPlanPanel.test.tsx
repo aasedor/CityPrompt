@@ -32,6 +32,20 @@ beforeEach(async () => {
 });
 
 describe('local area plan workflow', () => {
+  it('shows the enacted Riley policy alongside the original map and links it from Neighbourhood Local', async () => {
+    render(setup()());
+    fireEvent.click(screen.getByText('Limited Scale amendment · 16 November 2026'));
+    expect(screen.getByText(/Bylaw 40P2026/)).toBeVisible();
+    expect(screen.getByText(/has a rear lane/)).toBeVisible();
+    expect(screen.getByText(/at least 25 m/)).toBeVisible();
+    expect(screen.getByText(/Council prioritized mature trees/)).toBeVisible();
+    expect(screen.getByText(/Map snapshot.*April 2025 consolidation/)).toBeVisible();
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(await screen.findByRole('button', { name: 'About Neighbourhood Local' }));
+    expect(screen.getByRole('link', { name: 'Read the 16 November 2026 Limited Scale amendment' })).toBeVisible();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'heritage' } });
+    expect(screen.queryByText('Limited Scale amendment · 16 November 2026')).not.toBeInTheDocument();
+  });
   it('browses, clips and explains each Beltline concept map with its own source', async () => {
     render(setup()({zones:[site(-114.08,51.04)]}));
     fireEvent.click(screen.getByRole('switch'));
@@ -63,6 +77,40 @@ describe('local area plan workflow', () => {
     rerender(view({ zones: [], area: chinook.coordinates }));
     await waitFor(() => expect(screen.getByTestId('geometry')).toHaveTextContent('chinook-'));
     expect(screen.getByRole('switch')).toHaveAccessibleName('Show Chinook policy map');
+  });
+  it('offers the Rivers District vision as a manual choice with its own maps and source pages', async () => {
+    const view = setup();
+    const props = { zones: [site(-114.051187, 51.042788)] };
+    const { unmount } = render(view(props));
+    const picker = screen.getByRole('combobox', { name: 'Local area plan' });
+    expect(screen.getByRole('switch')).toHaveAccessibleName('Show Beltline Part 2 policy map');
+    expect(screen.getByRole('option', { name: 'Rivers District Master Plan' })).toBeInTheDocument();
+    fireEvent.change(picker, { target: { value: 'rivers-district' } });
+    expect(screen.getByText(/Council-approved non-statutory vision/)).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Show Rivers District map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'About Neighbourhood Centre' }));
+    expect(screen.getByRole('region', { name: 'Neighbourhood Centre' })).toHaveTextContent('CMLC design vision');
+    expect(screen.getByRole('link', { name: /CMLC source.*Character Areas.*114/ })).toHaveAttribute('href', expect.stringContaining('#page=114'));
+
+    const maps = screen.getByRole('combobox', { name: 'Rivers District map' });
+    fireEvent.change(maps, { target: { value: 'public-realm' } });
+    expect(screen.queryByRole('region', { name: 'Neighbourhood Centre' })).not.toBeInTheDocument();
+    await screen.findByText('Public Realm Plan legend');
+    expect(screen.getByRole('link', { name: /CMLC source.*Public Realm Plan.*147/ })).toHaveAttribute('href', expect.stringContaining('#page=147'));
+
+    fireEvent.change(maps, { target: { value: 'bicycle-framework' } });
+    await screen.findByRole('button', { name: 'About Proposed cycle track' });
+    expect(screen.getByRole('link', { name: /CMLC source.*Bicycle Framework.*97/ })).toHaveAttribute('href', expect.stringContaining('#page=97'));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    unmount();
+    render(view(props));
+    expect(screen.getByRole('combobox', { name: 'Local area plan' })).toHaveValue('rivers-district');
+    expect(screen.getByRole('combobox', { name: 'Rivers District map' })).toHaveValue('bicycle-framework');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Local area plan' }), { target: { value: 'auto' } });
+    expect(screen.queryByRole('combobox', { name: 'Rivers District map' })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch')).toHaveAccessibleName('Show Beltline Part 2 policy map');
   });
   it('browses a full selected plan without a boundary even with saved site clipping', async () => {
     localStorage.setItem('cityprompt:policy-map:v1:one', JSON.stringify({ enabled:true, clipToSite:true, planId:'riley', opacity:0.7 }));

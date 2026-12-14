@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type {ReferenceFeature, ReferenceLayer} from './api';
+import { COMMUNITY_LAYER_ID } from '../publicData/communityProfile';
+import { pickPolicyMesh } from '../policyPlans/policyPicking';
 
 export type ReferenceSelection = {layerId: string; featureIndex: number; revision: string};
 export function resolveReferenceSelection(selection: ReferenceSelection | null, layers: ReferenceLayer[]): {layer: ReferenceLayer; feature: ReferenceFeature} | null {
@@ -7,6 +9,18 @@ export function resolveReferenceSelection(selection: ReferenceSelection | null, 
   if (!layer || (layer.content_hash ?? layer.created_at) !== selection?.revision) return null;
   const feature = selection && layer?.feature_collection.features[selection.featureIndex];
   return layer && feature ? {layer, feature} : null;
+}
+
+/** The base fill carries the source feature index on every triangle of every island. */
+export function pickCommunityFeature(root: THREE.Group | null, ray: THREE.Raycaster, layers: ReferenceLayer[]): ReferenceSelection | null {
+  const layer = layers.find(item => item.id === COMMUNITY_LAYER_ID && item.opacity > 0);
+  const mesh = layer && root?.getObjectByName(COMMUNITY_LAYER_ID)?.getObjectByName('calgary-land-use-fill');
+  if (!layer || !(mesh instanceof THREE.Mesh)) return null;
+  const id = pickPolicyMesh(mesh, ray);
+  if (id === null) return null;
+  const featureIndex = Number(id);
+  return Number.isInteger(featureIndex) && layer.feature_collection.features[featureIndex]
+    ? { layerId: layer.id, featureIndex, revision: layer.content_hash ?? layer.created_at } : null;
 }
 
 /** Transport batches retain stable feature indices. Their explicit raycast is

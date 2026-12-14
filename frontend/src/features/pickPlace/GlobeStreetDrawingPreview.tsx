@@ -8,6 +8,7 @@ import { getRepresentativeTerrainHeight } from '@/components/viewer/globe/globeT
 import { resolvePilotStreetSectionProfile } from '@/components/viewer/globe/streetSectionProfiles';
 import { streetDrawingGeometry, streetPreviewPoints } from './streetDrawingGeometry';
 import type { PublicRoadContext } from './publicRoadSuggestions';
+import { StreetJunctionPreview } from './StreetJunctionPreview';
 import { PublicRoadSuggestionMarker } from './PublicRoadSuggestionMarker';
 import { resolvePreparedSiteTerrainForZone } from '@/components/viewer/globe/sitePreparationSurface';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
@@ -15,14 +16,17 @@ import { nativeStreetRouteProblem } from '@/components/viewer/globe/nativeStreet
 import { useSetStreetPreviewGround } from './StreetPreviewGround';
 import { isNativeBridgeRoute } from '@/components/viewer/globe/nativeBridgeSources';
 import { placementProblem } from './geometry';
+import { specialistConnectionProblem } from './specialistConnections';
+import { bridgeGroundApproachesForZone } from '@/components/viewer/globe/bridgeGroundApproaches';
 
 type Surface = { lngLat: [number, number]; height: number };
 /** Cursor updates stay inside this small subtree instead of rerendering the globe. */
-export function GlobeStreetDrawingPreview({ points, pointHeights, properties, zones, terrainHeight, raycastSurface, publicRoads, skipSnapping = false, onStatusChange }: {
+export function GlobeStreetDrawingPreview({ points, pointHeights, properties, zones, terrainHeight, raycastSurface, publicRoads, skipSnapping = false, onStatusChange, onApproachLabelChange }: {
   points: number[][]; pointHeights: number[]; properties: SiteZoneProperties | null;
   zones: SiteZone[]; terrainHeight: number; raycastSurface: (x: number, y: number) => Surface | null;
   publicRoads?: PublicRoadContext; skipSnapping?: boolean;
   onStatusChange?: (problem: string | null) => void;
+  onApproachLabelChange?: (label: string) => void;
 }) {
   const { gl, camera, invalidate } = useThree();
   const setGroundCutout = useSetStreetPreviewGround();
@@ -72,10 +76,16 @@ export function GlobeStreetDrawingPreview({ points, pointHeights, properties, zo
       color: '#c9ff3d', sort_order: 0, created_at: '', updated_at: '', ...geometry } satisfies SiteZone;
   }, [points, surface, properties, zones, height, publicRoads, skipSnapping, isBridge]);
   const problem = zone
-    ? nativeStreetRouteProblem(zone, boundary) ?? (isBridge
-      ? placementProblem(zone.coordinates, zones, boundary, undefined, { allowStreetIntersections: true, properties: zone.properties })
-      : null)
+    ? nativeStreetRouteProblem(zone, boundary)
+      ?? (isBridge || zones.some(item => item.properties?.bridge_ground_approaches === true)
+        ? specialistConnectionProblem(zone, zones) : null)
+      ?? (isBridge ? placementProblem(zone.coordinates, zones, boundary, undefined,
+        { allowStreetIntersections: true, properties: zone.properties }) : null)
     : null;
+  const approachLabel = useMemo(() => {
+    const ends = zone ? bridgeGroundApproachesForZone(zone)?.ends : undefined;
+    return ends ? `Added approaches · ${ends[0].lengthM.toFixed(1)} m start · ${ends[1].lengthM.toFixed(1)} m end` : '';
+  }, [zone]);
   useEffect(() => {
     // Match the saved canal's prepared-site opening. Its water is below grade;
     // a second site slab otherwise hides it until the student saves the route.
@@ -85,8 +95,11 @@ export function GlobeStreetDrawingPreview({ points, pointHeights, properties, zo
   }, [zone, problem, setGroundCutout]);
   useEffect(() => { onStatusChange?.(problem); }, [problem, onStatusChange]);
   useEffect(() => () => onStatusChange?.(null), [onStatusChange]);
+  useEffect(() => { onApproachLabelChange?.(approachLabel); }, [approachLabel, onApproachLabelChange]);
+  useEffect(() => () => onApproachLabelChange?.(''), [onApproachLabelChange]);
   return zone ? <group name="street-drawing-preview" userData={{ editorPreview: true }}>
     {!problem && <GlobeStreetDraft zone={zone} zones={zones} terrainHeight={height} profile={profile} />}
+    {!skipSnapping && !problem && !zone.suggestion && <StreetJunctionPreview zone={zone} zones={zones} height={height}/>}
     {zone.suggestion && <PublicRoadSuggestionMarker suggestion={zone.suggestion}
       height={resolvePreparedSiteTerrainForZone(boundary ?? zone, zones, height) ?? height} />}
   </group> : null;
