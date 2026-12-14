@@ -4,10 +4,11 @@ import { Layout } from '@/components/layout/Layout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { GenerationProgressBar } from '@/components/GenerationProgressBar';
 import { useGenerationPolling } from '@/hooks/useGenerationPolling';
-import { LandingPage } from '@/features/landing/LandingPage';
+import { aerialStudy } from '@/features/landing/aerialStudy';
 import { ProjectListPage } from '@/features/projects/ProjectListPage';
 import { SharedProjectPage } from '@/features/projects/SharedProjectPage';
 import { InvitationPage } from '@/features/projects/InvitationPage';
+import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { OAuthCallbackPage } from '@/features/auth/OAuthCallbackPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
@@ -17,6 +18,11 @@ import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { useAuthStore } from '@/store';
 import { authApi, getAssetTicketRevision, refreshAssetTickets, subscribeAssetTicketChanges } from '@/services/api';
 import '@/store/themeStore';
+
+// Preserve the optional classroom study and the separately installed 15-stop tour.
+const HomePage = (import.meta.env.DEV && aerialStudy) || import.meta.env.VITE_RIVERS_TOUR === '1'
+  ? lazy(() => import('@/features/landing/LandingPage').then(m => ({ default: m.LandingPage })))
+  : lazy(() => import('@/features/landing/atlas/AtlasPage').then(m => ({ default: m.AtlasPage })));
 
 // Load the 3D editor and staff tools when those pages are opened. Joining a
 // team or signing in should not first download the entire design workspace.
@@ -78,10 +84,10 @@ export default function App() {
     <>
     <Suspense fallback={<main role="status" className="p-8 text-center text-slate-700">Loading City Prompt…</main>}><Routes>
       {/* Public landing page */}
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<HomePage />} />
 
       {/* Auth routes */}
-      <Route path="/login" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

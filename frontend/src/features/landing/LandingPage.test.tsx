@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { LoginPage } from '@/features/auth/LoginPage';
 import { LandingPage } from './LandingPage';
 import { useAuthStore } from '@/store';
 import { authApi } from '@/services/api';
@@ -13,7 +14,7 @@ function Destination() {
   return <h1>{location.pathname}{location.search}{location.hash}</h1>;
 }
 function setup(entry: string | { pathname: string; search?: string; state?: unknown } = '/') {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[entry]}><Routes><Route path="/" element={<LandingPage />} /><Route path="/login" element={<LandingPage />} /><Route path="/projects" element={<h1>Saved projects</h1>} /><Route path="/projects/:id" element={<Destination />} /></Routes></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[entry]}><Routes><Route path="/" element={<LandingPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/projects" element={<h1>Saved projects</h1>} /><Route path="/projects/:id" element={<Destination />} /></Routes></MemoryRouter></QueryClientProvider>);
 }
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false }); });
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); });
@@ -55,7 +56,7 @@ describe('student landing page', () => {
     vi.mocked(authApi.login).mockResolvedValue({ access_token: 'test', refresh_token: 'test-refresh', token_type: 'bearer', user: { id: 'test', email: 'student@example.com', full_name: 'Student', role: 'editor', is_active: true, render_credits: 0, created_at: '2026-10-09T00:00:00Z' } });
     setup(entry);
     expect(screen.getByRole('link', { name: 'Sign up' }).getAttribute('href')).toBe(`/register?returnTo=${encodeURIComponent(destination)}`);
-    expect(screen.getByRole('link', { name: 'Forgot?' }).getAttribute('href')).toBe('/forgot-password');
+    expect(screen.getByRole('link', { name: 'Forgot password?' }).getAttribute('href')).toBe('/forgot-password');
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Email'), 'student@example.com');
     await user.type(screen.getByLabelText('Password'), 'test-password');
@@ -76,6 +77,6 @@ describe('student landing page', () => {
   it('keeps the requested project available to an existing signed-in session', () => {
     useAuthStore.setState({ isAuthenticated: true });
     setup('/login?returnTo=%2Fprojects%2Frequested%3Ftab%3Ddesign%23walk');
-    expect(screen.getByRole('link', { name: 'Continue to projects' }).getAttribute('href')).toBe('/projects/requested?tab=design#walk');
+    expect(screen.getByRole('heading', { name: '/projects/requested?tab=design#walk' })).toBeDefined();
   });
 });

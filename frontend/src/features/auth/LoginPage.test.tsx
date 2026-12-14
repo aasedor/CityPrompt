@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuthStore } from '@/store';
 import { LoginPage } from './LoginPage';
 
 // Mock the API module
@@ -41,6 +42,7 @@ function renderLogin() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false });
 });
 
 describe('LoginPage', () => {
