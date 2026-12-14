@@ -256,6 +256,39 @@ jobs:
         working-directory: .
         run: python scripts/materialize_frontend_assets.py --fetch-lfs
 
+      - name: Hydrate the street editor and park browser fixtures
+        working-directory: .
+        shell: bash
+        run: |
+          # The browser loads these real images and models for picking and GLB export.
+          fixtures=(
+            frontend/public/landscape-pilots/neighborhood-rustic-v5/oak-0.glb
+            frontend/public/landscape-pilots/neighborhood-rustic-v5/oak-1.glb
+            frontend/public/landscape-pilots/neighborhood-rustic-v5/oak-2.glb
+            frontend/public/landscape-pilots/neighborhood-rustic-v5/timber-bench.glb
+            frontend/public/park-kits/calgary-details-v1/bus-bench.glb
+            frontend/public/park-kits/dog-park/shade-shelter.glb
+            frontend/public/park-kits/memorial-garden-classical-formal/topiary-urn.glb
+            frontend/public/park-kits/neighborhood-park-rustic-v0/natural-boulder-group.glb
+            frontend/public/park-kits/neighborhood-park-rustic-v0/rustic-timber-pavilion.glb
+            frontend/public/park-kits/neighborhood-park-rustic-v0/split-rail-fence-section.glb
+            frontend/public/park-kits/neighborhood-park-rustic-v0/timber-climbing-tower-slide.glb
+            frontend/public/park-kits/neighborhood-park-rustic-v0/timber-swing-frame.glb
+            frontend/public/park-kits/shared-park-equipment-v1/bike-rack-three-stall.glb
+            frontend/public/park-kits/shared-park-equipment-v1/dual-stream-bin.glb
+            frontend/public/park-kits/shared-park-equipment-v1/picnic-table-accessible.glb
+            frontend/public/park-kits/standalone-details-v2/bus-shelter.glb
+            frontend/public/park-kits/standalone-details-v2/compact-shrub.glb
+            frontend/public/street-kits/pilots/elevated_rail_transit_corridor_v0/meadow_grass.glb
+            frontend/public/street-kits/pilots/student_cycle_avenue_v1/flowering_perennial.glb
+            frontend/public/street-kits/pilots/student_cycle_avenue_v1/silver_shrub.glb
+            frontend/public/street-kits/pilots/student_grass_tram_avenue_v1/showcase_tram_stop.glb
+            frontend/public/street-kits/pilots/student_quiet_residential_street_v1/silver_shrub.glb
+            frontend/public/street-kits/pilots/student_school_street_v1/reference.png
+          )
+          include=$(IFS=,; echo "${fixtures[*]}")
+          git lfs pull --include="$include" --exclude=""
+
       - name: Run functional browser workflow
         run: npm run test:e2e
 

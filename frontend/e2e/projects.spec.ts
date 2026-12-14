@@ -202,8 +202,8 @@ test.describe('Project management', () => {
 
     await page.route('**/api/v1/projects/**', async (route) => {
       const url = route.request().url();
-      if (url.endsWith('/details')) { await route.fallback(); return; }
-      if (route.request().method() === 'GET' && url.includes('/projects/proj-1')) {
+      if (url.includes('/projects/proj-1/')) { await route.fallback(); return; }
+      if (route.request().method() === 'GET' && url.endsWith('/projects/proj-1')) {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',

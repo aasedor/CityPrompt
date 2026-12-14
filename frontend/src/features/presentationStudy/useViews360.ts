@@ -37,7 +37,14 @@ export function useViews360(
   const query = useQuery({
     queryKey: scope,
     enabled: !!id,
-    queryFn: async ({ signal }) => (await api.get<Saved360[]>(PROJECT_VIEWS(id!), { signal })).data,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<Saved360[]>(PROJECT_VIEWS(id!), { signal });
+      // A fallback page or malformed response must not take down the project editor.
+      if (!Array.isArray(data) || data.some(view => !view || typeof view.id !== 'string')) {
+        throw new Error('Could not read saved 360° views.');
+      }
+      return data;
+    },
     staleTime: 10000,
     retry: 1,
   });

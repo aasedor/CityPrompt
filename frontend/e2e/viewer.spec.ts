@@ -112,6 +112,15 @@ test.describe('Integrated project workspace', () => {
     }
   });
 
+  test('keeps project tools usable if the saved views endpoint returns a project object', async ({ page }) => {
+    await page.route('**/api/v1/projects/proj-1/views360', route => route.fulfill({ json: { id: 'proj-1' } }));
+    const response = page.waitForResponse(r => r.url().endsWith('/proj-1/views360'));
+    await page.goto('/projects/proj-1');
+    await response;
+    await revealPlanningTools(page);
+    await expect(page.getByRole('button', { name: 'Import building', exact: true })).toBeVisible();
+  });
+
   for (const viewport of [{width:1366,height:768}, {width:390,height:844}]) {
     test(`Help spotlights each classroom control at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
@@ -468,9 +477,11 @@ test.describe('Integrated project workspace', () => {
     await editor.getByLabel('Search furnishings').fill('Three-space bicycle rack');
     const card=editor.getByRole('button',{name:'Place Three-space bicycle rack'});
     const band=editor.getByLabel('Street bands',{exact:true}).getByRole('button').first();
+    await card.scrollIntoViewIfNeeded();
     const a=(await card.boundingBox())!, b=(await band.boundingBox())!;
     await page.mouse.move(a.x+a.width/2,a.y+a.height/2);await page.mouse.down();
-    await page.mouse.move(b.x+b.width*.75,b.y+b.height*.6,{steps:12});await page.mouse.up();
+    // A tall elevation extends behind the sticky header. Aim at the visible pavement.
+    await page.mouse.move(b.x+b.width*.75,b.y+b.height-28,{steps:12});await page.mouse.up();
     await expect(editor.getByRole('button',{name:'Remove Three-space bicycle rack'})).toBeVisible();
     await expect(editor.getByText('Right-of-way filled')).toBeVisible();
     await editor.getByText('Comparison and export',{exact:true}).click();
