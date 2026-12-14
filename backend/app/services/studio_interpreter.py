@@ -476,7 +476,7 @@ async def interpret(
         await db.commit()
         raise HTTPException(
             503,
-            "Suggestion status is uncertain. The hold remains for instructor review. Do not retry.",
+            "Suggestion status is uncertain. Your credits are on hold. Try again in about 15 minutes.",
         ) from exc
     try:
         idea = proposed_design(

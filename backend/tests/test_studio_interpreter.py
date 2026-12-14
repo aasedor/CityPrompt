@@ -2,7 +2,7 @@ import asyncio
 import base64
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -756,6 +756,40 @@ async def test_uncertain_provider_holds_once(isolated, monkeypatch):
         row = await db.scalar(select(ApiUsageLog))
         assert row.status == "uncertain" and "secret brief" not in str(row.metadata_)
     dispatch.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_stale_uncertain_hold_stops_blocking_the_student(isolated, monkeypatch):
+    """A failed request blocks retries briefly, then frees the student; the class still carries it."""
+    f = isolated
+    settings(monkeypatch, f.user)
+    dispatch = AsyncMock(side_effect=httpx.ReadTimeout("test"))
+    monkeypatch.setattr(ai, "dispatch", dispatch)
+
+    async def ask(db):
+        return await ai.interpret(db, f.user, f.project.id, uuid.uuid4(), json.dumps(park), "more trees", [], 40)
+
+    async with f.sessions() as db:
+        with pytest.raises(HTTPException) as exc:
+            await ask(db)
+        assert exc.value.status_code == 503 and "15 minutes" in exc.value.detail
+        with pytest.raises(HTTPException) as exc:
+            await ask(db)
+        assert exc.value.status_code == 409
+        held = await db.scalar(select(ApiUsageLog))
+        held.created_at = held.created_at - ledger.STALE_HOLD - timedelta(minutes=1)
+        await db.commit()
+        state = await ledger.budget(db, f.user)
+        assert state["available"] == 800 and state["pending"] == 0
+        assert state["class_available"] == 40000 - 40
+
+        dispatch.side_effect = None
+        dispatch.return_value = provider({**options(park), "trees": 20})
+        answer = await ask(db)
+        assert answer["design"]["trees"] == 20
+        await db.refresh(held)
+        assert held.status == "refunded_pending" and held.credits_used == 40
+        assert (await ledger.budget(db, f.user))["available"] == 800 - answer["charged"]
 
 
 @pytest.mark.asyncio
