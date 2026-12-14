@@ -14,6 +14,48 @@ from scripts.hosted_assets import DETAIL_MANIFESTS
 
 
 class HostedAssetsTests(unittest.TestCase):
+    def test_cross_section_art_is_required_even_when_reusing_a_packet(self):
+        from scripts.hosted_assets import common_public_paths
+        sources = RepositoryAssets(ROOT)
+        prefix = "frontend/public/street-section-art/"
+        artwork = {path for path in sources.tracked if path.startswith(prefix)}
+        self.assertGreaterEqual(len(artwork), 18)
+        self.assertIn(prefix + "aspen-young.webp", artwork)
+        self.assertIn(prefix + "paver-joints.svg", artwork)
+        self.assertTrue(artwork <= common_public_paths(sources.tracked))
+        sources.tracked = artwork
+        with tempfile.TemporaryDirectory() as directory:
+            packet = Path(directory)
+            rows = [write_asset(packet / "public", path.removeprefix("frontend/public"), sources.read(path))
+                    for path in sorted(artwork)]
+            receipt = {"schema": "cityprompt.hosted-assets@1", "catalogue_activation": False,
+                       "source_inputs": sources.fingerprint(artwork), "assets": rows}
+            (packet / "assets.json").write_text(json.dumps(receipt))
+            self.assertEqual(validate_packet(packet, sources), receipt)
+            # An old packet can be internally consistent and still omit editor artwork.
+            removed = rows.pop()
+            (packet / "public" / removed["url"].lstrip("/")).unlink()
+            receipt["source_inputs"].pop("frontend/public" + removed["url"])
+            (packet / "assets.json").write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, "public assets"):
+                validate_packet(packet, sources)
+
+    def test_only_explicit_editor_switches_reach_the_hosted_build(self):
+        required = {"VITE_GOOGLE_MAPS_API_KEY": "restricted", "VITE_API_URL": "https://api.example.org"}
+        switches = ("VITE_SHADOW_STUDY", "VITE_BEFORE_AFTER", "VITE_DESIGN_CREATOR", "VITE_PLAN_COMPLIANCE")
+        for state in (None, "0", "1"):
+            source = {**required, "VITE_CONTEXT_PILOT": "true", "STUDIO_ASTRA_ENABLED": "true"}
+            if state is not None:
+                source.update(dict.fromkeys(switches, state))
+            env = browser_environment(source, Path("env"), Path("public"))
+            for key in switches:
+                self.assertEqual(env.get(key, "0"), state or "0")
+            self.assertNotIn("STUDIO_ASTRA_ENABLED", env)
+            self.assertNotIn("VITE_CONTEXT_PILOT", env)
+        for key in switches:
+            with self.assertRaisesRegex(ValueError, key):
+                browser_environment({**required, key: "true"}, Path("env"), Path("public"))
+
     def test_bridge_modules_are_delivered_even_when_the_picker_hides_pilots(self):
         bridges = json.loads((ROOT / "frontend/src/data/nativeBridgePilots.json").read_text())
         modules = [{"url": module["url"], "kind": "glb", "sha256": module["sha256"]}
