@@ -78,6 +78,7 @@ for (const relative of [
   'features/pickPlace/publicRealmOwnershipContracts.json',
   'components/viewer/globe/publicRealmTrialAssets.json',
   'data/archetypeVisualSystem.json', 'data/catalogueBuildingQuantities.json', 'data/catalogueOctober2026.json',
+  'data/catalogueFits.json',
   'data/claudeBuildingRelease.json', 'data/claudeFiveTrial.json',
   'data/courtOnlySports.json',
   'data/finalFiveBuildingBatch.json', 'data/flexibleParks.json',
