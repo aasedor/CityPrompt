@@ -15,14 +15,20 @@ vi.mock('@/hooks/useGenerationPolling', () => ({ useGenerationPolling: () => {} 
 
 beforeEach(() => {
   localStorage.clear();
-  useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false });
+  useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: true });
 });
 
-it('opens the current student landing and sign-in form at the login route', () => {
+it.each(['/login', '/login#studio'])('opens just the sign-in form at %s, including legacy bookmarks', async path => {
   render(<QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter initialEntries={['/login']}><App /></MemoryRouter>
+    <MemoryRouter initialEntries={[path]}><App /></MemoryRouter>
   </QueryClientProvider>);
-  expect(screen.getByRole('heading', { name: /build your\s*final project/i })).toBeDefined();
-  expect(screen.getByLabelText('Email')).toBeDefined();
-  expect(screen.getByLabelText('Password')).toBeDefined();
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeDefined();
+  expect(screen.getAllByRole('heading')).toHaveLength(1);
+  expect(screen.queryByRole('navigation')).toBeNull();
+  expect(screen.getByRole('link', { name: 'City Prompt home' }).getAttribute('href')).toBe('/');
+  expect(screen.getByLabelText('Email')).toHaveProperty('autocomplete', 'username');
+  expect(screen.getByLabelText('Password')).toHaveProperty('autocomplete', 'current-password');
+  expect(screen.getByRole('button', { name: 'Show password' })).toHaveProperty('tabIndex', 0);
+  expect(screen.getByRole('link', { name: 'Forgot password?' }).getAttribute('href')).toBe('/forgot-password');
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDefined();
 });

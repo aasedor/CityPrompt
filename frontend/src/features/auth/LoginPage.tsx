@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authApi } from '@/services/api';
-import { safeReturnTo } from './returnTo';
+import { loginDestination, safeReturnTo } from './returnTo';
 import { useAuthStore } from '@/store';
 import { resetSessionState } from '@/utils/sessionReset';
 import { OAuthButtons } from './OAuthButtons';
+import { SignInFrame } from './SignInFrame';
 import {
-  AuthPageShell,
   authErrorClassName,
   authFormClassName,
   authInputClassName,
@@ -20,9 +20,10 @@ import {
 interface LoginFormProps {
   returnTo?: string;
   showSignupPrompt?: boolean;
+  standalone?: boolean;
 }
 
-export function LoginForm({ returnTo = '/projects', showSignupPrompt = true }: LoginFormProps) {
+export function LoginForm({ returnTo = '/projects', showSignupPrompt = true, standalone = false }: LoginFormProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { setUser } = useAuthStore();
@@ -60,7 +61,7 @@ export function LoginForm({ returnTo = '/projects', showSignupPrompt = true }: L
   return (
     <>
       <form onSubmit={handleSubmit} className={authFormClassName}>
-        {error && <div className={authErrorClassName}>{error}</div>}
+        {error && <div role="alert" className={authErrorClassName}>{error}</div>}
 
         <div>
           <label htmlFor="email" className={authLabelClassName}>
@@ -68,6 +69,7 @@ export function LoginForm({ returnTo = '/projects', showSignupPrompt = true }: L
           </label>
           <input
             id="email"
+            autoComplete="username"
             type="email"
             required
             value={email}
@@ -78,48 +80,48 @@ export function LoginForm({ returnTo = '/projects', showSignupPrompt = true }: L
         </div>
 
         <div>
-          <div className="mb-1 flex items-center justify-between">
+          <div className="signin-label mb-1 flex items-center justify-between">
             <label htmlFor="password" className={authLabelClassName}>
               Password
             </label>
-            <Link to="/forgot-password" tabIndex={-1} className="text-xs font-black uppercase text-[#0aa6a6] hover:text-[#151515]">
-              Forgot?
+            <Link to="/forgot-password" className="text-xs font-black uppercase text-[#0aa6a6] hover:text-[#151515]">
+              {standalone ? 'Forgot password?' : 'Forgot?'}
             </Link>
           </div>
-          <div className="relative">
+          <div className="signin-password relative">
             <input
               id="password"
+              autoComplete="current-password"
               type={showPassword ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={`${authInputClassName} pr-10`}
-              placeholder="Min 8 characters"
+              placeholder={standalone ? undefined : 'Min 8 characters'}
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#151515]/45 hover:text-[#151515]"
-              tabIndex={-1}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
         </div>
 
-        <button type="submit" disabled={loading} className={authSubmitClassName}>
+        <button type="submit" disabled={loading} className={authSubmitClassName} aria-busy={loading} aria-label={loading ? 'Signing in…' : undefined}>
           {loading ? <Loader2 size={16} className="animate-spin" /> : 'Sign in'}
         </button>
 
-        <div className="relative my-4">
+        {standalone ? <div className="signin-divider">or</div> : <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t-2 border-[#151515]" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-white px-3 font-black text-[#151515]/45">or</span>
           </div>
-        </div>
+        </div>}
 
         <OAuthButtons returnTo={returnTo} />
       </form>
@@ -137,21 +139,15 @@ export function LoginForm({ returnTo = '/projects', showSignupPrompt = true }: L
 }
 
 export function LoginPage() {
-  const location = useLocation();
-  const fromLocation = (location.state as any)?.from;
-  const from = safeReturnTo(new URLSearchParams(location.search).get('returnTo') || (fromLocation
-    ? `${fromLocation.pathname || '/projects'}${fromLocation.search || ''}${fromLocation.hash || ''}`
-    : '/projects'));
+  const from = loginDestination(useLocation());
+  const { isLoading, isAuthenticated } = useAuthStore();
+
+  if (isLoading) return <main className="signin-page" role="status">Loading City Prompt…</main>;
+  if (isAuthenticated) return <Navigate replace to={from} />;
 
   return (
-    <AuthPageShell
-      eyebrow="Welcome back"
-      title="Sign in"
-      description="Get back to your projects, saved images, and render experiments."
-      sideTitle="Plan visual futures."
-      sideDescription="Turn a real address into mapped zones, style systems, saved generations, and AI renders that make early development ideas feel tangible."
-    >
-      <LoginForm returnTo={from} />
-    </AuthPageShell>
+    <SignInFrame>
+      <LoginForm returnTo={from} standalone />
+    </SignInFrame>
   );
 }
