@@ -33,14 +33,14 @@ test('old sign-in bookmarks on phones open the standalone form', async ({ page }
 });
 
 test('switches both sides together without resetting the location, zoom or split', async ({ page }) => {
-  const artwork: string[] = [];
+  const meshes: string[] = [];
   page.on('request', req => {
-    if (req.resourceType() === 'image' && /ink-(base|plan).*\.webp/.test(req.url())) artwork.push(req.url());
+    if (req.resourceType() === 'fetch' && new URL(req.url()).pathname.endsWith('.mesh')) meshes.push(req.url());
   });
   await page.goto('/');
   const choose = (name: string) => page.getByRole('button', { name, exact: true });
   await expect(choose('Documentary')).toHaveAttribute('aria-pressed', 'true');
-  expect(artwork).toHaveLength(0);
+  expect(meshes).toHaveLength(0);
   await choose('Compare').click();
   const picker = page.getByRole('combobox', { name: 'Look toward' });
   const split = page.getByRole('slider', { name: 'Percentage of existing setting' });
@@ -49,8 +49,11 @@ test('switches both sides together without resetting the location, zoom or split
   await choose('Isometric').click();
   await expect(choose('Isometric')).toHaveAttribute('aria-busy', 'false');
   await expect(choose('Isometric')).toHaveAttribute('aria-pressed', 'true');
-  expect(artwork.some(url => url.includes('ink-base'))).toBeTruthy();
-  expect(artwork.some(url => url.includes('ink-plan'))).toBeTruthy();
+  expect(meshes).toHaveLength(11);
+  expect(meshes.some(url => url.includes('/existing'))).toBeTruthy();
+  expect(meshes.some(url => url.includes('/fort'))).toBeTruthy();
+  await expect(page.getByLabel(/Bow River isometric model/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /OpenStreetMap/ })).toBeVisible();
   await expect(picker.locator('option:checked')).toHaveText('Grand Central');
   await expect(split).toHaveValue('51');
   await choose('Turn right').click();
@@ -75,10 +78,10 @@ test('switches both sides together without resetting the location, zoom or split
   await expect(choose('Isometric')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('keeps both sides in Documentary if one illustration fails on a phone', async ({ page }) => {
+test('keeps both sides in Documentary if a district layer fails on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.route('**/ink-base*.webp*', route => route.request().resourceType() === 'image'
-    ? route.fulfill({ status: 200, contentType: 'image/webp', body: 'invalid image' })
+  await page.route('**/existing*.mesh*', route => route.request().resourceType() === 'fetch'
+    ? route.fulfill({ status: 200, contentType: 'application/octet-stream', body: 'invalid geometry' })
     : route.continue());
   await page.goto('/');
   const iso = page.getByRole('button', { name: 'Isometric', exact: true });
@@ -91,9 +94,33 @@ test('keeps both sides in Documentary if one illustration fails on a phone', asy
   const split = page.getByRole('slider');
   await split.press('ArrowLeft');
   await expect(split).toHaveValue('49');
-  await page.unroute('**/ink-base*.webp*');
+  await page.unroute('**/existing*.mesh*');
   await iso.click();
   await expect(iso).toHaveAttribute('aria-busy','false');
   await expect(iso).toHaveAttribute('aria-pressed','true');
   await expect(split).toHaveValue('49');
+});
+
+test('isometric orbits actual geometry and exposes the matching plan', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Isometric', exact: true }).click();
+  const scene = page.locator('canvas.cp-district');
+  await expect(scene).toHaveCSS('opacity', '1');
+  const location = page.getByRole('combobox', { name: 'Explore places and plans' });
+  await location.selectOption({ label: 'The Confluence' });
+  await page.getByRole('button', { name: 'Close plan details' }).click();
+  const view = page.getByLabel(/Bow River isometric model/);
+  await view.click();
+  await expect(page.getByRole('complementary', { name: 'The Confluence planning source' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close plan details' }).click();
+  // Exclude the compass, focus rings and buttons so a label change alone cannot pass.
+  const model = () => scene.screenshot({
+    style: '.cp-tour > :not(.cp-district) { visibility: hidden !important }',
+  });
+  const first = await model();
+  await page.getByRole('button', { name: 'Turn right' }).click();
+  await expect.poll(async () => first.equals(await model())).toBe(false);
+  await page.getByRole('button', { name: 'Documentary' }).click();
+  await expect(scene).toHaveCount(0);
+  await expect(page.getByLabel(/Bow River panorama\./)).toBeVisible();
 });

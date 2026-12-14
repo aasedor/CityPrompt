@@ -892,11 +892,11 @@ export function ProjectViewPage() {
     setStudentStep(step);
   };
 
-  const changeProjectMap = (mapMode: 'mapbox' | 'globe') => {
+  const returnToGlobe = () => {
     changeStudentStep(activeStudentStep);
     setWorkflowStep(1);
     setGlobeRefs(null);
-    useViewerStore.getState().updateSettings({ mapMode });
+    useViewerStore.getState().updateSettings({ mapMode: 'globe' });
   };
 
   const prepareForAIRenderCapture = useCallback(async () => {
@@ -1570,7 +1570,6 @@ export function ProjectViewPage() {
 
         <div className="absolute right-3 top-16 z-40 max-w-[calc(100vw-1.5rem)] sm:right-4 sm:top-2">
           <StudioControls layersOpen={showReferenceLayers} onLayers={() => { selectZone(null); setShowReferenceLayers((open) => !open); }}
-            onPlanMap={import.meta.env.VITE_MAPBOX_TOKEN ? () => changeProjectMap('mapbox') : undefined}
             onReport={() => { setActiveSitePlannerTool(null); setShowPlanningReport(true); }} onTeam={() => setShowShare(true)} onVersions={() => { setActiveSitePlannerTool(null); setShowVersions(true); }} onHelp={() => setShowTour(true)} />
           {teammateChanges.summary && !showVersions && <div className="mt-2 max-w-md"><TeammateChangesBanner description={describeTeammateChanges(teammateChanges.summary)}
             onReload={() => { teammateChanges.dismiss(); void Promise.all([reloadZones(), reloadProject(), references.refetch(), projectDetails.refetch()]); }} onDismiss={teammateChanges.dismiss} /></div>}
@@ -2045,7 +2044,7 @@ export function ProjectViewPage() {
           </div>
         </div>
         <div className="flex gap-2 self-start sm:self-auto">
-          <button type="button" data-tour="back-to-3d" className="btn-secondary shrink-0" onClick={() => changeProjectMap('globe')}>Back to 3D</button>
+          <button type="button" data-tour="back-to-3d" className="btn-secondary shrink-0" onClick={returnToGlobe}>Back to 3D</button>
           <ProjectPdfDownloadButton projectId={project.id} />
           <button
             onClick={() => setShowShare(true)}

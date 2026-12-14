@@ -12,7 +12,7 @@ import expansion from '@/data/classroomExpansion.json';
 import { catalogueStyleIds, catalogueStyleLabel } from './catalogueFacets';
 import { cataloguePresentationFor } from './cataloguePresentation';
 import { lessonForChoice, teachingSearchTerms } from '@/features/catalogueLearning/teaching';
-import { CLAUDE_FIVE_TRIAL_ASSETS, PARKADE_BUILDING_ASSETS, PARKADE_TRIAL_ASSETS, COURT_ONLY_SPORT_ASSETS, LOCAL_NATIVE_PARK_ASSETS, LOCAL_RESTORED_BUILDING_ASSETS } from './assetRegistry';
+import { CLAUDE_FIVE_TRIAL_ASSETS, PARKADE_BUILDING_ASSETS, PARKADE_TRIAL_ASSETS, COURT_ONLY_SPORT_ASSETS, LOCAL_NATIVE_PARK_ASSETS, LOCAL_RESTORED_BUILDING_ASSETS, validationEntriesForBuild } from './assetRegistry';
 import { localNativeParkLayouts } from '@/features/parks/nativeParkRegistry';
 import { LOCAL_CLAUDE_ASSETS } from './claudeAssetLocalTrial';
 import { LOCAL_DELIVERY_BUILDINGS, LOCAL_TEACHING_BUILDINGS } from './localTeachingBuildings';
@@ -113,7 +113,7 @@ export function resolveCatalogueRoster(entries: CatalogueRosterEntry[], assets =
 }
 
 // Local validation roster: no legacy variants or generic massing fallbacks in discovery.
-const resolvedRoster = resolveCatalogueRoster([...validation.entries, ...expansion.entries,
+const resolvedRoster = resolveCatalogueRoster([...validationEntriesForBuild(import.meta.env.PROD), ...expansion.entries,
   ...COURT_ONLY_SPORT_ASSETS.filter(isPlaceable).map(asset => ({ domain: 'park',
     archetype_id: String(asset.properties.green_space_archetype_id),
     variant_id: asset.model.variantId, placement_id: asset.id })),

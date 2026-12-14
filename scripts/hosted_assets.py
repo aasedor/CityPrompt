@@ -128,6 +128,15 @@ def detail_requirements(rows: list[dict], card_locks: dict[str, str] | None = No
     return public_requirements({"choices": [{"checks": checks}]})
 
 
+def common_public_paths(tracked: set[str]) -> set[str]:
+    """Files used outside the catalogue, including dynamically composed editor URLs."""
+    prefixes = ("frontend/public/policy-maps/", "frontend/public/render-style-examples/",
+                "frontend/public/assets/", "frontend/public/entourage/", "frontend/public/images/",
+                "frontend/public/park-skins/", "frontend/public/street-section-art/")
+    return {path for path in tracked if path.startswith(prefixes)
+            or (path.startswith("frontend/public/") and path.count("/") == 2)}
+
+
 def validate_packet(assets: Path, sources, profile: dict | None = None) -> dict:
     receipt = json.loads((assets / "assets.json").read_text())
     if receipt.get("schema") != "cityprompt.hosted-assets@1" or receipt.get("catalogue_activation") is not False:
@@ -140,6 +149,9 @@ def validate_packet(assets: Path, sources, profile: dict | None = None) -> dict:
     metadata = {p for p in sources.tracked if p.startswith("frontend/src/")} | (sources.metadata_paths & sources.tracked)
     if not metadata <= inputs.keys():
         raise ValueError("Asset packet predates current catalogue source files")
+    common = common_public_paths(sources.tracked)
+    if not common <= inputs.keys() or not common <= {"frontend/public" + item["url"] for item in receipt["assets"]}:
+        raise ValueError("Asset packet is missing required public assets; prepare it again")
     expected_files = {safe_target(assets / "public", asset["url"]) for asset in receipt["assets"]}
     actual_files = {p.resolve() for p in (assets / "public").rglob("*") if p.is_file()}
     if actual_files != expected_files:
@@ -168,6 +180,12 @@ def browser_environment(source: dict, env_dir: Path, public: Path) -> dict:
     env = {key: value for key, value in source.items() if key.lower() in essentials}
     for key in ("VITE_GOOGLE_MAPS_API_KEY", "VITE_MAPBOX_TOKEN", "VITE_SENTRY_DSN"):
         if source.get(key):
+            env[key] = source[key]
+    # These are browser controls only. Paid creator access remains server-authorized.
+    for key in ("VITE_SHADOW_STUDY", "VITE_BEFORE_AFTER", "VITE_PLAN_COMPLIANCE", "VITE_DESIGN_CREATOR"):
+        if key in source:
+            if source[key] not in {"0", "1"}:
+                raise ValueError(f"{key} must be 0 or 1")
             env[key] = source[key]
     env.update(VITE_API_URL=origin, VITE_WS_URL=origin.replace("https://", "wss://", 1),
                VITE_CLAUDE_FIVE_TRIAL=profile,
@@ -349,13 +367,8 @@ def prepare(output: Path, fetch_lfs: bool = False) -> dict:
     report = json.loads(report_path.read_text())
     private = [check for choice in report["choices"] for check in choice["checks"] if check.get("sourcePath")]
     required = public_requirements({"choices": [{"checks": [*public_requirements(report).values(), *sources.details.values()]}]})
-    # These small common domains include landing, people, map legends/tiles,
-    # render examples, PWA files and the existing optional park surface skins.
-    extra_prefixes = ("frontend/public/policy-maps/", "frontend/public/render-style-examples/",
-                      "frontend/public/assets/", "frontend/public/entourage/", "frontend/public/images/", "frontend/public/park-skins/")
-    for path in sorted(sources.tracked):
-        if path.startswith(extra_prefixes) or (path.startswith("frontend/public/") and path.count("/") == 2):
-            required.setdefault(path.removeprefix("frontend/public"), {})
+    for path in sorted(common_public_paths(sources.tracked)):
+        required.setdefault(path.removeprefix("frontend/public"), {})
     fetch_paths = {check["sourcePath"] for check in private}
     for url in required:
         tracked = "frontend/public" + url
