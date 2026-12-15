@@ -64,8 +64,24 @@ export function panelOutline(outline: number[], panel: number) {
   return Array.from({ length: 8 }, (_, i) => outline[(start + step * i + 8) % 8]);
 }
 
+export function requestedArt(text: string) {
+  if (
+    /\b(?:no|without|remove|omit|avoid|instead of|replace)\s+(?:(?:any|a|the|bronze|central|goat|stag)\s+)*(?:statues?|sculptures?|monuments?|obelisk)\b/i.test(
+      text,
+    )
+  )
+    return;
+  if (/\bobelisk\b/i.test(text)) return 'obelisk';
+  if (/\babstract sculpture\b/i.test(text)) return 'abstract sculpture';
+  const animal = text.match(
+    /\b(goat|stag|deer)\s+(?:statue|sculpture|monument)\b|\b(?:statue|sculpture|monument)\s+of\s+(?:(?:a|the|mountain|bronze)\s+)*(goat|stag|deer)\b/i,
+  );
+  if (animal) return (animal[1] ?? animal[2]).toLowerCase() === 'goat' ? 'goat statue' : 'stag statue';
+}
+
 export function landscapeBrief(d: ParkPlan, text: string) {
   const s = { ...(d.landscape ?? defaultLandscape) };
+  const art = requestedArt(text);
   if (
     /\b(?:curv\w*|winding|meander\w*|serpentine)\s+(?:gravel |garden )?(?:walks?|paths?|pathways?)\b/.test(
       text,
@@ -93,6 +109,7 @@ export function landscapeBrief(d: ParkPlan, text: string) {
       radii.map((_, i) => Math.max(25, Math.round(radii[(i + 3 * j) % 8] * [0.84, 1, 0.93, 0.76][j]))),
     );
   }
+  if (art) d.centre = art;
   if (
     d.landscape &&
     s.hedge === d.landscape.hedge &&
@@ -103,6 +120,7 @@ export function landscapeBrief(d: ParkPlan, text: string) {
     return;
   if (
     d.landscape ||
+    art ||
     d.path === 'curved' ||
     waterFeatures.some((x) => x === d.centre) ||
     s.hedge !== 'none' ||

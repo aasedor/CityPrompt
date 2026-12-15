@@ -9,6 +9,7 @@ import { glbProjector } from '../projectExport/glbGeometry';
 import { defaults, readBrief, validDesign, type ParkPlan } from './design';
 import { designModel, disposeModel } from './geometry';
 import { bedCurve, defaultLandscape, panelOutline, hedges, paths, waterFeatures } from './landscape';
+import { bronze } from './parkArt';
 import { approach, waterColour } from './landscapeGeometry';
 
 const original = defaults.park as ParkPlan;
@@ -179,4 +180,43 @@ it('preserves the same physical details in a saved placement, planning summary a
   }
   disposeModel(model);
   disposeModel(result.object as Group);
+});
+
+it('honours a goat in place of the photographed memorial, including after save and GLB export', async () => {
+  const text = 'A park like Central Memorial Park with a goat statue in the middle';
+  const { design } = readBrief(original, text);
+  if (design.kind !== 'park') throw Error('Expected park');
+  expect(design.centre).toBe('goat statue');
+  expect(validDesign(design)).toBe(true);
+  expect(readBrief(original, 'A garden without a goat statue').design).not.toMatchObject({
+    centre: 'goat statue',
+  });
+  const origin: [number, number] = [-114, 51];
+  const zone = JSON.parse(
+    JSON.stringify({
+      zone_type: 'green_space',
+      coordinates: rectangleAt(origin, design.width, design.depth, 0),
+      properties: placementDraftProperties(parkPlacementDraft(design), 1035),
+    }),
+  ) as SiteZone;
+  expect(parkPlanningFacts({ zone }).facts).toContainEqual({
+    label: 'Amenities',
+    value: expect.stringContaining('goat statue'),
+  });
+  const result = await buildGlbPark(zone, glbProjector(origin), async () => {
+    throw Error('Unexpected fallback');
+  });
+  expect(result.reason).toBeUndefined();
+  const saved = finish(result.object!.children[0] as Group, bronze);
+  const bounds = new Box3().setFromObject(saved);
+  expect(bounds.min.x).toBeLessThan(0);
+  expect(bounds.max.x).toBeGreaterThan(0);
+  expect(bounds.min.y).toBeGreaterThan(1);
+  expect(bounds.max.y).toBeGreaterThan(3);
+  const preview = designModel(design);
+  expect(saved.geometry.attributes.position.array).toEqual(
+    finish(preview, bronze).geometry.attributes.position.array,
+  );
+  disposeModel(result.object as Group);
+  disposeModel(preview);
 });

@@ -23,6 +23,7 @@ import {
   type Design,
   type ParkPlan,
 } from './design';
+import { artworks } from './parkArt';
 import { parkLayout } from './parkLayout';
 import type { ParkFrame } from './parkFrame';
 import { exportDesign, Preview } from './preview';
@@ -608,7 +609,8 @@ export function DesignCreator({
                     (fit?.seats.length ?? displayed.benches) +
                     ' benches · ' +
                     displayed.pathWidth +
-                    ' m paths'}
+                    ' m paths' +
+                    (artworks.some((a) => a === displayed.centre) ? ' · ' + displayed.centre : '')}
               </p>
               {fit && displayed.kind === 'park' && (
                 <p>
@@ -1068,7 +1070,7 @@ export function DesignCreator({
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-2">
-                    {select('Centre', 'centre', [...layouts, ...waterFeatures])}
+                    {select('Centre', 'centre', [...layouts, ...waterFeatures, ...artworks])}
                     {select('Paths', 'path', paths)}
                     {number('Trees', 'trees', limits.park.trees)}
                     {number('Benches', 'benches', limits.park.benches)}

@@ -176,6 +176,9 @@ def request_body(
             "Use cross for formal axes, loop for an extra perimeter walk, curved for winding approaches. "
             "Centre pool is a still circular reflecting basin, pond is organic, rill is a long water channel, "
             "fountain has a raised bowl. Do not include a distant lake beyond a garden. "
+            "The centre can also be a goat statue, stag statue, obelisk or abstract sculpture. "
+            "The student's named centrepiece takes priority over a monument or fountain in a photograph. "
+            "For a formal memorial garden arrange clipped border beds, axial walks and rows of trees. "
             "Set beds for flower or foliage beds. Outline is eight radii from 25 to 100 percent starting "
             "at the right and going clockwise every 45 degrees around a planting bed. Vary them to shape "
             "a freeform bed. For symmetry give 8 values for the lower right panel mirrored across the axes. "
@@ -252,6 +255,34 @@ def request_body(
     }
 
 
+def requested_art(brief):
+    """Keep a clear centrepiece request even when the photo shows another subject."""
+    if re.search(
+        r"\b(?:no|without|remove|omit|avoid|instead of|replace)\s+"
+        r"(?:(?:any|a|the|bronze|central|goat|stag)\s+)*(?:statues?|sculptures?|monuments?|obelisk)\b",
+        brief,
+        re.I,
+    ):
+        return None
+    if re.search(r"\bobelisk\b", brief, re.I):
+        return "obelisk"
+    if re.search(r"\babstract sculpture\b", brief, re.I):
+        return "abstract sculpture"
+    animal = re.search(
+        r"\b(goat|stag|deer)\s+(?:statue|sculpture|monument)\b|"
+        r"\b(?:statue|sculpture|monument)\s+of\s+(?:(?:a|the|mountain|bronze)\s+)*(goat|stag|deer)\b",
+        brief,
+        re.I,
+    )
+    if animal:
+        return (
+            "goat statue"
+            if (animal[1] or animal[2]).lower() == "goat"
+            else "stag statue"
+        )
+    return None
+
+
 def proposed_design(
     design,
     response,
@@ -290,6 +321,9 @@ def proposed_design(
                 audit.update(refs.review(reviewed, *references))
             result = reviewed.model_dump(exclude={"views", "check"})
         spec = LandscapeSpec.model_validate(result)
+        art = requested_art(brief)
+        if art:
+            spec.centre = art
         # A valid zero can still contradict an explicit request for a double row.
         # Honour exclusions and numeric quantities. Never add trees on an unprompted site.
         if not spec.trees and re.search(r"\btree[- ]lined\b|\b(?:avenue|rows?) of trees\b", brief, re.I):

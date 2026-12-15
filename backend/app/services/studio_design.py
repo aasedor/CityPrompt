@@ -284,7 +284,10 @@ class Landscape(BaseModel):
 
 class ParkOptions(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    centre: Literal["fountain", "lawn", "pavilion", "playground", "pool", "pond", "rill"]
+    centre: Literal[
+        "fountain", "lawn", "pavilion", "playground", "pool", "pond", "rill",
+        "goat statue", "stag statue", "abstract sculpture", "obelisk"
+    ]
     path: Literal["cross", "loop", "curved"]
     pathWidth: int = Field(ge=2, le=4)
     beds: bool

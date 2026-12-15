@@ -531,6 +531,14 @@ export function StudioSuggestion({
               . Your requested size takes priority over the photo. Unseen sides are estimates.
             </p>
           )}
+          {available &&
+            design.kind === 'park' &&
+            /\b(statue|sculpture|monument|obelisk)s?\b/i.test(brief) && (
+              <p className="text-xs font-semibold">
+                Available centrepieces include a bronze goat or stag, an obelisk and an abstract sculpture.
+                Other subjects can only be approximated.
+              </p>
+            )}
           {!!sizeErrors.length && <p role="alert">{sizeErrors.join(' ')}</p>}
           {formAvailable && !sculpt && (
             <label className="flex gap-2 text-xs">

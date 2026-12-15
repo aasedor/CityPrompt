@@ -227,3 +227,30 @@ async def test_park_lookup_cannot_exhaust_the_user_reservation(isolated, monkeyp
         assert exc.value.status_code == 502
         send.assert_awaited_once()
         assert user.render_credits == 1000
+
+
+@pytest.mark.parametrize(
+    "brief, centre",
+    [
+        (
+            "A park like Central Memorial Park in Calgary with a goat statue in the middle",
+            "goat statue",
+        ),
+        ("A small pocket garden with a statue of a mountain goat", "goat statue"),
+        ("A neighbourhood square with a bronze deer sculpture", "stag statue"),
+        ("An abstract sculpture on the main axis", "abstract sculpture"),
+        ("An obelisk at the centre", "obelisk"),
+        ("Like Versailles, no goat statue", "pool"),
+        ("A park near Goat Creek", "pool"),
+    ],
+)
+def test_centrepiece_survives_conflicting_reference_and_reopening(brief, centre):
+    draft = ai.proposed_design(
+        ai.TYPE.validate_python(park),
+        provider(idea).json(),
+        landscape=True,
+        brief=brief,
+    )
+    assert draft.centre == centre
+    assert draft.landscape.hedge == "scroll"
+    assert ai.TYPE.validate_json(draft.model_dump_json()) == draft

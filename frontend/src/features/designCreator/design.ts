@@ -1,3 +1,4 @@
+import { artworks } from './parkArt';
 import { landscapeBrief, paths, validLandscape, waterFeatures, type Landscape } from './landscape';
 import { courtArea, courtMinimum } from './courtPlan';
 import { levelsFor, validVolumes, volumeArea, type Volume, type Sculpted } from './volumePlan';
@@ -80,7 +81,7 @@ export function detailedCopy(d: BuildingPlan): DetailedBuilding {
 export type ParkPlan = Plot & {
   version: 1;
   kind: 'park';
-  centre: (typeof layouts)[number] | (typeof waterFeatures)[number];
+  centre: (typeof layouts)[number] | (typeof waterFeatures)[number] | (typeof artworks)[number];
   landscape?: Landscape;
   trees: number;
   benches: number;
@@ -226,7 +227,7 @@ export function validDesign(value: unknown): value is Design {
         (d.landscape === undefined
           ? layouts.some((c) => c === d.centre) && ['cross', 'loop'].includes(d.path)
           : validLandscape(d.landscape) &&
-            [...layouts, ...waterFeatures].includes(d.centre) &&
+            [...layouts, ...waterFeatures, ...artworks].includes(d.centre) &&
             paths.includes(d.path));
 }
 
