@@ -908,7 +908,7 @@ export function GlobeEditMode({
         </EastNorthUpFrame>
       )}
 
-      {allowFootprintResize && !zone.properties?.studio_design && !isFixedNativeScene(zone.properties) && !hasNativePark(zone) && assetForZone(zone)?.reshapeMode !== 'fixed_native' && !hasFixedBuildingFootprint(assetForZone(zone)) && handleCoords.map((coord, i) => (
+      {allowFootprintResize && (!zone.properties?.studio_design || zone.properties.studio_park_outline) && !isFixedNativeScene(zone.properties) && !hasNativePark(zone) && assetForZone(zone)?.reshapeMode !== 'fixed_native' && !hasFixedBuildingFootprint(assetForZone(zone)) && handleCoords.map((coord, i) => (
         <EastNorthUpFrame
           key={`edit-v-${i}`}
           lat={coord[1] * DEG_TO_RAD}

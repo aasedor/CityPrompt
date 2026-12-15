@@ -116,7 +116,7 @@ export function buildingPlanningFacts(zone: SiteZone, asset?: PlaceAsset, distri
   const studioUse=studio?studio.use[0].toUpperCase()+studio.use.slice(1):undefined;
   if (studio) {
     const form = studio.version === 2 ? studio.form : undefined;
-    const type = form === 'sculpted' ? 'Custom sculpted form' : form === 'garden court'
+    const type = form === 'observation tower' ? 'Observation tower' : form === 'sculpted' ? 'Custom sculpted form' : form === 'garden court'
       ? 'Stepped garden court with roof terraces' : studio.roof + ' roof';
     summary.facts.push({label:'Building type',value:studio.name+' · '+type});
   }

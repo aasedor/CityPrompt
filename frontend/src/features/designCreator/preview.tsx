@@ -5,6 +5,7 @@ import { OrbitControls } from '@react-three/drei';
 import { heightOf, isSculpted, type Design } from './design';
 import { MarkArea } from './MarkArea';
 import { markedFile, pickPart, type Mark } from './mark';
+import type { ParkFrame } from './parkFrame';
 import { StudioModel } from './StudioModel';
 import { designModel, disposeModel } from './geometry';
 
@@ -50,11 +51,13 @@ function FrameDesign({ x, y, z }: { x: number; y: number; z: number }) {
 }
 
 export function Preview({
+  parcel,
   design,
   frame,
   onMark,
   busy = false,
 }: {
+  parcel?: ParkFrame;
   design: Design;
   frame: RefObject<HTMLDivElement>;
   onMark?: (mark?: Mark) => void;
@@ -85,7 +88,8 @@ export function Preview({
         : design.centre === 'pavilion'
           ? 1.85
           : 1.4;
-  const size = Math.max(design.width, design.depth, 2 * y);
+  const { width, depth } = parcel ?? design;
+  const size = Math.max(width, depth, 2 * y);
   const pos: [number, number, number] =
     view === 'Plan'
       ? [0, 2.05, 0.001]
@@ -112,7 +116,7 @@ export function Preview({
             camera={{ position: pos, fov: 37, near: 0.01, far: 25 }}
             shadows
           >
-            <FrameDesign x={design.width / (2 * size)} y={y / size} z={design.depth / (2 * size)} />
+            <FrameDesign x={width / (2 * size)} y={y / size} z={depth / (2 * size)} />
             <color attach="background" args={['#e7edec']} />
             <hemisphereLight args={['#fffaf1', '#c8d0dc', 1.76]} />
             <directionalLight
@@ -129,7 +133,7 @@ export function Preview({
             />
             <group scale={1 / size} position={[0, -y / size, 0]}>
               <group ref={model}>
-                <StudioModel design={design} />
+                <StudioModel design={design} parcel={parcel} />
               </group>
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0]} receiveShadow>
                 <planeGeometry args={[5 * size, 5 * size]} />
@@ -186,9 +190,9 @@ export function Preview({
   );
 }
 
-export async function exportDesign(design: Design) {
+export async function exportDesign(design: Design, parcel?: ParkFrame) {
   const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
-  const model = designModel(design);
+  const model = designModel(design, parcel);
   try {
     const bytes = await new GLTFExporter().parseAsync(model, { binary: true });
     if (!(bytes instanceof ArrayBuffer)) throw new Error('Export failed.');

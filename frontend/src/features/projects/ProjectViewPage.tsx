@@ -23,6 +23,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Camera, CheckCircle, FileDown, Layers3, MapPin, Share2, Sparkles, Trash2, Trees, Video, Wand2, X } from 'lucide-react';
 import { buildingsApi, projectsApi, rendersApi, resolveApiFileUrl, siteZonesApi, videoRenderApi } from '@/services/api';
+import { withParkSite, fittedSite } from '@/features/designCreator/parkSite';
+import { parkFrame, type ParkFrame } from '@/features/designCreator/parkFrame';
 import type { SavedRender, SiteZone } from '@/types';
 import { AIGenerateModal } from '@/components/buildings/AIGenerateModal';
 import { LegoAssemblyPreview } from '@/features/legoAssembly/LegoAssemblyPreview';
@@ -215,6 +217,7 @@ export function ProjectViewPage() {
     },
   });
   const [placementDraft, setPlacementDraft] = useState<PlacementDraft | null>(null);
+  const [drawnPark,setDrawnPark]=useState<{project:string;coordinates:number[][];height?:number;parcel:ParkFrame}|null>(null);
   const [creatorZone,setCreatorZone]=useState<string|null>(null);
   const [advancedZoneId, setAdvancedZoneId] = useState<string | null>(null);
   const placementPending = useRef(false);
@@ -528,6 +531,11 @@ export function ProjectViewPage() {
       const snapped = snapPlacement(coordinates, siteZones, siteBoundaryForFootprint(siteZones, coordinates), zoneId, zone.properties, zone.zone_type, mode);
       if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
       coordinates = snapped.coordinates;
+    }
+    if (zone?.properties?.studio_park_outline) {
+      const frame=parkFrame(coordinates);
+      const problem=typeof frame==='string'?frame:placementProblem(coordinates, siteZones, siteBoundaryForFootprint(siteZones,coordinates),zoneId);
+      if(problem){toast.error(problem,{position:'top-center'});return false;}
     }
     if (zone && (assetForZone(zone) || isFixedSectionStreet(zone))) {
       if (isSaving) { toast.error('Wait for this edit to save.'); return false; }
@@ -1372,6 +1380,15 @@ export function ProjectViewPage() {
                 if (snapped.problem) { toast.error(snapped.problem, { position: 'top-center' }); return false; }
                 coordinates = snapped.coordinates; properties = snapped.properties;
               }
+              if (type === 'green_space' && properties?.studio_park_outline && id) {
+                const parcel=parkFrame(coordinates);
+                if(typeof parcel==='string'){toast.error(parcel,{position:'top-center'});return false;}
+                const problem=placementProblem(coordinates,siteZones,siteBoundaryForFootprint(siteZones,coordinates),undefined);
+                if(problem){toast.error(problem,{position:'top-center'});return false;}
+                setActiveSitePlannerTool(null);
+                setDrawnPark({project:id,coordinates,height:Number(properties.terrain_elevation_m),parcel});
+                return true;
+              }
               if (type === 'green_space' && isFlexiblePark(properties)) {
                 const problem = parkOutlineProblem(coordinates)
                   ?? flexibleParkFitProblem(coordinates, properties)
@@ -1402,7 +1419,7 @@ export function ProjectViewPage() {
             onGlobeReady={setGlobeRefs}
             onModeledBuildingsChange={setModeledBuildingIds}
             measureModeActive={measureActive}
-            interactionPaused={Boolean(explore || views360.selected) || editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showVersions || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
+            interactionPaused={Boolean(explore || views360.selected || (drawnPark && drawnPark.project===id)) || editingProjectDetails || editingBenchDetails || renderViewerActive || showPlanningReport || showShare || showVersions || showTour || (showReferenceLayers && !studyMap.editing) || showCatalogue || Boolean(connectionZone && !entrancePick)}
             onMeasureModeChange={handleMeasureModeChange}
           />
         </Suspense>
@@ -1505,6 +1522,13 @@ export function ProjectViewPage() {
               </div>} selected={placementDraft?.assetId ?? null} onPick={pickObject} onCancel={cancelPlacement}
                 status={automatic3D.status} message={automatic3D.message} onRetry={automatic3D.retry} canRefreshDetail={automatic3D.canRefreshDetail}
                 onBrowseChange={open => { setShowCatalogue(open); if (open) { setShowDetailCatalogue(false); detailPlacement.choose(null); } }}
+                onDrawPark={() => {
+                  cancelPlacement(); selectZone(null); handleMeasureModeChange(false);
+                  useViewerStore.getState().setStreetViewActive(false);
+                  detailPlacement.choose(null); setShowDetailCatalogue(false);
+                  setActiveSitePlannerTool('green_space',{studio_park_outline:true});
+                  toast('Draw 3–32 corners. Finish the outline to open Create park.');
+                }}
                 onDrawParkingLot={() => {
                   cancelPlacement(); selectZone(null); handleMeasureModeChange(false);
                   useViewerStore.getState().setStreetViewActive(false);
@@ -1724,13 +1748,27 @@ export function ProjectViewPage() {
               <button type="button" className="min-h-11 min-w-11" aria-label="Close park settings" onClick={closeObjectProperties}>×</button></div>
             <button type="button" className="min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] font-bold" disabled={isSaving}
               onClick={()=>setCreatorZone(selectedZone.id)}>Edit park</button>
-            <GenericPlanningInformation zone={selectedZone} district={district} access={selectedParkAccess}/>
+            <GenericPlanningInformation zones={siteZones} zone={selectedZone} district={district} access={selectedParkAccess}/>
             <button type="button" className="mt-3 min-h-11 w-full rounded-lg border border-red-800 text-sm text-red-800" disabled={isSaving}
               onClick={()=>deleteZone.mutate(selectedZone.id)}>Delete park</button>
           </aside>}
+        {id && drawnPark?.project===id &&
+          <Suspense fallback={<p role="status">Opening creator…</p>}>
+            <DesignCreator projectId={id} kind="park" parcel={withParkSite(drawnPark.parcel,drawnPark.coordinates,siteZones)}
+              zones={siteZones} onClose={()=>setDrawnPark(null)} onBuilding={()=>{}} onPark={()=>{}}
+              onUpdatePark={async park=>{
+                const {coordinates,height}=drawnPark;
+                const problem=placementProblem(coordinates,siteZones,siteBoundaryForFootprint(siteZones,coordinates),undefined);
+                if(problem){toast.error(problem);throw new Error(problem);}
+                const zone=await createZone.mutateAsync({coordinates,zone_type:'green_space',
+                  properties:{...placementDraftProperties(parkPlacementDraft(park),height),studio_park_outline:true}});
+                selectZone(zone.id);
+              }}/>
+          </Suspense>}
         {selectedZone && selectedDesign && creatorZone===selectedZone.id && id &&
           <Suspense fallback={<p role="status">Opening creator…</p>}>
             <DesignCreator key={selectedZone.id} projectId={id} kind={selectedDesign.kind} initial={selectedDesign}
+              parcel={fittedSite(selectedZone,siteZones)}
               zones={siteZones} onClose={()=>setCreatorZone(null)}
               onUpdatePark={selectedDesign.kind==='park'?async park=>{
                 await updateZone.mutateAsync({zoneId:selectedZone.id,data:{name:park.name,properties:{
@@ -1745,7 +1783,7 @@ export function ProjectViewPage() {
             key={selectedZone.id}
             belowGlobeControls
             planningInfo={!assetForZone(selectedZone) && !isFixedSectionStreet(selectedZone) && (
-              <><GenericPlanningInformation zone={selectedZone} district={district} access={selectedParkAccess} />
+              <><GenericPlanningInformation zones={siteZones} zone={selectedZone} district={district} access={selectedParkAccess} />
                 {selectedDesign?.kind==='building'&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] text-sm font-bold text-slate-900"
                   onClick={()=>setCreatorZone(selectedZone.id)}>Edit a copy of this building</button>}</>
             )}

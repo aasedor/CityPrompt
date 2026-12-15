@@ -3,8 +3,10 @@ import { retainResourceForDeferredDisposal } from '@/components/viewer/globe/str
 import { designModel, disposeModel } from './geometry';
 import type { Design } from './design';
 
-export function StudioModel({ design }: { design: Design }) {
-  const model = useMemo(() => designModel(design), [design]);
+import type { ParkFrame } from './parkFrame';
+
+export function StudioModel({ design, parcel }: { design: Design; parcel?: ParkFrame }) {
+  const model = useMemo(() => designModel(design, parcel), [design, parcel]);
   useEffect(() => retainResourceForDeferredDisposal(model, disposeModel), [model]);
   return <primitive object={model} dispose={null} />;
 }

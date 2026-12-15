@@ -33,12 +33,13 @@ type Section = typeof sections[number]['id'];
 const filterStyle = 'min-h-11 min-w-0 rounded-lg border border-slate-400 bg-white px-3 text-sm text-slate-900';
 const browseButtonStyle = 'min-h-11 rounded-full border border-slate-400 bg-white px-3 font-semibold hover:bg-lime-100 aria-pressed:border-slate-900 aria-pressed:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 
-export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCustomStreet, projectSections = [], selected, onPick, onCancel, status, message, onRetry, canRefreshDetail, onPickStreet, activeStreetVariant, onBrowseChange, onPickCanonical, onPickGenerated, primaryAction, onDrawParkingLot }: {
+export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCustomStreet, projectSections = [], selected, onPick, onCancel, status, message, onRetry, canRefreshDetail, onPickStreet, activeStreetVariant, onBrowseChange, onPickCanonical, onPickGenerated, primaryAction, onDrawPark, onDrawParkingLot }: {
   projectId?: string;
   projectZones?: import('@/types').SiteZone[];
   onPickPark?: (design:import('../designCreator/design').ParkPlan)=>void;
   onCustomStreet?: (section: CustomSection) => void;
   projectSections?: CustomSection[];
+  onDrawPark?: () => void;
   onDrawParkingLot?: () => void;
   primaryAction?: ReactNode;
   selected: PlaceAssetId | null; onPick: (id: PlaceAssetId) => void; onCancel: () => void;
@@ -101,6 +102,7 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
     </div>}
     {creating&&projectId&&onPickGenerated&&onPickPark&&<Suspense fallback={<p role="status">Opening creator…</p>}>
       <DesignCreator kind={creating} projectId={projectId} zones={projectZones}
+        onDrawPark={creating==='park'&&onDrawPark ? ()=>{create(null);close();onDrawPark();} : undefined}
         onClose={()=>{create(null);close();}}
         onBuilding={model=>{create(null);close();onPickGenerated(model);}}
         onPark={park=>{create(null);close();onPickPark(park);}}/>

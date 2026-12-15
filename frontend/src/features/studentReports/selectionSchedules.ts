@@ -59,7 +59,7 @@ export function reportSelections(
       if (kind === 'green_space') {
         const origin = { lng: coordinates[0][0], lat: coordinates[0][1] };
         summary = parkPlanningFacts({
-          zone, asset, calgary, district, access: approaches.get(id),
+          zone, zones, asset, calgary, district, access: approaches.get(id),
           neighbourhood: asset?.id === 'neighbourhood_park' ? neighborhoodParkLayoutForZone(zone, origin) : null,
           trio: isParkTrio(zone) ? parkTrioLayout(zone, origin) : null,
         });

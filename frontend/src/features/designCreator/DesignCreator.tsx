@@ -11,6 +11,7 @@ import {
   fitsCourt,
   isCourt,
   isSculpted,
+  isTower,
   detailedCopy,
   defaults,
   finishes,
@@ -22,12 +23,18 @@ import {
   type Design,
   type ParkPlan,
 } from './design';
+import { parkLayout } from './parkLayout';
+import type { ParkFrame } from './parkFrame';
 import { exportDesign, Preview } from './preview';
 import { referenceColours, samplePatch } from './reference';
+import { LandscapeControls } from './LandscapeControls';
+import { defaultLandscape, paths, waterFeatures } from './landscape';
 import { StudioSuggestion, suggestionChanges, suggestionLabels, suggestionValue } from './StudioSuggestion';
 
 type Props = {
   initial?: Design;
+  parcel?: ParkFrame;
+  onDrawPark?: () => void;
   onUpdatePark?: (design: ParkPlan) => Promise<void>;
   kind: Design['kind'];
   projectId: string;
@@ -175,12 +182,23 @@ export function DesignCreator({
   onPark,
   onBuilding,
   initial,
+  parcel,
+  onDrawPark,
   onUpdatePark,
 }: Props) {
   const user = useAuthStore((s) => s.user?.id);
   const key = 'cityprompt:creator:v1:' + user + ':' + projectId + ':' + kind;
   const [saved, setSaved] = useState(() => (user ? load(key) : []));
-  const [d, set] = useState<Design>(() => ({ ...(initial ?? defaults[kind]) }));
+  const [d, set] = useState<Design>(() => {
+    const base = initial ?? defaults[kind];
+    if (!initial && base.kind === 'park' && parcel) {
+      // Keep the reusable recipe within the existing rectangular template limits.
+      // The actual fitted site is measured and rendered from the drawn polygon.
+      const size = (v: number) => Math.max(24, Math.min(90, Math.round(v)));
+      return { ...base, width: size(parcel.width), depth: size(parcel.depth), landscape: defaultLandscape };
+    }
+    return { ...base };
+  });
   const [brief, setBrief] = useState('');
   const [message, say] = useState('');
   const [error, fail] = useState('');
@@ -190,6 +208,7 @@ export function DesignCreator({
   const [photos, setPhotos] = useState<File[]>([]);
   const [mode, setMode] = useState<'manual' | 'generate' | 'revise'>('manual');
   const [manual, showManual] = useState(!!initial);
+  const [sizeEdited, setSizeEdited] = useState(false);
   const [source, setSource] = useState<'blank' | 'loaded' | 'generated'>(initial ? 'loaded' : 'blank');
   const [editing, setEditing] = useState(false);
   const [mark, setMark] = useState<Mark>();
@@ -197,7 +216,7 @@ export function DesignCreator({
   const quick = mode !== 'manual';
   const settings = manual;
   const [newPrompt, showPrompt] = useState(false);
-  const generated = isSculpted(d) || source === 'generated';
+  const generated = isSculpted(d) || isTower(d) || source === 'generated';
   const review = quick && generated && !editing && !newPrompt;
   const endEdit = useCallback(() => {
     setMark(undefined);
@@ -214,6 +233,13 @@ export function DesignCreator({
   const start = !manual && source === 'blank' && !comparison;
   const [suggested, showSuggested] = useState(true);
   const displayed = (suggested && comparison) || d;
+  const fit = useMemo(
+    () =>
+      parcel && displayed.kind === 'park' && validDesign(displayed)
+        ? parkLayout(displayed, parcel)
+        : undefined,
+    [displayed, parcel],
+  );
   const originalFocus = useRef<HTMLElement | null>(null);
   const compareButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -251,6 +277,8 @@ export function DesignCreator({
     if (isSculpted(d) && changes.colour && !('volumes' in changes)) {
       changes = { ...changes, volumes: [{ ...d.volumes[0], colour: changes.colour }, ...d.volumes.slice(1)] };
     }
+    if (d.kind === 'park' && ('centre' in changes || 'path' in changes) && !d.landscape)
+      changes = { ...changes, landscape: defaultLandscape };
     set({ ...d, ...changes } as Design);
     fail('');
     say('');
@@ -268,7 +296,10 @@ export function DesignCreator({
           max={range[1]}
           className={field}
           value={Number.isFinite(Reflect.get(d, key)) ? Reflect.get(d, key) : ''}
-          onChange={(e) => edit({ [key]: e.target.valueAsNumber })}
+          onChange={(e) => {
+            setSizeEdited(true);
+            edit({ [key]: e.target.valueAsNumber });
+          }}
         />
         <span className="font-normal text-slate-500">{range.join('–')}</span>
       </label>
@@ -299,7 +330,11 @@ export function DesignCreator({
       const list = uniqueDesigns([d, ...load(key)]);
       localStorage.setItem(key, JSON.stringify(list));
       setSaved(list);
-      say('Saved on this device. Placing the design also saves it in this project.');
+      say(
+        parcel
+          ? 'Saved the design on this device. Place or update the park to save its drawn boundary in this project.'
+          : 'Saved on this device. Placing the design also saves it in this project.',
+      );
       fail('');
     } catch {
       fail('Browser storage is unavailable. Place the design to keep it with your project.');
@@ -328,7 +363,7 @@ export function DesignCreator({
     fail('');
     say('Preparing your 3D model…');
     try {
-      const file = await exportDesign(d);
+      const file = parcel ? await exportDesign(d, parcel) : await exportDesign(d);
       if (download) {
         const link = document.createElement('a');
         link.href = URL.createObjectURL(file);
@@ -378,7 +413,7 @@ export function DesignCreator({
       title={
         comparison
           ? 'Compare designs'
-          : onUpdatePark
+          : onUpdatePark && initial
             ? 'Edit park'
             : kind === 'park'
               ? 'Create a park'
@@ -386,6 +421,67 @@ export function DesignCreator({
       }
       onClose={close}
     >
+      {kind === 'park' && onDrawPark && start && !photos.length && !brief && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-slate-900">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onDrawPark}
+            className="rounded-lg bg-slate-900 px-4 py-2 font-bold text-white"
+          >
+            Draw park boundary on map
+          </button>
+          <p className="mt-2">
+            Draw your site first, then add a photo and description. Skip this step for a rectangular park.
+          </p>
+        </div>
+      )}
+      {parcel && (
+        <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
+          <strong>
+            Drawn park · {Math.round(parcel.area).toLocaleString()} m² · {parcel.ring.length} corners
+          </strong>
+          <br />
+          When you submit, AI receives a diagram of nearby paths and footprints without map coordinates or
+          project names.
+          {parcel.site && (
+            <details className="mt-2">
+              <summary className="cursor-pointer font-semibold">View site diagram</summary>
+              <svg
+                role="img"
+                aria-label="Park outline, nearby paths and possible entrances"
+                className="mt-2 h-52 w-full rounded-lg bg-stone-50"
+                viewBox={[
+                  -parcel.width / 2 - 14,
+                  -parcel.depth / 2 - 14,
+                  parcel.width + 28,
+                  parcel.depth + 28,
+                ].join(' ')}
+              >
+                {parcel.site.blocks.map((b, i) => (
+                  <polygon key={'b' + i} points={b.join(' ')} fill="#919799" />
+                ))}
+                <polygon points={parcel.ring.join(' ')} fill="#c8e8ac" stroke="#196848" strokeWidth=".5" />
+                {parcel.site.paths.map((p, i) => (
+                  <polyline
+                    key={'p' + i}
+                    points={p.join(' ')}
+                    stroke="#155bbe"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                ))}
+                {parcel.site.approaches.map(({ gate: [x, z] }, i) => (
+                  <circle key={i} cx={x} cy={z} r="1.6" fill="#d05216" />
+                ))}
+              </svg>
+              <p className="mt-1 text-xs">
+                Green park · Blue walking routes · Orange possible entrances · Grey nearby footprints
+              </p>
+            </details>
+          )}
+        </div>
+      )}
       <div className="grid gap-5 text-slate-900 md:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0 md:sticky md:top-16 md:self-start">
           {comparison && (
@@ -443,7 +539,13 @@ export function DesignCreator({
               )}
             </div>
           ) : valid ? (
-            <Preview design={displayed} frame={frame} onMark={editing ? setMark : undefined} busy={busy} />
+            <Preview
+              parcel={parcel}
+              design={displayed}
+              frame={frame}
+              onMark={editing ? setMark : undefined}
+              busy={busy}
+            />
           ) : (
             <div className="rounded-xl bg-amber-50 p-6 text-amber-950" role="alert">
               {isCourt(d) && !fitsCourt(d)
@@ -489,27 +591,80 @@ export function DesignCreator({
           {valid && !editing && !start && (
             <div className="mt-3 rounded-xl bg-slate-100 p-3 text-sm" aria-live="polite">
               <p className="font-bold">
-                {d.width} × {d.depth} m · {(d.width * d.depth).toLocaleString()} m²{' '}
+                {parcel
+                  ? Math.round(parcel.area).toLocaleString() + ' m² fitted'
+                  : d.width + ' × ' + d.depth + ' m · ' + (d.width * d.depth).toLocaleString() + ' m²'}{' '}
                 {d.kind === 'park' ? 'park' : 'plot'}
               </p>
               <p>
                 {displayed.kind === 'building'
                   ? displayed.storeys +
-                    ' storeys · ' +
+                    (isTower(displayed) ? ' pod levels · ' : ' storeys · ') +
                     heightOf(displayed).toFixed(1) +
                     ' m high · ' +
                     displayed.use
-                  : displayed.trees +
+                  : (fit?.trees.length ?? displayed.trees) +
                     ' trees · ' +
-                    displayed.benches +
+                    (fit?.seats.length ?? displayed.benches) +
                     ' benches · ' +
                     displayed.pathWidth +
                     ' m paths'}
               </p>
+              {fit && displayed.kind === 'park' && (
+                <p>
+                  {fit.beds.length} planting areas · {fit.walks.length} paths{fit.loop ? ' and a loop' : ''}.
+                  {fit.entries.length
+                    ? ' ' +
+                      fit.entries.length +
+                      ' pedestrian ' +
+                      (fit.entries.length === 1 ? 'connection.' : 'connections.')
+                    : ' No nearby path connected. You can still place this park.'}
+                  {fit.trees.length < displayed.trees ||
+                  fit.seats.length < displayed.benches ||
+                  (displayed.path === 'loop' && !fit.loop) ||
+                  (displayed.beds && !fit.beds.length)
+                    ? ' Some features were reduced to keep paths and edges clear.'
+                    : ''}
+                </p>
+              )}
+              {isTower(displayed) && (
+                <p className="mt-1 text-xs">
+                  Observation tower · {displayed.tower.pod} m pod diameter ·{' '}
+                  {displayed.reference === 'calgary-tower' ? 'restaurant' : 'deck'} at {displayed.tower.deck}{' '}
+                  m.
+                  {displayed.reference === 'calgary-tower' && (
+                    <>
+                      {' '}
+                      Calgary Tower dimensions from the{' '}
+                      <a
+                        href="https://www.calgarytower.com/architecture"
+                        rel="noreferrer"
+                        target="_blank"
+                        className="underline"
+                      >
+                        operator
+                      </a>{' '}
+                      and{' '}
+                      <a
+                        href="https://archive.sdgcounties.ca/uploads/r/dundas-county-archives/9/4/6/9466d4a633d0475af888b2a06942df56fd5bbcc05713fd0a037511505a65db91/1968-07-03.pdf#page=4"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        1968 report
+                      </a>
+                      .
+                    </>
+                  )}{' '}
+                  Crown, entrance and glazing are approximate.
+                </p>
+              )}
               {displayed.kind === 'building' && (
                 <p className="mt-1 text-xs">
-                  Estimated floor area {buildingEnvelope(displayed).gfa.toLocaleString()} m² · excludes
-                  balconies and roof amenities
+                  Estimated floor area {buildingEnvelope(displayed).gfa.toLocaleString()} m² ·{' '}
+                  {isTower(displayed)
+                    ? 'pod only, excludes the shaft and spire'
+                    : 'excludes balconies and roof amenities'}
                 </p>
               )}
             </div>
@@ -554,7 +709,7 @@ export function DesignCreator({
           </div>
         )}
         <fieldset hidden={!!comparison} className="min-w-0 space-y-3" disabled={busy || !!comparison}>
-          {onUpdatePark && (
+          {onUpdatePark && !parcel && (
             <p className="text-sm">
               Editing this park in place. To change its size, start a copy from Create park.
             </p>
@@ -591,7 +746,7 @@ export function DesignCreator({
               </select>
             </label>
           )}
-          {!editing && settings && (
+          {!editing && (settings || isTower(d)) && (
             <label className={label}>
               Design name
               <input
@@ -609,7 +764,7 @@ export function DesignCreator({
                 {brief && <p className="break-words text-slate-700">{brief}</p>}
                 <p>
                   Rotate the preview to inspect each side.
-                  {mode === 'revise' ? ' Choose Circle & edit to change one part.' : ''}
+                  {mode === 'revise' && isSculpted(d) ? ' Choose Circle & edit to change one part.' : ''}
                 </p>
               </div>
             )}
@@ -626,7 +781,7 @@ export function DesignCreator({
                       ? quick || start
                         ? 'Like the photo, but only 10 storeys tall'
                         : '6 storeys, 48 × 34 m, mixed-use garden court, pale brick and timber eaves'
-                      : '40 × 36 m park, 12 trees, 4 benches, loop, pavilion'
+                      : '40 × 36 m garden with curved paths, freeform beds and a pond'
                   }
                   onChange={(e) => setBrief(e.target.value)}
                 />
@@ -751,7 +906,9 @@ export function DesignCreator({
             </div>
             <StudioSuggestion
               start={start}
+              sizeEdited={sizeEdited}
               fixedFootprint={!!onUpdatePark}
+              parcel={parcel}
               review={review}
               onReady={setMode}
               sampling={sampling}
@@ -782,7 +939,7 @@ export function DesignCreator({
               }}
             />
           </div>
-          {quick && generated && !editing && (
+          {quick && generated && !editing && !isTower(d) && (
             <button
               type="button"
               className="block text-sm font-bold text-teal-900 underline"
@@ -791,7 +948,7 @@ export function DesignCreator({
               {newPrompt ? 'Back to model' : 'Create a new version from a description'}
             </button>
           )}
-          {!editing && (
+          {!editing && !isTower(d) && (
             <button
               type="button"
               className="block text-sm font-bold text-teal-900 underline"
@@ -801,11 +958,11 @@ export function DesignCreator({
               {manual ? 'Hide manual controls' : 'Edit settings manually · free'}
             </button>
           )}
-          {settings && !editing && (
+          {settings && !editing && !isTower(d) && (
             <>
               <div className="grid grid-cols-3 gap-2">
-                {number('Width (m)', 'width', limits[kind].width)}
-                {number('Depth (m)', 'depth', limits[kind].depth)}
+                {!parcel && number('Width (m)', 'width', limits[kind].width)}
+                {!parcel && number('Depth (m)', 'depth', limits[kind].depth)}
                 {d.kind === 'building'
                   ? number('Storeys', 'storeys', limits.building.storeys)
                   : number('Path (m)', 'pathWidth', limits.park.pathWidth)}
@@ -911,19 +1068,12 @@ export function DesignCreator({
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-2">
-                    {select('Centre', 'centre', layouts)}
-                    {select('Paths', 'path', ['loop', 'cross'])}
+                    {select('Centre', 'centre', [...layouts, ...waterFeatures])}
+                    {select('Paths', 'path', paths)}
                     {number('Trees', 'trees', limits.park.trees)}
                     {number('Benches', 'benches', limits.park.benches)}
                   </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={d.beds}
-                      onChange={(e) => edit({ beds: e.target.checked })}
-                    />
-                    Flower beds
-                  </label>
+                  <LandscapeControls park={d} edit={edit} />
                 </>
               )}
               <div className="flex flex-wrap items-center gap-2">
@@ -972,7 +1122,7 @@ export function DesignCreator({
                 disabled={!valid || busy}
                 onClick={() => void submit()}
               >
-                {onUpdatePark ? 'Update park' : 'Place ' + kind}
+                {onUpdatePark && initial ? 'Update park' : 'Place ' + kind}
               </button>
             </div>
           )}

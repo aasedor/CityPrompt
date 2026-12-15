@@ -188,6 +188,86 @@ it('sends one marked view and an isolated revision instruction without running r
   expect(data.has('reverse')).toBe(false);
 });
 
+it('respects a manual size and opting out of reference lookup on upgraded servers', async () => {
+  get.mockResolvedValue({
+    data: { ...rate, building_match: true, sculpt_available: true, public_credits: true },
+  });
+  post.mockRejectedValueOnce(new Error('test'));
+  render(
+    <StudioSuggestion
+      projectId="one"
+      start
+      sizeEdited
+      design={defaults.building}
+      brief="Build my house"
+      photos={[new File(['photo'], 'home.jpg')]}
+      apply={vi.fn()}
+      setBusy={vi.fn()}
+      compare={vi.fn()}
+    />,
+  );
+  fireEvent.click(await screen.findByLabelText(/Find more views/));
+  fireEvent.click(screen.getByRole('button', { name: /up to 40 credits/ }));
+  await screen.findByRole('alert');
+  const data = post.mock.calls[0][1] as FormData;
+  expect(data.has('estimate')).toBe(false);
+  expect(data.has('research')).toBe(false);
+  expect(data.has('reverse')).toBe(false);
+  expect(data.getAll('photos')).toHaveLength(1);
+});
+
+it('opts into a detailed tower request with a visible lookup choice and without imposing the starter block', async () => {
+  get.mockResolvedValue({
+    data: { ...rate, building_match: true, sculpt_available: true, public_credits: true },
+  });
+  const tower = {
+    ...defaults.building,
+    form: 'observation tower',
+    reference: 'calgary-tower',
+    width: 28,
+    depth: 28,
+    storeys: 4,
+    roof: 'flat',
+    balconies: false,
+    cladding: 'smooth',
+    tower: {
+      height: 190.8,
+      base: 20.12,
+      neck: 9.45,
+      pod: 27.13,
+      deck: 155,
+      glass: '#3c4956',
+      band: '#c5372a',
+    },
+  };
+  post.mockResolvedValue({ data: { design: tower, charged: 19 } });
+  const onResult = vi.fn();
+  render(
+    <StudioSuggestion
+      projectId="one"
+      start
+      design={defaults.building}
+      brief="Build the Calgary Tower"
+      photos={[new File(['source'], 'tower.jpg')]}
+      apply={vi.fn()}
+      setBusy={vi.fn()}
+      compare={vi.fn()}
+      onResult={onResult}
+    />,
+  );
+  expect(await screen.findByLabelText(/Find more views/)).toBeChecked();
+  expect(screen.getByText(/Estimate storeys/)).toBeVisible();
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: /up to 40 credits/ }));
+  await waitFor(() => expect(onResult).toHaveBeenCalledWith({ ...tower, name: 'Calgary Tower' }, 19));
+  const data = post.mock.calls[0][1] as FormData;
+  expect(data.get('building_match')).toBe('true');
+  expect(data.get('estimate')).toBe('width,depth,storeys');
+  expect(data.get('research')).toBe('true');
+  expect(data.has('reverse')).toBe(false);
+  expect(data.getAll('photos')).toHaveLength(1);
+});
+
 it('uses the typed storey count and keeps image sharing, lookup and reverse lookup separate', async () => {
   get.mockResolvedValue({
     data: { ...rate, sculpt_available: true, research_available: true, reverse_available: true },

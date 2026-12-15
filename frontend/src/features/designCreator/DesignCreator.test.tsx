@@ -2,8 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { parkFrame } from './parkFrame';
 import { DesignCreator } from './DesignCreator';
 import { defaults, type ParkPlan } from './design';
+import { defaultLandscape } from './landscape';
 import { PlacementPalette } from '../pickPlace/PlacementPalette';
 import { api, modelLibraryApi } from '@/services/api';
 import type { SiteZone } from '@/types';
@@ -32,6 +34,79 @@ afterEach(() => {
   vi.unstubAllEnvs();
   localStorage.clear();
   vi.clearAllMocks();
+});
+
+it('uploads a photo, reviews the Calgary Tower, and sends the measured form for placement', async () => {
+  const p = props();
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      enabled: true,
+      public_credits: true,
+      funded: true,
+      building_match: true,
+      sculpt_available: true,
+      revision_available: true,
+      maximum: 40,
+      pending: 0,
+      available: 100,
+      model: 'gpt-6.3-astra',
+    },
+  });
+  const tower = {
+    ...defaults.building,
+    form: 'observation tower',
+    reference: 'calgary-tower',
+    width: 28,
+    depth: 28,
+    storeys: 4,
+    roof: 'flat',
+    balconies: false,
+    cladding: 'smooth',
+    tower: {
+      height: 190.8,
+      deck: 155,
+      base: 20.12,
+      neck: 9.45,
+      pod: 27.13,
+      band: '#c33628',
+      glass: '#394652',
+    },
+  };
+  vi.mocked(api.post).mockResolvedValueOnce({ data: { design: tower, charged: 15 } });
+  vi.mocked(referenceColours).mockResolvedValue(['#c33628']);
+  const urls = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:tower');
+  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  try {
+    render(<DesignCreator {...p} kind="building" />);
+    const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
+    await userEvent.upload(
+      screen.getByLabelText('Reference photos'),
+      new File(['tower'], 'tower.jpg', { type: 'image/jpeg' }),
+    );
+    expect(
+      await screen.findByRole('checkbox', { name: /Find more views of this public building/ }),
+    ).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Describe your building'), {
+      target: { value: 'Build the Calgary Tower' },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText(/4 pod levels · 190.8 m high/)).toBeVisible();
+    expect(screen.getByLabelText('Design name')).toHaveValue('Calgary Tower');
+    expect(screen.queryByText(/Circle & edit/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'operator' })).toHaveAttribute(
+      'href',
+      'https://www.calgarytower.com/architecture',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Place building' }));
+    await waitFor(() => expect(p.onBuilding).toHaveBeenCalled());
+    expect(vi.mocked(modelLibraryApi.importGlb).mock.calls[0][5]).toEqual({
+      ...tower,
+      name: 'Calgary Tower',
+    });
+  } finally {
+    urls.mockRestore();
+    revoke.mockRestore();
+  }
 });
 
 it('keeps both creators behind the switch and preserves Import building', () => {
@@ -87,26 +162,34 @@ it('starts a funded creator with just the reference, brief and submit, with no d
   expect(api.post).not.toHaveBeenCalled();
 });
 
-it.each(['building', 'park'] as const)('keeps a new %s blank while checking credits and if offline', async (kind) => {
-  vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'));
-  render(<DesignCreator {...props()} kind={kind} />);
-  expect(screen.getByText('Checking credits…')).toBeVisible();
-  expect(screen.queryByText('3D preview')).toBeNull();
-  expect(await screen.findByText(/Could not check credits/)).toBeVisible();
-  expect(screen.queryByText('3D preview')).toBeNull();
-  expect(screen.queryByText('Place ' + kind)).toBeNull();
-  expect(screen.queryByLabelText('Building form')).toBeNull();
-  expect(screen.queryByLabelText('Design name')).toBeNull();
-  fireEvent.click(screen.getByText(/Edit settings manually/));
-  expect(screen.getByText('3D preview')).toBeVisible();
-  expect(api.post).not.toHaveBeenCalled();
-});
+it.each(['building', 'park'] as const)(
+  'keeps a new %s blank while checking credits and if offline',
+  async (kind) => {
+    vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'));
+    render(<DesignCreator {...props()} kind={kind} />);
+    expect(screen.getByText('Checking credits…')).toBeVisible();
+    expect(screen.queryByText('3D preview')).toBeNull();
+    expect(await screen.findByText(/Could not check credits/)).toBeVisible();
+    expect(screen.queryByText('3D preview')).toBeNull();
+    expect(screen.queryByText('Place ' + kind)).toBeNull();
+    expect(screen.queryByLabelText('Building form')).toBeNull();
+    expect(screen.queryByLabelText('Design name')).toBeNull();
+    fireEvent.click(screen.getByText(/Edit settings manually/));
+    expect(screen.getByText('3D preview')).toBeVisible();
+    expect(api.post).not.toHaveBeenCalled();
+  },
+);
 
 it('distinguishes a site cap from the signed-in user’s balance', async () => {
   vi.mocked(api.get).mockResolvedValueOnce({
     data: {
-      enabled: true, public_credits: true, sculpt_available: true, funded: false,
-      maximum: 40, pending: 0, available: 250,
+      enabled: true,
+      public_credits: true,
+      sculpt_available: true,
+      funded: false,
+      maximum: 40,
+      pending: 0,
+      available: 250,
     },
   });
   render(<DesignCreator {...props()} kind="building" />);
@@ -118,13 +201,102 @@ it('distinguishes a site cap from the signed-in user’s balance', async () => {
   expect(api.post).not.toHaveBeenCalled();
 });
 
+it.each([true, false])(
+  'finds public garden views on submit, honouring the research choice (%s)',
+  async (useResearch) => {
+    const p = props();
+    const quote = {
+      enabled: true,
+      park_generation: true,
+      park_landscape: true,
+      park_research_available: true,
+      public_credits: true,
+      model: 'gpt-6.3-astra',
+      funded: true,
+      maximum: 40,
+      pending: 0,
+      available: 100,
+    };
+    vi.mocked(api.get).mockResolvedValue({ data: quote });
+    const park = {
+      ...defaults.park,
+      landscape: { ...defaultLandscape, hedge: 'border' },
+      path: 'curved',
+      centre: 'pool',
+    };
+    const research = {
+      checked: 2,
+      landmark: 'Public Garden',
+      views: [{ view: 'water', feature: 'Low coping', source: 'https://example.org/garden' }],
+      check: 'Kept a round pool.',
+    };
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { design: park, charged: 10, research: useResearch ? research : undefined },
+    });
+    vi.mocked(referenceColours).mockResolvedValue(['#c6ecac']);
+    const urls = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:garden');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    try {
+      render(<DesignCreator {...p} kind="park" />);
+      const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
+      expect(screen.queryByText(/Find more views/)).toBeNull();
+      const file = new File(['fixture'], 'garden.jpg', { type: 'image/jpeg' });
+      await userEvent.upload(screen.getByLabelText('Reference photos'), file);
+      const lookup = await screen.findByRole('checkbox', { name: /Find more views of this public park/ });
+      expect(lookup).toBeChecked();
+      if (!useResearch) fireEvent.click(lookup);
+      fireEvent.change(screen.getByLabelText('Describe your park'), {
+        target: { value: 'A pool with curved paths' },
+      });
+      expect(api.post).not.toHaveBeenCalled();
+      fireEvent.click(submit);
+      expect(await screen.findByText('Review your model')).toBeVisible();
+      const sent = vi.mocked(api.post).mock.calls[0][1] as FormData;
+      expect(sent.get('landscape')).toBe('true');
+      expect(sent.has('research')).toBe(useResearch);
+      expect(sent.has('reverse')).toBe(false);
+      expect(sent.getAll('photos')).toHaveLength(1);
+      if (useResearch) {
+        expect(screen.getByText(/Likely match · Public Garden/)).toBeVisible();
+        fireEvent.click(screen.getByText('Sources and design notes'));
+        expect(screen.getByText('water source')).toHaveAttribute('href', 'https://example.org/garden');
+      }
+      fireEvent.click(screen.getByText(/Edit settings manually/));
+      fireEvent.click(screen.getByText('Shape planting beds'));
+      fireEvent.change(screen.getByLabelText('Bed radius'), { target: { value: '72' } });
+      fireEvent.change(screen.getByLabelText('Hedge height in centimetres'), { target: { value: '87' } });
+      fireEvent.click(screen.getByText('Place park'));
+      expect(p.onPark).toHaveBeenCalledExactlyOnceWith({
+        ...park,
+        landscape: {
+          ...park.landscape,
+          hedgeHeight: 87,
+          outline: [72, ...defaultLandscape.outline.slice(1)],
+        },
+      });
+      expect(api.post).toHaveBeenCalledTimes(1);
+    } finally {
+      urls.mockRestore();
+      revoke.mockRestore();
+    }
+  },
+);
+
 it('submits a park photo and brief directly, then places only the reviewed result', async () => {
   const p = props();
   const quote = {
-    enabled: true, park_generation: true, public_credits: true, funded: true, maximum: 40,
-    pending: 0, available: 100, resets: '2027-01-01',
+    enabled: true,
+    park_generation: true,
+    public_credits: true,
+    funded: true,
+    maximum: 40,
+    pending: 0,
+    available: 100,
+    resets: '2027-01-01',
   };
-  vi.mocked(api.get).mockResolvedValueOnce({ data: quote }).mockResolvedValueOnce({ data: { ...quote, available: 91 } });
+  vi.mocked(api.get)
+    .mockResolvedValueOnce({ data: quote })
+    .mockResolvedValueOnce({ data: { ...quote, available: 91 } });
   const park = { ...defaults.park, width: 50, depth: 38, trees: 8 };
   vi.mocked(api.post).mockResolvedValueOnce({ data: { design: park, charged: 9 } });
   vi.mocked(referenceColours).mockResolvedValue(['#c6ecac']);
@@ -138,7 +310,9 @@ it('submits a park photo and brief directly, then places only the reviewed resul
     expect(screen.queryByLabelText('Centre')).toBeNull();
     const file = new File(['fixture'], 'park.jpg', { type: 'image/jpeg' });
     await userEvent.upload(screen.getByLabelText('Reference photos'), file);
-    fireEvent.change(screen.getByLabelText('Describe your park'), { target: { value: '50 by 38 m, 8 trees' } });
+    fireEvent.change(screen.getByLabelText('Describe your park'), {
+      target: { value: '50 by 38 m, 8 trees' },
+    });
     expect(screen.queryByText('3D preview')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(submit);
@@ -148,6 +322,8 @@ it('submits a park photo and brief directly, then places only the reviewed resul
     const sent = vi.mocked(api.post).mock.calls[0][1] as FormData;
     expect(sent.getAll('photos')).toHaveLength(1);
     expect(sent.has('sculpt')).toBe(false);
+    expect(sent.has('landscape')).toBe(false);
+    expect(JSON.parse(String(sent.get('design')))).not.toHaveProperty('landscape');
     expect(JSON.parse(String(sent.get('design')))).toMatchObject({ width: 50, depth: 38 });
     expect(p.onPark).not.toHaveBeenCalled();
     expect(screen.queryByText('Undo change')).toBeNull();
@@ -185,6 +361,26 @@ it('requires deliberate confirmation and imports the reviewed building once', as
     undefined,
     expect.objectContaining({ storeys: 6, width: 30, depth: 18, use: 'office' }),
   );
+});
+
+it('retains independent planting areas on device and applies their outline edits to the chosen bed only', () => {
+  const p = props();
+  const park = { ...(defaults.park as ParkPlan), landscape: defaultLandscape, path: 'curved' as const };
+  render(<DesignCreator {...p} initial={park} kind="park" />);
+  fireEvent.click(screen.getByText('Shape planting beds'));
+  fireEvent.click(screen.getByText('Shape each area separately'));
+  fireEvent.change(screen.getByLabelText('Planting area'), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText('Bed radius'), { target: { value: '32' } });
+  fireEvent.click(screen.getByText('Save on device'));
+  cleanup();
+  render(<DesignCreator {...p} kind="park" />);
+  fireEvent.change(screen.getByLabelText(/Start from a saved/), { target: { value: '0' } });
+  fireEvent.click(screen.getByText('Place park'));
+  const saved = p.onPark.mock.calls[0][0].landscape.outline;
+  expect(saved).toHaveLength(32);
+  expect(saved[0]).toBe(32);
+  expect(saved.slice(16, 24)).toEqual(defaultLandscape.outline);
+  expect(api.post).not.toHaveBeenCalled();
 });
 
 it('reopens a device design for its project, with no model upload or duplicate placement', () => {
@@ -327,6 +523,82 @@ it.each(['building', 'park'] as const)(
     expect(p.onPark).not.toHaveBeenCalled();
   },
 );
+
+it('starts from a drawn site and saves only after reviewing the park', async () => {
+  const p = props(),
+    draw = vi.fn(),
+    save = vi.fn();
+  const first = render(<DesignCreator {...p} kind="park" onDrawPark={draw} />);
+  fireEvent.click(screen.getByRole('button', { name: /Draw park boundary/ }));
+  expect(draw).toHaveBeenCalledOnce();
+  expect(p.onPark).not.toHaveBeenCalled();
+  first.unmount();
+  const parcel = parkFrame([
+    [-114, 51],
+    [-113.999, 51],
+    [-113.999, 51.0004],
+    [-113.9996, 51.0006],
+    [-114, 51.0005],
+  ]);
+  if (typeof parcel === 'string') throw Error(parcel);
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      enabled: true,
+      public_credits: true,
+      park_generation: true,
+      park_landscape: true,
+      park_research_available: true,
+      maximum: 40,
+      available: 100,
+      pending: 0,
+      funded: true,
+    },
+  });
+  const design = {
+    ...defaults.park,
+    width: Math.round(parcel.width),
+    depth: Math.round(parcel.depth),
+    centre: 'pool',
+    landscape: defaultLandscape,
+  };
+  vi.mocked(api.post).mockResolvedValueOnce({ data: { design, charged: 13 } });
+  parcel.site = {
+    paths: [
+      [
+        [-30, 0],
+        [-20, 0],
+      ],
+    ],
+    approaches: [],
+    blocks: [],
+  };
+  render(<DesignCreator {...p} kind="park" onUpdatePark={save} parcel={parcel} />);
+  const submit = await screen.findByRole('button', { name: /Submit · up to/ });
+  expect(screen.queryByText('Place park')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Describe your park'), {
+    target: { value: 'Formal garden with a pool' },
+  });
+  fireEvent.click(submit);
+  const place = await screen.findByRole('button', { name: 'Place park' });
+  const data = vi.mocked(api.post).mock.calls[0][1] as FormData;
+  expect(JSON.parse(String(data.get('park_context')))).toEqual({
+    paths: [
+      [
+        [-30, 0],
+        [-20, 0],
+      ],
+    ],
+    blocks: [],
+    gates: [],
+  });
+  const ring = JSON.parse(String(data.get('park_outline')));
+  expect(ring).toHaveLength(5);
+  expect(Math.max(...ring.flat().map(Math.abs))).toBeLessThan(50);
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(place);
+  await waitFor(() => expect(save).toHaveBeenCalledWith(design));
+  expect(p.onPark).not.toHaveBeenCalled();
+});
 
 it('edits a placed park in place and keeps the footprint fixed', async () => {
   const p = props(),

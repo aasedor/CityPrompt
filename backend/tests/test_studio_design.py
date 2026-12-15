@@ -59,6 +59,33 @@ def test_measurements_and_limits():
             checked_building(json.dumps({**building, **changes}), measured)
 
 
+def test_outline_park_reopens_without_changing_legacy_rectangle_rules():
+    from app.services.studio_design import check_studio_revision
+
+    def ring(points):
+        return [[x / 111320, y / 111320] for x, y in points]
+
+    props = {"studio_park_outline": True, "studio_design": park}
+    corners = ring([(0, 0), (65, 0), (65, 28), (30, 28), (30, 52), (0, 52)])
+    validate_studio_zone("green_space", props, corners + [corners[0]])
+    validate_studio_zone("green_space", props, corners[:3])
+    check_studio_revision(props, {**props, "studio_design": {**park, "trees": 6}})
+    with pytest.raises(ValueError):
+        check_studio_revision(props, {"studio_design": park})
+    for invalid in (
+        [(0, 0), (50, 0), (50, 6), (0, 6)],
+        [(0, 0), (55, 40), (0, 40), (50, 0)],
+        [(0, 0), (250, 0), (250, 80)],
+        [(0, 0), (40, 0), (40, 40), (40, 40)],
+    ):
+        with pytest.raises(ValueError):
+            validate_studio_zone("green_space", props, ring(invalid))
+    with pytest.raises(ValueError):
+        validate_studio_zone("green_space", {"studio_design": park}, corners)
+    with pytest.raises(ValueError):
+        validate_studio_zone("green_space", {"studio_park_outline": True}, corners)
+
+
 def test_park_placement_and_rotation():
     ring = [[x / 111320, y / 111320] for x, y in [(0, 0), (0, 42), (-36, 42), (-36, 0)]]
     props = {"studio_design": park}

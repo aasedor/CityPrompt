@@ -179,7 +179,8 @@ describe('StudentPlanningReport', () => {
       schedule_notes: ['Check the mapped district.'],
     } });
     render(<StudentPlanningReport projectId="project-1" getSelections={collect} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Request report' }));
+    await screen.findByText(/Your first report will capture/);
+    fireEvent.click(screen.getByRole('button', { name: 'Request report' }));
     expect(await screen.findByRole('table', { name: 'Building schedule' })).toHaveTextContent('13 storeys');
     expect(screen.getByRole('table', { name: 'Park schedule' })).toHaveTextContent('Tennis court');
     expect(screen.getByRole('table', { name: 'Street schedule' })).toHaveTextContent('Collector');
@@ -191,14 +192,17 @@ describe('StudentPlanningReport', () => {
   it('attaches site map evidence before requesting the report', async () => {
     const evidence = { boundary_coordinates: [[0, 0], [1, 0], [0, 1]], sources: [] };
     render(<StudentPlanningReport projectId="project-1" getPolicyMapEvidence={async () => evidence} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Request report' }));
+    await screen.findByText(/Your first report will capture/);
+    fireEvent.click(screen.getByRole('button', { name: 'Request report' }));
     await waitFor(() => expect(studentReportsApi.create).toHaveBeenCalledWith('project-1', undefined, undefined, evidence));
   });
 
   it('does not submit old map evidence after switching projects', async () => {
     const pending = deferred<{ boundary_coordinates: number[][]; sources: [] }>();
     const view = render(<StudentPlanningReport projectId="project-1" getPolicyMapEvidence={() => pending.promise} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Request report' }));
+    await screen.findByText(/Your first report will capture/);
+    fireEvent.click(screen.getByRole('button', { name: 'Request report' }));
+    expect(screen.getByRole('button', { name: 'Preparing…' })).toBeDisabled();
     view.rerender(<StudentPlanningReport projectId="project-2" />);
     await act(async () => pending.resolve({ boundary_coordinates: [], sources: [] }));
     expect(studentReportsApi.create).not.toHaveBeenCalled();

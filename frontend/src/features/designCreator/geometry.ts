@@ -1,10 +1,21 @@
 import * as T from 'three';
+import type { ParkFrame } from './parkFrame';
+import { fittedPark, landscapedPark, waterColour } from './landscapeGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { type Design, type ParkPlan, type BuildingPlan, isSculpted, validDesign, buildingEnvelope } from './design';
+import {
+  type Design,
+  type ParkPlan,
+  type BuildingPlan,
+  isSculpted,
+  isTower,
+  validDesign,
+  buildingEnvelope,
+} from './design';
 import { elevations, timberEaves } from './elevations';
 import { gardenCourt } from './gardenCourt';
 import { sculpture } from './sculpture';
 import { finishFor, masonry, soffit } from './finishes';
+import { observationTower } from './observationTower';
 
 // All dimensions in metres, Y up, front towards +Z. One draw call per finish.
 const ink = '#263842',
@@ -43,7 +54,15 @@ export class Parts {
         geo,
         color.startsWith('@') && design.version === 2
           ? finishFor(color, geo, design)
-          : new T.MeshStandardMaterial({ color, roughness: color === glass ? 0.25 : 0.83 }),
+          : new T.MeshStandardMaterial({
+              color,
+              roughness:
+                design.kind === 'park' && design.landscape && color === waterColour
+                  ? 0.16
+                  : color === glass
+                    ? 0.25
+                    : 0.83,
+            }),
       );
       mesh.castShadow = mesh.receiveShadow = true;
       root.add(mesh);
@@ -53,6 +72,7 @@ export class Parts {
 }
 
 function building(p: Parts, d: BuildingPlan) {
+  if (isTower(d)) return observationTower(p, d);
   if (isSculpted(d)) return sculpture(p, d);
   if (d.version === 2 && d.form === 'garden court') return gardenCourt(p, d);
   const w = d.width,
@@ -197,6 +217,7 @@ function roof(
 }
 
 function park(p: Parts, d: ParkPlan) {
+  if (d.landscape) return landscapedPark(p, d, d.landscape, (radius) => parkCentre(p, d, radius));
   const w = d.width,
     l = d.depth,
     r = d.pathWidth,
@@ -210,7 +231,12 @@ function park(p: Parts, d: ParkPlan) {
       p.box(d.colour, cx * side, 0.045, 0, r, 0.04, cz * 2 + r);
       p.box(d.colour, 0, 0.05, cz * side, cx * 2 + r, 0.04, r);
     }
-  p.drum(d.centre === 'lawn' ? '#9abe72' : d.colour, 0, 0.065, 0, 4.6, 0.05);
+  parkCentre(p, d);
+  legacyPlanting(p, d, cx, cz);
+}
+
+function parkCentre(p: Parts, d: ParkPlan, radius = 4.6) {
+  p.drum(d.centre === 'lawn' ? '#9abe72' : d.colour, 0, 0.065, 0, radius, 0.05);
   if (d.centre === 'fountain') {
     p.drum('#b0aba2', 0, 0.36, 0, 2.8, 0.54);
     p.drum('#429ba7', 0, 0.64, 0, 2.55, 0.045);
@@ -232,6 +258,12 @@ function park(p: Parts, d: ParkPlan) {
       p.box('#1a807e', x, 0.61, 0, 0.56, 0.1, 0.4);
     }
   }
+}
+
+function legacyPlanting(p: Parts, d: ParkPlan, cx: number, cz: number) {
+  const w = d.width,
+    l = d.depth,
+    r = d.pathWidth;
   for (let i = 0; i < d.trees; i++) {
     const k = Math.floor(i / 4),
       side = i % 4,
@@ -278,10 +310,11 @@ function park(p: Parts, d: ParkPlan) {
       }
 }
 
-export function designModel(d: Design) {
+export function designModel(d: Design, parcel?: ParkFrame) {
   if (!validDesign(d)) throw new Error('Check the design dimensions and options.');
   const parts = new Parts();
-  if (d.kind === 'park') park(parts, d);
+  if (d.kind === 'park' && parcel) fittedPark(parts, d, parcel, (r) => parkCentre(parts, d, r));
+  else if (d.kind === 'park') park(parts, d);
   else building(parts, d);
   return parts.finish(d);
 }
