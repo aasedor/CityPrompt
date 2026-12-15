@@ -205,6 +205,9 @@ jobs:
           VITE_GOOGLE_MAPS_API_KEY: test-maps-key
           VITE_MAPBOX_TOKEN: pk.test-mapbox-token
           VITE_CLAUDE_FIVE_TRIAL: "true"
+          VITE_DESIGN_CREATOR: "1"
+          VITE_SHADOW_STUDY: "1"
+          VITE_BEFORE_AFTER: "1"
         run: npm run build
 
       - name: Validate archetype assets

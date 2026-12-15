@@ -27,12 +27,16 @@ for (const [filename, minimumSaving] of [
 ]) {
   test(`${filename}: production transport reduces bundle size without changing catalogue values`, async () => {
     const path = resolve('src', filename), source = readFileSync(path, 'utf8');
-    const module = linkModule(packedCatalogue().transform('', path).code);
+    const module = linkModule((await packedCatalogue().transform('', path)).code);
     const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
     assert.deepEqual(decoded.default, JSON.parse(source));
     const minified = await minify(module, { module: true, compress: { passes: 3 } });
     const runtime = await import(`data:text/javascript;base64,${Buffer.from(minified.code).toString('base64')}`);
     assert.deepEqual(runtime.default, JSON.parse(source));
+    // Enforce headroom against the previous best Z85 profile as well as base64.
+    if (filename === 'data/buildingArchetypes.json') {
+      assert.ok(module.length < packCatalogue(source, { encoding: 'auto' }).length - 15000);
+    }
     assert.ok(module.length < packCatalogue(source).length - minimumSaving, 'Recover bundle space through lossless transport, retaining every catalogue field');
   });
 }
@@ -97,7 +101,7 @@ for (const relative of [
   test(`${relative}: combined handoff metadata packs without changing any field`, async () => {
     const path = resolve('src', relative);
     const source = readFileSync(path, 'utf8');
-    const transformed = packedCatalogue().transform('', path);
+    const transformed = await packedCatalogue().transform('', path);
     assert.notEqual(transformed, null);
     const module = linkModule(transformed.code);
     const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
@@ -132,7 +136,7 @@ test('extracted static registries preserve every original transport fact and ren
 test('fixed public-realm packing preserves exact review gates, variants and native placement', async () => {
   const path = resolve('src/data/publicRealmRelease20261023.json');
   const source = readFileSync(path, 'utf8');
-  const transformed = packedCatalogue().transform('', path);
+  const transformed = await packedCatalogue().transform('', path);
   assert.notEqual(transformed, null);
   const module = linkModule(transformed.code);
   const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
@@ -145,7 +149,7 @@ test('generated building packing preserves all entries and the exact ready-only 
   const source = readFileSync(path, 'utf8');
   const referenceCode = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
   const reference = await import(`data:text/javascript,${encodeURIComponent(referenceCode)}`);
-  const transformed = packedCatalogue().transform('', path);
+  const transformed = await packedCatalogue().transform('', path);
   assert.notEqual(transformed, null);
   const module = linkModule(transformed.code);
   const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
@@ -166,7 +170,7 @@ for (const filename of ['peopleCatalogue.json', 'inclusivePeopleCatalogue.json',
   test(`${filename}: production People packing preserves exact models, wardrobe and image locks`, async () => {
     const path = resolve('src/features/people', filename);
     const source = readFileSync(path, 'utf8');
-    const transformed = packedCatalogue().transform('', path);
+    const transformed = await packedCatalogue().transform('', path);
     assert.notEqual(transformed, null);
     const module = linkModule(transformed.code);
     const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
@@ -179,7 +183,7 @@ for (const filename of ['streetManual.json', 'nativeStreetModuleBounds.json', 'n
   test(`${filename}: production packing preserves every street rule and exact geometric bound`, async () => {
     const path = resolve('src/data', filename);
     const source = readFileSync(path, 'utf8');
-    const transformed = packedCatalogue().transform('', path);
+    const transformed = await packedCatalogue().transform('', path);
     assert.notEqual(transformed, null);
     const module = linkModule(transformed.code);
     const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
@@ -205,7 +209,7 @@ test('packing creates smaller street output without regressing the previous buil
 test('the production traffic-safety catalogue preserves all variants and placement contracts in a compact module', async () => {
   const filename = resolve('src/features/parks/trafficSafetyCatalogue.json');
   const source = readFileSync(filename, 'utf8');
-  const transformed = packedCatalogue().transform('', filename);
+  const transformed = await packedCatalogue().transform('', filename);
   assert.notEqual(transformed, null);
   const module = linkModule(transformed.code);
   const decoded = await import(`data:text/javascript,${encodeURIComponent(module)}`);
@@ -224,18 +228,18 @@ for (const filename of ['buildingArchetypes.json', 'openSpaceArchetypes.json', '
   });
 }
 
-test('only explicitly registered catalogue modules are packed; other plugin data is preserved', () => {
+test('only explicitly registered catalogue modules are packed; other plugin data is preserved', async () => {
   const plugin = packedCatalogue();
   assert.equal(plugin.apply, 'build');
   assert.equal(plugin.enforce, 'post');
-  assert.equal(plugin.transform('', '/app/src/data/future-unregistered.json'), null);
-  assert.equal(plugin.transform('', '/app/src/data/buildingArchetypes.json?raw'), null);
-  assert.notEqual(plugin.transform('', resolve('src/data/archetypeReferenceAvailability.json')), null);
-  assert.notEqual(plugin.transform('', resolve('src/data/legoFamilySignatures.json')), null);
-  assert.notEqual(plugin.transform('', resolve('src/data/validationCatalogue.json')), null);
-  assert.notEqual(plugin.transform('', resolve('src/features/parks/recoveredDetails.json')), null);
-  assert.notEqual(plugin.transform('', resolve('src/features/zoningCatalogue/buildingPrograms.json')), null);
-  assert.equal(plugin.transform('', '/app/src/features/parks/recoveredDetails.json?raw'), null);
+  assert.equal(await plugin.transform('', '/app/src/data/future-unregistered.json'), null);
+  assert.equal(await plugin.transform('', '/app/src/data/buildingArchetypes.json?raw'), null);
+  assert.notEqual(await plugin.transform('', resolve('src/data/archetypeReferenceAvailability.json')), null);
+  assert.notEqual(await plugin.transform('', resolve('src/data/legoFamilySignatures.json')), null);
+  assert.notEqual(await plugin.transform('', resolve('src/data/validationCatalogue.json')), null);
+  assert.notEqual(await plugin.transform('', resolve('src/features/parks/recoveredDetails.json')), null);
+  assert.notEqual(await plugin.transform('', resolve('src/features/zoningCatalogue/buildingPrograms.json')), null);
+  assert.equal(await plugin.transform('', '/app/src/features/parks/recoveredDetails.json?raw'), null);
 });
 
 

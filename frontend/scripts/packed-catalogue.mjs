@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { zlibAsync } from '@gfx/zopfli';
 import { encodeZ85, decodeZ85, Z85_ALPHABET } from './z85-codec.mjs';
 
 const DATA_CATALOGUES = /\/src\/data\/(?:buildingArchetypes|openSpaceArchetypes|streetPathArchetypes|nativeParks|nativeStreetPilots|nativeBridgePilots|nativeBridgeRelease|archetypeReferenceAvailability|legoFamilySignatures|validationCatalogue|buildingWalkDoors|cataloguePresentation|classroomExpansion|streetManual|nativeStreetModuleBounds|publicRealmRelease20261023)\.json$/;
@@ -19,16 +20,38 @@ const SHARED_Z85 = 'virtual:cityprompt-catalogue-z85';
  * megabytes of JSON into JavaScript object literals. Three already ships this
  * small inflater; no additional browser dependency or network request is needed. */
 export function packCatalogue(source, { encoding = 'base64' } = {}) {
+  return catalogueModule(compress(canonicalBytes(source)), encoding);
+}
+
+function canonicalBytes(source) {
   JSON.parse(source); // Reject invalid JSON before emitting a browser module.
   // Strip whitespace only outside strings. Re-stringifying parsed objects loses
   // signed zero, which occurs in authored model offsets and must round-trip.
   const canonical = source.replace(/("(?:\\.|[^"\\])*")|\s+/g, (_match, quoted) => quoted ?? '');
-  const bytes = Buffer.from(canonical, 'utf8');
+  return Buffer.from(canonical, 'utf8');
+}
+
+function compress(bytes) {
   // A fixed set of build-time profiles handles both geometry recipes and prose.
   // Only the smallest stream ships; browser decoding and authored bytes stay exact.
-  const packed = [8, 6, 9, 7, 5, 4, 3, 2, 1]
+  return [8, 6, 9, 7, 5, 4, 3, 2, 1]
     .flatMap(memLevel => [0, 1].map(strategy => deflateSync(bytes, { level: 9, memLevel, strategy })))
     .reduce((a, b) => b.length < a.length ? b : a);
+}
+
+// Only the build pays for Zopfli. It emits the same zlib stream format that
+// the existing browser decoder reads. Limit the extra work to large inputs.
+async function packForBuild(source) {
+  const bytes = canonicalBytes(source);
+  let packed = compress(bytes);
+  if (bytes.length >= 128 * 1024) {
+    const candidate = await zlibAsync(bytes, { numiterations: 3 });
+    if (candidate.length < packed.length) packed = Buffer.from(candidate);
+  }
+  return catalogueModule(packed, 'auto');
+}
+
+function catalogueModule(packed, encoding) {
   let decoder = `const bytes = Uint8Array.from(atob(${JSON.stringify(packed.toString('base64'))}), character => character.charCodeAt(0));`;
   let decoderImport = '';
   if (encoding === 'z85' || encoding === 'auto') {
@@ -92,15 +115,15 @@ export function packedCatalogue() {
     resolveId(id) {
       return id === SHARED_Z85 ? fileURLToPath(new URL('./z85-codec.mjs', import.meta.url)) : null;
     },
-    transform(_code, id) {
+    async transform(_code, id) {
       const filename = id.replaceAll('\\', '/');
       if (filename.endsWith('/src/features/pickPlace/publishedBuildingAssets.ts')) {
         return { code: packPublishedBuildingCatalogue(readFileSync(id, 'utf8')), map: null };
       }
       if (!DATA_CATALOGUES.test(filename) && !FEATURE_CATALOGUES.test(filename) && !HANDOFF_CATALOGUES.test(filename) && !STATIC_METADATA.test(filename)) return null;
       const source = readFileSync(id, 'utf8');
-      return { code: packCatalogue(filename.endsWith('/src/data/classroomStarter.json')
-        ? productionStarter(source) : source, { encoding: 'auto' }), map: null };
+      return { code: await packForBuild(filename.endsWith('/src/data/classroomStarter.json')
+        ? productionStarter(source) : source), map: null };
     },
   };
 }
