@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from PIL import Image
 from sqlalchemy import select
 
-from app.models.models import ApiUsageLog
+from app.models.models import ApiUsageLog, User
 from app.services import studio_interpreter as ai, studio_landmarks as landmarks
 from app.services.studio_design import checked_building, studio_floor_area
 from tests import test_render_attempts
@@ -78,6 +78,7 @@ async def test_public_tower_research_and_floor_count(isolated, monkeypatch):
         assert "Build the" not in str(row.metadata_)
     lookup, generation = [c.args[0] for c in dispatch.await_args_list]
     assert "Calgary Tower" in str(lookup) and "Build the" not in str(lookup)
+    assert lookup["tools"][0]["image_settings"]["max_results"] == 3
     assert generation["reasoning"]["effort"] == "medium"
     assert 1600 <= generation["max_output_tokens"] <= 3000
     content = generation["input"][0]["content"]
@@ -158,6 +159,62 @@ async def test_expensive_search_stops_before_generation_and_releases_student_cre
         assert dispatch.await_count == 1
         row = await db.scalar(select(ApiUsageLog))
         assert row.status == "refunded_pending"
+
+
+@pytest.mark.parametrize(
+    ("brief", "name", "confident", "estimate", "tokens", "use_profile"),
+    [
+        ("Build the Calgary Tower", "Calgary Tower, Calgary", True, "width,depth,storeys", 7850, True),
+        ("Build the Calgary Tower", "Calgary Tower, Calgary", False, "width,depth,storeys", 7850, False),
+        ("Build the Calgary Tower", "CN Tower, Toronto", True, "width,depth,storeys", 7850, False),
+        ("Calgary Tower but shorter", "Calgary Tower", True, "width,depth,storeys", 7850, False),
+        ("Build the Calgary Tower", "Calgary Tower", True, "width,depth", 7850, False),
+        ("Build the Calgary Tower", "Calgary Tower", True, "width,depth,storeys", 30000, False),
+    ],
+)
+async def test_search_budget_measured_profile(
+    isolated, monkeypatch, brief, name, confident, estimate, tokens, use_profile
+):
+    f = isolated
+    public_settings(monkeypatch, f.user)
+    # Replay the cost of an actual high-context image search, including the cache write.
+    stub = provider(
+        {"landmark": name, "confident": confident},
+        {
+            "input_tokens": tokens,
+            "output_tokens": 50,
+            "input_tokens_details": {"cache_write_tokens": 4670},
+        },
+    )
+    body = stub.json()
+    body["output"].append({"type": "web_search_call", "status": "completed", "results": []})
+    dispatch = AsyncMock(side_effect=[httpx.Response(200, request=stub.request, json=body)])
+    monkeypatch.setattr(ai, "dispatch", dispatch)
+    download = AsyncMock()
+    monkeypatch.setattr(ai.refs, "download_views", download)
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        args = (db, user, f.project.id, uuid.uuid4(), json.dumps(detailed), brief, [photo()], 40)
+        options = dict(sculpt=True, building_match=True, research=True, estimate=estimate)
+        if use_profile:
+            answer = await ai.interpret(*args, **options)
+            assert answer["charged"] == 17 and user.render_credits == 983
+            assert answer["design"]["tower"]["height"] == 190.8
+            assert answer["design"]["reference"] == "calgary-tower"
+            assert answer["research"]["views"] == [] and answer["research"]["checked"] == 0
+            assert "published" in answer["research"]["check"]
+            row = await db.scalar(select(ApiUsageLog))
+            assert row.status == "charged" and row.credits_used == 17
+            assert row.metadata_["provider_cost_tenths_micro_usd"] == 841400
+            with pytest.raises(HTTPException) as duplicate:
+                await ai.interpret(*args, **options)
+            assert duplicate.value.status_code == 409
+        else:
+            with pytest.raises(HTTPException, match="too little"):
+                await ai.interpret(*args, **options)
+            assert user.render_credits == 1000
+        assert dispatch.await_count == 1
+        download.assert_not_awaited()
 
 
 async def test_photo_only_when_search_unsupported(isolated, monkeypatch):

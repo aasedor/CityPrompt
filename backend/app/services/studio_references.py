@@ -107,7 +107,9 @@ def discovery_request(model, photo, hints, *, park=False, building_match=False):
                 "type": "web_search",
                 "search_context_size": "low",
                 "search_content_types": ["image", "text"],
-                "image_settings": {"max_results": MAX_VIEWS, "caption": True},
+                # Extra image results consume input tokens before the design call.
+                # Leave more of the shared quote for high-detail building geometry.
+                "image_settings": {"max_results": 3 if building_match else MAX_VIEWS, "caption": True},
             }
         ],
         "max_tool_calls": 1,

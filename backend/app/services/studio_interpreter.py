@@ -360,6 +360,36 @@ async def dispatch(payload):
         )
 
 
+async def finish_measured_tower(db, row, design, name, lookup_cost):
+    """The brief and recognition agree. Bill only for the lookup, without a second model call."""
+    idea = landmarks.observation(design.model_dump(include=LOCKED), None, calgary=True)
+    audit = dict(
+        landmark=name,
+        checked=0,
+        views=[],
+        dimension_sources=["https://www.calgarytower.com/architecture"],
+        check=(
+            "The photo match and request agree. CityPrompt used published measurements "
+            "and standard daytime finishes. The entrance is approximate. "
+            "Only the search was charged."
+        ),
+    )
+    row.metadata_ = {
+        **row.metadata_,
+        "provider_cost_tenths_micro_usd": lookup_cost,
+        "measured_profile": idea.reference,
+    }
+    row.task_id = row.metadata_["search_id"]
+    row.status = "charged"
+    row.credits_used = math.ceil(lookup_cost / 50_000)
+    await studio_budget.finish_design(db, row)
+    return {
+        "design": idea.model_dump(exclude_none=True),
+        "charged": row.credits_used,
+        "research": audit,
+    }
+
+
 async def interpret(
     db,
     user,
@@ -559,6 +589,10 @@ async def interpret(
                 row.output_tokens = lookup_usage["output_tokens"]
                 # Reserve room for the high-detail image, references and the final structured answer.
                 if lookup_cost > maximum * 50_000 - (1_240_000 if building_match else 800_000):
+                    if calgary and calls == 1 and lookup_cost <= maximum * 50_000:
+                        name, _ = refs.candidates(lookup)
+                        if landmarks.calgary_request(name):
+                            return await finish_measured_tower(db, row, design, name, lookup_cost)
                     row.status = "overrun" if lookup_cost > maximum * 50_000 else "refunded_pending"
                     row.credits_used = 0 if row.status == "overrun" else math.ceil(lookup_cost / 50_000)
                     await studio_budget.finish_design(db, row)

@@ -54,7 +54,11 @@ def guide(estimate, calgary):
 
 
 def observation(locked, spec, calgary):
-    tower = spec.tower
+    # A confirmed exact match can also use the measured profile without
+    # spending another call on finish selection. Never guess other buildings.
+    if spec is None and not calgary:
+        raise ValueError("Missing observation tower design")
+    tower = spec.tower if spec else None
     if calgary:
         # Never infer the shaft from the number of floors or vice versa.
         tower = TowerProfile(
@@ -66,7 +70,7 @@ def observation(locked, spec, calgary):
             **locked,
             "tower": tower,
             "reference": "calgary-tower" if calgary else "concept",
-            "colour": spec.volumes[0].colour,
+            "colour": spec.volumes[0].colour if spec else "#bbb6ab",
             "form": "observation tower",
             "roof": "flat",
             "balconies": False,
