@@ -39,7 +39,7 @@ test('production roster closes all ten bridge dependencies while unrelated pendi
   assert.ok(!held.dependencies.some(dep=>dep.id==='public:held-bridge.glb'));
 });
 
-test('the exact bridge release uses the existing catalogue codec', () => {
+test('the exact bridge release uses the existing catalogue codec', async () => {
   const path = fileURLToPath(new URL('../src/data/nativeBridgeRelease.json',import.meta.url));
-  assert.ok(packedCatalogue().transform('',path));
+  assert.ok(await packedCatalogue().transform('',path));
 });
