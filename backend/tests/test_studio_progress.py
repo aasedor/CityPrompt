@@ -69,9 +69,7 @@ async def test_ownership_and_compact_bow_match(isolated, monkeypatch):  # noqa: 
     config = public_settings(monkeypatch, f.user)
     monkeypatch.setattr(api, "get_settings", lambda: config)
     # Elevated permissions in someone else's project must not enable automatic imports.
-    monkeypatch.setattr(
-        api, "check_project_permission", AsyncMock(return_value="owner")
-    )
+    monkeypatch.setattr(api, "check_project_permission", AsyncMock(return_value="owner"))
     lookup = provider(
         {"landmark": "The Bow, Calgary", "confident": True},
         {

@@ -348,9 +348,18 @@ export function DesignCreator({
     imported.current = { design: d, model };
     if (frame.current)
       try {
-        const canvas = await renderedCanvas(frame.current, d);
-        if (!canvas) return model;
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        let blob: Blob | null = null;
+        try {
+          const { buildingPortrait } = await import('./buildingPortrait');
+          blob = await buildingPortrait(d);
+        } catch {
+          // Low-memory devices may not support a separate WebGL context.
+        }
+        if (!blob || blob.size > 2 * 1024 * 1024) {
+          const canvas = await renderedCanvas(frame.current, d);
+          if (!canvas) return model;
+          blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        }
         if (blob && blob.size <= 2 * 1024 * 1024) {
           const data = new FormData();
           data.append('file', blob, 'design.png');

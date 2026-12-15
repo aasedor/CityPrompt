@@ -276,11 +276,7 @@ def requested_art(brief):
         re.I,
     )
     if animal:
-        return (
-            "goat statue"
-            if (animal[1] or animal[2]).lower() == "goat"
-            else "stag statue"
-        )
+        return "goat statue" if (animal[1] or animal[2]).lower() == "goat" else "stag statue"
     return None
 
 
@@ -681,7 +677,9 @@ async def interpret(
                         compact = True
                         audit["dimension_sources"] = measurements
                         audit["landmark"], _ = refs.candidates(lookup)
-                        audit["check"] = "Used your photo and published measurements. Extra views did not fit the quote."
+                        audit["check"] = (
+                            "Used your photo and published measurements. Extra views did not fit the quote."
+                        )
                         payload["instructions"] += " Use at most two volumes to describe the main form."
                 if not compact and remaining < (1_240_000 if building_match else 800_000):
                     if calgary and calls == 1 and lookup_cost <= maximum * 50_000:
