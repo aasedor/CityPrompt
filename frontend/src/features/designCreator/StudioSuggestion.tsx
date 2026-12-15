@@ -34,6 +34,7 @@ type Quote = {
   reverse_available?: boolean;
 };
 type Research = {
+  garden_sources?: string[];
   dimension_sources?: string[];
   landmark: string;
   checked: number;
@@ -44,6 +45,7 @@ type Props = {
   start?: boolean;
   sizeEdited?: boolean;
   fixedFootprint?: boolean;
+  parcel?: import('./parkFrame').ParkFrame;
   onReady?: (mode: 'manual' | 'generate' | 'revise') => void;
   onResult?: (d: Design, charge: number) => void;
   editing?: boolean;
@@ -114,6 +116,7 @@ export function StudioSuggestion({
   start,
   sizeEdited,
   fixedFootprint,
+  parcel,
   design,
   brief,
   projectId,
@@ -283,6 +286,11 @@ export function StudioSuggestion({
         if (estimated.length) data.append('estimate', estimated.join(','));
       }
       if (landscape) data.append('landscape', 'true');
+      if (landscape && parcel)
+        data.append(
+          'park_outline',
+          JSON.stringify(parcel.ring.map((p) => p.map((v) => Number(v.toFixed(3))))),
+        );
       if (research) data.append('research', 'true');
       if (!landscape && research && google && quote.reverse_available) data.append('reverse', 'true');
       selected.forEach((file, i) => data.append('photos', file, 'photo-' + (i + 1)));
@@ -373,7 +381,7 @@ export function StudioSuggestion({
       {!editing && researchInfo && (
         <div className="rounded-lg border border-teal-200 bg-white p-2 text-xs">
           <strong>
-            {researchInfo.views.length
+            {researchInfo.views.length || (design.kind === 'park' && researchInfo.landmark)
               ? 'Likely match · ' + researchInfo.landmark
               : researchInfo.dimension_sources?.length || isTower(design)
                 ? 'No additional photos used'
@@ -399,6 +407,16 @@ export function StudioSuggestion({
                 · {v.feature}
               </p>
             ))}
+            {researchInfo.garden_sources?.map(
+              (url, i) =>
+                url.startsWith('https://') && (
+                  <p className="mt-1" key={url}>
+                    <a className="font-semibold underline" target="_blank" rel="noreferrer" href={url}>
+                      Garden reference {i + 1} · text
+                    </a>
+                  </p>
+                ),
+            )}
             {researchInfo.dimension_sources?.map(
               (url, i) =>
                 url.startsWith('https://') && (

@@ -3,6 +3,7 @@
 import base64
 import json
 import math
+import re
 import uuid
 from io import BytesIO
 
@@ -26,6 +27,7 @@ from app.services.studio_design import (
     LandscapedPark,
     LandscapeSpec,
     ParkPlot,
+    check_park_outline,
 )
 
 MAX_CREDITS = 40
@@ -110,6 +112,7 @@ def request_body(
     suggest_form=False,
     sculpt=False,
     landscape=False,
+    park_outline=None,
     building_match=False,
     estimate=frozenset(),
     calgary=False,
@@ -179,7 +182,16 @@ def request_body(
             "lower left, each starting at the right of its own bed. Hedge scroll creates "
             "paired boxwood volutes, border follows the outline and topiary adds clipped spires. "
             "Hedge height is in centimetres. Use boxed for citrus in planters. Colour is paving in hex. "
-            "Program counts and user requests override inferred features. Only return the specified fields."
+            "Program counts and user requests override inferred features. A tree-lined walk needs actual trees, "
+            "including for boxed specimens. Use 16 to 24 for an avenue unless a quantity is specified. "
+            "Only return the specified fields."
+        )
+    if park_outline:
+        instructions += (
+            " Use the drawn site below instead of nominal template dimensions. Distances are in metres, "
+            "x right, z down. Allow space for walks, perimeter trees and seating. The editor fits the "
+            "design to these edges. A loop circles the central garden on this site. "
+            f"Local perimeter: {json.dumps(park_outline)}."
         )
     if sculpt:
         schema = (refs.MatchedSpec if building_match else SculptureSpec).model_json_schema()
@@ -246,6 +258,7 @@ def proposed_design(
     suggest_form=False,
     sculpt=False,
     landscape=False,
+    brief="",
     building_match=False,
     estimate=frozenset(),
     calgary=False,
@@ -276,6 +289,13 @@ def proposed_design(
                 audit.update(refs.review(reviewed, *references))
             result = reviewed.model_dump(exclude={"views", "check"})
         spec = LandscapeSpec.model_validate(result)
+        # A valid zero can still contradict an explicit request for a double row.
+        # Honour exclusions and numeric quantities. Never add trees on an unprompted site.
+        if not spec.trees and re.search(r"\btree[- ]lined\b|\b(?:avenue|rows?) of trees\b", brief, re.I):
+            if not re.search(
+                r"\b(?:no|avoid|omit|without|remove|zero|don't|not|exclude|fewer)\b|\d+\s+trees?\b", brief, re.I
+            ):
+                spec.trees = max(16, design.trees)
         return LandscapedPark.model_validate({**design.model_dump(include=LOCKED), **spec.model_dump()})
     if sculpt:
         if not isinstance(design, DetailedBuilding) or suggest_form:
@@ -404,6 +424,7 @@ async def interpret(
     suggest_form=False,
     sculpt=False,
     landscape=False,
+    park_outline=None,
     building_match=False,
     estimate="",
     research=False,
@@ -446,6 +467,18 @@ async def interpret(
         isinstance(design, LandscapedPark) and not landscape
     ):
         raise HTTPException(422, "Use landscape generation for parks only, without reverse search.")
+    outline = None
+    if park_outline is not None:
+        if not landscape or len(park_outline) > 2048:
+            raise HTTPException(422, "A drawn outline is only supported for landscape designs.")
+        try:
+            outline = TypeAdapter(list[tuple[float, float]]).validate_json(park_outline, strict=True)
+            check_park_outline(outline)
+            # Allow only relative, centred coordinates, never pass raw form text to the model.
+            if any(abs(min(axis) + max(axis)) > 0.01 for axis in zip(*outline)):
+                raise ValueError
+        except ValueError as exc:
+            raise HTTPException(422, "Check the drawn park outline before generating.") from exc
     if (sculpt and (suggest_form or not isinstance(design, DetailedBuilding))) or (
         isinstance(design, SculptedBuilding) and not sculpt
     ):
@@ -486,6 +519,7 @@ async def interpret(
         suggest_form=suggest_form,
         sculpt=sculpt,
         landscape=landscape,
+        park_outline=outline,
         building_match=building_match,
         estimate=estimate,
         calgary=calgary,
@@ -606,6 +640,11 @@ async def interpret(
                     candidates = [v for v in candidates if v.image not in photos]
                 references = (landmark, candidates)
                 refs.add_views(payload, *references, park=landscape, building_match=building_match)
+                if landscape and not candidates:
+                    name, _ = refs.candidates(lookup)
+                    if name:
+                        audit["landmark"] = name
+                        audit["garden_sources"] = refs.add_garden_context(payload, lookup, name)
                 if building_match:
                     audit["dimension_sources"] = refs.add_dimensions(payload, lookup)
         if building_match:
@@ -651,6 +690,7 @@ async def interpret(
             suggest_form=suggest_form,
             sculpt=sculpt,
             landscape=landscape,
+            brief=brief,
             building_match=building_match,
             estimate=estimate,
             calgary=calgary,

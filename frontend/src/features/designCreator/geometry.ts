@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { landscapedPark, waterColour } from './landscapeGeometry';
+import type { ParkFrame } from './parkFrame';
+import { fittedPark, landscapedPark, waterColour } from './landscapeGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   type Design,
@@ -71,7 +72,7 @@ export class Parts {
 }
 
 function building(p: Parts, d: BuildingPlan) {
-  if (isTower(d)) return observationTower(p,d);
+  if (isTower(d)) return observationTower(p, d);
   if (isSculpted(d)) return sculpture(p, d);
   if (d.version === 2 && d.form === 'garden court') return gardenCourt(p, d);
   const w = d.width,
@@ -309,10 +310,11 @@ function legacyPlanting(p: Parts, d: ParkPlan, cx: number, cz: number) {
       }
 }
 
-export function designModel(d: Design) {
+export function designModel(d: Design, parcel?: ParkFrame) {
   if (!validDesign(d)) throw new Error('Check the design dimensions and options.');
   const parts = new Parts();
-  if (d.kind === 'park') park(parts, d);
+  if (d.kind === 'park' && parcel) fittedPark(parts, d, parcel, (r) => parkCentre(parts, d, r));
+  else if (d.kind === 'park') park(parts, d);
   else building(parts, d);
   return parts.finish(d);
 }

@@ -1,4 +1,6 @@
 import parkCatalogue from '@/data/openSpaceArchetypes.json';
+import { placedParkFrame } from '../designCreator/parkFrame';
+import { parkLayout } from '../designCreator/parkLayout';
 import { validDesign } from '../designCreator/design';
 import type { SiteZone } from '@/types';
 import { resolveParkGroundGuideFit } from '@/components/viewer/globe/parkGroundTexture';
@@ -93,7 +95,12 @@ export function parkPlanningFacts({ zone, asset, district, calgary = false, neig
   const area = planningAreaM2(zone.coordinates);
   const reference = !asset ? referenceParks.get(String(zone.properties?.green_space_archetype_id ?? '')) : undefined;
   const design=zone.properties?.studio_design;
-  const studio=validDesign(design)&&design.kind==='park'?design:null;
+  const recipe=validDesign(design)&&design.kind==='park'?design:null;
+  const frame=placedParkFrame(zone.coordinates,zone.properties?.studio_park_outline);
+  const fit=recipe&&frame?parkLayout(recipe,frame):undefined;
+  const studio=recipe&&fit?{...recipe,trees:fit.trees.length,benches:fit.seats.length,
+    beds:recipe.beds&&fit.beds.length>0,path:recipe.path==='loop'&&!fit.loop?'cross':recipe.path,
+    landscape:fit.beds.length?recipe.landscape:undefined}:recipe;
   const type = studio?studio.name:neighbourhood ? 'Neighbourhood park' : asset ? parkTypes[asset.calgaryGuide.groupId] : reference?.title;
   const size = Number.isFinite(area) && area > 0 ? `${quantityNumber.format(area)} m²` : undefined;
   const dimensions = zone.coordinates.length>=3 ? parkOutlineDimensions(zone.coordinates) : undefined;

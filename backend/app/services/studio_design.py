@@ -317,9 +317,38 @@ class LandscapedPark(LandscapeSpec, ParkPlot):
 PARKS = TypeAdapter(StudioPark | LandscapedPark)
 
 
+def check_park_outline(points):
+    """Shared metric checks for a saved footprint and a local creator brief."""
+    from shapely.geometry import Polygon
+
+    if not 3 <= len(points) <= 32 or not all(math.isfinite(v) for p in points for v in p):
+        raise ValueError("Draw a park with 3 to 32 corners.")
+    polygon = Polygon(points)
+    if (
+        not polygon.is_valid
+        or polygon.area < 200
+        or any(math.dist(a, b) < 0.249 for a, b in zip(points, points[1:] + points[:1]))
+    ):
+        raise ValueError("Draw a simple park outline of at least 200 square metres.")
+    # Use the same longest edge and tie tolerance as the local preview.
+    length = angle = 0.0
+    for (x, y), (u, v) in zip(points, points[1:] + points[:1]):
+        if math.hypot(u - x, v - y) > length + 0.01:
+            length, angle = math.hypot(u - x, v - y), math.atan2(v - y, u - x)
+    c, s = math.cos(angle), math.sin(angle)
+    xs = [x * c + y * s for x, y in points]
+    ys = [y * c - x * s for x, y in points]
+    if math.hypot(max(xs) - min(xs), max(ys) - min(ys)) > 220.01 or polygon.buffer(-5.24).is_empty:
+        raise ValueError("Use a site with a clear central garden at least 10.5 m wide and a diagonal up to 220 m.")
+
+
 def validate_studio_zone(zone_type, properties, coordinates):
     props = properties or {}
     design = props.get("studio_design")
+    if "studio_park_outline" in props and (
+        props["studio_park_outline"] is not True or zone_type != "green_space" or design is None
+    ):
+        raise ValueError("Use a fitted outline with a park design only.")
     if design is None:
         return
     try:
@@ -335,7 +364,16 @@ def validate_studio_zone(zone_type, properties, coordinates):
         park = PARKS.validate_python(design)
     except ValidationError as exc:
         raise ValueError("Check the dimensions and options in the design creator.") from exc
-    # A park can move or rotate. Reshaping its parcel would detach it from the paths.
+    if props.get("studio_park_outline"):
+        ring = list(coordinates)
+        if len(ring) > 3 and ring[0][:2] == ring[-1][:2]:
+            ring.pop()
+        if not 3 <= len(ring) <= 32 or any(len(p) < 2 or not (-180 <= p[0] <= 180 and -90 <= p[1] <= 90) for p in ring):
+            raise ValueError("Invalid park coordinates.")
+        east = 111320 * math.cos(math.radians(sum(p[1] for p in ring) / len(ring)))
+        check_park_outline([((p[0] - ring[0][0]) * east, (p[1] - ring[0][1]) * 111320) for p in ring])
+        return
+    # Existing rectangular parks keep their original dimensional contract.
     ring = list(coordinates)
     if len(ring) == 5 and ring[0][:2] == ring[-1][:2]:
         ring.pop()
@@ -418,6 +456,8 @@ def check_studio_revision(previous: dict, current: dict):
     """A building is a frozen import. A park can change contents within its original plot."""
     old = previous.get("studio_design")
     new = current.get("studio_design")
+    if previous.get("studio_park_outline") != current.get("studio_park_outline"):
+        raise ValueError("Place a new park to change its footprint type.")
     if old is None and new is None:
         return
     if not isinstance(old, dict) or not isinstance(new, dict) or old.get("kind") != new.get("kind"):

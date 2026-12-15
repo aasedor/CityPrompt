@@ -23,6 +23,8 @@ import {
   type Design,
   type ParkPlan,
 } from './design';
+import { parkLayout } from './parkLayout';
+import type { ParkFrame } from './parkFrame';
 import { exportDesign, Preview } from './preview';
 import { referenceColours, samplePatch } from './reference';
 import { LandscapeControls } from './LandscapeControls';
@@ -31,6 +33,8 @@ import { StudioSuggestion, suggestionChanges, suggestionLabels, suggestionValue 
 
 type Props = {
   initial?: Design;
+  parcel?: ParkFrame;
+  onDrawPark?: () => void;
   onUpdatePark?: (design: ParkPlan) => Promise<void>;
   kind: Design['kind'];
   projectId: string;
@@ -178,12 +182,23 @@ export function DesignCreator({
   onPark,
   onBuilding,
   initial,
+  parcel,
+  onDrawPark,
   onUpdatePark,
 }: Props) {
   const user = useAuthStore((s) => s.user?.id);
   const key = 'cityprompt:creator:v1:' + user + ':' + projectId + ':' + kind;
   const [saved, setSaved] = useState(() => (user ? load(key) : []));
-  const [d, set] = useState<Design>(() => ({ ...(initial ?? defaults[kind]) }));
+  const [d, set] = useState<Design>(() => {
+    const base = initial ?? defaults[kind];
+    if (!initial && base.kind === 'park' && parcel) {
+      // Keep the reusable recipe within the existing rectangular template limits.
+      // The actual fitted site is measured and rendered from the drawn polygon.
+      const size = (v: number) => Math.max(24, Math.min(90, Math.round(v)));
+      return { ...base, width: size(parcel.width), depth: size(parcel.depth), landscape: defaultLandscape };
+    }
+    return { ...base };
+  });
   const [brief, setBrief] = useState('');
   const [message, say] = useState('');
   const [error, fail] = useState('');
@@ -218,6 +233,13 @@ export function DesignCreator({
   const start = !manual && source === 'blank' && !comparison;
   const [suggested, showSuggested] = useState(true);
   const displayed = (suggested && comparison) || d;
+  const fit = useMemo(
+    () =>
+      parcel && displayed.kind === 'park' && validDesign(displayed)
+        ? parkLayout(displayed, parcel)
+        : undefined,
+    [displayed, parcel],
+  );
   const originalFocus = useRef<HTMLElement | null>(null);
   const compareButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -308,7 +330,11 @@ export function DesignCreator({
       const list = uniqueDesigns([d, ...load(key)]);
       localStorage.setItem(key, JSON.stringify(list));
       setSaved(list);
-      say('Saved on this device. Placing the design also saves it in this project.');
+      say(
+        parcel
+          ? 'Saved the design on this device. Place or update the park to save its drawn boundary in this project.'
+          : 'Saved on this device. Placing the design also saves it in this project.',
+      );
       fail('');
     } catch {
       fail('Browser storage is unavailable. Place the design to keep it with your project.');
@@ -337,7 +363,7 @@ export function DesignCreator({
     fail('');
     say('Preparing your 3D model…');
     try {
-      const file = await exportDesign(d);
+      const file = parcel ? await exportDesign(d, parcel) : await exportDesign(d);
       if (download) {
         const link = document.createElement('a');
         link.href = URL.createObjectURL(file);
@@ -387,7 +413,7 @@ export function DesignCreator({
       title={
         comparison
           ? 'Compare designs'
-          : onUpdatePark
+          : onUpdatePark && initial
             ? 'Edit park'
             : kind === 'park'
               ? 'Create a park'
@@ -395,6 +421,30 @@ export function DesignCreator({
       }
       onClose={close}
     >
+      {kind === 'park' && onDrawPark && start && !photos.length && !brief && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-slate-900">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onDrawPark}
+            className="rounded-lg bg-slate-900 px-4 py-2 font-bold text-white"
+          >
+            Draw park boundary on map
+          </button>
+          <p className="mt-2">
+            Draw your site first, then add a photo and description. Skip this step for a rectangular park.
+          </p>
+        </div>
+      )}
+      {parcel && (
+        <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
+          <strong>
+            Drawn park · {Math.round(parcel.area).toLocaleString()} m² · {parcel.ring.length} corners
+          </strong>
+          <br />
+          Your layout will fit the outline. AI receives its shape in metres without map coordinates.
+        </p>
+      )}
       <div className="grid gap-5 text-slate-900 md:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0 md:sticky md:top-16 md:self-start">
           {comparison && (
@@ -452,7 +502,13 @@ export function DesignCreator({
               )}
             </div>
           ) : valid ? (
-            <Preview design={displayed} frame={frame} onMark={editing ? setMark : undefined} busy={busy} />
+            <Preview
+              parcel={parcel}
+              design={displayed}
+              frame={frame}
+              onMark={editing ? setMark : undefined}
+              busy={busy}
+            />
           ) : (
             <div className="rounded-xl bg-amber-50 p-6 text-amber-950" role="alert">
               {isCourt(d) && !fitsCourt(d)
@@ -498,7 +554,9 @@ export function DesignCreator({
           {valid && !editing && !start && (
             <div className="mt-3 rounded-xl bg-slate-100 p-3 text-sm" aria-live="polite">
               <p className="font-bold">
-                {d.width} × {d.depth} m · {(d.width * d.depth).toLocaleString()} m²{' '}
+                {parcel
+                  ? Math.round(parcel.area).toLocaleString() + ' m² fitted'
+                  : d.width + ' × ' + d.depth + ' m · ' + (d.width * d.depth).toLocaleString() + ' m²'}{' '}
                 {d.kind === 'park' ? 'park' : 'plot'}
               </p>
               <p>
@@ -508,13 +566,24 @@ export function DesignCreator({
                     heightOf(displayed).toFixed(1) +
                     ' m high · ' +
                     displayed.use
-                  : displayed.trees +
+                  : (fit?.trees.length ?? displayed.trees) +
                     ' trees · ' +
-                    displayed.benches +
+                    (fit?.seats.length ?? displayed.benches) +
                     ' benches · ' +
                     displayed.pathWidth +
                     ' m paths'}
               </p>
+              {fit && displayed.kind === 'park' && (
+                <p>
+                  {fit.beds.length} planting areas · {fit.walks.length} paths{fit.loop ? ' and a loop' : ''}.
+                  {fit.trees.length < displayed.trees ||
+                  fit.seats.length < displayed.benches ||
+                  (displayed.path === 'loop' && !fit.loop) ||
+                  (displayed.beds && !fit.beds.length)
+                    ? ' Some features were reduced to keep paths and edges clear.'
+                    : ''}
+                </p>
+              )}
               {isTower(displayed) && (
                 <p className="mt-1 text-xs">
                   Observation tower · {displayed.tower.pod} m pod diameter ·{' '}
@@ -597,7 +666,7 @@ export function DesignCreator({
           </div>
         )}
         <fieldset hidden={!!comparison} className="min-w-0 space-y-3" disabled={busy || !!comparison}>
-          {onUpdatePark && (
+          {onUpdatePark && !parcel && (
             <p className="text-sm">
               Editing this park in place. To change its size, start a copy from Create park.
             </p>
@@ -796,6 +865,7 @@ export function DesignCreator({
               start={start}
               sizeEdited={sizeEdited}
               fixedFootprint={!!onUpdatePark}
+              parcel={parcel}
               review={review}
               onReady={setMode}
               sampling={sampling}
@@ -848,8 +918,8 @@ export function DesignCreator({
           {settings && !editing && !isTower(d) && (
             <>
               <div className="grid grid-cols-3 gap-2">
-                {number('Width (m)', 'width', limits[kind].width)}
-                {number('Depth (m)', 'depth', limits[kind].depth)}
+                {!parcel && number('Width (m)', 'width', limits[kind].width)}
+                {!parcel && number('Depth (m)', 'depth', limits[kind].depth)}
                 {d.kind === 'building'
                   ? number('Storeys', 'storeys', limits.building.storeys)
                   : number('Path (m)', 'pathWidth', limits.park.pathWidth)}
@@ -1009,7 +1079,7 @@ export function DesignCreator({
                 disabled={!valid || busy}
                 onClick={() => void submit()}
               >
-                {onUpdatePark ? 'Update park' : 'Place ' + kind}
+                {onUpdatePark && initial ? 'Update park' : 'Place ' + kind}
               </button>
             </div>
           )}

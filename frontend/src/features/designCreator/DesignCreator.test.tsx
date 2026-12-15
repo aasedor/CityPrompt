@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { parkFrame } from './parkFrame';
 import { DesignCreator } from './DesignCreator';
 import { defaults, type ParkPlan } from './design';
 import { defaultLandscape } from './landscape';
@@ -161,26 +162,34 @@ it('starts a funded creator with just the reference, brief and submit, with no d
   expect(api.post).not.toHaveBeenCalled();
 });
 
-it.each(['building', 'park'] as const)('keeps a new %s blank while checking credits and if offline', async (kind) => {
-  vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'));
-  render(<DesignCreator {...props()} kind={kind} />);
-  expect(screen.getByText('Checking credits…')).toBeVisible();
-  expect(screen.queryByText('3D preview')).toBeNull();
-  expect(await screen.findByText(/Could not check credits/)).toBeVisible();
-  expect(screen.queryByText('3D preview')).toBeNull();
-  expect(screen.queryByText('Place ' + kind)).toBeNull();
-  expect(screen.queryByLabelText('Building form')).toBeNull();
-  expect(screen.queryByLabelText('Design name')).toBeNull();
-  fireEvent.click(screen.getByText(/Edit settings manually/));
-  expect(screen.getByText('3D preview')).toBeVisible();
-  expect(api.post).not.toHaveBeenCalled();
-});
+it.each(['building', 'park'] as const)(
+  'keeps a new %s blank while checking credits and if offline',
+  async (kind) => {
+    vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'));
+    render(<DesignCreator {...props()} kind={kind} />);
+    expect(screen.getByText('Checking credits…')).toBeVisible();
+    expect(screen.queryByText('3D preview')).toBeNull();
+    expect(await screen.findByText(/Could not check credits/)).toBeVisible();
+    expect(screen.queryByText('3D preview')).toBeNull();
+    expect(screen.queryByText('Place ' + kind)).toBeNull();
+    expect(screen.queryByLabelText('Building form')).toBeNull();
+    expect(screen.queryByLabelText('Design name')).toBeNull();
+    fireEvent.click(screen.getByText(/Edit settings manually/));
+    expect(screen.getByText('3D preview')).toBeVisible();
+    expect(api.post).not.toHaveBeenCalled();
+  },
+);
 
 it('distinguishes a site cap from the signed-in user’s balance', async () => {
   vi.mocked(api.get).mockResolvedValueOnce({
     data: {
-      enabled: true, public_credits: true, sculpt_available: true, funded: false,
-      maximum: 40, pending: 0, available: 250,
+      enabled: true,
+      public_credits: true,
+      sculpt_available: true,
+      funded: false,
+      maximum: 40,
+      pending: 0,
+      available: 250,
     },
   });
   render(<DesignCreator {...props()} kind="building" />);
@@ -276,10 +285,18 @@ it.each([true, false])(
 it('submits a park photo and brief directly, then places only the reviewed result', async () => {
   const p = props();
   const quote = {
-    enabled: true, park_generation: true, public_credits: true, funded: true, maximum: 40,
-    pending: 0, available: 100, resets: '2027-01-01',
+    enabled: true,
+    park_generation: true,
+    public_credits: true,
+    funded: true,
+    maximum: 40,
+    pending: 0,
+    available: 100,
+    resets: '2027-01-01',
   };
-  vi.mocked(api.get).mockResolvedValueOnce({ data: quote }).mockResolvedValueOnce({ data: { ...quote, available: 91 } });
+  vi.mocked(api.get)
+    .mockResolvedValueOnce({ data: quote })
+    .mockResolvedValueOnce({ data: { ...quote, available: 91 } });
   const park = { ...defaults.park, width: 50, depth: 38, trees: 8 };
   vi.mocked(api.post).mockResolvedValueOnce({ data: { design: park, charged: 9 } });
   vi.mocked(referenceColours).mockResolvedValue(['#c6ecac']);
@@ -293,7 +310,9 @@ it('submits a park photo and brief directly, then places only the reviewed resul
     expect(screen.queryByLabelText('Centre')).toBeNull();
     const file = new File(['fixture'], 'park.jpg', { type: 'image/jpeg' });
     await userEvent.upload(screen.getByLabelText('Reference photos'), file);
-    fireEvent.change(screen.getByLabelText('Describe your park'), { target: { value: '50 by 38 m, 8 trees' } });
+    fireEvent.change(screen.getByLabelText('Describe your park'), {
+      target: { value: '50 by 38 m, 8 trees' },
+    });
     expect(screen.queryByText('3D preview')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(submit);
@@ -504,6 +523,62 @@ it.each(['building', 'park'] as const)(
     expect(p.onPark).not.toHaveBeenCalled();
   },
 );
+
+it('starts from a drawn site and saves only after reviewing the park', async () => {
+  const p = props(),
+    draw = vi.fn(),
+    save = vi.fn();
+  const first = render(<DesignCreator {...p} kind="park" onDrawPark={draw} />);
+  fireEvent.click(screen.getByRole('button', { name: /Draw park boundary/ }));
+  expect(draw).toHaveBeenCalledOnce();
+  expect(p.onPark).not.toHaveBeenCalled();
+  first.unmount();
+  const parcel = parkFrame([
+    [-114, 51],
+    [-113.999, 51],
+    [-113.999, 51.0004],
+    [-113.9996, 51.0006],
+    [-114, 51.0005],
+  ]);
+  if (typeof parcel === 'string') throw Error(parcel);
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      enabled: true,
+      public_credits: true,
+      park_generation: true,
+      park_landscape: true,
+      park_research_available: true,
+      maximum: 40,
+      available: 100,
+      pending: 0,
+      funded: true,
+    },
+  });
+  const design = {
+    ...defaults.park,
+    width: Math.round(parcel.width),
+    depth: Math.round(parcel.depth),
+    centre: 'pool',
+    landscape: defaultLandscape,
+  };
+  vi.mocked(api.post).mockResolvedValueOnce({ data: { design, charged: 13 } });
+  render(<DesignCreator {...p} kind="park" onUpdatePark={save} parcel={parcel} />);
+  const submit = await screen.findByRole('button', { name: /Submit · up to/ });
+  expect(screen.queryByText('Place park')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Describe your park'), {
+    target: { value: 'Formal garden with a pool' },
+  });
+  fireEvent.click(submit);
+  const place = await screen.findByRole('button', { name: 'Place park' });
+  const data = vi.mocked(api.post).mock.calls[0][1] as FormData;
+  const ring = JSON.parse(String(data.get('park_outline')));
+  expect(ring).toHaveLength(5);
+  expect(Math.max(...ring.flat().map(Math.abs))).toBeLessThan(50);
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(place);
+  await waitFor(() => expect(save).toHaveBeenCalledWith(design));
+  expect(p.onPark).not.toHaveBeenCalled();
+});
 
 it('edits a placed park in place and keeps the footprint fixed', async () => {
   const p = props(),

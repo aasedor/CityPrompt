@@ -149,6 +149,7 @@ export interface CustomStyleAttachment {
 }
 
 export interface SiteZoneProperties {
+  studio_park_outline?: boolean;
   studio_design?: import('@/features/designCreator/design').Design;
   /** Surveyed pedestrian strips on an imported model. Width is the full corridor in meters. */
   authored_walk_profile?: {

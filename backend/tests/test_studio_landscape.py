@@ -27,6 +27,34 @@ planting = dict(
 idea = dict(options(park), landscape=planting, centre="pool", path="curved", trees=24)
 
 
+def test_tree_lined_walks_correct_an_empty_provider_count_and_respect_exclusions():
+    original = ai.TYPE.validate_python(park)
+    output = provider(dict(idea, trees=0)).json()
+    for brief, expected in (("Create tree-lined walks", 16), ("No tree-lined walks", 0), ("A formal garden", 0)):
+        assert ai.proposed_design(original, output, landscape=True, brief=brief).trees == expected
+
+
+def test_park_text_references_are_not_reported_as_photos():
+    request = ai.request_body(ai.TYPE.validate_python(park), "garden", [], landscape=True)
+    source = "https://example.org/garden"
+    lookup = {
+        "output": [
+            {
+                "type": "web_search_call",
+                "status": "completed",
+                "results": [
+                    {"url": source, "snippet": "Reflecting pool and trees."},
+                    {"url": "file:///private", "snippet": "private trees"},
+                    {"url": "https://example.org/other", "snippet": "Nearby accommodation."},
+                ],
+            }
+        ]
+    }
+    assert ai.refs.add_garden_context(request, lookup, "A garden") == [source]
+    assert "Reflecting pool and trees." in json.dumps(request)
+    assert "private trees" not in json.dumps(request)
+
+
 def test_park_recipe_and_shared_zone_validation():
     original = ai.TYPE.validate_python(park)
     payload = ai.request_body(original, "A reflecting pool", [], landscape=True)
@@ -108,13 +136,20 @@ async def test_park_research_with_public_credits(isolated, monkeypatch, match):
         with pytest.raises(HTTPException):
             await ai.interpret(*args, landscape=True, research=True, reverse=True)
         send.assert_not_awaited()
-        response = await ai.interpret(*args, landscape=True, research=True)
+        for invalid in ("[]", "[[0,0],[1,1],[2,2]]", "[[0,0],[40,0],[40,40]]", '[["bad"]]'):
+            with pytest.raises(HTTPException, match="outline"):
+                await ai.interpret(*args, landscape=True, research=True, park_outline=invalid)
+        send.assert_not_awaited()
+        response = await ai.interpret(
+            *args, landscape=True, research=True, park_outline="[[-30,-20],[30,-20],[30,20],[-30,20]]"
+        )
         assert send.await_count == 2
         assert sorted(fetched) == ([url, url + "copy"] if match else [])
         search = send.await_args_list[0].args[0]
         assert search["max_tool_calls"] == 1 and "park" in search["instructions"]
         assert "private custom brief" not in json.dumps(search) and str(f.project.id) not in json.dumps(search)
         request = send.await_args_list[1].args[0]
+        assert "Local perimeter" in request["instructions"] and "Local perimeter" not in json.dumps(search)
         assert len([p for p in request["input"][0]["content"] if p["type"] == "input_image"]) == 1 + int(match)
         assert response["design"] == {**park, **idea}
         assert response["charged"] == 18 and user.render_credits == 982

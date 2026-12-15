@@ -1,5 +1,8 @@
 import * as T from 'three';
 import type { ParkPlan } from './design';
+import { parkLayout } from './parkLayout';
+import type { ParkFrame } from './parkFrame';
+import { defaultLandscape } from './landscape';
 import type { Parts } from './geometry';
 import { bedCurve, panelOutline, type Landscape, type Point } from './landscape';
 
@@ -301,6 +304,27 @@ function seat(p: Parts, x: number, z: number, angle: number) {
 export function approach(length: number, amplitude: number, at: number) {
   const t = T.MathUtils.clamp((Math.abs(at) - 4) / (length - 6), 0, 1);
   return Math.sign(at) * amplitude * Math.sin(Math.PI * t) ** 2;
+}
+
+export function fittedPark(p: Parts, d: ParkPlan, frame: ParkFrame, centre: (r: number) => void) {
+  const { ring, walks, beds, trees, seats, loop } = parkLayout(d, frame);
+  const s = d.landscape ?? defaultLandscape;
+  const shape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)));
+  const ground = new T.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false }).rotateX(-Math.PI / 2);
+  // Index the base as well so a matching path colour can share its batch.
+  ground.setIndex(Array.from({ length: ground.attributes.position.count }, (_, i) => i));
+  p.put(ground, '#85a766', 0, -0.2, 0);
+  walks.forEach((walk, i) => disc(p, walk, 0.036 + i * 0.006, d.colour));
+  if (loop) p.put(new T.RingGeometry(5, 5 + d.pathWidth, 80).rotateX(-Math.PI / 2), d.colour, 0, 0.052, 0);
+  if (['pool', 'pond', 'rill'].includes(d.centre)) {
+    p.drum(d.colour, 0, 0.065, 0, 4.6, 0.05);
+    basin(p, d);
+  } else centre(4.6);
+  for (const { sx, sz, left, right, near, far } of beds) panel(p, s, d.beds, sx, sz, left, right, near, far);
+  seats.forEach((args) => seat(p, ...args));
+  trees.forEach(([x, z], i) => specimen(p, x, z, s, i));
+  for (const batch of p.batches.values())
+    for (const part of batch) part.translate(frame.court[0], 0, frame.court[1]);
 }
 
 export function landscapedPark(p: Parts, d: ParkPlan, s: Landscape, centre: (radius: number) => void) {

@@ -1,6 +1,7 @@
 import { BoxGeometry, Color, Mesh, MeshStandardMaterial } from 'three';
 import type { SiteZone } from '@/types';
 import { validDesign } from '../designCreator/design';
+import { placedParkFrame } from '../designCreator/parkFrame';
 import { designModel } from '../designCreator/geometry';
 import { rectangleDimensions } from '../pickPlace/geometry';
 import { hasNativePark, nativeParkFitProblem, readNativePark } from '@/features/parks/nativeParkRegistry';
@@ -14,11 +15,13 @@ import { GlbAssetError, type GlbModelLoader } from './glbModels';
 export async function buildGlbPark(zone: SiteZone, project: GlbProjector, load: GlbModelLoader): Promise<GlbPlacementResult> {
   const properties = zone.properties;
   const design=properties?.studio_design;
-  if (zone.coordinates.length>=4 && validDesign(design) && design.kind==='park') {
-    const {center,degrees}=rectangleDimensions(zone.coordinates);
+  if (zone.coordinates.length>=3 && validDesign(design) && design.kind==='park') {
+    const parcel=placedParkFrame(zone.coordinates,properties?.studio_park_outline);
+    if (!parcel && (properties?.studio_park_outline || zone.coordinates.length<4)) throw new Error('Check the saved park outline.');
+    const {center,degrees}=parcel??rectangleDimensions(zone.coordinates);
     const [east,north]=project([center[0],center[1]]);
     const root=metricGroup(east,north,degrees*Math.PI/180);
-    root.add(designModel(design));
+    root.add(designModel(design,parcel));
     return {object:root};
   }
   const native = readNativePark(zone);
