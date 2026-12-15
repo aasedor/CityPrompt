@@ -1,9 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { frameFor, origin, panFocus, pickSite, projectSite, tilt } from './axonCamera';
+import { district } from './district';
 import { places, overviewCamera } from './places';
 import { lens, rad } from './sphere';
 
 describe('Bow River parallel projection', () => {
+  it('can cancel the standalone study before it downloads any district meshes', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(district(document.createElement('canvas'), controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
   it('foreshortens all three axes equally on a diagonal bearing', () => {
     const frame = frameFor({ ...overviewCamera, yaw: 225 }, origin, 2);
     const a = frame.yaw * rad;
@@ -30,8 +38,7 @@ describe('Bow River parallel projection', () => {
   });
   for (const aspect of [0.46, 1, 2, 3]) {
     it(
-      'keeps the same bearing as Documentary and a steady scale through a full turn at aspect ' +
-        aspect,
+      'keeps the same bearing as Documentary and a steady scale through a full turn at aspect ' + aspect,
       () => {
         [overviewCamera, ...places].forEach((camera, index) => {
           const focus = { ...origin, index };
