@@ -387,6 +387,33 @@ it('labels a return to a straight block and hides form choice on small plots', a
   expect(screen.queryByRole('checkbox', { name: /Suggest a building form/ })).not.toBeInTheDocument();
 });
 
+it('offers a single explicit retry from the same upload when lookup exhausts its allowance', async () => {
+  get.mockResolvedValue({
+    data: { ...rate, sculpt_available: true, building_match: true, progress_available: true },
+  });
+  post
+    .mockRejectedValueOnce({ response: { data: { detail: { code: 'search_budget' } } } })
+    .mockImplementation(() => new Promise(() => {}));
+  const { setBusy } = setup(defaults.building, 'Build The Bow in Calgary');
+  fireEvent.click(await screen.findByRole('button', { name: /Submit · up to 40/ }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/credits were released/);
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.getByRole('checkbox', { name: /Find more views/ })).not.toBeChecked();
+  const retry = screen.getByRole('button', { name: /Submit without search · up to 40/ });
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(post).toHaveBeenCalledTimes(1);
+  fireEvent.click(retry);
+  const [first, second] = post.mock.calls.map((call) => call[1] as FormData);
+  expect(first.has('research')).toBe(true);
+  expect(second.has('research')).toBe(false);
+  expect(second.get('brief')).toBe(first.get('brief'));
+  expect(second.getAll('photos')).toHaveLength(1);
+  expect(second.get('request_id')).not.toBe(first.get('request_id'));
+  expect(setBusy).toHaveBeenLastCalledWith(true);
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '3');
+  expect(retry).toBeDisabled();
+});
+
 it('blocks a request above the monthly limit', async () => {
   get.mockResolvedValue({ data: { ...rate, available: 39 } });
   setup();

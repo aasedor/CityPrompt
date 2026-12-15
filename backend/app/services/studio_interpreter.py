@@ -140,6 +140,7 @@ def request_body(
     )
     size_rule = (
         "Only the provided site dimensions and storey count are fixed. "
+        "If a reference exceeds the supported dimensions, fit the whole concept within the limits. "
         if building_match
         else "Site dimensions and storey count are fixed upper bounds with the tallest part exactly the supplied storeys. "
     )
@@ -176,6 +177,9 @@ def request_body(
             "Use cross for formal axes, loop for an extra perimeter walk, curved for winding approaches. "
             "Centre pool is a still circular reflecting basin, pond is organic, rill is a long water channel, "
             "fountain has a raised bowl. Do not include a distant lake beyond a garden. "
+            "The centre can also be a goat statue, stag statue, obelisk or abstract sculpture. "
+            "The student's named centrepiece takes priority over a monument or fountain in a photograph. "
+            "For a formal memorial garden arrange clipped border beds, axial walks and rows of trees. "
             "Set beds for flower or foliage beds. Outline is eight radii from 25 to 100 percent starting "
             "at the right and going clockwise every 45 degrees around a planting bed. Vary them to shape "
             "a freeform bed. For symmetry give 8 values for the lower right panel mirrored across the axes. "
@@ -252,6 +256,30 @@ def request_body(
     }
 
 
+def requested_art(brief):
+    """Keep a clear centrepiece request even when the photo shows another subject."""
+    if re.search(
+        r"\b(?:no|without|remove|omit|avoid|instead of|replace)\s+"
+        r"(?:(?:any|a|the|bronze|central|goat|stag)\s+)*(?:statues?|sculptures?|monuments?|obelisk)\b",
+        brief,
+        re.I,
+    ):
+        return None
+    if re.search(r"\bobelisk\b", brief, re.I):
+        return "obelisk"
+    if re.search(r"\babstract sculpture\b", brief, re.I):
+        return "abstract sculpture"
+    animal = re.search(
+        r"\b(goat|stag|deer)\s+(?:statue|sculpture|monument)\b|"
+        r"\b(?:statue|sculpture|monument)\s+of\s+(?:(?:a|the|mountain|bronze)\s+)*(goat|stag|deer)\b",
+        brief,
+        re.I,
+    )
+    if animal:
+        return "goat statue" if (animal[1] or animal[2]).lower() == "goat" else "stag statue"
+    return None
+
+
 def proposed_design(
     design,
     response,
@@ -290,6 +318,9 @@ def proposed_design(
                 audit.update(refs.review(reviewed, *references))
             result = reviewed.model_dump(exclude={"views", "check"})
         spec = LandscapeSpec.model_validate(result)
+        art = requested_art(brief)
+        if art:
+            spec.centre = art
         # A valid zero can still contradict an explicit request for a double row.
         # Honour exclusions and numeric quantities. Never add trees on an unprompted site.
         if not spec.trees and re.search(r"\btree[- ]lined\b|\b(?:avenue|rows?) of trees\b", brief, re.I):
@@ -409,6 +440,10 @@ async def finish_measured_tower(db, row, design, name, lookup_cost):
         "charged": row.credits_used,
         "research": audit,
     }
+
+
+def design_id(user_id, request_id):
+    return uuid.uuid5(user_id, "design/" + str(request_id))
 
 
 async def interpret(
@@ -537,7 +572,7 @@ async def interpret(
     if selection:
         image = await run_in_threadpool(pixel_reference, await marked_view.read(MAX_BYTES + 1))
         studio_revision.configure(payload, design, selection, brief, image)
-    identifier = uuid.uuid5(user.id, "design/" + str(request_id))
+    identifier = design_id(user.id, request_id)
     metadata = {
         "project_id": str(project_id),
         "model": payload["model"],
@@ -632,7 +667,21 @@ async def interpret(
                 row.input_tokens = lookup_usage["input_tokens"]
                 row.output_tokens = lookup_usage["output_tokens"]
                 # Reserve room for the high-detail image, references and the final structured answer.
-                if lookup_cost > maximum * 50_000 - (1_240_000 if building_match else 800_000):
+                remaining = maximum * 50_000 - lookup_cost
+                compact = False
+                if building_match and len(photos) == 1 and calls == 1 and 1_112_000 <= remaining < 1_240_000:
+                    # A single original photo with bounded measurement excerpts can still fit.
+                    # Keep the full input reserve and allow at least 1,280 output tokens.
+                    measurements = refs.add_dimensions(payload, lookup)
+                    if measurements:
+                        compact = True
+                        audit["dimension_sources"] = measurements
+                        audit["landmark"], _ = refs.candidates(lookup)
+                        audit["check"] = (
+                            "Used your photo and published measurements. Extra views did not fit the quote."
+                        )
+                        payload["instructions"] += " Use at most two volumes to describe the main form."
+                if not compact and remaining < (1_240_000 if building_match else 800_000):
                     if calgary and calls == 1 and lookup_cost <= maximum * 50_000:
                         name, _ = refs.candidates(lookup)
                         if landmarks.calgary_request(name):
@@ -642,10 +691,16 @@ async def interpret(
                     await studio_budget.finish_design(db, row)
                     raise HTTPException(
                         502,
-                        "Search left too little of the quote for a model. Your credits were released. Try without search.",
+                        {
+                            "code": "search_budget",
+                            "message": "Search left too little of the quote for a model. Your credits were released.",
+                        },
                     )
                 await db.commit()
-                landmark, candidates = await refs.download_views(lookup, pixel_reference, MAX_BYTES)
+                if compact:
+                    landmark, candidates = audit["landmark"], []
+                else:
+                    landmark, candidates = await refs.download_views(lookup, pixel_reference, MAX_BYTES)
                 if landscape or building_match:
                     candidates = [v for v in candidates if v.image not in photos]
                 references = (landmark, candidates)
@@ -655,8 +710,10 @@ async def interpret(
                     if name:
                         audit["landmark"] = name
                         audit["garden_sources"] = refs.add_garden_context(payload, lookup, name)
-                if building_match:
+                if building_match and not compact:
                     audit["dimension_sources"] = refs.add_dimensions(payload, lookup)
+            row.metadata_ = {**row.metadata_, "design_started": True}
+            await db.commit()
         if building_match:
             # Conservative allowance for 7,500 uncached input tokens. The ledger
             # independently enforces the contractual maximum from actual usage.

@@ -36,78 +36,91 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it('uploads a photo, reviews the Calgary Tower, and sends the measured form for placement', async () => {
-  const p = props();
-  vi.mocked(api.get).mockResolvedValue({
-    data: {
-      enabled: true,
-      public_credits: true,
-      funded: true,
-      building_match: true,
-      sculpt_available: true,
-      revision_available: true,
-      maximum: 40,
-      pending: 0,
-      available: 100,
-      model: 'gpt-6.3-astra',
-    },
-  });
-  const tower = {
-    ...defaults.building,
-    form: 'observation tower',
-    reference: 'calgary-tower',
-    width: 28,
-    depth: 28,
-    storeys: 4,
-    roof: 'flat',
-    balconies: false,
-    cladding: 'smooth',
-    tower: {
-      height: 190.8,
-      deck: 155,
-      base: 20.12,
-      neck: 9.45,
-      pod: 27.13,
-      band: '#c33628',
-      glass: '#394652',
-    },
-  };
-  vi.mocked(api.post).mockResolvedValueOnce({ data: { design: tower, charged: 15 } });
-  vi.mocked(referenceColours).mockResolvedValue(['#c33628']);
-  const urls = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:tower');
-  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-  try {
-    render(<DesignCreator {...p} kind="building" />);
-    const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
-    await userEvent.upload(
-      screen.getByLabelText('Reference photos'),
-      new File(['tower'], 'tower.jpg', { type: 'image/jpeg' }),
-    );
-    expect(
-      await screen.findByRole('checkbox', { name: /Find more views of this public building/ }),
-    ).toBeChecked();
-    fireEvent.change(screen.getByLabelText('Describe your building'), {
-      target: { value: 'Build the Calgary Tower' },
+it.each([false, true])(
+  'saves the Calgary Tower before placement and reuses it, initial save failure %s',
+  async (retry) => {
+    if (retry) vi.mocked(modelLibraryApi.importGlb).mockRejectedValueOnce(Error('Storage unavailable'));
+    const p = props();
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        enabled: true,
+        public_credits: true,
+        save_to_library: true,
+        funded: true,
+        building_match: true,
+        sculpt_available: true,
+        revision_available: true,
+        maximum: 40,
+        pending: 0,
+        available: 100,
+        model: 'gpt-6.3-astra',
+      },
     });
-    fireEvent.click(submit);
-    expect(await screen.findByText(/4 pod levels · 190.8 m high/)).toBeVisible();
-    expect(screen.getByLabelText('Design name')).toHaveValue('Calgary Tower');
-    expect(screen.queryByText(/Circle & edit/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'operator' })).toHaveAttribute(
-      'href',
-      'https://www.calgarytower.com/architecture',
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Place building' }));
-    await waitFor(() => expect(p.onBuilding).toHaveBeenCalled());
-    expect(vi.mocked(modelLibraryApi.importGlb).mock.calls[0][5]).toEqual({
-      ...tower,
-      name: 'Calgary Tower',
-    });
-  } finally {
-    urls.mockRestore();
-    revoke.mockRestore();
-  }
-});
+    const tower = {
+      ...defaults.building,
+      form: 'observation tower',
+      reference: 'calgary-tower',
+      width: 28,
+      depth: 28,
+      storeys: 4,
+      roof: 'flat',
+      balconies: false,
+      cladding: 'smooth',
+      tower: {
+        height: 190.8,
+        deck: 155,
+        base: 20.12,
+        neck: 9.45,
+        pod: 27.13,
+        band: '#c33628',
+        glass: '#394652',
+      },
+    };
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { design: tower, charged: 15 } });
+    vi.mocked(referenceColours).mockResolvedValue(['#c33628']);
+    const urls = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:tower');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    try {
+      render(<DesignCreator {...p} kind="building" />);
+      const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
+      await userEvent.upload(
+        screen.getByLabelText('Reference photos'),
+        new File(['tower'], 'tower.jpg', { type: 'image/jpeg' }),
+      );
+      expect(
+        await screen.findByRole('checkbox', { name: /Find more views of this public building/ }),
+      ).toBeChecked();
+      fireEvent.change(screen.getByLabelText('Describe your building'), {
+        target: { value: 'Build the Calgary Tower' },
+      });
+      fireEvent.click(submit);
+      expect(await screen.findByText(/4 pod levels · 190.8 m high/)).toBeVisible();
+      if (retry) {
+        fireEvent.click(await screen.findByRole('button', { name: /Retry save/ }));
+      }
+      expect(await screen.findByText(/Building ready.*Saved in Buildings/)).toBeVisible();
+      expect(p.onBuilding).not.toHaveBeenCalled();
+      expect(modelLibraryApi.importGlb).toHaveBeenCalledTimes(retry ? 2 : 1);
+      expect(api.post).toHaveBeenCalledTimes(1);
+      expect(screen.getByLabelText('Design name')).toHaveValue('Calgary Tower');
+      expect(screen.queryByText(/Circle & edit/)).toBeNull();
+      expect(screen.getByRole('link', { name: 'operator' })).toHaveAttribute(
+        'href',
+        'https://www.calgarytower.com/architecture',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Place building' }));
+      await waitFor(() => expect(p.onBuilding).toHaveBeenCalled());
+      expect(modelLibraryApi.importGlb).toHaveBeenCalledTimes(retry ? 2 : 1);
+      expect(vi.mocked(modelLibraryApi.importGlb).mock.calls[0][5]).toEqual({
+        ...tower,
+        name: 'Calgary Tower',
+      });
+    } finally {
+      urls.mockRestore();
+      revoke.mockRestore();
+    }
+  },
+);
 
 it('keeps both creators behind the switch and preserves Import building', () => {
   const palette = (

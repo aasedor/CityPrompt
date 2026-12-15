@@ -16,6 +16,7 @@ import { gardenCourt } from './gardenCourt';
 import { sculpture } from './sculpture';
 import { finishFor, masonry, soffit } from './finishes';
 import { observationTower } from './observationTower';
+import { artworks, bronze, monument } from './parkArt';
 
 // All dimensions in metres, Y up, front towards +Z. One draw call per finish.
 const ink = '#263842',
@@ -56,6 +57,7 @@ export class Parts {
           ? finishFor(color, geo, design)
           : new T.MeshStandardMaterial({
               color,
+              metalness: design.kind === 'park' && color === bronze ? 0.42 : 0,
               roughness:
                 design.kind === 'park' && design.landscape && color === waterColour
                   ? 0.16
@@ -237,7 +239,8 @@ function park(p: Parts, d: ParkPlan) {
 
 function parkCentre(p: Parts, d: ParkPlan, radius = 4.6) {
   p.drum(d.centre === 'lawn' ? '#9abe72' : d.colour, 0, 0.065, 0, radius, 0.05);
-  if (d.centre === 'fountain') {
+  if (artworks.some((a) => d.centre === a)) monument(p, d.centre);
+  else if (d.centre === 'fountain') {
     p.drum('#b0aba2', 0, 0.36, 0, 2.8, 0.54);
     p.drum('#429ba7', 0, 0.64, 0, 2.55, 0.045);
     p.drum(trim, 0, 1.13, 0, 0.4, 1.0, 0.24);

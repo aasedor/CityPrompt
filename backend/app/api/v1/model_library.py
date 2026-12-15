@@ -11,7 +11,7 @@ from typing import Annotated
 
 import boto3
 from botocore.config import Config
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from PIL import Image
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +24,7 @@ from app.core.security import (
     require_auth,
     visible_project_ids,
 )
-from app.models.models import Building, ModelLibraryEntry, Project, User
+from app.models.models import ApiUsageLog, Building, ModelLibraryEntry, Project, User
 from app.services.residual_landscape import (
     lock_residual_landscape_project,
     mark_linked_community_3d_stale,
@@ -63,6 +63,7 @@ async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth)
     if not studio_interpreter.enabled(user):
         return {"enabled": False}
     await check_project_permission(project_id, user, db, required="editor")
+    project = await db.get(Project, project_id)
     public = bool(studio_budget.public_limit())
     state = await (studio_budget.public_budget(db, user) if public else studio_budget.budget(db, user))
     funded = state.pop("class_available") >= studio_interpreter.MAX_CREDITS
@@ -71,6 +72,8 @@ async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth)
         "enabled": True,
         "funded": funded,
         "maximum": studio_interpreter.MAX_CREDITS,
+        "progress_available": True,
+        "save_to_library": project is not None and project.owner_id == user.id,
         "form_choice": True,
         "sculpt_available": True,
         "building_match": get_settings().studio_astra_model == "gpt-6.3-astra",
@@ -83,6 +86,35 @@ async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth)
         "reverse_available": not public and bool(getattr(get_settings(), "studio_vision_api_key", "")),
         "model": get_settings().studio_astra_model,
     }
+
+
+@router.get("/projects/{project_id}/studio-progress/{request_id}")
+async def studio_progress(
+    project_id: uuid.UUID,
+    request_id: uuid.UUID,
+    response: Response,
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+):
+    """Only expose a coarse stage. The submission remains the only source of results and billing."""
+    from app.services import studio_budget, studio_interpreter
+
+    response.headers["Cache-Control"] = "private, no-store"
+    await check_project_permission(project_id, user, db, required="editor")
+    row = await db.get(ApiUsageLog, studio_interpreter.design_id(user.id, request_id))
+    # The upload may still be in flight. Do not distinguish a missing hold from a foreign one.
+    if (
+        row is None
+        or row.user_id != user.id
+        or row.operation not in (studio_budget.PUBLIC_DESIGN, studio_budget.DESIGN)
+        or (row.metadata_ or {}).get("project_id") != str(project_id)
+    ):
+        return {"stage": "preparing"}
+    if row.status != "held":
+        return {"stage": "finishing"}
+    if row.metadata_.get("research") and not row.metadata_.get("design_started"):
+        return {"stage": "references" if "search_calls" in row.metadata_ else "research"}
+    return {"stage": "design"}
 
 
 @router.post("/projects/{project_id}/studio-suggestion")
