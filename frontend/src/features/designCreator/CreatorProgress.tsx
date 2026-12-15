@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
 
 type Stage = 'preparing' | 'research' | 'references' | 'design' | 'finishing';
@@ -12,11 +12,15 @@ type Props = {
 };
 
 export function CreatorProgress({ progressUrl, kind, research, editing, fitted }: Props) {
+  const panel = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage>('preparing');
   const [elapsed, setElapsed] = useState(0);
   const [offline, setOffline] = useState(!progressUrl);
 
   useEffect(() => {
+    // On phones the progress panel replaces a much shorter submit button.
+    // Reveal the whole panel once, without moving focus on later updates.
+    panel.current?.scrollIntoView?.({ block: 'nearest' });
     const start = Date.now();
     const tick = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
     const controller = new AbortController();
@@ -68,7 +72,7 @@ export function CreatorProgress({ progressUrl, kind, research, editing, fitted }
   const known = !offline && step >= 0;
   const label = known ? labels[stage] : 'Waiting for your ' + kind + ' design';
   return (
-    <div className="my-3 rounded-xl border border-teal-200 bg-white px-3 py-3">
+    <div ref={panel} className="my-3 scroll-my-4 rounded-xl border border-teal-200 bg-white px-3 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <p role="status" aria-atomic="true" className="font-bold text-teal-950">
           {label}
