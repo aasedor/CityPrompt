@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DesignCreator } from './DesignCreator';
 import { defaults, type ParkPlan } from './design';
+import { defaultLandscape } from './landscape';
 import { PlacementPalette } from '../pickPlace/PlacementPalette';
 import { api, modelLibraryApi } from '@/services/api';
 import type { SiteZone } from '@/types';
@@ -118,6 +119,87 @@ it('distinguishes a site cap from the signed-in user’s balance', async () => {
   expect(api.post).not.toHaveBeenCalled();
 });
 
+it.each([true, false])(
+  'finds public garden views on submit, honouring the research choice (%s)',
+  async (useResearch) => {
+    const p = props();
+    const quote = {
+      enabled: true,
+      park_generation: true,
+      park_landscape: true,
+      park_research_available: true,
+      public_credits: true,
+      model: 'gpt-6.3-astra',
+      funded: true,
+      maximum: 40,
+      pending: 0,
+      available: 100,
+    };
+    vi.mocked(api.get).mockResolvedValue({ data: quote });
+    const park = {
+      ...defaults.park,
+      landscape: { ...defaultLandscape, hedge: 'border' },
+      path: 'curved',
+      centre: 'pool',
+    };
+    const research = {
+      checked: 2,
+      landmark: 'Public Garden',
+      views: [{ view: 'water', feature: 'Low coping', source: 'https://example.org/garden' }],
+      check: 'Kept a round pool.',
+    };
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: { design: park, charged: 10, research: useResearch ? research : undefined },
+    });
+    vi.mocked(referenceColours).mockResolvedValue(['#c6ecac']);
+    const urls = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:garden');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    try {
+      render(<DesignCreator {...p} kind="park" />);
+      const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
+      expect(screen.queryByText(/Find more views/)).toBeNull();
+      const file = new File(['fixture'], 'garden.jpg', { type: 'image/jpeg' });
+      await userEvent.upload(screen.getByLabelText('Reference photos'), file);
+      const lookup = await screen.findByRole('checkbox', { name: /Find more views of this public park/ });
+      expect(lookup).toBeChecked();
+      if (!useResearch) fireEvent.click(lookup);
+      fireEvent.change(screen.getByLabelText('Describe your park'), {
+        target: { value: 'A pool with curved paths' },
+      });
+      expect(api.post).not.toHaveBeenCalled();
+      fireEvent.click(submit);
+      expect(await screen.findByText('Review your model')).toBeVisible();
+      const sent = vi.mocked(api.post).mock.calls[0][1] as FormData;
+      expect(sent.get('landscape')).toBe('true');
+      expect(sent.has('research')).toBe(useResearch);
+      expect(sent.has('reverse')).toBe(false);
+      expect(sent.getAll('photos')).toHaveLength(1);
+      if (useResearch) {
+        expect(screen.getByText(/Likely match · Public Garden/)).toBeVisible();
+        fireEvent.click(screen.getByText('Sources and design notes'));
+        expect(screen.getByText('water source')).toHaveAttribute('href', 'https://example.org/garden');
+      }
+      fireEvent.click(screen.getByText(/Edit settings manually/));
+      fireEvent.click(screen.getByText('Shape planting beds'));
+      fireEvent.change(screen.getByLabelText('Bed radius'), { target: { value: '72' } });
+      fireEvent.change(screen.getByLabelText('Hedge height in centimetres'), { target: { value: '87' } });
+      fireEvent.click(screen.getByText('Place park'));
+      expect(p.onPark).toHaveBeenCalledExactlyOnceWith({
+        ...park,
+        landscape: {
+          ...park.landscape,
+          hedgeHeight: 87,
+          outline: [72, ...defaultLandscape.outline.slice(1)],
+        },
+      });
+      expect(api.post).toHaveBeenCalledTimes(1);
+    } finally {
+      urls.mockRestore();
+      revoke.mockRestore();
+    }
+  },
+);
+
 it('submits a park photo and brief directly, then places only the reviewed result', async () => {
   const p = props();
   const quote = {
@@ -148,6 +230,8 @@ it('submits a park photo and brief directly, then places only the reviewed resul
     const sent = vi.mocked(api.post).mock.calls[0][1] as FormData;
     expect(sent.getAll('photos')).toHaveLength(1);
     expect(sent.has('sculpt')).toBe(false);
+    expect(sent.has('landscape')).toBe(false);
+    expect(JSON.parse(String(sent.get('design')))).not.toHaveProperty('landscape');
     expect(JSON.parse(String(sent.get('design')))).toMatchObject({ width: 50, depth: 38 });
     expect(p.onPark).not.toHaveBeenCalled();
     expect(screen.queryByText('Undo change')).toBeNull();
@@ -185,6 +269,26 @@ it('requires deliberate confirmation and imports the reviewed building once', as
     undefined,
     expect.objectContaining({ storeys: 6, width: 30, depth: 18, use: 'office' }),
   );
+});
+
+it('retains independent planting areas on device and applies their outline edits to the chosen bed only', () => {
+  const p = props();
+  const park = { ...(defaults.park as ParkPlan), landscape: defaultLandscape, path: 'curved' as const };
+  render(<DesignCreator {...p} initial={park} kind="park" />);
+  fireEvent.click(screen.getByText('Shape planting beds'));
+  fireEvent.click(screen.getByText('Shape each area separately'));
+  fireEvent.change(screen.getByLabelText('Planting area'), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText('Bed radius'), { target: { value: '32' } });
+  fireEvent.click(screen.getByText('Save on device'));
+  cleanup();
+  render(<DesignCreator {...p} kind="park" />);
+  fireEvent.change(screen.getByLabelText(/Start from a saved/), { target: { value: '0' } });
+  fireEvent.click(screen.getByText('Place park'));
+  const saved = p.onPark.mock.calls[0][0].landscape.outline;
+  expect(saved).toHaveLength(32);
+  expect(saved[0]).toBe(32);
+  expect(saved.slice(16, 24)).toEqual(defaultLandscape.outline);
+  expect(api.post).not.toHaveBeenCalled();
 });
 
 it('reopens a device design for its project, with no model upload or duplicate placement', () => {

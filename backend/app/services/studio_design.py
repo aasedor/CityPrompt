@@ -1,7 +1,7 @@
 """Validate bounded student designs without publishing catalogue assets."""
 
 import math
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
@@ -215,17 +215,56 @@ def court_floor_area(d: GardenCourt) -> float:
     return round(total, 2)
 
 
-class StudioPark(Plot):
-    version: Literal[1]
-    kind: Literal["park"]
-    width: int = Field(ge=24, le=90)
-    depth: int = Field(ge=24, le=90)
-    centre: Literal["fountain", "lawn", "pavilion", "playground"]
-    path: Literal["cross", "loop"]
+BedRadius = Annotated[int, Field(ge=25, le=100)]
+
+
+class Landscape(BaseModel):
+    """Eight shared handles or independent groups for each of four planting panels."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    outline: (
+        Annotated[list[BedRadius], Field(min_length=8, max_length=8)]
+        | Annotated[list[BedRadius], Field(min_length=32, max_length=32)]
+    )
+    hedge: Literal["none", "border", "scroll", "topiary"]
+    hedgeHeight: int = Field(ge=25, le=150)
+    treeForm: Literal["natural", "boxed", "conical"]
+    palette: Literal["meadow", "formal", "woodland"]
+
+
+class ParkOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    centre: Literal["fountain", "lawn", "pavilion", "playground", "pool", "pond", "rill"]
+    path: Literal["cross", "loop", "curved"]
     pathWidth: int = Field(ge=2, le=4)
     beds: bool
     trees: int = Field(ge=0, le=24)
     benches: int = Field(ge=0, le=8)
+
+
+class LandscapeSpec(ParkOptions):
+    colour: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    landscape: Landscape
+
+
+class ParkPlot(Plot):
+    version: Literal[1]
+    kind: Literal["park"]
+    width: int = Field(ge=24, le=90)
+    depth: int = Field(ge=24, le=90)
+
+
+class StudioPark(ParkOptions, ParkPlot):
+    # Legacy parks retain their original shape, schema and geometry.
+    centre: Literal["fountain", "lawn", "pavilion", "playground"]
+    path: Literal["cross", "loop"]
+
+
+class LandscapedPark(LandscapeSpec, ParkPlot):
+    pass
+
+
+PARKS = TypeAdapter(StudioPark | LandscapedPark)
 
 
 def validate_studio_zone(zone_type, properties, coordinates):
@@ -243,7 +282,7 @@ def validate_studio_zone(zone_type, properties, coordinates):
             or props.get("green_space_archetype_id")
         ):
             raise ValueError("Choose one design for this site.")
-        park = StudioPark.model_validate(design)
+        park = PARKS.validate_python(design)
     except ValidationError as exc:
         raise ValueError("Check the dimensions and options in the design creator.") from exc
     # A park can move or rotate. Reshaping its parcel would detach it from the paths.

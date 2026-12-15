@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import { useAuthStore } from '@/store';
 import type { Mark } from './mark';
+import type { Landscape } from './landscape';
 import { fitsCourt, isCourt, isSculpted, readBrief, validDesign, type Design } from './design';
 
 type Quote = {
@@ -15,6 +16,8 @@ type Quote = {
   form_choice?: boolean;
   sculpt_available?: boolean;
   park_generation?: boolean;
+  park_landscape?: boolean;
+  park_research_available?: boolean;
   public_credits?: boolean;
   revision_available?: boolean;
   research_available?: boolean;
@@ -50,6 +53,7 @@ export const suggestionLabels: Record<string, string> = {
   form: 'Building form',
   volumes: 'Building parts',
   beds: 'Flower beds',
+  landscape: 'Landscape',
   centre: 'Centre',
   colour: 'Colour',
   pathWidth: 'Path width',
@@ -57,6 +61,16 @@ export const suggestionLabels: Record<string, string> = {
   balconyStyle: 'Balcony style',
   eaves: 'Roof edge',
 };
+function plantingSummary(landscape: Landscape) {
+  const { hedge, hedgeHeight, treeForm, palette, outline } = landscape;
+  return [
+    hedge === 'none' ? 'No hedges' : hedgeHeight + ' cm ' + hedge + ' hedges',
+    treeForm === 'boxed' ? 'trees in planters' : treeForm + ' trees',
+    palette + ' planting',
+    outline.length === 32 ? 'independent outlines' : 'mirrored outlines',
+  ].join(' · ');
+}
+
 export const suggestionValue = (v: unknown) =>
   Array.isArray(v)
     ? v.map((x) => x.plan + ' · ' + x.skin).join(', ')
@@ -66,7 +80,9 @@ export const suggestionValue = (v: unknown) =>
         ? v
           ? 'Yes'
           : 'No'
-        : String(v);
+        : v && typeof v === 'object' && 'hedge' in v
+          ? plantingSummary(v as Landscape)
+          : String(v);
 
 export function suggestionChanges(original: Design, proposed: Design) {
   // The saved straight block has no form property. Compare in both directions.
@@ -110,6 +126,7 @@ export function StudioSuggestion({
   const [change, setChange] = useState('');
   const [receipt, setReceipt] = useState<{ design: Design; research: Research }>();
   const [search, setSearch] = useState(false);
+  const [parkSearch, setParkSearch] = useState(true);
   const [google, setGoogle] = useState(false);
   const [refresh, update] = useState(0);
   const gate = useRef(false);
@@ -177,8 +194,14 @@ export function StudioSuggestion({
   const selected = available || include ? photos : [];
   const formAvailable =
     quote.form_choice && design.kind === 'building' && design.version === 2 && fitsCourt(design);
-  const canResearch = !editing && sculpt && !!quote.research_available && selected.length > 0;
-  const research = canResearch && search;
+  const landscape = available && design.kind === 'park' && !!quote.park_landscape;
+  const canResearch =
+    !editing &&
+    selected.length > 0 &&
+    (landscape
+      ? !!quote.park_research_available && model === 'gpt-6.3-astra'
+      : sculpt && !!quote.research_available);
+  const research = canResearch && (landscape ? parkSearch : search);
   // Size changes in the brief must work even without first clicking Apply description.
   const parsed = available && !editing ? readBrief(design, brief) : undefined;
   const dimensions = parsed?.design;
@@ -196,7 +219,15 @@ export function StudioSuggestion({
         ? dimensions
         : design;
   const sizeErrors = parsed?.issues.filter((v) => /^(Storeys|Width|Depth|Use metres)/.test(v)) ?? [];
-  if (fixedFootprint && dimensions && (dimensions.width !== design.width || dimensions.depth !== design.depth))
+  if (request.kind === 'park' && request.landscape && !landscape)
+    sizeErrors.push(
+      'AI landscape editing is unavailable on this server. You can still adjust the park manually.',
+    );
+  if (
+    fixedFootprint &&
+    dimensions &&
+    (dimensions.width !== design.width || dimensions.depth !== design.depth)
+  )
     sizeErrors.push('To change the size, start a copy from Create park.');
   const allowForm = formAvailable && suggestForm && !sculpt;
   const canSend =
@@ -228,8 +259,9 @@ export function StudioSuggestion({
       data.append('model', model);
       if (allowForm) data.append('suggest_form', 'true');
       if (sculpt) data.append('sculpt', 'true');
+      if (landscape) data.append('landscape', 'true');
       if (research) data.append('research', 'true');
-      if (research && google && quote.reverse_available) data.append('reverse', 'true');
+      if (!landscape && research && google && quote.reverse_available) data.append('reverse', 'true');
       selected.forEach((file, i) => data.append('photos', file, 'photo-' + (i + 1)));
       const result = await api.post(path + 'suggestion', data, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -239,6 +271,7 @@ export function StudioSuggestion({
       if (
         !validDesign(draft) ||
         draft.kind !== design.kind ||
+        (landscape && (draft.kind !== 'park' || !draft.landscape)) ||
         draft.version !== design.version ||
         isSculpted(draft) !== sculpt ||
         (!allowForm && !sculpt && isCourt(draft) !== isCourt(design)) ||
@@ -449,22 +482,26 @@ export function StudioSuggestion({
               <label className="flex gap-2">
                 <input
                   type="checkbox"
-                  checked={search}
+                  checked={landscape ? parkSearch : search}
                   disabled={waiting}
                   onChange={(e) => {
-                    setSearch(e.target.checked);
+                    if (landscape) setParkSearch(e.target.checked);
+                    else setSearch(e.target.checked);
                     setGoogle(false);
                   }}
                 />
-                Find more views of this public building with OpenAI
+                {landscape
+                  ? 'Find more views of this public park with OpenAI'
+                  : 'Find more views of this public building with OpenAI'}
               </label>
               {research && (
                 <p>
-                  Uses the first photo to identify a building and search by name. The search and suggestion
-                  share the {quote.maximum}-credit limit. Avoid private locations.
+                  Uses the first photo to identify {landscape ? 'a public park or garden' : 'a building'} and
+                  search by name. The search and suggestion share the {quote.maximum}-credit limit. Avoid
+                  private locations.
                 </p>
               )}
-              {research && quote.reverse_available && (
+              {research && !landscape && quote.reverse_available && (
                 <label className="flex gap-2">
                   <input
                     type="checkbox"

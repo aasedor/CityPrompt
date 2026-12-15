@@ -111,8 +111,10 @@ export function parkPlanningFacts({ zone, asset, district, calgary = false, neig
   if (areaFact) summary.facts.push({ label: type ? 'Type and drawn area' : 'Drawn park area', value: areaFact });
 
   if(studio)summary.facts.push({label:'Amenities',value:[
-    studio.centre,studio.pathWidth+' m '+(studio.path==='loop'?'loop and crossing paths':'crossing paths'),
+    studio.centre,studio.pathWidth+' m '+(studio.path==='loop'?'loop and crossing paths':studio.path==='curved'?'curved paths':'crossing paths'),
     studio.trees&&studio.trees+' trees',studio.benches&&studio.benches+' benches',studio.beds&&'flower beds',
+    studio.landscape && studio.landscape.hedge!=='none' && studio.landscape.hedgeHeight+' cm '+studio.landscape.hedge+' hedges',
+    studio.trees && studio.landscape?.treeForm==='boxed' && 'tree planters',
   ].filter(Boolean).join(' · ')});
   if (native?.layout.entrances.length) summary.details.push({
     label: 'Layout entrances', value: String(native.layout.entrances.length),

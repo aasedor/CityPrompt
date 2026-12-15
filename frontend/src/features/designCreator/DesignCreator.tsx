@@ -24,6 +24,8 @@ import {
 } from './design';
 import { exportDesign, Preview } from './preview';
 import { referenceColours, samplePatch } from './reference';
+import { LandscapeControls } from './LandscapeControls';
+import { defaultLandscape, paths, waterFeatures } from './landscape';
 import { StudioSuggestion, suggestionChanges, suggestionLabels, suggestionValue } from './StudioSuggestion';
 
 type Props = {
@@ -251,6 +253,8 @@ export function DesignCreator({
     if (isSculpted(d) && changes.colour && !('volumes' in changes)) {
       changes = { ...changes, volumes: [{ ...d.volumes[0], colour: changes.colour }, ...d.volumes.slice(1)] };
     }
+    if (d.kind === 'park' && ('centre' in changes || 'path' in changes) && !d.landscape)
+      changes = { ...changes, landscape: defaultLandscape };
     set({ ...d, ...changes } as Design);
     fail('');
     say('');
@@ -626,7 +630,7 @@ export function DesignCreator({
                       ? quick || start
                         ? 'Like the photo, but only 10 storeys tall'
                         : '6 storeys, 48 × 34 m, mixed-use garden court, pale brick and timber eaves'
-                      : '40 × 36 m park, 12 trees, 4 benches, loop, pavilion'
+                      : '40 × 36 m garden with curved paths, freeform beds and a pond'
                   }
                   onChange={(e) => setBrief(e.target.value)}
                 />
@@ -911,19 +915,12 @@ export function DesignCreator({
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-2">
-                    {select('Centre', 'centre', layouts)}
-                    {select('Paths', 'path', ['loop', 'cross'])}
+                    {select('Centre', 'centre', [...layouts, ...waterFeatures])}
+                    {select('Paths', 'path', paths)}
                     {number('Trees', 'trees', limits.park.trees)}
                     {number('Benches', 'benches', limits.park.benches)}
                   </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={d.beds}
-                      onChange={(e) => edit({ beds: e.target.checked })}
-                    />
-                    Flower beds
-                  </label>
+                  <LandscapeControls park={d} edit={edit} />
                 </>
               )}
               <div className="flex flex-wrap items-center gap-2">

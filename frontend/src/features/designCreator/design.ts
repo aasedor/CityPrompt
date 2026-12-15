@@ -1,3 +1,4 @@
+import { landscapeBrief, paths, validLandscape, waterFeatures, type Landscape } from './landscape';
 import { courtArea, courtMinimum } from './courtPlan';
 import { levelsFor, validVolumes, volumeArea, type Volume, type Sculpted } from './volumePlan';
 export const finishes = {
@@ -61,10 +62,11 @@ export function detailedCopy(d: BuildingPlan): DetailedBuilding {
 export type ParkPlan = Plot & {
   version: 1;
   kind: 'park';
-  centre: (typeof layouts)[number];
+  centre: (typeof layouts)[number] | (typeof waterFeatures)[number];
+  landscape?: Landscape;
   trees: number;
   benches: number;
-  path: 'cross' | 'loop';
+  path: (typeof paths)[number];
   pathWidth: number;
   beds: boolean;
 };
@@ -154,16 +156,22 @@ export function validDesign(value: unknown): value is Design {
   )
     return false;
   return d.kind === 'building'
-    ? (d.version === 1
-        ? !('cladding' in d || 'balconyStyle' in d || 'eaves' in d)
-        : ['brick', 'timber', 'smooth'].includes(d.cladding) &&
-          ['projecting', 'recessed'].includes(d.balconyStyle) &&
-          ['simple', 'timber'].includes(d.eaves)) &&
+    ? !('landscape' in d) &&
+        (d.version === 1
+          ? !('cladding' in d || 'balconyStyle' in d || 'eaves' in d)
+          : ['brick', 'timber', 'smooth'].includes(d.cladding) &&
+            ['projecting', 'recessed'].includes(d.balconyStyle) &&
+            ['simple', 'timber'].includes(d.eaves)) &&
         ['residential', 'mixed use', 'office'].includes(d.use) &&
         ['terrace', 'gable', 'flat'].includes(d.roof) &&
         typeof d.balconies === 'boolean' &&
         ['left', 'centre', 'right'].includes(d.entry)
-    : layouts.includes(d.centre) && ['cross', 'loop'].includes(d.path) && typeof d.beds === 'boolean';
+    : typeof d.beds === 'boolean' &&
+        (d.landscape === undefined
+          ? layouts.some((c) => c === d.centre) && ['cross', 'loop'].includes(d.path)
+          : validLandscape(d.landscape) &&
+            [...layouts, ...waterFeatures].includes(d.centre) &&
+            paths.includes(d.path));
 }
 
 export function heightOf(d: BuildingPlan) {
@@ -310,7 +318,14 @@ export function readBrief(current: Design, brief: string) {
     }
   } else {
     const park = d;
-    count('Trees', t.match(/(-?\d+(?:\.\d+)?)\s*trees?\b/)?.[1], limits.park.trees, (n) => (park.trees = n));
+    count(
+      'Trees',
+      t.match(
+        /(-?\d+(?:\.\d+)?)\s*(?:(?:potted|boxed|citrus|orange|conical|deciduous|evergreen|shade)\s+)*trees?\b/,
+      )?.[1],
+      limits.park.trees,
+      (n) => (park.trees = n),
+    );
     count(
       'Benches',
       t.match(/(-?\d+(?:\.\d+)?)\s*bench(?:es)?\b/)?.[1],
@@ -327,9 +342,11 @@ export function readBrief(current: Design, brief: string) {
     if (centre) d.centre = centre;
     if (/loop/.test(t)) d.path = 'loop';
     else if (/cross/.test(t)) d.path = 'cross';
-    if (/beds|flowers/.test(t)) d.beds = !/(?:no|without)\s+(?:flower\s+)?(?:beds|flowers)/.test(t);
+    if (/beds|flowers/.test(t))
+      d.beds = !/(?:no|without)\s+(?:(?:flower|planting)\s+)?(?:beds|flowers)/.test(t);
     if (/no trees/.test(t)) d.trees = 0;
     if (/no benches/.test(t)) d.benches = 0;
+    landscapeBrief(d, t);
   }
   const changed = Object.keys({ ...current, ...d }).filter(
     (k) => Reflect.get(current, k) !== Reflect.get(d, k),
