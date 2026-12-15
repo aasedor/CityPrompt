@@ -1,7 +1,7 @@
 import { BoxGeometry, Color, Mesh, MeshStandardMaterial } from 'three';
 import type { SiteZone } from '@/types';
 import { validDesign } from '../designCreator/design';
-import { placedParkFrame } from '../designCreator/parkFrame';
+import { fittedSite } from '../designCreator/parkSite';
 import { designModel } from '../designCreator/geometry';
 import { rectangleDimensions } from '../pickPlace/geometry';
 import { hasNativePark, nativeParkFitProblem, readNativePark } from '@/features/parks/nativeParkRegistry';
@@ -12,11 +12,11 @@ import { assetFailure, type GlbPlacementResult } from './glbBuildings';
 import { footprintMesh, hasMesh, metricGroup, validMapPoint, type GlbProjector } from './glbGeometry';
 import { GlbAssetError, type GlbModelLoader } from './glbModels';
 
-export async function buildGlbPark(zone: SiteZone, project: GlbProjector, load: GlbModelLoader): Promise<GlbPlacementResult> {
+export async function buildGlbPark(zone: SiteZone, project: GlbProjector, load: GlbModelLoader, zones:readonly SiteZone[]=[]): Promise<GlbPlacementResult> {
   const properties = zone.properties;
   const design=properties?.studio_design;
   if (zone.coordinates.length>=3 && validDesign(design) && design.kind==='park') {
-    const parcel=placedParkFrame(zone.coordinates,properties?.studio_park_outline);
+    const parcel=fittedSite(zone,zones);
     if (!parcel && (properties?.studio_park_outline || zone.coordinates.length<4)) throw new Error('Check the saved park outline.');
     const {center,degrees}=parcel??rectangleDimensions(zone.coordinates);
     const [east,north]=project([center[0],center[1]]);

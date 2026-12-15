@@ -562,6 +562,16 @@ it('starts from a drawn site and saves only after reviewing the park', async () 
     landscape: defaultLandscape,
   };
   vi.mocked(api.post).mockResolvedValueOnce({ data: { design, charged: 13 } });
+  parcel.site = {
+    paths: [
+      [
+        [-30, 0],
+        [-20, 0],
+      ],
+    ],
+    approaches: [],
+    blocks: [],
+  };
   render(<DesignCreator {...p} kind="park" onUpdatePark={save} parcel={parcel} />);
   const submit = await screen.findByRole('button', { name: /Submit · up to/ });
   expect(screen.queryByText('Place park')).toBeNull();
@@ -571,6 +581,16 @@ it('starts from a drawn site and saves only after reviewing the park', async () 
   fireEvent.click(submit);
   const place = await screen.findByRole('button', { name: 'Place park' });
   const data = vi.mocked(api.post).mock.calls[0][1] as FormData;
+  expect(JSON.parse(String(data.get('park_context')))).toEqual({
+    paths: [
+      [
+        [-30, 0],
+        [-20, 0],
+      ],
+    ],
+    blocks: [],
+    gates: [],
+  });
   const ring = JSON.parse(String(data.get('park_outline')));
   expect(ring).toHaveLength(5);
   expect(Math.max(...ring.flat().map(Math.abs))).toBeLessThan(50);

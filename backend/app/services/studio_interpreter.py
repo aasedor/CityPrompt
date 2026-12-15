@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import get_settings
 from app.services import studio_budget, studio_references as refs
 from app.services import studio_revision, studio_landmarks as landmarks
+from app.services.studio_park_context import ParkContext
 from app.services.studio_design import (
     DetailedBuilding,
     ObservationTower,
@@ -425,6 +426,7 @@ async def interpret(
     sculpt=False,
     landscape=False,
     park_outline=None,
+    park_context=None,
     building_match=False,
     estimate="",
     research=False,
@@ -524,6 +526,14 @@ async def interpret(
         estimate=estimate,
         calgary=calgary,
     )
+    if park_context is not None:
+        if not outline or selection or len(park_context) > 16384:
+            raise HTTPException(422, "Use a site diagram with a drawn park.")
+        try:
+            site = ParkContext.model_validate_json(park_context)
+        except ValidationError as exc:
+            raise HTTPException(422, "Check the park surroundings.") from exc
+        site.add_to(payload, outline)
     if selection:
         image = await run_in_threadpool(pixel_reference, await marked_view.read(MAX_BYTES + 1))
         studio_revision.configure(payload, design, selection, brief, image)
@@ -532,7 +542,7 @@ async def interpret(
         "project_id": str(project_id),
         "model": payload["model"],
         "kind": design.kind,
-        "images": len(photos) + int(selection is not None),
+        "images": len(photos) + int(selection is not None) + int(park_context is not None),
         "revision": selection is not None,
         "suggest_form": suggest_form,
         "sculpt": sculpt,

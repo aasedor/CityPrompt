@@ -16,6 +16,7 @@ function planting(
   reserve: number,
   centre: number,
   startZ: number,
+  links: Point[][],
 ) {
   const w = Math.max(...ring.map(([x]) => x * sx)) - gap;
   const h = Math.max(...ring.map(([, z]) => z * sz)) - startZ;
@@ -32,7 +33,8 @@ function planting(
           z = startZ + (j + 0.5) * step;
         const inside =
           clearance([sx * x, sz * z], ring) > reserve + step * Math.SQRT1_2 &&
-          Math.hypot(x, z) > centre + step * Math.SQRT1_2;
+          Math.hypot(x, z) > centre + step * Math.SQRT1_2 &&
+          links.every((link) => clearance([sx * x, sz * z], link) < -0.4 - step * Math.SQRT1_2);
         heights[i] = inside ? heights[i] + 1 : 0;
       }
       while (stack.length && heights[stack[stack.length - 1]] > (heights[i] ?? 0)) {
@@ -109,6 +111,34 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
       }
     }
   }
+  // Join a pedestrian landing to the first connected walk. Never run a
+  // connector through the pool or out the other side of a concave parcel.
+  const links: Point[][] = [];
+  const entries: Point[] = [];
+  for (const {
+    arrival,
+    gate,
+    inward: [nx, nz],
+    width,
+  } of frame.site?.approaches ?? []) {
+    const local = ([x, z]: Point): Point => [x - cx, z - cz];
+    const [x, z] = local(gate),
+      a = local(arrival),
+      r = width / 2;
+    const edge = ([u, v]: Point, sign: number): Point => [u - sign * r * nz, v + sign * r * nx];
+    for (let t = 0.1; t <= Math.hypot(frame.width, frame.depth); t += 0.35) {
+      const pos: Point = [x + nx * t, z + nz * t];
+      if (clearance(pos, ring) < 0 || [-1, 1].some((sign) => clearance(edge(pos, sign), ring) < -0.001))
+        break;
+      if (Math.hypot(...pos) > apron - 0.15 && !walks.some((w) => clearance(pos, w) > 0.05)) continue;
+      const link = [edge(a, 1), edge(pos, 1), edge(pos, -1), edge(a, -1)];
+      if (Math.hypot(a[0] - pos[0], a[1] - pos[1]) > 0.01) links.push(link);
+      entries.push(gate);
+      break;
+    }
+  }
+  const free = ([x, z]: Point, r: number) => links.every((link) => clearance([x, z], link) < -r);
+  for (let i = seats.length - 1; i >= 0; i--) if (!free([seats[i][0], seats[i][1]], 0.95)) seats.splice(i, 1);
   // Keep paired alleys beside the main promenade. On tight sites prefer
   // planting area over an interior row and use the outer edge for specimens.
   const avenue = d.trees >= 4 && frame.clearance > 12 && d.path !== 'curved';
@@ -118,7 +148,7 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
         const fit = (space: number) =>
-          planting(ring, sx, sz, gap, space, apron + 0.35, avenue ? rowZ + 1.6 : gap);
+          planting(ring, sx, sz, gap, space, apron + 0.35, avenue ? rowZ + 1.6 : gap, links);
         const bed = (d.trees && fit(3.15)) || fit(0.48);
         if (!bed) continue;
         // Repeat scrolls along a long terrace instead of stretching one motif.
@@ -151,7 +181,10 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
         if (
           clearance([end * u, 0], walk) < 0.5 ||
           pair.some(
-            (p) => clearance(p, ring) < 1.55 || seats.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < 2.35),
+            (p) =>
+              !free(p, 1.5) ||
+              clearance(p, ring) < 1.55 ||
+              seats.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < 2.35),
           )
         )
           continue;
@@ -183,6 +216,7 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
           pz = z + (b - z) * t - (side * 1.65 * (a - x)) / length;
         const pos: Point = [px, pz];
         if (
+          !free(pos, 1.5) ||
           clearance(pos, ring) < 1.5 ||
           Math.hypot(px, pz) < apron + 1.5 ||
           walks.some((w) => clearance(pos, w) > -1.45) ||
@@ -204,5 +238,5 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
   }
   const count = Math.min(candidates.length, d.trees - trees.length);
   for (const i of span(count)) trees.push(candidates[Math.floor((i * candidates.length) / count)]);
-  return { ring, walks, seats, beds, trees, loop };
+  return { ring, walks, seats, beds, trees, loop, links, entries };
 }

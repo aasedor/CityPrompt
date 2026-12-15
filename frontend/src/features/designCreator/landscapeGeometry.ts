@@ -307,7 +307,7 @@ export function approach(length: number, amplitude: number, at: number) {
 }
 
 export function fittedPark(p: Parts, d: ParkPlan, frame: ParkFrame, centre: (r: number) => void) {
-  const { ring, walks, beds, trees, seats, loop } = parkLayout(d, frame);
+  const { ring, walks, beds, trees, seats, loop, links } = parkLayout(d, frame);
   const s = d.landscape ?? defaultLandscape;
   const shape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)));
   const ground = new T.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false }).rotateX(-Math.PI / 2);
@@ -315,6 +315,7 @@ export function fittedPark(p: Parts, d: ParkPlan, frame: ParkFrame, centre: (r: 
   ground.setIndex(Array.from({ length: ground.attributes.position.count }, (_, i) => i));
   p.put(ground, '#85a766', 0, -0.2, 0);
   walks.forEach((walk, i) => disc(p, walk, 0.036 + i * 0.006, d.colour));
+  links.forEach((link, i) => disc(p, link, 0.044 + i * 0.001, d.colour));
   if (loop) p.put(new T.RingGeometry(5, 5 + d.pathWidth, 80).rotateX(-Math.PI / 2), d.colour, 0, 0.052, 0);
   if (['pool', 'pond', 'rill'].includes(d.centre)) {
     p.drum(d.colour, 0, 0.065, 0, 4.6, 0.05);

@@ -120,7 +120,7 @@ export async function buildProjectGlb(input: ProjectGlbInput): Promise<ProjectGl
         break;
       case 'green_space': {
         const park = buildGlbFixedPublicRealm(zone, project, load).then(
-          fixed => fixed ? { object: fixed } : buildGlbPark(zone, project, load),
+          fixed => fixed ? { object: fixed } : buildGlbPark(zone, project, load, zones),
           error => {
             const object = footprintMesh(zone.coordinates, project, zone.color || '#5f7d4e');
             return { object, reason: (object ? 'Park footprint used. ' : '') + assetFailure(error) };

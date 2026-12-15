@@ -437,13 +437,50 @@ export function DesignCreator({
         </div>
       )}
       {parcel && (
-        <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
+        <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
           <strong>
             Drawn park · {Math.round(parcel.area).toLocaleString()} m² · {parcel.ring.length} corners
           </strong>
           <br />
-          Your layout will fit the outline. AI receives its shape in metres without map coordinates.
-        </p>
+          When you submit, AI receives a diagram of nearby paths and footprints without map coordinates or
+          project names.
+          {parcel.site && (
+            <details className="mt-2">
+              <summary className="cursor-pointer font-semibold">View site diagram</summary>
+              <svg
+                role="img"
+                aria-label="Park outline, nearby paths and possible entrances"
+                className="mt-2 h-52 w-full rounded-lg bg-stone-50"
+                viewBox={[
+                  -parcel.width / 2 - 14,
+                  -parcel.depth / 2 - 14,
+                  parcel.width + 28,
+                  parcel.depth + 28,
+                ].join(' ')}
+              >
+                {parcel.site.blocks.map((b, i) => (
+                  <polygon key={'b' + i} points={b.join(' ')} fill="#919799" />
+                ))}
+                <polygon points={parcel.ring.join(' ')} fill="#c8e8ac" stroke="#196848" strokeWidth=".5" />
+                {parcel.site.paths.map((p, i) => (
+                  <polyline
+                    key={'p' + i}
+                    points={p.join(' ')}
+                    stroke="#155bbe"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                ))}
+                {parcel.site.approaches.map(({ gate: [x, z] }, i) => (
+                  <circle key={i} cx={x} cy={z} r="1.6" fill="#d05216" />
+                ))}
+              </svg>
+              <p className="mt-1 text-xs">
+                Green park · Blue walking routes · Orange possible entrances · Grey nearby footprints
+              </p>
+            </details>
+          )}
+        </div>
       )}
       <div className="grid gap-5 text-slate-900 md:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0 md:sticky md:top-16 md:self-start">
@@ -576,6 +613,12 @@ export function DesignCreator({
               {fit && displayed.kind === 'park' && (
                 <p>
                   {fit.beds.length} planting areas · {fit.walks.length} paths{fit.loop ? ' and a loop' : ''}.
+                  {fit.entries.length
+                    ? ' ' +
+                      fit.entries.length +
+                      ' pedestrian ' +
+                      (fit.entries.length === 1 ? 'connection.' : 'connections.')
+                    : ' No nearby path connected. You can still place this park.'}
                   {fit.trees.length < displayed.trees ||
                   fit.seats.length < displayed.benches ||
                   (displayed.path === 'loop' && !fit.loop) ||

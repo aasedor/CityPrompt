@@ -140,8 +140,16 @@ async def test_park_research_with_public_credits(isolated, monkeypatch, match):
             with pytest.raises(HTTPException, match="outline"):
                 await ai.interpret(*args, landscape=True, research=True, park_outline=invalid)
         send.assert_not_awaited()
+        outline = "[[-30,-20],[30,-20],[30,20],[-30,20]]"
+        context = {"paths": [[[-40, 0], [-30, 0]]], "blocks": [], "gates": [[-30, 0]]}
+        for extra in ({"name": "secret"}, {"paths": [[[9999, 0], [0, 0]]]}, {"blocks": [[[0, 0]]]}):
+            with pytest.raises(HTTPException, match="surroundings"):
+                await ai.interpret(
+                    *args, landscape=True, park_outline=outline, park_context=json.dumps({**context, **extra})
+                )
+        send.assert_not_awaited()
         response = await ai.interpret(
-            *args, landscape=True, research=True, park_outline="[[-30,-20],[30,-20],[30,20],[-30,20]]"
+            *args, landscape=True, research=True, park_outline=outline, park_context=json.dumps(context)
         )
         assert send.await_count == 2
         assert sorted(fetched) == ([url, url + "copy"] if match else [])
@@ -150,7 +158,11 @@ async def test_park_research_with_public_credits(isolated, monkeypatch, match):
         assert "private custom brief" not in json.dumps(search) and str(f.project.id) not in json.dumps(search)
         request = send.await_args_list[1].args[0]
         assert "Local perimeter" in request["instructions"] and "Local perimeter" not in json.dumps(search)
-        assert len([p for p in request["input"][0]["content"] if p["type"] == "input_image"]) == 1 + int(match)
+        images = [p for p in request["input"][0]["content"] if p["type"] == "input_image"]
+        assert len(images) == 2 + int(match)
+        assert images[1]["image_url"].startswith("data:image/png;base64,")
+        assert images[1]["image_url"] not in json.dumps(search)
+        assert "site diagram" in request["instructions"]
         assert response["design"] == {**park, **idea}
         assert response["charged"] == 18 and user.render_credits == 982
         assert response["research"]["checked"] == int(match)

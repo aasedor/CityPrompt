@@ -1,5 +1,5 @@
 import parkCatalogue from '@/data/openSpaceArchetypes.json';
-import { placedParkFrame } from '../designCreator/parkFrame';
+import { fittedSite } from '../designCreator/parkSite';
 import { parkLayout } from '../designCreator/parkLayout';
 import { validDesign } from '../designCreator/design';
 import type { SiteZone } from '@/types';
@@ -81,6 +81,7 @@ function parkAmenities(zone: SiteZone, neighbourhood?: NeighborhoodParkLayout | 
 }
 
 interface ParkFactsInput {
+  zones?: readonly SiteZone[];
   zone: SiteZone;
   asset?: PlaceAsset;
   district?: ZoneInspection;
@@ -90,13 +91,13 @@ interface ParkFactsInput {
   access?: ParkAccessPlan;
 }
 
-export function parkPlanningFacts({ zone, asset, district, calgary = false, neighbourhood, trio, access }: ParkFactsInput): PlanningSummary {
+export function parkPlanningFacts({ zone, zones=[], asset, district, calgary = false, neighbourhood, trio, access }: ParkFactsInput): PlanningSummary {
   const summary: PlanningSummary = { facts: [], details: [], notes: [] };
   const area = planningAreaM2(zone.coordinates);
   const reference = !asset ? referenceParks.get(String(zone.properties?.green_space_archetype_id ?? '')) : undefined;
   const design=zone.properties?.studio_design;
   const recipe=validDesign(design)&&design.kind==='park'?design:null;
-  const frame=placedParkFrame(zone.coordinates,zone.properties?.studio_park_outline);
+  const frame=fittedSite(zone,zones);
   const fit=recipe&&frame?parkLayout(recipe,frame):undefined;
   const studio=recipe&&fit?{...recipe,trees:fit.trees.length,benches:fit.seats.length,
     beds:recipe.beds&&fit.beds.length>0,path:recipe.path==='loop'&&!fit.loop?'cross':recipe.path,
@@ -117,6 +118,7 @@ export function parkPlanningFacts({ zone, asset, district, calgary = false, neig
   const areaFact = [type, size, boundsLabel, layoutLabel].filter(Boolean).join(' · ');
   if (areaFact) summary.facts.push({ label: type ? 'Type and drawn area' : 'Drawn park area', value: areaFact });
 
+  if(fit?.entries.length)summary.facts.push({label:'Pedestrian connections',value:String(fit.entries.length)});
   if(studio)summary.facts.push({label:'Amenities',value:[
     studio.centre,studio.pathWidth+' m '+(studio.path==='loop'?'loop and crossing paths':studio.path==='curved'?'curved paths':'crossing paths'),
     studio.trees&&studio.trees+' trees',studio.benches&&studio.benches+' benches',studio.beds&&'flower beds',

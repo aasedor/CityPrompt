@@ -291,6 +291,18 @@ export function StudioSuggestion({
           'park_outline',
           JSON.stringify(parcel.ring.map((p) => p.map((v) => Number(v.toFixed(3))))),
         );
+      if (landscape && parcel?.site) {
+        const { paths, blocks, approaches } = parcel.site;
+        const relative = (p: number[]) => p.map((v) => Number(Math.max(-250, Math.min(250, v)).toFixed(2)));
+        data.append(
+          'park_context',
+          JSON.stringify({
+            paths: paths.map((line) => line.map(relative)),
+            blocks: blocks.map((poly) => poly.map(relative)),
+            gates: approaches.map((a) => relative(a.gate)),
+          }),
+        );
+      }
       if (research) data.append('research', 'true');
       if (!landscape && research && google && quote.reverse_available) data.append('reverse', 'true');
       selected.forEach((file, i) => data.append('photos', file, 'photo-' + (i + 1)));

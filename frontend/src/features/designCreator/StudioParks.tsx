@@ -7,7 +7,7 @@ import {
 } from '@/components/viewer/globe/direct3dCapture';
 import { resolvePreparedSiteTerrainForZone } from '@/components/viewer/globe/sitePreparationSurface';
 import { rectangleDimensions } from '@/features/pickPlace/geometry';
-import { placedParkFrame } from './parkFrame';
+import { fittedSite } from './parkSite';
 import { StudioModel } from './StudioModel';
 import { validDesign } from './design';
 
@@ -15,9 +15,7 @@ export function StudioParks({ zones, terrainHeight }: { zones: SiteZone[]; terra
   const parcels = useMemo(
     () =>
       new Map(
-        zones
-          .filter((z) => z.properties?.studio_park_outline)
-          .map((z) => [z.id, placedParkFrame(z.coordinates, true)]),
+        zones.filter((z) => z.properties?.studio_park_outline).map((z) => [z.id, fittedSite(z, zones)]),
       ),
     [zones],
   );

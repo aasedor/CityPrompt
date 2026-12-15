@@ -2,7 +2,17 @@ import { polygonOutlineProblem } from '@/utils/polygonOutline';
 import { metersPerDegLon, METERS_PER_DEG_LAT } from '@/components/viewer/mapEngine/geoUtils';
 import type { Point } from './landscape';
 
+export type ParkApproach = {
+  kind: 'path' | 'sidewalk';
+  arrival: Point;
+  gate: Point;
+  inward: Point;
+  width: number;
+};
+export type ParkSite = { paths: Point[][]; blocks: Point[][]; approaches: ParkApproach[] };
+
 export type ParkFrame = {
+  site?: ParkSite;
   center: Point;
   degrees: number;
   width: number;

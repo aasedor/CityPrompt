@@ -23,7 +23,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Camera, CheckCircle, FileDown, Layers3, MapPin, Share2, Sparkles, Trash2, Trees, Video, Wand2, X } from 'lucide-react';
 import { buildingsApi, projectsApi, rendersApi, resolveApiFileUrl, siteZonesApi, videoRenderApi } from '@/services/api';
-import { parkFrame, placedParkFrame, type ParkFrame } from '@/features/designCreator/parkFrame';
+import { withParkSite, fittedSite } from '@/features/designCreator/parkSite';
+import { parkFrame, type ParkFrame } from '@/features/designCreator/parkFrame';
 import type { SavedRender, SiteZone } from '@/types';
 import { AIGenerateModal } from '@/components/buildings/AIGenerateModal';
 import { LegoAssemblyPreview } from '@/features/legoAssembly/LegoAssemblyPreview';
@@ -1747,13 +1748,13 @@ export function ProjectViewPage() {
               <button type="button" className="min-h-11 min-w-11" aria-label="Close park settings" onClick={closeObjectProperties}>×</button></div>
             <button type="button" className="min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] font-bold" disabled={isSaving}
               onClick={()=>setCreatorZone(selectedZone.id)}>Edit park</button>
-            <GenericPlanningInformation zone={selectedZone} district={district} access={selectedParkAccess}/>
+            <GenericPlanningInformation zones={siteZones} zone={selectedZone} district={district} access={selectedParkAccess}/>
             <button type="button" className="mt-3 min-h-11 w-full rounded-lg border border-red-800 text-sm text-red-800" disabled={isSaving}
               onClick={()=>deleteZone.mutate(selectedZone.id)}>Delete park</button>
           </aside>}
         {id && drawnPark?.project===id &&
           <Suspense fallback={<p role="status">Opening creator…</p>}>
-            <DesignCreator projectId={id} kind="park" parcel={drawnPark.parcel}
+            <DesignCreator projectId={id} kind="park" parcel={withParkSite(drawnPark.parcel,drawnPark.coordinates,siteZones)}
               zones={siteZones} onClose={()=>setDrawnPark(null)} onBuilding={()=>{}} onPark={()=>{}}
               onUpdatePark={async park=>{
                 const {coordinates,height}=drawnPark;
@@ -1767,7 +1768,7 @@ export function ProjectViewPage() {
         {selectedZone && selectedDesign && creatorZone===selectedZone.id && id &&
           <Suspense fallback={<p role="status">Opening creator…</p>}>
             <DesignCreator key={selectedZone.id} projectId={id} kind={selectedDesign.kind} initial={selectedDesign}
-              parcel={placedParkFrame(selectedZone.coordinates,selectedZone.properties?.studio_park_outline)}
+              parcel={fittedSite(selectedZone,siteZones)}
               zones={siteZones} onClose={()=>setCreatorZone(null)}
               onUpdatePark={selectedDesign.kind==='park'?async park=>{
                 await updateZone.mutateAsync({zoneId:selectedZone.id,data:{name:park.name,properties:{
@@ -1782,7 +1783,7 @@ export function ProjectViewPage() {
             key={selectedZone.id}
             belowGlobeControls
             planningInfo={!assetForZone(selectedZone) && !isFixedSectionStreet(selectedZone) && (
-              <><GenericPlanningInformation zone={selectedZone} district={district} access={selectedParkAccess} />
+              <><GenericPlanningInformation zones={siteZones} zone={selectedZone} district={district} access={selectedParkAccess} />
                 {selectedDesign?.kind==='building'&&<button type="button" className="mt-2 min-h-11 w-full rounded-lg border-2 border-slate-900 bg-[#c9ff3d] text-sm font-bold text-slate-900"
                   onClick={()=>setCreatorZone(selectedZone.id)}>Edit a copy of this building</button>}</>
             )}
