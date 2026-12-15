@@ -1,6 +1,6 @@
 import { PUBLIC_REALM_STREET_ROAD_SURFACE_LIFT_METERS } from '@/components/viewer/globe/publicRealmDepthPolicy';
 import {blockPoints,furnishingLayout} from './furnishingLayout';
-import { sectionDetails, detailCentre } from './sectionDetailCatalogue';
+import { sectionDetails, sectionOnly, detailCentre } from './sectionDetailCatalogue';
 import * as THREE from 'three';
 import {
   stationNormals,
@@ -280,7 +280,7 @@ export function buildBlock(
               : band.type === 'setback'
                 ? 'bearberry'
                 : undefined;
-        if (!band.figureId && planting && planting !== band.fixture) {
+        if (!band.hideFigure && !band.figureId && planting && planting !== band.fixture) {
           const at = new THREE.Group();
           at.position.copy(sample(d, middle, z));
           if (!options || options.fixtureAllowed(at.position)) {
@@ -288,11 +288,13 @@ export function buildBlock(
             placements.push({ type: planting, at });
           }
         }
-        const figure=band.figureId ? [{id:band.figureId,position:.5}] : [];
+        const id=band.figureId ?? (band.type==='buffer' && !band.hideFigure ? 'detail-street-bollard' : undefined);
+        const figure=id ? [{id,position:.5}] : [];
         for(const detail of [...figure,...(band.details ?? []).filter(item=>!item.placement)]) {
+          if (sectionOnly(detail.id)) continue;
           const at=new THREE.Group();
           at.position.copy(sample(d,x+detailCentre(detail,band.width),z));
-          at.rotation.z=angle+(sectionDetails.get(detail.id)!.category==='Vehicles' ? Math.PI/2+(band.direction==='reverse'?Math.PI:0) : 0);
+          at.rotation.z=angle;
           if(!options || options.fixtureAllowed(at.position)) {
             group.add(at);
             details.push({id:detail.id,at});
@@ -321,7 +323,6 @@ export function buildBlock(
     if(options && !options.fixtureAllowed(at.position))continue;
     const ahead=sample(Math.min(length,item.distance+.05),offset,surfaceHeight(band));
     at.rotation.z=Math.atan2(ahead.y-at.position.y,ahead.x-at.position.x);
-    if(detail && sectionDetails.get(detail.id)!.category==='Vehicles')at.rotation.z+=Math.PI/2+(band.direction==='reverse'?Math.PI:0);
     at.name='furnishing-'+item.key;
     group.add(at);
     if(detail)details.push({id:detail.id,at});else placements.push({type:band.fixture!,at});

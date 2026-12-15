@@ -8,9 +8,48 @@ import { streetDrawingGeometry } from './streetDrawingGeometry';
 import { streetDesignUpdate } from './canonicalStreetPlacement';
 import { isFixedSectionStreet, streetSectionWidth } from './streetPlacement';
 import { PlacementPalette } from './PlacementPalette';
+import { CustomSectionEditor } from './CustomSectionEditor';
+import { sectionDetails, streetFurnishing } from './sectionDetailCatalogue';
 import { customStreetProperties, readCustomSection, type CustomSection } from './customStreetSection';
 
 describe('project-authored cross-sections', () => {
+  it('filters the street picker while retaining older projects and their details', () => {
+    const ids = [...sectionDetails.values()].filter(streetFurnishing).map(a => a.id);
+    expect(ids).toEqual(expect.arrayContaining(['detail-bus-shelter', 'detail-prairie-white-spruce', 'timber-bench', 'detail-street-bollard']));
+    expect(sectionDetails.has('detail-batting-cage')).toBe(true);
+    for (const id of ['detail-batting-cage', 'detail-yyc-city-bus', 'people-pilot-commuter']) expect(ids).not.toContain(id);
+  });
+
+  it('keeps the band when deleting its illustration, detail or fixture and protects text entry', () => {
+    const initial: CustomSection = {
+      version: 1, name: 'Station', rightOfWay: 8,
+      bands: [{type:'transit_lane',width:4},{type:'sidewalk',width:4,fixture:'bench',details:[{id:'detail-bus-shelter',position:.2}]}],
+    };
+    const onApply = vi.fn();
+    render(<CustomSectionEditor initial={initial} onClose={vi.fn()} onApply={onApply} />);
+    const bus = screen.getByRole('button', {name:/Swap Bus in Transit lane/i});
+    fireEvent.click(bus);
+    expect(bus.style.outline).toBe('none');
+    expect(bus.querySelector('[data-pick-ring]')).toHaveAttribute('vector-effect','non-scaling-stroke');
+    fireEvent.keyDown(screen.getByLabelText('Street name'),{key:'Delete'});
+    expect(bus).toBeInTheDocument();
+    fireEvent.keyDown(bus,{key:'Delete'});
+    expect(bus).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+    fireEvent.click(screen.getByRole('button',{name:/Swap Bus in Transit lane/i}));
+    fireEvent.click(screen.getByRole('button',{name:'Delete'}));
+    const bench = screen.getByRole('button',{name:/Swap Bench in Sidewalk/});
+    fireEvent.click(bench);
+    fireEvent.keyDown(bench,{key:'Delete'});
+    fireEvent.click(screen.getByRole('button',{name:/Swap Neighbourhood bus shelter/}));
+    fireEvent.click(screen.getByRole('button',{name:'Delete'}));
+    fireEvent.click(screen.getByRole('button',{name:'Draw this street'}));
+    const saved=onApply.mock.calls[0][0];
+    expect(saved.bands).toHaveLength(2);
+    expect(saved.bands[0]).toMatchObject({type:'transit_lane',width:4,hideFigure:true});
+    expect(saved.bands[1].fixture).toBeUndefined();
+    expect(saved.bands[1].details).toEqual([]);
+  });
   it('builds a balanced section from the Streets menu and flips its component order', async () => {
     const draw = vi.fn();
     render(<PlacementPalette onCustomStreet={draw} selected={null} onPick={vi.fn()} onPickStreet={vi.fn()}

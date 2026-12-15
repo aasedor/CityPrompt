@@ -1,8 +1,9 @@
 import {useState, type ButtonHTMLAttributes} from 'react';
-import {sectionDetails, swapFamily, type SectionDetail} from './sectionDetailCatalogue';
+import {sectionDetails, sectionOnly, streetFurnishing, swapFamily, type SectionDetail} from './sectionDetailCatalogue';
 import {useDetailImage} from './StreetSectionDrawing';
 
-const assets=Array.from(sectionDetails.values());
+const assets=Array.from(sectionDetails.values()).filter(streetFurnishing);
+const swaps=[...assets,...Array.from(sectionDetails.values()).filter(a=>sectionOnly(a.id) && a.category!=='Wildlife')];
 const categories=[...new Set(assets.map(a=>a.category))].sort();
 const streets=[...new Set(assets.flatMap(a=>a.streets))].sort();
 
@@ -17,14 +18,14 @@ function DetailCard({asset,bind,disabled,swapping}:{swapping:boolean;asset:Secti
 }
 export function SectionDetailTray({bind,hasBand,family}:{family?:string;bind:(id:string)=>ButtonHTMLAttributes<HTMLButtonElement>;hasBand:boolean}) {
   const [query,search]=useState(''),[filter,choose]=useState(''),[page,setPage]=useState(0);
-  const matches=assets.filter(a=>(!family || swapFamily(a)===family) && (!filter || a.category===filter || a.streets.includes(filter)) &&
+  const matches=(family?swaps:assets).filter(a=>(!family || swapFamily(a)===family) && (!filter || a.category===filter || a.streets.includes(filter)) &&
     (a.label+' '+a.category+' '+a.streets.join(' ')).toLowerCase().includes(query.trim().toLowerCase()));
   return <div className="space-y-2">
     <p className="text-xs">{family?'Choose a replacement · '+family:hasBand?'Drag a detail onto a street component, or tap to furnish the selected component.':'Add a street component first, then drop details onto it.'}</p>
     <div className="flex flex-wrap gap-2">
       <input aria-label="Search furnishings" placeholder="Search benches, racks, lanterns…" value={query} onChange={e=>{search(e.target.value);setPage(0);}} className="min-h-10 rounded border px-2 text-sm"/>
       {!family && <select aria-label="Filter furnishings" value={filter} onChange={e=>{choose(e.target.value);setPage(0);}} className="min-h-10 max-w-full rounded border px-2 text-sm">
-        <option value="">All details</option>
+        <option value="">All street details</option>
         <optgroup label="Categories">{categories.map(c=><option key={c}>{c}</option>)}</optgroup>
         <optgroup label="From a City Prompt street">{streets.map(c=><option key={c}>{c}</option>)}</optgroup>
       </select>}

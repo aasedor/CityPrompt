@@ -1,5 +1,5 @@
 import type {CustomSection} from './customStreetSection';
-import type {Placement} from './sectionDetailCatalogue';
+import {sectionOnly, type Placement} from './sectionDetailCatalogue';
 
 interface Occurrence {key:string; distance:number; band:number; slot:number}
 interface Run {start:number;end:number;placement:Placement;segments:{start:number;band:number;slot:number}[]}
@@ -26,7 +26,7 @@ export function furnishingLayout(design:CustomSection,length:number):Occurrence[
     }
     station.bands.forEach((band,i)=>{
       if(band.fixture)add(band.fixturePlacement,i,-1);
-      band.details?.forEach((item,j)=>add(item.placement,i,j));
+      band.details?.forEach((item,j)=>{ if (!sectionOnly(item.id)) add(item.placement,i,j); });
     });
     previous=next;
   });

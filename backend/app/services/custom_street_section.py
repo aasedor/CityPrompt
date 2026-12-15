@@ -133,6 +133,10 @@ def _bands(bands, width, *, draft=False):
             return False
         if "figureId" in band and (not isinstance(band["figureId"], str) or band["figureId"] not in _detail_ids()):
             return False
+        if "hideFigure" in band and (
+            not isinstance(band["hideFigure"], bool) or (band["hideFigure"] and "figureId" in band)
+        ):
+            return False
         if "fixturePlacement" in band and not _valid_placement(band["fixturePlacement"]):
             return False
         details = band.get("details", [])

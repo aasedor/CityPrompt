@@ -283,6 +283,7 @@ jobs:
             frontend/public/street-kits/pilots/student_cycle_avenue_v1/flowering_perennial.glb
             frontend/public/street-kits/pilots/student_cycle_avenue_v1/silver_shrub.glb
             frontend/public/street-kits/pilots/student_grass_tram_avenue_v1/showcase_tram_stop.glb
+            frontend/public/street-kits/pilots/student_neighbourhood_transit_stop_street_v1/transit_shelter.glb
             frontend/public/street-kits/pilots/student_quiet_residential_street_v1/silver_shrub.glb
             frontend/public/street-kits/pilots/student_school_street_v1/reference.png
           )

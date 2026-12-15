@@ -21,6 +21,42 @@ for (const asset of DETAIL_CATALOGUE) {
 for (const [id, row] of Object.entries(kits)) {
   if ('url' in row) sectionDetails.set(id,{...row, id, category:'Street kit'});
 }
+
+// Keep the complete registry above for old designs. Scale figures belong to
+// the elevation only, even if a saved street repeats them down the block.
+export function sectionOnly(id: string) {
+  const category = sectionDetails.get(id)?.category;
+  return category === 'People' || category === 'Vehicles' || category === 'Wildlife';
+}
+
+export function streetFurnishing({ category, label }: SectionDetail) {
+  switch (category) {
+    case 'Street kit':
+    case 'Trees':
+    case 'Planting':
+    case 'Shared micromobility':
+      return true;
+    case 'Seating':
+      return !/team bench|bleacher|audience|hammock|trestle|amphitheater|log|beach|table|regional park|storage|woodland|garden|pond|riparian/i.test(label)
+        || /^cafe table/i.test(label);
+    case 'Street furniture':
+      return !/ring station|letter box|yard waste|dumpster|wildlife|cart\b|cart set|portable toilet|grill|propane|solar array|garden|amphitheater|wetland|maritime|canal bollard/i.test(label);
+    case 'Traffic & safety':
+      return /bollard|signal|sign\b|speed limit|control cabinet|mast arm|pole|delineator|barrier/i.test(label);
+    case 'Shelters & markets':
+      return /bus shelter|tram stop|platform shelter|covered bicycle|kiosk|cafe parasol/i.test(label);
+    case 'Lighting':
+      return !/floodlight|court|canal|festoon/i.test(label);
+    case 'Landscape':
+      return /tree surround|planted curb|path light/i.test(label);
+    case 'Access & levels':
+      return /handrail|retaining wall|curb ramp/i.test(label);
+    case 'Winter city':
+      return /grit box|plug-in posts|snow fence/i.test(label);
+    default:
+      return false;
+  }
+}
 export function swapFamily(asset: SectionDetail) {
   const name=asset.label.toLowerCase();
   if (asset.category==='Trees' || asset.category==='Planting' || /tree|shrub|perennial|meadow grass|planter/.test(asset.category==='Street kit'?name:'')) return 'Vegetation';
