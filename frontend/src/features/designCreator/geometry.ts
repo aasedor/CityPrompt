@@ -6,6 +6,7 @@ import {
   type ParkPlan,
   type BuildingPlan,
   isSculpted,
+  isTower,
   validDesign,
   buildingEnvelope,
 } from './design';
@@ -13,6 +14,7 @@ import { elevations, timberEaves } from './elevations';
 import { gardenCourt } from './gardenCourt';
 import { sculpture } from './sculpture';
 import { finishFor, masonry, soffit } from './finishes';
+import { observationTower } from './observationTower';
 
 // All dimensions in metres, Y up, front towards +Z. One draw call per finish.
 const ink = '#263842',
@@ -69,6 +71,7 @@ export class Parts {
 }
 
 function building(p: Parts, d: BuildingPlan) {
+  if (isTower(d)) return observationTower(p,d);
   if (isSculpted(d)) return sculpture(p, d);
   if (d.version === 2 && d.form === 'garden court') return gardenCourt(p, d);
   const w = d.width,

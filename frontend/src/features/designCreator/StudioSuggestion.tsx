@@ -3,7 +3,16 @@ import { api } from '@/services/api';
 import { useAuthStore } from '@/store';
 import type { Mark } from './mark';
 import type { Landscape } from './landscape';
-import { fitsCourt, isCourt, isSculpted, readBrief, validDesign, type Design } from './design';
+import {
+  defaults,
+  fitsCourt,
+  isCourt,
+  isSculpted,
+  isTower,
+  readBrief,
+  validDesign,
+  type Design,
+} from './design';
 
 type Quote = {
   enabled: boolean;
@@ -15,6 +24,7 @@ type Quote = {
   funded: boolean;
   form_choice?: boolean;
   sculpt_available?: boolean;
+  building_match?: boolean;
   park_generation?: boolean;
   park_landscape?: boolean;
   park_research_available?: boolean;
@@ -24,6 +34,7 @@ type Quote = {
   reverse_available?: boolean;
 };
 type Research = {
+  dimension_sources?: string[];
   landmark: string;
   checked: number;
   views: { view: string; feature: string; source: string }[];
@@ -31,6 +42,7 @@ type Research = {
 };
 type Props = {
   start?: boolean;
+  sizeEdited?: boolean;
   fixedFootprint?: boolean;
   onReady?: (mode: 'manual' | 'generate' | 'revise') => void;
   onResult?: (d: Design, charge: number) => void;
@@ -100,6 +112,7 @@ export function suggestionChanges(original: Design, proposed: Design) {
 }
 export function StudioSuggestion({
   start,
+  sizeEdited,
   fixedFootprint,
   design,
   brief,
@@ -124,9 +137,9 @@ export function StudioSuggestion({
   const [include, sendPhotos] = useState(false);
   const [suggestForm, setSuggestForm] = useState(false);
   const [change, setChange] = useState('');
-  const [receipt, setReceipt] = useState<{ design: Design; research: Research }>();
+  const [receipt, setReceipt] = useState<{ design: Design; research?: Research; estimated: string[] }>();
   const [search, setSearch] = useState(false);
-  const [parkSearch, setParkSearch] = useState(true);
+  const [automaticSearch, setAutomaticSearch] = useState(true);
   const [google, setGoogle] = useState(false);
   const [refresh, update] = useState(0);
   const gate = useRef(false);
@@ -195,16 +208,22 @@ export function StudioSuggestion({
   const formAvailable =
     quote.form_choice && design.kind === 'building' && design.version === 2 && fitsCourt(design);
   const landscape = available && design.kind === 'park' && !!quote.park_landscape;
+  const match = sculpt && !editing && !!quote.building_match && model === 'gpt-6.3-astra';
+  const automatic = landscape || match;
   const canResearch =
     !editing &&
     selected.length > 0 &&
     (landscape
       ? !!quote.park_research_available && model === 'gpt-6.3-astra'
-      : sculpt && !!quote.research_available);
-  const research = canResearch && (landscape ? parkSearch : search);
+      : match || (sculpt && !!quote.research_available));
+  const research = canResearch && (automatic ? automaticSearch : search);
   // Size changes in the brief must work even without first clicking Apply description.
   const parsed = available && !editing ? readBrief(design, brief) : undefined;
   const dimensions = parsed?.design;
+  const estimated =
+    match && start && !sizeEdited && selected.length && parsed
+      ? (['width', 'depth', 'storeys'] as const).filter((key) => !parsed.specified[key])
+      : [];
   const request =
     dimensions?.kind === 'building' && design.kind === 'building'
       ? {
@@ -259,6 +278,10 @@ export function StudioSuggestion({
       data.append('model', model);
       if (allowForm) data.append('suggest_form', 'true');
       if (sculpt) data.append('sculpt', 'true');
+      if (match) {
+        data.append('building_match', 'true');
+        if (estimated.length) data.append('estimate', estimated.join(','));
+      }
       if (landscape) data.append('landscape', 'true');
       if (research) data.append('research', 'true');
       if (!landscape && research && google && quote.reverse_available) data.append('reverse', 'true');
@@ -273,17 +296,24 @@ export function StudioSuggestion({
         draft.kind !== design.kind ||
         (landscape && (draft.kind !== 'park' || !draft.landscape)) ||
         draft.version !== design.version ||
-        isSculpted(draft) !== sculpt ||
+        (isSculpted(draft) || (match && isTower(draft))) !== sculpt ||
         (!allowForm && !sculpt && isCourt(draft) !== isCourt(design)) ||
         draft.name !== design.name ||
-        draft.width !== request.width ||
-        draft.depth !== request.depth ||
-        (draft.kind === 'building' && request.kind === 'building' && draft.storeys !== request.storeys)
+        (!estimated.includes('width') && draft.width !== request.width) ||
+        (!estimated.includes('depth') && draft.depth !== request.depth) ||
+        (draft.kind === 'building' &&
+          request.kind === 'building' &&
+          !estimated.includes('storeys') &&
+          draft.storeys !== request.storeys)
       )
         throw Error();
       if (available && onResult) {
-        setReceipt(result.data.research ? { design: draft, research: result.data.research } : undefined);
-        onResult(draft, result.data.charged);
+        const resultDesign =
+          isTower(draft) && draft.name === defaults.building.name
+            ? { ...draft, name: draft.reference === 'calgary-tower' ? 'Calgary Tower' : 'Observation tower' }
+            : draft;
+        setReceipt({ design: resultDesign, research: result.data.research, estimated });
+        onResult(resultDesign, result.data.charged);
       } else propose({ design: draft, charged: result.data.charged, research: result.data.research });
     } catch (e) {
       const msg = (e as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
@@ -335,12 +365,19 @@ export function StudioSuggestion({
           Refresh balance
         </button>
       )}
+      {!editing && receipt?.design === design && receipt.estimated.length > 0 && !isTower(design) && (
+        <p className="text-xs">
+          Estimated from references · {receipt.estimated.join(', ')}. Check these measurements before placing.
+        </p>
+      )}
       {!editing && researchInfo && (
         <div className="rounded-lg border border-teal-200 bg-white p-2 text-xs">
           <strong>
             {researchInfo.views.length
               ? 'Likely match · ' + researchInfo.landmark
-              : 'Used your own photos only'}
+              : researchInfo.dimension_sources?.length || isTower(design)
+                ? 'No additional photos used'
+                : 'Used your own photos only'}
           </strong>
           <p>
             {researchInfo.checked} public images checked · {researchInfo.views.length} additional views used
@@ -362,6 +399,17 @@ export function StudioSuggestion({
                 · {v.feature}
               </p>
             ))}
+            {researchInfo.dimension_sources?.map(
+              (url, i) =>
+                url.startsWith('https://') && (
+                  <p className="mt-1" key={url}>
+                    <a className="font-semibold underline" target="_blank" rel="noreferrer" href={url}>
+                      Measurement reference {i + 1}
+                    </a>{' '}
+                    · check estimated sizes against the source
+                  </p>
+                ),
+            )}
             {researchInfo.check && <p className="mt-1">{researchInfo.check}</p>}
           </details>
         </div>
@@ -444,8 +492,11 @@ export function StudioSuggestion({
           {sculpt && !editing && request.kind === 'building' && (
             <p className="text-xs">
               <strong>
-                {request.storeys} {request.storeys === 1 ? 'storey' : 'storeys'} · {request.width} ×{' '}
-                {request.depth} m
+                {estimated.includes('storeys')
+                  ? 'Estimate storeys'
+                  : request.storeys + (request.storeys === 1 ? ' storey' : ' storeys')}{' '}
+                · {estimated.includes('width') ? 'Estimate width' : request.width + ' m wide'} ·{' '}
+                {estimated.includes('depth') ? 'Estimate depth' : request.depth + ' m deep'}
               </strong>
               . Your requested size takes priority over the photo. Unseen sides are estimates.
             </p>
@@ -482,10 +533,10 @@ export function StudioSuggestion({
               <label className="flex gap-2">
                 <input
                   type="checkbox"
-                  checked={landscape ? parkSearch : search}
+                  checked={automatic ? automaticSearch : search}
                   disabled={waiting}
                   onChange={(e) => {
-                    if (landscape) setParkSearch(e.target.checked);
+                    if (automatic) setAutomaticSearch(e.target.checked);
                     else setSearch(e.target.checked);
                     setGoogle(false);
                   }}
@@ -497,8 +548,8 @@ export function StudioSuggestion({
               {research && (
                 <p>
                   Uses the first photo to identify {landscape ? 'a public park or garden' : 'a building'} and
-                  search by name. The search and suggestion share the {quote.maximum}-credit limit. Avoid
-                  private locations.
+                  search by name{match ? ' for other angles and dimensions' : ''}. The search and suggestion
+                  share the {quote.maximum}-credit limit. Avoid private locations.
                 </p>
               )}
               {research && !landscape && quote.reverse_available && (

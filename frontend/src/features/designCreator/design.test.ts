@@ -22,6 +22,26 @@ import { designModel, disposeModel } from './geometry';
 const building = defaults.building as BuildingPlan;
 const park = defaults.park as ParkPlan;
 
+it('keeps the requested envelope separate from setbacks and partial floor uses', () => {
+  const result = readBrief(
+    building,
+    'A 5-storey apartment building, 34 m wide and 20 m deep. Cedar and charcoal cladding, planted terraces stepping back on the upper two floors, tall corner windows and small street-level shops.',
+  );
+  expect(result.issues).toEqual([]);
+  expect(result.design).toMatchObject({ storeys: 5, width: 34, depth: 20 });
+  expect(result.specified).toEqual({ storeys: true, width: true, depth: true });
+  expect(
+    readBrief(building, '8 levels, including two floors of shops and a three-storey podium').design,
+  ).toMatchObject({ storeys: 8 });
+  expect(readBrief(building, 'Step back the top two levels. Width of 26 metres.').specified).toEqual({
+    width: true,
+    depth: false,
+    storeys: false,
+  });
+  expect(readBrief(building, '20 m deep, 30 m wide').design).toMatchObject({ width: 30, depth: 20 });
+  expect(readBrief(building, '20 ft wide').issues).toContain('Use metres for the footprint.');
+});
+
 it('adapts a tall reference to the requested height without copying its floor count', () => {
   for (const brief of [
     'Please build this building, but only have it 10 stories tall.',

@@ -114,7 +114,57 @@ class SculptedBuilding(DetailedBuilding, SculptureSpec):
         return self
 
 
-BUILDINGS = TypeAdapter(StudioBuilding | DetailedBuilding | GardenCourt | SculptedBuilding)
+# Calgary Tower, operator facts and 1968 construction report (see studio_landmarks).
+CALGARY_TOWER_METRES = dict(height=190.8, deck=155.0, base=20.12, neck=9.45, pod=27.13)
+
+
+class TowerProfile(BaseModel):
+    """Metres, measured from grade. Occupied floors belong to the pod, not the shaft."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    height: float = Field(ge=40, le=500)
+    deck: float = Field(ge=20, le=490)
+    base: float = Field(ge=2, le=48)
+    neck: float = Field(ge=2, le=40)
+    pod: float = Field(ge=10, le=50)
+    band: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    glass: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class ObservationTower(DetailedBuilding):
+    form: Literal["observation tower"]
+    tower: TowerProfile
+    reference: Literal["calgary-tower", "concept"]
+    cladding: Literal["smooth"]
+    balconyStyle: Literal["projecting"]
+    eaves: Literal["simple"]
+    entry: Literal["centre"]
+    roof: Literal["flat"]
+    balconies: Literal[False]
+    use: Literal["mixed use"]
+    storeys: int = Field(ge=1, le=6)
+
+    @model_validator(mode="after")
+    def check_profile(self):
+        t = self.tower
+        if self.reference == "calgary-tower" and (
+            any(getattr(t, key) != value for key, value in CALGARY_TOWER_METRES.items())
+            or (self.width, self.depth, self.storeys) != (28, 28, 4)
+        ):
+            raise ValueError("The landmark dimensions have changed.")
+        if (
+            t.neck > t.base
+            or t.base > t.pod
+            or t.neck > 0.72 * t.pod
+            or t.pod > min(self.width, self.depth)
+            or t.deck < 0.45 * t.height
+            or t.deck + 3.2 * self.storeys + 2 > t.height
+        ):
+            raise ValueError("The tower needs a clear shaft, an occupied pod and space for its crown.")
+        return self
+
+
+BUILDINGS = TypeAdapter(StudioBuilding | DetailedBuilding | GardenCourt | SculptedBuilding | ObservationTower)
 
 
 def sculpted_sections(d: SculptedBuilding):
@@ -307,6 +357,8 @@ def checked_building(raw, measured):
     expected = 4.2 + 3.2 * (d.storeys - 1) + {"gable": 3, "flat": 0.6, "terrace": 2.6}[d.roof]
     if isinstance(d, SculptedBuilding):
         expected += 2 * int(any(n == d.storeys and part.crown != "flat" for part, n, _ in sculpted_sections(d)))
+    if isinstance(d, ObservationTower):
+        expected = d.tower.height
     footprint = sorted((d.width, d.depth))
     if any(
         abs(measured[k] - x) > 0.05 for k, x in zip(("width_m", "depth_m", "height_meters"), [*footprint, expected])
@@ -342,6 +394,9 @@ def studio_floor_area(properties: dict, model: dict) -> float | None:
         or imported.get("depth_m") != d.depth
     ):
         return None
+    if isinstance(d, ObservationTower):
+        # Circular pod only. The shaft, spire and rectangular placement pad are not occupied floors.
+        return round(math.pi * (d.tower.pod / 2) ** 2 * d.storeys, 2)
     if isinstance(d, GardenCourt):
         return court_floor_area(d)
     if isinstance(d, SculptedBuilding):

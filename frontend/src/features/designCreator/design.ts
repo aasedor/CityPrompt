@@ -18,16 +18,32 @@ type BuildingBase = Plot & {
   balconies: boolean;
   entry: 'left' | 'centre' | 'right';
 };
+export type TowerProfile = {
+  height: number;
+  deck: number;
+  base: number;
+  neck: number;
+  pod: number;
+  band: string;
+  glass: string;
+};
 export type DetailedBuilding = BuildingBase & {
+  tower?: TowerProfile;
+  reference?: 'calgary-tower' | 'concept';
   portal?: { wing: number; bearing: number; style: 'pointed arch' | 'round arch'; colour: string } | null;
   version: 2;
-  form?: 'garden court' | 'sculpted';
+  form?: 'garden court' | 'sculpted' | 'observation tower';
   volumes?: Volume[];
   cladding: 'brick' | 'timber' | 'smooth';
   balconyStyle: 'projecting' | 'recessed';
   eaves: 'simple' | 'timber';
 };
 export type BuildingPlan = (BuildingBase & { version: 1 }) | DetailedBuilding;
+export function isTower(
+  d: Design,
+): d is DetailedBuilding & { form: 'observation tower'; tower: TowerProfile } {
+  return d.kind === 'building' && d.version === 2 && d.form === 'observation tower' && !!d.tower;
+}
 export function isCourt(d: Design): d is DetailedBuilding & { form: 'garden court' } {
   return d.kind === 'building' && d.version === 2 && d.form === 'garden court';
 }
@@ -38,6 +54,8 @@ export function changeForm(d: DetailedBuilding, court: boolean): DetailedBuildin
   const next = { ...d };
   delete next.volumes;
   delete next.portal;
+  delete next.tower;
+  delete next.reference;
   if (court) {
     next.form = 'garden court';
     next.roof = 'terrace';
@@ -126,6 +144,44 @@ export function validDesign(value: unknown): value is Design {
     const n = (value as Record<string, unknown>)[key];
     if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) return false;
   }
+  if (isTower(d)) {
+    const t = d.tower;
+    return (
+      !('portal' in d || 'volumes' in d || 'landscape' in d) &&
+      (d.reference === 'concept' ||
+        (d.reference === 'calgary-tower' &&
+          t.height === 190.8 &&
+          t.deck === 155 &&
+          t.base === 20.12 &&
+          t.neck === 9.45 &&
+          t.pod === 27.13 &&
+          d.width === 28 &&
+          d.depth === 28 &&
+          d.storeys === 4)) &&
+      d.storeys <= 6 &&
+      d.use === 'mixed use' &&
+      d.roof === 'flat' &&
+      d.balconies === false &&
+      d.cladding === 'smooth' &&
+      d.balconyStyle === 'projecting' &&
+      d.entry === 'centre' &&
+      d.eaves === 'simple' &&
+      [t.height, t.deck, t.base, t.neck, t.pod].every(Number.isFinite) &&
+      t.height >= 40 &&
+      t.height <= 500 &&
+      t.deck >= Math.max(20, t.height * 0.45) &&
+      t.deck <= 490 &&
+      t.deck + 3.2 * d.storeys + 2 <= t.height &&
+      t.base >= 2 &&
+      t.base <= Math.min(48, t.pod) &&
+      t.neck >= 2 &&
+      t.neck <= Math.min(40, t.base, 0.72 * t.pod) &&
+      t.pod >= 10 &&
+      t.pod <= Math.min(50, d.width, d.depth) &&
+      [t.band, t.glass].every((c) => typeof c === 'string' && /^#[\da-f]{6}$/i.test(c))
+    );
+  }
+  if ('tower' in d || 'reference' in d) return false;
   if (isSculpted(d)) {
     const a = d.portal;
     if (
@@ -175,6 +231,7 @@ export function validDesign(value: unknown): value is Design {
 }
 
 export function heightOf(d: BuildingPlan) {
+  if (isTower(d)) return d.tower.height;
   if (isSculpted(d))
     return (
       4.2 +
@@ -202,11 +259,13 @@ export function buildingEnvelope(d: BuildingPlan) {
     width,
     depth,
     openArea,
-    gfa: isSculpted(d)
-      ? volumeArea(d)
-      : isCourt(d)
-        ? courtArea(d)
-        : Math.round((width * depth * d.storeys - openArea) * 100) / 100,
+    gfa: isTower(d)
+      ? Math.round(Math.PI * (d.tower.pod / 2) ** 2 * d.storeys * 100) / 100
+      : isSculpted(d)
+        ? volumeArea(d)
+        : isCourt(d)
+          ? courtArea(d)
+          : Math.round((width * depth * d.storeys - openArea) * 100) / 100,
   };
 }
 
@@ -238,21 +297,41 @@ export function readBrief(current: Design, brief: string) {
       issues.push(key + ' needs a whole number from ' + bounds.join(' to ') + '.');
     else apply(n);
   }
-  if (size && /\d\s*(?:(?:feet|foot|ft)\b|')/.test(t)) issues.push('Use metres for the footprint.');
-  else if (size) {
-    count('Width', size[1], limits[d.kind].width, (n) => (d.width = n));
-    count('Depth', size[2], limits[d.kind].depth, (n) => (d.depth = n));
+  // Only explicit totals and footprint measurements are constraints on a photo match.
+  // A setback on the upper two floors does not make this a two-storey building.
+  function dimension(label: 'width' | 'depth', adjective: 'wide' | 'deep') {
+    if (d.kind !== 'building') return;
+    const measure = String.raw`(-?\d+(?:\.\d+)?)\s*(?:metres?|meters?|m|ft|feet|foot|')`;
+    return (
+      t.match(new RegExp(measure + '\\s*' + adjective + '\\b'))?.[1] ??
+      t.match(new RegExp('\\b' + label + '\\s*(?:of|is|:|=)?\\s*' + measure + '(?![a-z])'))?.[1]
+    );
+  }
+  const width = size?.[1] ?? dimension('width', 'wide');
+  const depth = size?.[2] ?? dimension('depth', 'deep');
+  const specified = { width: width !== undefined, depth: depth !== undefined, storeys: false };
+  if ((width || depth) && /\d\s*(?:(?:feet|foot|ft)\b|')/.test(t))
+    issues.push('Use metres for the footprint.');
+  else {
+    count('Width', width, limits[d.kind].width, (n) => (d.width = n));
+    count('Depth', depth, limits[d.kind].depth, (n) => (d.depth = n));
   }
   if (d.kind === 'building') {
     const building = d;
-    count(
-      'Storeys',
-      Array.from(
-        t.matchAll(/(-?\d+(?:\.\d+)?)\s*[- ]?(?:storeys?|stor(?:y|ies)|floors?|levels?)\b/g),
-      ).pop()?.[1],
-      limits.building.storeys,
-      (n) => (building.storeys = n),
-    );
+    const totals = Array.from(
+      t.matchAll(/(-?\d+(?:\.\d+)?)\s*[- ]?(?:storeys?|stor(?:y|ies)|floors?|levels?)\b/g),
+    ).filter((match) => {
+      const before = t.slice(0, match.index);
+      const after = t.slice(match.index! + match[0].length);
+      return (
+        !/\b(?:upper|top|lower|bottom|first|last|highest|lowest|remaining|additional|(?:step|set) back(?: the)?)[ -]+$/.test(
+          before,
+        ) && !/^\s+(?:podium|base|wing|annex|of (?:shops|retail|parking|offices))\b/.test(after)
+      );
+    });
+    const storeys = totals.pop()?.[1];
+    specified.storeys = storeys !== undefined;
+    count('Storeys', storeys, limits.building.storeys, (n) => (building.storeys = n));
     if (/\b(?:mixed[ -]use|shops?|retail)\b/.test(t)) d.use = 'mixed use';
     else if (/\boffices?\b/.test(t)) d.use = 'office';
     else if (/\b(?:residential|housing|apartments?)\b/.test(t)) d.use = 'residential';
@@ -351,5 +430,5 @@ export function readBrief(current: Design, brief: string) {
   const changed = Object.keys({ ...current, ...d }).filter(
     (k) => Reflect.get(current, k) !== Reflect.get(d, k),
   );
-  return { design: d, issues, changed };
+  return { design: d, issues, changed, specified };
 }

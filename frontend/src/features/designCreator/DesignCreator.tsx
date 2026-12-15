@@ -11,6 +11,7 @@ import {
   fitsCourt,
   isCourt,
   isSculpted,
+  isTower,
   detailedCopy,
   defaults,
   finishes,
@@ -192,6 +193,7 @@ export function DesignCreator({
   const [photos, setPhotos] = useState<File[]>([]);
   const [mode, setMode] = useState<'manual' | 'generate' | 'revise'>('manual');
   const [manual, showManual] = useState(!!initial);
+  const [sizeEdited, setSizeEdited] = useState(false);
   const [source, setSource] = useState<'blank' | 'loaded' | 'generated'>(initial ? 'loaded' : 'blank');
   const [editing, setEditing] = useState(false);
   const [mark, setMark] = useState<Mark>();
@@ -199,7 +201,7 @@ export function DesignCreator({
   const quick = mode !== 'manual';
   const settings = manual;
   const [newPrompt, showPrompt] = useState(false);
-  const generated = isSculpted(d) || source === 'generated';
+  const generated = isSculpted(d) || isTower(d) || source === 'generated';
   const review = quick && generated && !editing && !newPrompt;
   const endEdit = useCallback(() => {
     setMark(undefined);
@@ -272,7 +274,10 @@ export function DesignCreator({
           max={range[1]}
           className={field}
           value={Number.isFinite(Reflect.get(d, key)) ? Reflect.get(d, key) : ''}
-          onChange={(e) => edit({ [key]: e.target.valueAsNumber })}
+          onChange={(e) => {
+            setSizeEdited(true);
+            edit({ [key]: e.target.valueAsNumber });
+          }}
         />
         <span className="font-normal text-slate-500">{range.join('–')}</span>
       </label>
@@ -499,7 +504,7 @@ export function DesignCreator({
               <p>
                 {displayed.kind === 'building'
                   ? displayed.storeys +
-                    ' storeys · ' +
+                    (isTower(displayed) ? ' pod levels · ' : ' storeys · ') +
                     heightOf(displayed).toFixed(1) +
                     ' m high · ' +
                     displayed.use
@@ -510,10 +515,44 @@ export function DesignCreator({
                     displayed.pathWidth +
                     ' m paths'}
               </p>
+              {isTower(displayed) && (
+                <p className="mt-1 text-xs">
+                  Observation tower · {displayed.tower.pod} m pod diameter ·{' '}
+                  {displayed.reference === 'calgary-tower' ? 'restaurant' : 'deck'} at {displayed.tower.deck}{' '}
+                  m.
+                  {displayed.reference === 'calgary-tower' && (
+                    <>
+                      {' '}
+                      Calgary Tower dimensions from the{' '}
+                      <a
+                        href="https://www.calgarytower.com/architecture"
+                        rel="noreferrer"
+                        target="_blank"
+                        className="underline"
+                      >
+                        operator
+                      </a>{' '}
+                      and{' '}
+                      <a
+                        href="https://archive.sdgcounties.ca/uploads/r/dundas-county-archives/9/4/6/9466d4a633d0475af888b2a06942df56fd5bbcc05713fd0a037511505a65db91/1968-07-03.pdf#page=4"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        1968 report
+                      </a>
+                      .
+                    </>
+                  )}{' '}
+                  Crown, entrance and glazing are approximate.
+                </p>
+              )}
               {displayed.kind === 'building' && (
                 <p className="mt-1 text-xs">
-                  Estimated floor area {buildingEnvelope(displayed).gfa.toLocaleString()} m² · excludes
-                  balconies and roof amenities
+                  Estimated floor area {buildingEnvelope(displayed).gfa.toLocaleString()} m² ·{' '}
+                  {isTower(displayed)
+                    ? 'pod only, excludes the shaft and spire'
+                    : 'excludes balconies and roof amenities'}
                 </p>
               )}
             </div>
@@ -595,7 +634,7 @@ export function DesignCreator({
               </select>
             </label>
           )}
-          {!editing && settings && (
+          {!editing && (settings || isTower(d)) && (
             <label className={label}>
               Design name
               <input
@@ -613,7 +652,7 @@ export function DesignCreator({
                 {brief && <p className="break-words text-slate-700">{brief}</p>}
                 <p>
                   Rotate the preview to inspect each side.
-                  {mode === 'revise' ? ' Choose Circle & edit to change one part.' : ''}
+                  {mode === 'revise' && isSculpted(d) ? ' Choose Circle & edit to change one part.' : ''}
                 </p>
               </div>
             )}
@@ -755,6 +794,7 @@ export function DesignCreator({
             </div>
             <StudioSuggestion
               start={start}
+              sizeEdited={sizeEdited}
               fixedFootprint={!!onUpdatePark}
               review={review}
               onReady={setMode}
@@ -786,7 +826,7 @@ export function DesignCreator({
               }}
             />
           </div>
-          {quick && generated && !editing && (
+          {quick && generated && !editing && !isTower(d) && (
             <button
               type="button"
               className="block text-sm font-bold text-teal-900 underline"
@@ -795,7 +835,7 @@ export function DesignCreator({
               {newPrompt ? 'Back to model' : 'Create a new version from a description'}
             </button>
           )}
-          {!editing && (
+          {!editing && !isTower(d) && (
             <button
               type="button"
               className="block text-sm font-bold text-teal-900 underline"
@@ -805,7 +845,7 @@ export function DesignCreator({
               {manual ? 'Hide manual controls' : 'Edit settings manually · free'}
             </button>
           )}
-          {settings && !editing && (
+          {settings && !editing && !isTower(d) && (
             <>
               <div className="grid grid-cols-3 gap-2">
                 {number('Width (m)', 'width', limits[kind].width)}
