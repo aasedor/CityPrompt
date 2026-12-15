@@ -140,6 +140,7 @@ def request_body(
     )
     size_rule = (
         "Only the provided site dimensions and storey count are fixed. "
+        "If a reference exceeds the supported dimensions, fit the whole concept within the limits. "
         if building_match
         else "Site dimensions and storey count are fixed upper bounds with the tallest part exactly the supplied storeys. "
     )
@@ -445,6 +446,10 @@ async def finish_measured_tower(db, row, design, name, lookup_cost):
     }
 
 
+def design_id(user_id, request_id):
+    return uuid.uuid5(user_id, "design/" + str(request_id))
+
+
 async def interpret(
     db,
     user,
@@ -571,7 +576,7 @@ async def interpret(
     if selection:
         image = await run_in_threadpool(pixel_reference, await marked_view.read(MAX_BYTES + 1))
         studio_revision.configure(payload, design, selection, brief, image)
-    identifier = uuid.uuid5(user.id, "design/" + str(request_id))
+    identifier = design_id(user.id, request_id)
     metadata = {
         "project_id": str(project_id),
         "model": payload["model"],
@@ -666,7 +671,19 @@ async def interpret(
                 row.input_tokens = lookup_usage["input_tokens"]
                 row.output_tokens = lookup_usage["output_tokens"]
                 # Reserve room for the high-detail image, references and the final structured answer.
-                if lookup_cost > maximum * 50_000 - (1_240_000 if building_match else 800_000):
+                remaining = maximum * 50_000 - lookup_cost
+                compact = False
+                if building_match and len(photos) == 1 and calls == 1 and 1_112_000 <= remaining < 1_240_000:
+                    # A single original photo with bounded measurement excerpts can still fit.
+                    # Keep the full input reserve and allow at least 1,280 output tokens.
+                    measurements = refs.add_dimensions(payload, lookup)
+                    if measurements:
+                        compact = True
+                        audit["dimension_sources"] = measurements
+                        audit["landmark"], _ = refs.candidates(lookup)
+                        audit["check"] = "Used your photo and published measurements. Extra views did not fit the quote."
+                        payload["instructions"] += " Use at most two volumes to describe the main form."
+                if not compact and remaining < (1_240_000 if building_match else 800_000):
                     if calgary and calls == 1 and lookup_cost <= maximum * 50_000:
                         name, _ = refs.candidates(lookup)
                         if landmarks.calgary_request(name):
@@ -676,10 +693,16 @@ async def interpret(
                     await studio_budget.finish_design(db, row)
                     raise HTTPException(
                         502,
-                        "Search left too little of the quote for a model. Your credits were released. Try without search.",
+                        {
+                            "code": "search_budget",
+                            "message": "Search left too little of the quote for a model. Your credits were released.",
+                        },
                     )
                 await db.commit()
-                landmark, candidates = await refs.download_views(lookup, pixel_reference, MAX_BYTES)
+                if compact:
+                    landmark, candidates = audit["landmark"], []
+                else:
+                    landmark, candidates = await refs.download_views(lookup, pixel_reference, MAX_BYTES)
                 if landscape or building_match:
                     candidates = [v for v in candidates if v.image not in photos]
                 references = (landmark, candidates)
@@ -689,8 +712,10 @@ async def interpret(
                     if name:
                         audit["landmark"] = name
                         audit["garden_sources"] = refs.add_garden_context(payload, lookup, name)
-                if building_match:
+                if building_match and not compact:
                     audit["dimension_sources"] = refs.add_dimensions(payload, lookup)
+            row.metadata_ = {**row.metadata_, "design_started": True}
+            await db.commit()
         if building_match:
             # Conservative allowance for 7,500 uncached input tokens. The ledger
             # independently enforces the contractual maximum from actual usage.

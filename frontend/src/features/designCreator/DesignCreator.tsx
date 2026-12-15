@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { CircleDashed, Download, ImagePlus, Save } from 'lucide-react';
 import type { Mark } from './mark';
 import { StudioDialog } from '@/features/projects/StudioControls';
@@ -26,7 +27,7 @@ import {
 import { artworks } from './parkArt';
 import { parkLayout } from './parkLayout';
 import type { ParkFrame } from './parkFrame';
-import { exportDesign, Preview } from './preview';
+import { exportDesign, Preview, renderedCanvas } from './preview';
 import { referenceColours, samplePatch } from './reference';
 import { LandscapeControls } from './LandscapeControls';
 import { defaultLandscape, paths, waterFeatures } from './landscape';
@@ -204,6 +205,10 @@ export function DesignCreator({
   const [message, say] = useState('');
   const [error, fail] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [retrySave, setRetrySave] = useState<Design>();
+  const imported = useRef<{ design: Design; model: UserGeneratedBuilding } | undefined>(undefined);
+  const resultNotice = useRef<HTMLDivElement>(null);
   const [sampling, sample] = useState(false);
   const [colours, palette] = useState<string[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
@@ -261,10 +266,11 @@ export function DesignCreator({
   }
   const frame = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
+    if (saving) return;
     if (editing && !busy) endEdit();
     else if (comparison) compare(undefined);
     else if (!busy) onClose();
-  }, [busy, comparison, onClose, editing, endEdit]);
+  }, [busy, saving, comparison, onClose, editing, endEdit]);
   const library = useMemo(
     () =>
       uniqueDesigns(
@@ -325,24 +331,95 @@ export function DesignCreator({
       </label>
     );
   }
-  function save() {
-    if (!user) return fail('Sign in to save your design.');
+  function keepCopy(design: Design) {
+    if (!user) return false;
     try {
-      const list = uniqueDesigns([d, ...load(key)]);
+      const list = uniqueDesigns([design, ...load(key)]);
       localStorage.setItem(key, JSON.stringify(list));
       setSaved(list);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async function storeBuilding(d: Extract<Design, { kind: 'building' }>, file: File) {
+    // Use the same private, validated upload path as a manually imported building.
+    const model = await modelLibraryApi.importGlb(projectId, file, d.name.trim(), 'metres', undefined, d);
+    imported.current = { design: d, model };
+    if (frame.current)
+      try {
+        const canvas = await renderedCanvas(frame.current, d);
+        if (!canvas) return model;
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (blob && blob.size <= 2 * 1024 * 1024) {
+          const data = new FormData();
+          data.append('file', blob, 'design.png');
+          const response = await api.put(
+            '/api/v1/model-library/buildings/' + model.id + '/reference-image',
+            data,
+            { headers: { 'Content-Type': 'multipart/form-data' } },
+          );
+          model.preview_url = response.data.preview_url;
+        }
+      } catch {
+        /* The library still has the GLB. Never repeat a successful import. */
+      }
+    return model;
+  }
+  async function saveGenerated(draft: Design, charge?: number) {
+    if (draft.kind !== 'building') return;
+    setSaving(true);
+    setRetrySave(undefined);
+    fail('');
+    const price = charge === undefined ? '' : charge + ' credits used. ';
+    say(price + 'Saving your building to Your models…');
+    try {
+      await storeBuilding(draft, await exportDesign(draft));
+      toast.success('Building saved in Your models', { duration: 6000 });
+      say('Building ready. ' + price + 'Saved in Buildings → Your models. Place it now or come back later.');
+    } catch {
+      setRetrySave(draft);
+      say('Building ready. ' + price);
+      fail('Could not save to Your models. Keep this window open and retry saving for free.');
+    } finally {
+      setSaving(false);
+    }
+  }
+  function receive(draft: Design, charge: number) {
+    remember(start ? undefined : { before: d, after: draft });
+    setSource('generated');
+    showPrompt(false);
+    set(draft);
+    endEdit();
+    setRetrySave(undefined);
+    fail('');
+    const kept = keepCopy(draft);
+    say(
+      (draft.kind === 'park' ? 'Park ready. ' : 'Building ready. ') +
+        charge +
+        ' credits used. ' +
+        (kept ? 'Design saved on this device. ' : '') +
+        'Review the model before placing.',
+    );
+    requestAnimationFrame(() => resultNotice.current?.scrollIntoView?.({ block: 'start' }));
+  }
+  function save() {
+    if (!user) return fail('Sign in to save your design.');
+    if (keepCopy(d)) {
       say(
         parcel
           ? 'Saved the design on this device. Place or update the park to save its drawn boundary in this project.'
           : 'Saved on this device. Placing the design also saves it in this project.',
       );
       fail('');
-    } catch {
-      fail('Browser storage is unavailable. Place the design to keep it with your project.');
-    }
+    } else fail('Browser storage is unavailable. Place the design to keep it with your project.');
   }
   async function submit(download = false) {
-    if (!validDesign(d) || busy) return;
+    if (!validDesign(d) || busy || saving) return;
+    if (!download && d.kind === 'building' && imported.current?.design === d) {
+      onBuilding(imported.current.model);
+      return;
+    }
     if (d.kind === 'park' && !download) {
       if (!onUpdatePark) {
         onPark(d);
@@ -375,26 +452,7 @@ export function DesignCreator({
         return;
       }
       if (d.kind !== 'building') return;
-      // Use the same private, validated upload path as a manually imported building.
-      const model = await modelLibraryApi.importGlb(projectId, file, d.name.trim(), 'metres', undefined, d);
-      const canvas = frame.current?.querySelector('canvas');
-      if (canvas)
-        try {
-          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-          if (blob && blob.size <= 2 * 1024 * 1024) {
-            const data = new FormData();
-            data.append('file', blob, 'design.png');
-            const response = await api.put(
-              '/api/v1/model-library/buildings/' + model.id + '/reference-image',
-              data,
-              { headers: { 'Content-Type': 'multipart/form-data' } },
-            );
-            model.preview_url = response.data.preview_url;
-          }
-        } catch {
-          /* The library still has the GLB. Never repeat a successful import. */
-        }
-      onBuilding(model);
+      onBuilding(await storeBuilding(d, file));
     } catch (e) {
       const detail = (e as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
       say('');
@@ -485,6 +543,31 @@ export function DesignCreator({
       )}
       <div className="grid gap-5 text-slate-900 md:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0 md:sticky md:top-16 md:self-start">
+          <div ref={resultNotice} className="scroll-mt-16">
+            {message && (
+              <div className="mb-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-950">
+                <p role="status">{message}</p>
+                {saving && (
+                  <progress aria-label="Saving to Your models" className="mt-2 w-full accent-teal-700" />
+                )}
+              </div>
+            )}
+            {error && (
+              <div role="alert" className="mb-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+                <p>{error}</p>
+                {retrySave === d && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={button}
+                    onClick={() => void saveGenerated(d)}
+                  >
+                    Retry save · free
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           {comparison && (
             <div role="group" aria-label="Preview version" className="mb-2 flex gap-2">
               <button
@@ -513,7 +596,7 @@ export function DesignCreator({
             >
               <button
                 type="button"
-                disabled={busy || sampling}
+                disabled={busy || saving || sampling}
                 onClick={() => photoInput.current?.click()}
                 className="flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-lg p-2 text-sm font-bold hover:bg-slate-100 sm:min-h-72"
               >
@@ -560,7 +643,7 @@ export function DesignCreator({
                 <button
                   type="button"
                   className={button}
-                  disabled={busy || sampling}
+                  disabled={busy || saving || sampling}
                   onClick={() => {
                     setEditing(true);
                     say('');
@@ -576,7 +659,7 @@ export function DesignCreator({
                 <button
                   type="button"
                   className={button}
-                  disabled={busy || sampling}
+                  disabled={busy || saving || sampling}
                   onClick={() => {
                     const undo = d === history.after;
                     set(undo ? history.before : history.after);
@@ -710,7 +793,11 @@ export function DesignCreator({
             </div>
           </div>
         )}
-        <fieldset hidden={!!comparison} className="min-w-0 space-y-3" disabled={busy || !!comparison}>
+        <fieldset
+          hidden={!!comparison}
+          className="min-w-0 space-y-3"
+          disabled={busy || saving || !!comparison}
+        >
           {onUpdatePark && !parcel && (
             <p className="text-sm">
               Editing this park in place. To change its size, start a copy from Create park.
@@ -917,15 +1004,10 @@ export function DesignCreator({
               editing={editing}
               mark={mark}
               cancelEdit={endEdit}
-              onResult={(draft, charge) => {
-                remember(start ? undefined : { before: d, after: draft });
-                setSource('generated');
-                showPrompt(false);
-                set(draft);
-                endEdit();
-                fail('');
-                say(charge + ' credits used. Review the model before placing.');
-                frame.current?.scrollIntoView?.({ block: 'center' });
+              onResult={receive}
+              onLibraryResult={async (draft, charge) => {
+                receive(draft, charge);
+                await saveGenerated(draft, charge);
               }}
               projectId={projectId}
               design={d}
@@ -1098,16 +1180,6 @@ export function DesignCreator({
               </div>
             </>
           )}
-          {message && (
-            <p role="status" className="text-sm text-teal-900">
-              {message}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-red-800">
-              {error}
-            </p>
-          )}
           {!editing && !start && (
             <div className="flex flex-wrap gap-2 border-t pt-3">
               <button type="button" className={button} disabled={!valid} onClick={save}>
@@ -1121,7 +1193,7 @@ export function DesignCreator({
               <button
                 type="button"
                 className="min-h-11 flex-1 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-2 text-sm font-extrabold disabled:opacity-50"
-                disabled={!valid || busy}
+                disabled={!valid || busy || saving}
                 onClick={() => void submit()}
               >
                 {onUpdatePark && initial ? 'Update park' : 'Place ' + kind}

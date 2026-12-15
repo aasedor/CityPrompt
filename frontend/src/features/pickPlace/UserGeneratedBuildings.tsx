@@ -44,7 +44,7 @@ export function UserGeneratedBuildings({ query, onPick }: { query: string; onPic
 function GeneratedPreview({ source }: { source: string | null }) {
   const [failed, setFailed] = useState<string | null>(null);
   return <div className="relative flex aspect-video items-center justify-center bg-slate-100 text-slate-500">
-    {source && failed !== source ? <img className="h-full w-full object-cover" src={source} alt="Building reference" loading="lazy" onError={() => setFailed(source)} />
+    {source && failed !== source ? <img className="h-full w-full object-contain" src={source} alt="Building reference" loading="lazy" onError={() => setFailed(source)} />
       : <Building2 size={40} aria-label="Generated building" />}
     {source && failed !== source && <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1 text-[10px]">Reference image</span>}
   </div>;

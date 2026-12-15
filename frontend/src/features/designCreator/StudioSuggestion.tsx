@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/services/api';
+import { CreatorProgress } from './CreatorProgress';
 import { useAuthStore } from '@/store';
 import type { Mark } from './mark';
 import type { Landscape } from './landscape';
@@ -16,6 +17,8 @@ import {
 
 type Quote = {
   enabled: boolean;
+  progress_available?: boolean;
+  save_to_library?: boolean;
   model?: 'gpt-6.2-astra' | 'gpt-6.3-astra';
   maximum: number;
   available: number;
@@ -47,7 +50,8 @@ type Props = {
   fixedFootprint?: boolean;
   parcel?: import('./parkFrame').ParkFrame;
   onReady?: (mode: 'manual' | 'generate' | 'revise') => void;
-  onResult?: (d: Design, charge: number) => void;
+  onResult?: (d: Design, charge: number) => void | Promise<void>;
+  onLibraryResult?: (d: Design, charge: number) => Promise<void>;
   editing?: boolean;
   review?: boolean;
   cancelEdit?: () => void;
@@ -126,6 +130,7 @@ export function StudioSuggestion({
   compare,
   onReady,
   onResult,
+  onLibraryResult,
   editing,
   review,
   cancelEdit,
@@ -135,7 +140,9 @@ export function StudioSuggestion({
   const [quote, setQuote] = useState<Quote>();
   const [offline, setOffline] = useState(false);
   const [idea, propose] = useState<{ design: Design; charged: number; research?: Research }>();
-  const [waiting, wait] = useState(false);
+  const [pendingId, setPendingId] = useState<string>();
+  const waiting = !!pendingId;
+  const [photoRetry, setPhotoRetry] = useState(false);
   const [warning, warn] = useState('');
   const [include, sendPhotos] = useState(false);
   const [suggestForm, setSuggestForm] = useState(false);
@@ -143,6 +150,7 @@ export function StudioSuggestion({
   const [receipt, setReceipt] = useState<{ design: Design; research?: Research; estimated: string[] }>();
   const [search, setSearch] = useState(false);
   const [automaticSearch, setAutomaticSearch] = useState(true);
+  const retryPhotos = useRef<File[] | undefined>(undefined);
   const [google, setGoogle] = useState(false);
   const [refresh, update] = useState(0);
   const gate = useRef(false);
@@ -172,6 +180,11 @@ export function StudioSuggestion({
     };
   }, [path, student, refresh]);
   useEffect(() => {
+    if (retryPhotos.current && retryPhotos.current !== photos) {
+      setAutomaticSearch(true);
+      retryPhotos.current = undefined;
+    }
+    setPhotoRetry(false);
     sendPhotos(false);
     setSearch(false);
     setGoogle(false);
@@ -266,11 +279,13 @@ export function StudioSuggestion({
     if (!canSend || !quote || gate.current) return;
     gate.current = true;
     setBusy(true);
-    wait(true);
+    setPhotoRetry(false);
     warn('');
     try {
       const data = new FormData();
-      data.append('request_id', crypto.randomUUID());
+      const id = crypto.randomUUID();
+      setPendingId(id);
+      data.append('request_id', id);
       data.append('brief', editing ? change.trim() : brief);
       if (editing && mark) {
         data.append('marked_view', mark.image);
@@ -328,23 +343,44 @@ export function StudioSuggestion({
       )
         throw Error();
       if (available && onResult) {
+        const landmark = result.data.research?.landmark;
+        const title = isTower(draft)
+          ? draft.reference === 'calgary-tower'
+            ? 'Calgary Tower'
+            : 'Observation tower'
+          : typeof landmark === 'string'
+            ? landmark.trim().slice(0, 64)
+            : '';
         const resultDesign =
-          isTower(draft) && draft.name === defaults.building.name
-            ? { ...draft, name: draft.reference === 'calgary-tower' ? 'Calgary Tower' : 'Observation tower' }
+          draft.kind === 'building' && draft.name === defaults.building.name && title
+            ? { ...draft, name: title }
             : draft;
         setReceipt({ design: resultDesign, research: result.data.research, estimated });
-        onResult(resultDesign, result.data.charged);
+        const done =
+          resultDesign.kind === 'building' && quote.save_to_library && onLibraryResult
+            ? onLibraryResult
+            : onResult;
+        await done(resultDesign, result.data.charged);
       } else propose({ design: draft, charged: result.data.charged, research: result.data.research });
     } catch (e) {
       const msg = (e as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
-      warn(
-        typeof msg === 'string'
-          ? msg
-          : 'We could not verify this request. Check your balance before trying again.',
-      );
+      if (research && typeof msg === 'object' && msg && 'code' in msg && msg.code === 'search_budget') {
+        retryPhotos.current = photos;
+        setPhotoRetry(true);
+        setSearch(false);
+        setAutomaticSearch(false);
+        setGoogle(false);
+        // Wait for a new balance. A second paid attempt always requires an explicit click.
+        setQuote({ ...quote, funded: false });
+      } else
+        warn(
+          typeof msg === 'string'
+            ? msg
+            : 'We could not verify this request. Check your balance before trying again.',
+        );
     } finally {
       gate.current = false;
-      wait(false);
+      setPendingId(undefined);
       setBusy(false);
       update((v) => v + 1);
     }
@@ -371,6 +407,12 @@ export function StudioSuggestion({
           </>
         )}
       </p>
+      {photoRetry && (
+        <p role="alert" className="rounded-lg bg-amber-50 p-2 text-amber-950">
+          The search left too few credits for a model. Your credits were released. You can submit again using
+          your photos and description. Reference search is now off.
+        </p>
+      )}
       {warning && <p role="alert">{warning}</p>}
       {warning && !waiting && (
         <button
@@ -519,6 +561,9 @@ export function StudioSuggestion({
                 (selected.length && !editing ? ' Only include photos you have permission to share.' : '')
               : 'Sends the description and design settings to OpenAI. Review the result before applying it.'}
           </p>
+          {sculpt && quote.save_to_library && onLibraryResult && (
+            <p className="text-xs font-semibold">Completed buildings save automatically to Your models.</p>
+          )}
           {sculpt && !editing && request.kind === 'building' && (
             <p className="text-xs">
               <strong>
@@ -528,7 +573,8 @@ export function StudioSuggestion({
                 · {estimated.includes('width') ? 'Estimate width' : request.width + ' m wide'} ·{' '}
                 {estimated.includes('depth') ? 'Estimate depth' : request.depth + ' m deep'}
               </strong>
-              . Your requested size takes priority over the photo. Unseen sides are estimates.
+              . Your requested size takes priority over the photo. Unseen sides are estimates. Standard models
+              support up to 20 storeys and a 60 × 50 m footprint. Taller buildings are approximations.
             </p>
           )}
           {available &&
@@ -574,6 +620,7 @@ export function StudioSuggestion({
                   checked={automatic ? automaticSearch : search}
                   disabled={waiting}
                   onChange={(e) => {
+                    setPhotoRetry(false);
                     if (automatic) setAutomaticSearch(e.target.checked);
                     else setSearch(e.target.checked);
                     setGoogle(false);
@@ -619,6 +666,15 @@ export function StudioSuggestion({
               Manual edits are free.
             </p>
           )}
+          {waiting && (
+            <CreatorProgress
+              progressUrl={quote.progress_available ? path + 'progress/' + pendingId : undefined}
+              kind={design.kind}
+              research={research}
+              editing={editing}
+              fitted={!!parcel}
+            />
+          )}
           <button
             className={
               available
@@ -630,14 +686,14 @@ export function StudioSuggestion({
             onClick={() => void submit()}
           >
             {waiting
-              ? research
-                ? 'Checking views and building…'
-                : editing
-                  ? 'Updating model…'
-                  : available
-                    ? 'Creating model…'
-                    : 'Preparing suggestion…'
-              : (editing ? 'Submit change' : available ? 'Submit' : 'Get suggestion') +
+              ? 'Working…'
+              : (photoRetry
+                  ? 'Submit without search'
+                  : editing
+                    ? 'Submit change'
+                    : available
+                      ? 'Submit'
+                      : 'Get suggestion') +
                 ' · up to ' +
                 quote.maximum +
                 ' credits'}

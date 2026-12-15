@@ -1,5 +1,5 @@
 import { Component, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type Camera, type Group } from 'three';
 import { OrbitControls } from '@react-three/drei';
 import { heightOf, isSculpted, type Design } from './design';
@@ -22,6 +22,32 @@ class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boole
       this.props.children
     );
   }
+}
+
+// A canvas can exist before it has drawn the model, or still show the previous
+// design. Only allow reference capture after a frame of this exact design.
+const painted = new WeakMap<HTMLCanvasElement, Design>();
+function PreviewFrame({ design }: { design: Design }) {
+  useFrame(({ gl }) => {
+    const canvas = gl.domElement;
+    if (painted.get(canvas) !== design) {
+      queueMicrotask(() => {
+        painted.set(canvas, design);
+      });
+    }
+  });
+  return null;
+}
+
+export async function renderedCanvas(frame: HTMLDivElement, design: Design) {
+  // Thumbnail capture is optional. Never hold up a successful GLB save indefinitely.
+  const deadline = performance.now() + 4000;
+  while (frame.isConnected && performance.now() < deadline) {
+    const canvas = frame.querySelector('canvas');
+    if (canvas && painted.get(canvas) === design) return canvas;
+    await new Promise((resolve) => window.setTimeout(resolve, 50));
+  }
+  return undefined;
 }
 
 // Fit the projected corners on tall desktops and narrow phones. Preserve the
@@ -127,6 +153,7 @@ export function Preview({
             camera={{ position: pos, fov: 37, near: 0.01, far: 25 }}
             shadows
           >
+            <PreviewFrame design={design} />
             <FrameDesign
               x={(detail ? 2 : width / 2) / size}
               y={y / size}
