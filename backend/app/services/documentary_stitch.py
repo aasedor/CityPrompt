@@ -66,8 +66,7 @@ def registration_offset(source: np.ndarray, photo: np.ndarray) -> tuple[float, f
     """Estimate a single translation from repeatable corners. Never deform individual buildings."""
     grid = (source.shape[1] // 2, source.shape[0] // 2)
     a, b = (
-        cv2.cvtColor(cv2.resize(x, grid, interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
-        for x in (source, photo)
+        cv2.cvtColor(cv2.resize(x, grid, interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY) for x in (source, photo)
     )
     points = cv2.goodFeaturesToTrack(a, maxCorners=650, qualityLevel=0.025, minDistance=10, blockSize=5)
     if points is None or len(points) < 24:

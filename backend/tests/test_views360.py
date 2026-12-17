@@ -96,8 +96,12 @@ def test_malformed_frames_never_enter_the_queue(package):
 
 def test_overhead_and_explicit_mode_must_match_before_billing(package):
     info, source = package
-    for mode, extra in [(None, image(1024, "red")), ("wide-overhead-1", b""),
-                        ("wide-overhead-1", image(512, "blue")), ("wide-overhead-1", b"x" * 1000)]:
+    for mode, extra in [
+        (None, image(1024, "red")),
+        ("wide-overhead-1", b""),
+        ("wide-overhead-1", image(512, "blue")),
+        ("wide-overhead-1", b"x" * 1000),
+    ]:
         sizes = info["sizes"] + ([len(extra)] if extra else [])
         with pytest.raises(HTTPException) as failure:
             request(dict(info, context=mode, sizes=sizes), source + extra).validated_sources()

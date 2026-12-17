@@ -76,7 +76,8 @@ def instruction(index, contextual=False, *, tiles=False):
     if tiles:
         scene = (
             "Existing conditions only. Keep the site as shown. Do not add a proposed design."
-            if index % 2 else "Include every visible element of the proposal and its real surroundings."
+            if index % 2
+            else "Include every visible element of the proposal and its real surroundings."
         )
         return (
             "Render IMAGE 1 ONLY. Image 2 is a wider view at the same eye and bearing. Use it only to "
@@ -263,5 +264,7 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
         saved["attribution"] = " · ".join(filter(None, [saved.get("attribution"), LICENCE]))
         saved["geography"] = geography
     project.metadata_ = {**meta, INDEX: [saved, *meta.get(INDEX, [])]}
-    reservation.prompt_preview = f"[360° Documentary] {edits} {'full-scene' if tiles else 'proposal'} edits · {attempt.id}"
+    reservation.prompt_preview = (
+        f"[360° Documentary] {edits} {'full-scene' if tiles else 'proposal'} edits · {attempt.id}"
+    )
     reservation.output_image_key = prefix + ".jpg"
