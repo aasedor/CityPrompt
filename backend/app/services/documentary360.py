@@ -25,6 +25,7 @@ from app.schemas.documentary360 import (
     quote,
 )
 from app.services.documentary_stitch import CONTEXT_FOV, EDIT_EDGE, assemble, decode_edit, wider_references
+from app.services.documentary_geography import LICENCE, brief, load_geography
 from app.services.render_attempt_storage import write_evidence
 from app.services.image_model_availability import get_image_model_availability
 from app.services.render_trial import reserve_trial_slot
@@ -99,8 +100,11 @@ def instruction(index, contextual=False, *, tiles=False):
     )
 
 
-async def edit(client, attempt, source, index, references: tuple[bytes, ...] = ()):
+async def edit(client, attempt, source, index, references: tuple[bytes, ...] = (), *, geography=None):
     prompt = instruction(index, bool(references), tiles=len(references) == 1)
+    facts = (geography or {}).get(DIRECTIONS[index // 2]) if index < 8 else None
+    if facts:
+        prompt += " " + brief(facts)
     target = ("source.jpg", source, "image/jpeg")
     files: dict[str, tuple] | list[tuple[str, tuple]]
     files = {"image[]": target}
@@ -137,6 +141,7 @@ async def edit(client, attempt, source, index, references: tuple[bytes, ...] = (
         {
             "model": attempt.model,
             "prompt": prompt,
+            **({"geography": facts, "geography_source": LICENCE} if facts else {}),
             "request_id": response.headers.get("x-request-id"),
             "seconds": round(time.monotonic() - started, 3),
             "usage": body.get("usage"),
@@ -183,9 +188,12 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
     edits, credits = quote(context)
     tiles = context == "wide-tiles-1"
     references: dict[int, tuple[bytes, ...]] = {}
+    geography = {}
     if tiles:
         if not settings.documentary_360_tiles_enabled:
             raise HTTPException(409, "Full-scene 360° rendering is disabled on the image worker.")
+        if settings.documentary_360_geography_enabled:
+            geography = await load_geography(req.capture.longitude, req.capture.latitude)
         # A wider view may only see the six images of its own sphere.
         for side in (0, 1):
             wide = await asyncio.to_thread(wider_references, sources, side=side)
@@ -220,7 +228,7 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
         for start in range(0, edits, 3):
             wave = await asyncio.gather(
                 *(
-                    edit(client, attempt, sources[i], i, references.get(i, ()))
+                    edit(client, attempt, sources[i], i, references.get(i, ()), geography=geography)
                     for i in indices[start : start + 3]
                 ),
                 return_exceptions=True,
@@ -251,6 +259,9 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
         "frames_url": f"/api/v1/files/{prefix}.bin",
     }
     meta = project.metadata_ or {}
+    if geography:
+        saved["attribution"] = " · ".join(filter(None, [saved.get("attribution"), LICENCE]))
+        saved["geography"] = geography
     project.metadata_ = {**meta, INDEX: [saved, *meta.get(INDEX, [])]}
     reservation.prompt_preview = f"[360° Documentary] {edits} {'full-scene' if tiles else 'proposal'} edits · {attempt.id}"
     reservation.output_image_key = prefix + ".jpg"

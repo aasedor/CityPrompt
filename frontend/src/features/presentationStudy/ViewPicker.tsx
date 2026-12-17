@@ -243,6 +243,7 @@ export default function ViewPicker({
     quote?.credits,
     quote?.edits,
     quote?.context,
+    quote?.geography,
   ]);
   const confirming = !!selected && !blocked && request === confirmation;
   useEffect(() => {
@@ -451,6 +452,7 @@ export default function ViewPicker({
                       Send {quote.edits} views and their wider references to OpenAI? AI will render both
                       the existing site and the proposal, including surrounding Google 3D tiles.
                       Details may differ from the map.
+                      {quote.geography && ' In Calgary, we also check nearby roofs and water using the city’s open data.'}
                     </>
                   ) : (
                     <>

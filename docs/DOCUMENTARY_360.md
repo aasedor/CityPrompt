@@ -47,6 +47,16 @@ For a paired comparison, verify the pin, project revision, design, 12 camera ima
 
 ## Local full-scene experiment
 
+### Optional geographic guidance
+
+Enable `DOCUMENTARY_360_GEOGRAPHY_ENABLED=true` alongside `DOCUMENTARY_360_TILES_ENABLED=true` on a local API and worker. Both switches default off. The confirmation discloses the optional lookup. It adds no edits or overhead images. Use only imagery cleared for the intended processing.
+
+The worker sends a rounded bounding rectangle to Open Calgary, without project IDs, photos or user details. It checks [city coverage](https://data.calgary.ca/Base-Maps/City-Boundary/erra-cqp9), [building roof outlines](https://data.calgary.ca/Base-Maps/Buildings/uc4c-6kbd) and [hydrology](https://data.calgary.ca/Environment/Hydrology/47bt-eefd) once per job. It uses the four 104° horizontal capture axes and a 500 m range. The viewer opening bearing does not rotate those axes. A mapped roof larger than or equal to 40 m² along the centreline can guide the model. Map intersections do not prove visibility. Proposed geometry and visible surfaces take priority. The poles receive no horizontal advice.
+
+Only the direction-specific text enters the provider prompt. The worker saves the facts in private receipts and the gallery record, with [City attribution](https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa). Missing, incomplete or unavailable data skips guidance. Before rollout, check additional sites with real water and measure multi-face continuity. The Westbrook pilot covered one proposed face only.
+
+### Full-scene capture
+
 The optional `DOCUMENTARY_360_TILES_ENABLED` flag defaults to false. Enable it on a local API and image worker together to quote `wide-tiles-1`. This takes precedence over the overhead experiment. Drain active work before switching modes. There is no change to street renders, ordinary image jobs, prior gallery entries or the public site.
 
 * Both the existing site and proposal receive full-scene Documentary treatment, including the surrounding Google 3D tiles. The client shows the price for **12 edits and 312 app credits** before capture. A six-edit confirmation cannot authorize a 12-edit submission. This is a different and potentially more expensive job. A provider dollar cap is independent of app credits.

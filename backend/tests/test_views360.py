@@ -247,6 +247,7 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
     async def post(_client, url, *, data, files):
         assert url == "https://api.openai.com/v1/images/edits"
         assert data["model"] == "gpt-image-2.6-sunburst" and data["n"] == "1"
+        assert set(data) == {"model", "n", "quality", "output_format", "size", "prompt"}
         tiles = f.info.get("context") == "wide-tiles-1"
         if isinstance(files, list):
             names = ["source.jpg", "wide.jpg"] + ([] if tiles else ["overhead.jpg"])
@@ -263,7 +264,11 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
             assert list(files) == ["image[]"]
         assert "isometric" not in data["prompt"].lower()
         index = round(Image.open(BytesIO(files["image[]"][1])).getpixel((1, 1))[0] / 12)
-        assert data["prompt"] == worker.instruction(index, bool(f.info.get("context")), tiles=tiles)
+        base = worker.instruction(index, bool(f.info.get("context")), tiles=tiles)
+        if tiles and f.settings.documentary_360_geography_enabled and index in (6, 7):
+            assert data["prompt"].startswith(base) and "commercial building" in data["prompt"]
+        else:
+            assert data["prompt"] == base
         f.calls.append(index)
         if tiles:
             assert "including the Google 3D tiles" in data["prompt"]
@@ -379,14 +384,19 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
 
 
 @pytest.mark.asyncio
-async def test_paired_tiles_need_explicit_confirmation_and_two_independent_spheres(gallery):
+async def test_paired_tiles_need_explicit_confirmation_and_two_independent_spheres(gallery, monkeypatch):
     f = gallery
+    west = {"bearing": 270, "mapped_water": False, "distance_m": 92, "area_m2": 32234, "use": "commercial"}
+    lookup = AsyncMock(return_value={"west": west})
+    monkeypatch.setattr(worker, "load_geography", lookup)
+    f.settings.documentary_360_geography_enabled = True
     f.info.update(context="wide-tiles-1", accepted_credits=CREDITS * 2)
     assert (await f.submit()).status_code == 409
     f.settings.documentary_360_tiles_enabled = True
     f.settings.documentary_360_context_enabled = True
     status = (await f.client.get(f.url + "/render-status")).json()
     assert (status["context"], status["credits"], status["edits"]) == ("wide-tiles-1", 312, 12)
+    assert status["geography"]
     assert (await f.submit(context=None, accepted_credits=CREDITS)).status_code == 409
     assert (await f.submit(accepted_credits=CREDITS)).status_code == 409
     assert not f.calls
@@ -398,6 +408,9 @@ async def test_paired_tiles_need_explicit_confirmation_and_two_independent_spher
     assert (await f.submit()).json()["status"] == "completed"
     saved, legacy = (await f.client.get(f.url)).json()
     assert saved["context"] == "wide-tiles-1" and legacy == f.legacy
+    lookup.assert_awaited_once_with(f.info["longitude"], f.info["latitude"])
+    assert saved["geography"]["west"] == west
+    assert worker.LICENCE in saved["attribution"]
     _, blob, offset = f.store.call_args.args
     for i, size in enumerate(saved["sizes"][1:]):
         centre = Image.open(BytesIO(blob[offset : offset + size])).getpixel((512, 512))
@@ -406,6 +419,8 @@ async def test_paired_tiles_need_explicit_confirmation_and_two_independent_spher
             assert abs(centre[1] - 86) <= 3
         evidence = await f.read(attempt, f"documentary-{i}")
         assert len(evidence["context_sha256"]) == 1
+        assert ("No water is mapped" in evidence["prompt"]) == (i in (6, 7))
+        assert ("geography" in evidence) == (i in (6, 7))
         offset += size
     async with f.sessions() as db:
         assert (await db.get(User, f.user.id)).render_credits == 1000 - 312

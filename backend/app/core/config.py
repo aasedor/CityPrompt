@@ -309,6 +309,7 @@ class Settings(BaseSettings):
     # Roll out only with migration 030 and a direct3d worker + Celery beat.
     documentary_360_context_enabled: bool = False
     documentary_360_tiles_enabled: bool = False
+    documentary_360_geography_enabled: bool = False
     direct_3d_jobs_enabled: bool = False
     direct_3d_images_enabled: bool = True
     direct_3d_queue_name: str = Field(default="direct3d", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")

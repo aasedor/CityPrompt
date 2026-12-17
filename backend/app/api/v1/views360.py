@@ -70,6 +70,7 @@ async def render_status(
         "credits": credits,
         "edits": edits,
         **({"context": mode} if mode else {}),
+        **({"geography": True} if mode == "wide-tiles-1" and settings.documentary_360_geography_enabled else {}),
         "latest": describe_attempt(recent) if recent else None,
     }
 

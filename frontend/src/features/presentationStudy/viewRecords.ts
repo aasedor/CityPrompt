@@ -33,6 +33,7 @@ export type Attempt360 = {
   error?: { message?: string } | null;
 };
 export type RenderStatus = {
+  geography?: boolean;
   context?: Capture360['context'];
   enabled: boolean;
   credits: number;
