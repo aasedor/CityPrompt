@@ -14,13 +14,13 @@ from app.core.security import check_project_permission, require_auth
 from app.models.models import Project, User
 from app.models.render_attempt import RenderAttempt
 from app.schemas.documentary360 import (
-    EDITS,
-    CREDITS,
+    Context,
     INDEX,
     MAX_BYTES,
     STYLE,
     Capture,
     DocumentaryRequest,
+    quote,
 )
 from app.services.render_attempts import describe_attempt, submit_attempt
 
@@ -57,13 +57,19 @@ async def render_status(
         .order_by(RenderAttempt.created_at.desc())
         .limit(1)
     )
+    mode: Context = None
+    if settings.documentary_360_tiles_enabled:
+        mode = "wide-tiles-1"
+    elif settings.documentary_360_context_enabled:
+        mode = "wide-overhead-1"
+    edits, credits = quote(mode)
     return {
         "enabled": bool(
             settings.direct_3d_jobs_enabled and settings.direct_3d_images_enabled and settings.openai_api_key
         ),
-        "credits": CREDITS,
-        "edits": EDITS,
-        **({"context": "wide-overhead-1"} if settings.documentary_360_context_enabled else {}),
+        "credits": credits,
+        "edits": edits,
+        **({"context": mode} if mode else {}),
         "latest": describe_attempt(recent) if recent else None,
     }
 
@@ -83,7 +89,10 @@ async def submit_view(
     except ValidationError as exc:
         # A stale free-capture client must never trigger a charge.
         raise HTTPException(422, "Refresh City Prompt and confirm a Documentary 360° render.") from exc
-    if capture.context and not get_settings().documentary_360_context_enabled:
+    settings = get_settings()
+    if (capture.context == "wide-tiles-1") != settings.documentary_360_tiles_enabled or (
+        capture.context == "wide-overhead-1" and not settings.documentary_360_context_enabled
+    ):
         raise HTTPException(409, "360° reference mode changed. Refresh before confirming.")
     if (frames.size or 0) > MAX_BYTES or sum(capture.sizes) > MAX_BYTES:
         raise HTTPException(413, "360° capture is too large")

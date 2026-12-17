@@ -62,6 +62,80 @@ def proposal_layer(raw: bytes, packed: bytes, source: np.ndarray) -> np.ndarray:
     return np.dstack((anchor_flat_surfaces(source, pixels, design), alpha))
 
 
+def registration_offset(source: np.ndarray, photo: np.ndarray) -> tuple[float, float]:
+    """Estimate a single translation from repeatable corners. Never deform individual buildings."""
+    grid = (source.shape[1] // 2, source.shape[0] // 2)
+    a, b = (
+        cv2.cvtColor(cv2.resize(x, grid, interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
+        for x in (source, photo)
+    )
+    points = cv2.goodFeaturesToTrack(a, maxCorners=650, qualityLevel=0.025, minDistance=10, blockSize=5)
+    if points is None or len(points) < 24:
+        return 0.0, 0.0
+    matched, status, error = cv2.calcOpticalFlowPyrLK(a, b, points, None, winSize=(23, 23), maxLevel=3)
+    back, ok, _ = cv2.calcOpticalFlowPyrLK(b, a, matched, None, winSize=(23, 23), maxLevel=3)
+    valid = (status > 0) & (ok > 0) & (error < 32) & (np.linalg.norm(back - points, axis=2) < 1.5)
+    shifts = 2 * (matched - points)[valid]
+    if len(shifts) < max(24, len(points) * 0.18):
+        return 0.0, 0.0
+    offset = np.median(shifts, axis=0)
+    # Keep corrections within the spare lens overlap. Reject local motion,
+    # repeated windows with conflicting matches and tiny subpixel changes.
+    consensus = np.linalg.norm(shifts - offset, axis=1) < 12
+    if (
+        consensus.mean() < 0.60
+        or np.ptp(points[valid][consensus], axis=0).max() < grid[0] / 4
+        or not 3 <= np.linalg.norm(offset) <= SOURCE_EDGE * 0.08
+    ):
+        return 0.0, 0.0
+    return float(offset[0]), float(offset[1])
+
+
+def scene_layer(raw: bytes, source: np.ndarray, packed: bytes | None) -> np.ndarray:
+    """Use the paid photograph on tiles too. Suppress large, unregistered replacements."""
+    pixels = cv2.resize(decode_edit(raw), (SOURCE_EDGE, SOURCE_EDGE), interpolation=cv2.INTER_LINEAR)
+    dx, dy = registration_offset(source, pixels)
+    if dx or dy:
+        # Keep source pixels where a translated photograph no longer has coverage.
+        transform = np.float32([[1, 0, -dx], [0, 1, -dy]])
+        pixels = cv2.warpAffine(
+            pixels, transform, (SOURCE_EDGE, SOURCE_EDGE), dst=source.copy(), borderMode=cv2.BORDER_TRANSPARENT
+        )
+    # Compare layout at a coarser scale than the new textures. A blank wall
+    # becoming blue water or a roof cutting across a lawn can disagree even
+    # in the centre of a face, where the overlap test has no second opinion.
+    grid = (SOURCE_EDGE // 6,) * 2
+    native = cv2.resize(source, grid, interpolation=cv2.INTER_AREA).astype(np.float32)
+    photo = cv2.resize(pixels, grid, interpolation=cv2.INTER_AREA).astype(np.float32)
+    # Compare a neighbourhood, not individual features such as a newly
+    # resolved car window. A per-pixel cutoff leaves holes in parked cars.
+    delta = cv2.blur(photo - native, (11, 11))
+    light = np.abs(delta.mean(axis=2))
+    chroma = np.ptp(delta, axis=2)
+    agreement = np.minimum(np.clip((100 - light) / 30, 0, 1), np.clip((62 - chroma) / 25, 0, 1))
+    # Keep the native sky consistent across the zenith and horizon. A sky
+    # backdrop has near-zero contrast and a pale blue camera colour. Never
+    # use the other side as a reference, even on seemingly shared streets.
+    window = np.ones((3, 3), np.uint8)
+    spread = (cv2.dilate(native, window) - cv2.erode(native, window)).max(axis=2)
+    sky = (native[:, :, 2] > 240) & (native[:, :, 0] > 213) & (native[:, :, 2] > native[:, :, 0] + 6)
+    sky &= spread < 7
+    if packed is not None:
+        # A mask still assigns material anchors. It no longer cuts all of
+        # the existing streets and buildings out of the paid photograph.
+        design = np.unpackbits(np.frombuffer(packed, np.uint8)).reshape(SOURCE_EDGE, SOURCE_EDGE)
+        pixels = anchor_flat_surfaces(source, pixels, design)
+    weight = cv2.GaussianBlur(cv2.erode(agreement, window), (5, 5), 0.85)
+    alpha = cv2.resize(weight, (SOURCE_EDGE, SOURCE_EDGE))
+    # Resolve the outline at capture resolution so that a small lamp or
+    # parapet doesn't get a square of differently coloured sky around it.
+    nearby = cv2.resize(cv2.dilate(sky.astype(np.uint8), window, iterations=3), (SOURCE_EDGE, SOURCE_EDGE))
+    r, g, b = cv2.split(source)
+    backdrop = (nearby > 0) & (b > 240) & (r > 213) & (cv2.subtract(b, r) > 6) & (g > 225)
+    alpha[backdrop] = 0
+    return np.dstack((pixels, np.rint(255 * alpha).astype(np.uint8)))
+
+
 # Tangent of the half overlap (7 degrees). Leave space on each side
 # of the candidate path for a colour ramp before running out of image.
 OVERLAP = math.tan(math.radians((FOV - 90) / 2))
@@ -204,8 +278,8 @@ def project(faces, direction, up, width, height, vertical_fov, *, layers=None, p
         if layers is not None:
             paid /= paid_total[:, :, None]
             # A wide fade alone doubles mullions when edits disagree. Use
-            # the registered 3D detail on those rays. Existing imagery
-            # never participates in this estimate or receives AI colour.
+            # the registered 3D detail on those rays. All samples come
+            # from the same side of the comparison.
             variance = np.maximum(0, energy / paid_total - np.einsum("ijk,ijk->ij", paid, paid)) / 3
             confidence = 1 / (1 + (variance / (64 * 64)) ** 4)
             rgb += (paid - rgb) * (visibility * confidence)[:, :, None]
@@ -222,14 +296,15 @@ def jpeg(rgb):
 CONTEXT_FOV = 132
 
 
-def wider_references(sources: list[bytes]) -> list[bytes]:
-    """Same optical centre and axes as each edit. Never use the independent existing sphere."""
-    faces = [decode_source(source) for source in sources[:COUNT:2]]
+def wider_references(sources: list[bytes], *, side: int = 0) -> list[bytes]:
+    """Same centre, axes and scene as each edit. Never share content between spheres."""
+    faces = [decode_source(source) for source in sources[side:COUNT:2]]
     return [jpeg(project(faces, axis, vertical, 896, 896, CONTEXT_FOV)) for axis, vertical in zip(FORWARD, UP)]
 
 
 def assemble(raw: list[bytes], capture: Capture, sources: list[bytes]):
-    if len(raw) != EDITS or len(sources) != PARTS:
+    tiles = capture.context == "wide-tiles-1"
+    if len(raw) != (COUNT if tiles else EDITS) or len(sources) != PARTS:
         raise ValueError("Incomplete Documentary render")
     yaw = math.radians(capture.bearing)
     pitch = -math.radians(min(58, max(0, 27 * math.log2((capture.altitude + 12) / 14))))
@@ -240,9 +315,16 @@ def assemble(raw: list[bytes], capture: Capture, sources: list[bytes]):
     for side in (0, 1):
         faces = [decode_source(item) for item in sources[side:COUNT:2]]
         layers = paths = None
-        if side == 0:
+        if tiles:
+            layers = [
+                scene_layer(raw[2 * i + side], face, None if side else sources[COUNT + i])
+                for i, face in enumerate(faces)
+            ]
+        elif side == 0:
             layers = [proposal_layer(item, sources[COUNT + i], faces[i]) for i, item in enumerate(raw)]
+        if layers:
             paths = seam_paths(layers)
+        if side == 0:
             frames[0] = jpeg(project(faces, ahead, up, 400, 300, 78, layers=layers, paths=paths))
         for i, (axis, vertical) in enumerate(zip(FORWARD, UP)):
             pixels = project(faces, axis, vertical, CUBE_EDGE, CUBE_EDGE, 90, layers=layers, paths=paths)

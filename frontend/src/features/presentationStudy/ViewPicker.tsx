@@ -241,6 +241,7 @@ export default function ViewPicker({
     span,
     data.design,
     quote?.credits,
+    quote?.edits,
     quote?.context,
   ]);
   const confirming = !!selected && !blocked && request === confirmation;
@@ -445,9 +446,19 @@ export default function ViewPicker({
               {redo && <p>The previous version stays in Project Renders.</p>}
               {confirming && quote && (
                 <p role="status">
-                  Send {quote.edits} proposal views to OpenAI{quote.context ? ' with wider views and an overhead reference' : ''}?
-                  Only the design gets AI detail. The existing map
-                  stays as captured. The total is {quote.credits} credits.
+                  {quote.context === 'wide-tiles-1' ? (
+                    <>
+                      Send {quote.edits} views and their wider references to OpenAI? AI will render both
+                      the existing site and the proposal, including surrounding Google 3D tiles.
+                      Details may differ from the map.
+                    </>
+                  ) : (
+                    <>
+                      Send {quote.edits} proposal views to OpenAI{quote.context ? ' with wider views and an overhead reference' : ''}?
+                      Only the design gets AI detail. The existing map stays as captured.
+                    </>
+                  )}{' '}
+                  The total is {quote.credits} credits.
                   Cancel any time before upload.
                 </p>
               )}

@@ -49,7 +49,12 @@ export function useViews360(
     enabled: !!id,
     queryFn: async ({ signal }) => {
       const { data } = await api.get<RenderStatus>(PROJECT_VIEWS(id!) + '/render-status', { signal });
-      if (!Number.isSafeInteger(data?.credits) || data.credits <= 0 || data.edits !== 6)
+      if (
+        !Number.isSafeInteger(data?.credits) ||
+        data.credits <= 0 ||
+        (data.context !== undefined && data.context !== 'wide-overhead-1' && data.context !== 'wide-tiles-1') ||
+        data.edits !== (data.context === 'wide-tiles-1' ? 12 : 6)
+      )
         throw Error('Could not verify the 360° price.');
       return data;
     },

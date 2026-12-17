@@ -275,7 +275,9 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
           </div>
           {share > 18 && (
             <span className="existing v360-tag">
-              {item.version === 2 ? 'Existing · AI interpretation' : 'Existing · Map imagery'}
+              {item.version === 2 || item.context === 'wide-tiles-1'
+                ? 'Existing · AI interpretation'
+                : 'Existing · Map imagery'}
             </span>
           )}
           {share < 82 && <span className="proposed v360-tag">Proposed</span>}
@@ -298,7 +300,11 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
             </button>
           </div>
         ) : (
-          <small>{item.version === 3 ? 'Documentary · AI design' : 'Documentary · AI interpretation'}</small>
+          <small>
+            {item.version === 3 && item.context !== 'wide-tiles-1'
+              ? 'Documentary · AI design'
+              : 'Documentary · AI interpretation'}
+          </small>
         )}
         <button aria-pressed={compare} onClick={() => setCompare((v) => !v)}>
           <Columns2 />

@@ -16,10 +16,11 @@ export type Capture360 = Location360 & {
   version: 3;
   style: 'documentary';
   source_fov: 104;
-  context?: 'wide-overhead-1';
+  context?: 'wide-overhead-1' | 'wide-tiles-1';
   accepted_credits: number;
 };
 export type Saved360 = Location360 & {
+  context?: Capture360['context'];
   id: string;
   created_at: string;
   image_url: string;

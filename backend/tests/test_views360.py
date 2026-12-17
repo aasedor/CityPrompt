@@ -181,6 +181,30 @@ def test_provider_colour_cannot_escape_visible_proposal():
     assert np.all(result[:, 65:, 0] > 170)
 
 
+def test_scene_registration_requires_repeatable_distributed_features():
+    native = np.full((1536, 1536, 3), 225, np.uint8)
+    assert stitch.registration_offset(native, native) == (0, 0)
+    rng = np.random.default_rng(12)
+    for y, x in rng.integers(100, 1380, (170, 2)):
+        native[y : y + 20, x : x + 20] = 30
+    shifted = np.roll(native, (42, -14), axis=(0, 1))
+    np.testing.assert_allclose(stitch.registration_offset(native, shifted), (-14, 42), atol=1)
+    assert stitch.registration_offset(native, native) == (0, 0)
+
+
+def test_full_scene_renders_the_map_even_outside_design_but_resists_large_replacements():
+    src = np.full((1536, 1536, 3), (152, 154, 152), np.uint8)
+    src[:256] = [234, 245, 255]  # uniform sky
+    photo = np.full((stitch.EDIT_EDGE, stitch.EDIT_EDGE, 3), (135, 140, 147), np.uint8)
+    photo[:, 900:] = [32, 105, 198]  # conspicuous blue replacement of grey pavement
+    raw = BytesIO()
+    Image.fromarray(photo).save(raw, "PNG")
+    for mask in (None, bytes(MASK_BYTES)):
+        layer = stitch.scene_layer(raw.getvalue(), src, mask)
+        assert tuple(layer[700, 500]) == (135, 140, 147, 255)
+        assert layer[120, 500, 3] == layer[700, 1200, 3] == 0
+
+
 def test_spherical_projection_preserves_orientation_and_seams_at_all_edges():
     # Encode world direction into RGB in each overlapping source. Check
     # every pixel against the analytic 90-degree target including poles.
@@ -223,10 +247,13 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
     async def post(_client, url, *, data, files):
         assert url == "https://api.openai.com/v1/images/edits"
         assert data["model"] == "gpt-image-2.6-sunburst" and data["n"] == "1"
+        tiles = f.info.get("context") == "wide-tiles-1"
         if isinstance(files, list):
-            assert [k for k, _ in files] == ["image[]"] * 3
-            assert [part[0] for k, part in files] == ["source.jpg", "wide.jpg", "overhead.jpg"]
-            assert files[2][1][1] == f.overhead
+            names = ["source.jpg", "wide.jpg"] + ([] if tiles else ["overhead.jpg"])
+            assert [k for k, _ in files] == ["image[]"] * len(names)
+            assert [part[0] for k, part in files] == names
+            if not tiles:
+                assert files[2][1][1] == f.overhead
             wide = Image.open(BytesIO(files[1][1][1]))
             assert wide.size == (896, 896)
             target = Image.open(BytesIO(files[0][1][1]))
@@ -236,8 +263,14 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
             assert list(files) == ["image[]"]
         assert "isometric" not in data["prompt"].lower()
         index = round(Image.open(BytesIO(files["image[]"][1])).getpixel((1, 1))[0] / 12)
-        assert data["prompt"] == worker.instruction(index, bool(f.info.get("context")))
+        assert data["prompt"] == worker.instruction(index, bool(f.info.get("context")), tiles=tiles)
         f.calls.append(index)
+        if tiles:
+            assert "including the Google 3D tiles" in data["prompt"]
+            assert ("Existing conditions only" in data["prompt"]) == bool(index % 2)
+            assert "overhead" not in data["prompt"] and "Image 3" not in data["prompt"]
+            output = image(stitch.EDIT_EDGE, (index * 12, 86, 108), "PNG")
+            return httpx.Response(200, json={"data": [{"b64_json": base64.b64encode(output).decode()}]})
         if f.fail and index == 2:
             return httpx.Response(429)
         return httpx.Response(
@@ -343,6 +376,40 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
         assert (await db.get(User, f.user.id)).render_credits == 1000 - CREDITS
         assert (await db.scalars(select(RenderAuditLog.tokens_spent))).one() == CREDITS
         assert (await db.get(Project, f.project.id)).metadata_["other_data"] == 123
+
+
+@pytest.mark.asyncio
+async def test_paired_tiles_need_explicit_confirmation_and_two_independent_spheres(gallery):
+    f = gallery
+    f.info.update(context="wide-tiles-1", accepted_credits=CREDITS * 2)
+    assert (await f.submit()).status_code == 409
+    f.settings.documentary_360_tiles_enabled = True
+    f.settings.documentary_360_context_enabled = True
+    status = (await f.client.get(f.url + "/render-status")).json()
+    assert (status["context"], status["credits"], status["edits"]) == ("wide-tiles-1", 312, 12)
+    assert (await f.submit(context=None, accepted_credits=CREDITS)).status_code == 409
+    assert (await f.submit(accepted_credits=CREDITS)).status_code == 409
+    assert not f.calls
+    assert (await f.submit()).status_code == 202
+    async with f.sessions() as db:
+        attempt = await db.scalar(select(RenderAttempt))
+    await execute(f, attempt)
+    assert sorted(f.calls) == list(range(COUNT))
+    assert (await f.submit()).json()["status"] == "completed"
+    saved, legacy = (await f.client.get(f.url)).json()
+    assert saved["context"] == "wide-tiles-1" and legacy == f.legacy
+    _, blob, offset = f.store.call_args.args
+    for i, size in enumerate(saved["sizes"][1:]):
+        centre = Image.open(BytesIO(blob[offset : offset + size])).getpixel((512, 512))
+        assert abs(centre[0] - i * 12) <= 3
+        if i % 2:  # The AI changed the map on Existing. Its source had green = 66.
+            assert abs(centre[1] - 86) <= 3
+        evidence = await f.read(attempt, f"documentary-{i}")
+        assert len(evidence["context_sha256"]) == 1
+        offset += size
+    async with f.sessions() as db:
+        assert (await db.get(User, f.user.id)).render_credits == 1000 - 312
+        assert (await db.scalars(select(RenderAuditLog.tokens_spent))).one() == 312
 
 
 @pytest.mark.asyncio

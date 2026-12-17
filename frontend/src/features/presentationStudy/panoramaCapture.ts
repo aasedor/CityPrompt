@@ -82,7 +82,7 @@ export async function capture360(
   };
   try {
     // Take the extra reference last. Changing tile residency must not influence the six main views.
-    const count = FACE_COUNT + (options.context ? 1 : 0);
+    const count = FACE_COUNT + (options.context === 'wide-overhead-1' ? 1 : 0);
     let overhead: Blob | undefined;
     for (let i = 0; i < count; i++) {
       check();

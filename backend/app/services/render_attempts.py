@@ -22,7 +22,7 @@ from app.models.models import RenderAuditLog, User
 from app.models.render_attempt import RenderAttempt
 from app.schemas.direct_3d_render import Direct3DRenderRequest, Direct3DRenderResponse
 from app.schemas.video_appearance import VideoAppearanceRequest
-from app.schemas.documentary360 import CREDITS, STYLE as DOCUMENTARY, DocumentaryRequest
+from app.schemas.documentary360 import STYLE as DOCUMENTARY, DocumentaryRequest, quote as documentary_quote
 from app.services.render_attempt_storage import read_evidence, write_evidence
 from app.services.render_provenance import revision_sha256
 from app.services.render_trial import reserve_image_trial_slot
@@ -59,7 +59,7 @@ def describe_attempt(attempt):
 def _estimate_admission_tokens(req):
     if isinstance(req, DocumentaryRequest):
         req.validated_sources()
-        return CREDITS
+        return documentary_quote(req.capture.context)[1]
     if isinstance(req, VideoAppearanceRequest):
         from app.services.video_appearance import GUIDE_CREDIT_COST
 
@@ -206,7 +206,7 @@ async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceR
 
         if any(item.project_id == req.project_id and item.style == DOCUMENTARY for item in active):
             raise HTTPException(409, "This project already has a 360° render in progress.")
-        await admit(db, attempt)
+        await admit(db, attempt, req.capture.context)
     else:
         await reserve_image_trial_slot(db, req.project_id, user.id, key, fingerprint)
     await write_evidence(attempt, "request", payload)

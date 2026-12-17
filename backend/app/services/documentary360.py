@@ -14,21 +14,22 @@ from app.core.config import get_settings
 from app.core.security import check_project_permission
 from app.models.models import Project
 from app.schemas.documentary360 import (
-    EDITS,
-    CREDITS,
+    COUNT,
+    Context,
     DIRECTIONS,
     FOV,
     INDEX,
     MAX_VIEWS,
     PARTS,
     DocumentaryRequest,
+    quote,
 )
 from app.services.documentary_stitch import CONTEXT_FOV, EDIT_EDGE, assemble, decode_edit, wider_references
 from app.services.render_attempt_storage import write_evidence
 from app.services.image_model_availability import get_image_model_availability
 from app.services.render_trial import reserve_trial_slot
 
-INSTRUCTION = (
+DOCUMENTARY = (
     f"Documentary architectural photograph. Render the exact square {FOV}-degree rectilinear view "
     "in the supplied 3D source. This is one overlapping perspective from a stationary panorama. "
     "Keep the exact camera, lens, silhouettes, spacing, facade openings, road and rail alignment, "
@@ -36,7 +37,10 @@ INSTRUCTION = (
     "warp, correct perspective, draw panorama seams or create a collage. No invented buildings, "
     "trees, people, vehicles, signs or landmarks. Retain all visible design elements and material "
     "colours. Natural documentary daylight, neutral white balance, soft shadows, subtle reflections, "
-    "unchanged sky. Enhance only the proposal's surfaces. Leave all surrounding buildings, "
+    "unchanged sky. "
+)
+INSTRUCTION = DOCUMENTARY + (
+    "Enhance only the proposal's surfaces. Leave all surrounding buildings, "
     "parking, distant walls and the horizon exactly as in the source. Never add water or a shoreline. "
     "No captions, diagrams, map overlays or stylized effects."
 )
@@ -53,10 +57,10 @@ async def lock_gallery(db, project_id):
     return project
 
 
-async def admit(db, attempt):
+async def admit(db, attempt, context: Context):
     project = await lock_gallery(db, attempt.project_id)
     # A bounded project trial must authorize all images, not just one job.
-    for i in range(EDITS):
+    for i in range(quote(context)[0]):
         reserve_trial_slot(
             project,
             attempt.user_id,
@@ -66,8 +70,23 @@ async def admit(db, attempt):
         )
 
 
-def instruction(index, contextual=False):
+def instruction(index, contextual=False, *, tiles=False):
     direction = DIRECTIONS[index // 2]
+    if tiles:
+        scene = (
+            "Existing conditions only. Keep the site as shown. Do not add a proposed design."
+            if index % 2 else "Include every visible element of the proposal and its real surroundings."
+        )
+        return (
+            "Render IMAGE 1 ONLY. Image 2 is a wider view at the same eye and bearing. Use it only to "
+            "identify surfaces cut off at the edges. Never expand, reframe or import offscreen content. "
+            f"{DOCUMENTARY}Render the entire visible scene, including the Google 3D tiles. Resolve blurry "
+            "building facades, roofs, streets, pavement, parked vehicles and planting into photographic "
+            "materials and lighting in place. Preserve their exact footprints, heights and occlusions. "
+            "Keep dry land dry. Never turn walls, roofs, glare or distant ground into water. Preserve "
+            "uncertain details as captured. No labels or overlays. "
+            f"{scene} The camera looks straight {direction}. Preserve that axis."
+        )
     prompt = f"{INSTRUCTION} The camera looks straight {direction}. Preserve that axis."
     if not contextual:
         return prompt
@@ -80,18 +99,18 @@ def instruction(index, contextual=False):
     )
 
 
-async def edit(client, attempt, source, index, references: tuple[bytes, bytes] | None = None):
-    prompt = instruction(index, bool(references))
+async def edit(client, attempt, source, index, references: tuple[bytes, ...] = ()):
+    prompt = instruction(index, bool(references), tiles=len(references) == 1)
     target = ("source.jpg", source, "image/jpeg")
     files: dict[str, tuple] | list[tuple[str, tuple]]
     files = {"image[]": target}
     if references:
-        wide, overhead = references
         files = [
             ("image[]", target),
-            ("image[]", ("wide.jpg", wide, "image/jpeg")),
-            ("image[]", ("overhead.jpg", overhead, "image/jpeg")),
+            ("image[]", ("wide.jpg", references[0], "image/jpeg")),
         ]
+        if len(references) == 2:
+            files.append(("image[]", ("overhead.jpg", references[1], "image/jpeg")))
     started = time.monotonic()
     response = await client.post(
         "https://api.openai.com/v1/images/edits",
@@ -160,11 +179,22 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
         raise HTTPException(409, "The saved 360° request changed.")
     await check_project_permission(req.project_id, user, db, required="editor")
     sources = await asyncio.to_thread(req.validated_sources)
-    wide = None
-    if req.capture.context:
+    context = req.capture.context
+    edits, credits = quote(context)
+    tiles = context == "wide-tiles-1"
+    references: dict[int, tuple[bytes, ...]] = {}
+    if tiles:
+        if not settings.documentary_360_tiles_enabled:
+            raise HTTPException(409, "Full-scene 360° rendering is disabled on the image worker.")
+        # A wider view may only see the six images of its own sphere.
+        for side in (0, 1):
+            wide = await asyncio.to_thread(wider_references, sources, side=side)
+            references.update({2 * i + side: (frame,) for i, frame in enumerate(wide)})
+    elif context == "wide-overhead-1":
         if not settings.documentary_360_context_enabled:
             raise HTTPException(409, "360° context support is disabled on the image worker.")
         wide = await asyncio.to_thread(wider_references, sources)
+        references = {2 * i: (frame, sources[PARTS]) for i, frame in enumerate(wide)}
     availability = await get_image_model_availability(settings.openai_api_key)
     if not any(m["id"] == req.model and m["available"] is True for m in availability["models"]):
         raise HTTPException(503, "Could not verify Sunburst access. No 360° credits were charged.")
@@ -172,25 +202,26 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
     reservation = await _reserve_direct_render(
         db,
         user,
-        token_cost=CREDITS,
+        token_cost=credits,
         daily_cap=settings.render_global_daily_token_cap,
-        prompt=f"360° Documentary · {EDITS} proposal edits",
+        prompt=f"360° Documentary · {edits} {'full-scene' if tiles else 'proposal'} edits",
         project_id=req.project_id,
         model=req.model,
         attempt=attempt,
     )
-    # Only even source indices are proposal frames. Await the entire current wave on error, never start
-    # another. Partial/uncertain provider cost stays in the global daily cap.
+    # A confirmed pair uses both members of each direction. A proposal-only job uses even indices.
+    # Finish each wave before submitting another. Keep uncertain provider costs in the daily cap.
+    indices = range(0, COUNT, 1 if tiles else 2)
     rendered = []
     async with httpx.AsyncClient(
         headers={"Authorization": f"Bearer {settings.openai_api_key}"},
         timeout=160.0,
     ) as client:
-        for start in range(0, EDITS, 3):
+        for start in range(0, edits, 3):
             wave = await asyncio.gather(
                 *(
-                    edit(client, attempt, sources[2 * i], 2 * i, (wide[i], sources[PARTS]) if wide else None)
-                    for i in range(start, min(EDITS, start + 3))
+                    edit(client, attempt, sources[i], i, references.get(i, ()))
+                    for i in indices[start : start + 3]
                 ),
                 return_exceptions=True,
             )
@@ -221,5 +252,5 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
     }
     meta = project.metadata_ or {}
     project.metadata_ = {**meta, INDEX: [saved, *meta.get(INDEX, [])]}
-    reservation.prompt_preview = f"[360° Documentary] {EDITS} proposal edits · {attempt.id}"
+    reservation.prompt_preview = f"[360° Documentary] {edits} {'full-scene' if tiles else 'proposal'} edits · {attempt.id}"
     reservation.output_image_key = prefix + ".jpg"

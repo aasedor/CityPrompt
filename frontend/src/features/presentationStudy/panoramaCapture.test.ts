@@ -40,8 +40,8 @@ describe('paid 360° source capture', () => {
     vi.useRealTimers();
   });
 
-  it('captures six overlapping, paired directions and leaves the thumbnail to the worker', async () => {
-    const result = capture360(source(), options, new AbortController().signal, vi.fn());
+  it.each([undefined, 'wide-tiles-1'] as const)('captures six fixed pairs without overhead for %s', async (context) => {
+    const result = capture360(source(), { ...options, context }, new AbortController().signal, vi.fn());
     await vi.runAllTimersAsync();
     const { capture, frames } = await result;
     expect(capture.sizes).toEqual([

@@ -14,7 +14,7 @@ from app.core.image_models import SUNBURST_IMAGE_MODEL, OPENAI_IMAGE_CREDIT_MULT
 STYLE = "documentary-360"
 DIRECTIONS = ("north", "east", "south", "west", "up", "down")
 EDITS = len(DIRECTIONS)
-COUNT = EDITS * 2  # Paired source frames. Only the proposal goes to the provider.
+COUNT = EDITS * 2  # Paired source frames. Full-scene mode renders both sides.
 # Same per-edit price as the standard photographic Sunburst image option.
 CREDITS = EDITS * 13 * OPENAI_IMAGE_CREDIT_MULTIPLIERS[SUNBURST_IMAGE_MODEL]
 SOURCE_EDGE = 1536
@@ -25,6 +25,13 @@ FOV = 104
 MAX_BYTES = 24 * 1024 * 1024
 INDEX = "saved_views360"
 MAX_VIEWS = 60
+
+Context = Literal["wide-overhead-1", "wide-tiles-1"] | None
+
+
+def quote(context: Context) -> tuple[int, int]:
+    """Return the number of edits and total app credits for the confirmed mode."""
+    return (COUNT, 2 * CREDITS) if context == "wide-tiles-1" else (EDITS, CREDITS)
 
 
 class Capture(BaseModel):
@@ -43,7 +50,7 @@ class Capture(BaseModel):
     attribution: str = Field(max_length=3000)
     # Six proposed/existing JPEG pairs, then six packed visibility masks in the same axis order.
     # Optional, explicitly confirmed 360-only context. Never part of the viewer cube.
-    context: Literal["wide-overhead-1"] | None = None
+    context: Context = None
     sizes: list[int] = Field(min_length=PARTS, max_length=PARTS + 1)
 
 
@@ -57,7 +64,7 @@ class DocumentaryRequest(BaseModel):
     sources: str = Field(max_length=4 * MAX_BYTES // 3 + 4)
 
     def validated_sources(self) -> list[bytes]:
-        if self.capture.accepted_credits != CREDITS:
+        if self.capture.accepted_credits != quote(self.capture.context)[1]:
             raise HTTPException(409, "The 360° price has changed. Refresh and confirm the new price.")
         data = b64decode(self.sources, validate=True)
         sizes = self.capture.sizes
@@ -65,7 +72,7 @@ class DocumentaryRequest(BaseModel):
             raise HTTPException(422, "Incomplete 360° view")
         frames = []
         offset = 0
-        if len(sizes) != PARTS + int(self.capture.context is not None):
+        if len(sizes) != PARTS + int(self.capture.context == "wide-overhead-1"):
             raise HTTPException(422, "Mismatched 360° reference count")
         if sizes[COUNT:PARTS] != [MASK_BYTES] * EDITS:
             raise HTTPException(422, "Invalid design mask dimensions")
@@ -92,7 +99,7 @@ class DocumentaryRequest(BaseModel):
                 "No visible proposal at this camera. Move the camera or add a design.",
             )
         parts = frames + masks
-        if self.capture.context:
+        if self.capture.context == "wide-overhead-1":
             validate_jpeg(data[end:], OVERHEAD_EDGE)
             parts.append(data[end:])
         return parts

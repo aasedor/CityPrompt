@@ -43,11 +43,13 @@ const latest = {
   design: 'old',
   created_at: '2026-12-01',
 } as Saved360;
-function launch(views: Saved360[] = [], reason = '', enabled = true, context = false) {
+function launch(views: Saved360[] = [], reason = '', enabled = true, context: boolean | 'tiles' = false) {
   const data = {
     views,
     design: 'current',
-    quote: { enabled, context: context ? 'wide-overhead-1' : undefined, credits: 156, edits: 6, latest: null },
+    quote: context === 'tiles'
+      ? { enabled, context: 'wide-tiles-1', credits: 312, edits: 12, latest: null }
+      : { enabled, context: context ? 'wide-overhead-1' : undefined, credits: 156, edits: 6, latest: null },
     open: vi.fn(),
     generate: vi.fn(),
     setLive: vi.fn(),
@@ -90,6 +92,16 @@ it('discloses both extra reference views before confirming', () => {
   expect(screen.getByText(/wider views and an overhead reference/)).toBeTruthy();
   click('Cancel');
   expect(data.generate).not.toHaveBeenCalled();
+});
+it('confirms a separate full-scene price and discloses AI on both sides before capture', () => {
+  const data = launch([], '', true, 'tiles');
+  fireEvent.keyDown(screen.getByRole('application'), { key: 'Enter' });
+  click('Generate 360° · 312 credits');
+  expect(screen.getByText(/Send 12 views.*both the existing site.*Google 3D tiles.*312 credits/)).toBeTruthy();
+  expect(screen.queryByText(/overhead reference|Only the design/)).toBeNull();
+  expect(data.generate).not.toHaveBeenCalled();
+  click('Confirm render · 312 credits');
+  expect(data.generate).toHaveBeenCalledOnce();
 });
 it('reopens the newest view, flags changes and keeps the camera locked on regeneration', () => {
   const data = launch([latest, { ...latest, id: 'first', longitude: -114.0402 }]);
