@@ -185,6 +185,7 @@ export function useViews360(
         {
           version: 3,
           source_fov: 104,
+          context: quote.context,
           accepted_credits: quote.credits,
           longitude: pin.longitude,
           latitude: pin.latitude,

@@ -20,9 +20,10 @@ from app.schemas.documentary360 import (
     FOV,
     INDEX,
     MAX_VIEWS,
+    PARTS,
     DocumentaryRequest,
 )
-from app.services.documentary_stitch import EDIT_EDGE, assemble, decode_edit
+from app.services.documentary_stitch import CONTEXT_FOV, EDIT_EDGE, assemble, decode_edit, wider_references
 from app.services.render_attempt_storage import write_evidence
 from app.services.image_model_availability import get_image_model_availability
 from app.services.render_trial import reserve_trial_slot
@@ -65,13 +66,32 @@ async def admit(db, attempt):
         )
 
 
-def instruction(index):
+def instruction(index, contextual=False):
     direction = DIRECTIONS[index // 2]
-    return f"{INSTRUCTION} The camera looks straight {direction}. Preserve that axis."
+    prompt = f"{INSTRUCTION} The camera looks straight {direction}. Preserve that axis."
+    if not contextual:
+        return prompt
+    return (
+        f"Edit IMAGE 1 ONLY. Image 2 is a wider {CONTEXT_FOV}-degree view at the same eye and orientation. "
+        "Image 3 looks straight down over the pin, north at the top. Both are context references only. "
+        "Use them to identify buildings, roads, parking and land cover in ambiguous areas, including "
+        "reflections and gaps. Never import features beyond image 1, aerial perspective or a wider lens. "
+        "If uncertain, retain the exact pixels from image 1. " + prompt
+    )
 
 
-async def edit(client, attempt, source, index):
-    prompt = instruction(index)
+async def edit(client, attempt, source, index, references: tuple[bytes, bytes] | None = None):
+    prompt = instruction(index, bool(references))
+    target = ("source.jpg", source, "image/jpeg")
+    files: dict[str, tuple] | list[tuple[str, tuple]]
+    files = {"image[]": target}
+    if references:
+        wide, overhead = references
+        files = [
+            ("image[]", target),
+            ("image[]", ("wide.jpg", wide, "image/jpeg")),
+            ("image[]", ("overhead.jpg", overhead, "image/jpeg")),
+        ]
     started = time.monotonic()
     response = await client.post(
         "https://api.openai.com/v1/images/edits",
@@ -83,7 +103,7 @@ async def edit(client, attempt, source, index):
             "size": f"{EDIT_EDGE}x{EDIT_EDGE}",
             "prompt": prompt,
         },
-        files={"image[]": ("source.jpg", source, "image/jpeg")},
+        files=files,
     )
     if response.status_code != 200:
         # Never log provider bodies, request headers or the user's source imagery.
@@ -102,6 +122,7 @@ async def edit(client, attempt, source, index):
             "seconds": round(time.monotonic() - started, 3),
             "usage": body.get("usage"),
             "source_sha256": hashlib.sha256(source).hexdigest(),
+            "context_sha256": [hashlib.sha256(ref).hexdigest() for ref in references or ()],
             "output_sha256": hashlib.sha256(raw).hexdigest(),
             "image_base64": encoded,
         },
@@ -139,6 +160,11 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
         raise HTTPException(409, "The saved 360° request changed.")
     await check_project_permission(req.project_id, user, db, required="editor")
     sources = await asyncio.to_thread(req.validated_sources)
+    wide = None
+    if req.capture.context:
+        if not settings.documentary_360_context_enabled:
+            raise HTTPException(409, "360° context support is disabled on the image worker.")
+        wide = await asyncio.to_thread(wider_references, sources)
     availability = await get_image_model_availability(settings.openai_api_key)
     if not any(m["id"] == req.model and m["available"] is True for m in availability["models"]):
         raise HTTPException(503, "Could not verify Sunburst access. No 360° credits were charged.")
@@ -162,14 +188,17 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
     ) as client:
         for start in range(0, EDITS, 3):
             wave = await asyncio.gather(
-                *(edit(client, attempt, sources[2 * i], 2 * i) for i in range(start, min(EDITS, start + 3))),
+                *(
+                    edit(client, attempt, sources[2 * i], 2 * i, (wide[i], sources[PARTS]) if wide else None)
+                    for i in range(start, min(EDITS, start + 3))
+                ),
                 return_exceptions=True,
             )
             for result in wave:
                 if isinstance(result, BaseException):
                     raise result
                 rendered.append(result)
-    data, sizes = await asyncio.to_thread(assemble, rendered, req.capture, sources)
+    data, sizes = await asyncio.to_thread(assemble, rendered, req.capture, sources[:PARTS])
     identity = hashlib.sha256(data).hexdigest()
     prefix = f"projects/{req.project_id}/views360/{attempt.id}/{identity}"
     await asyncio.to_thread(store_frames, prefix, data, sizes[0])
@@ -181,7 +210,7 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
     await check_project_permission(req.project_id, user, db, required="editor")
     project = await lock_gallery(db, req.project_id)
     saved = {
-        **req.capture.model_dump(exclude={"accepted_credits", "sizes", "source_fov"}),
+        **req.capture.model_dump(exclude={"accepted_credits", "sizes", "source_fov"}, exclude_none=True),
         "id": str(attempt.id),
         "identity": identity,
         "model": req.model,

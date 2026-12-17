@@ -67,6 +67,34 @@ describe('paid 360° source capture', () => {
     expect(engine.dispose).toHaveBeenCalledOnce();
   });
 
+  it('keeps the six poses fixed and appends a north-up context image after the masks', async () => {
+    const result = capture360(
+      source(), { ...options, context: 'wide-overhead-1' }, new AbortController().signal, vi.fn(),
+    );
+    await vi.runAllTimersAsync();
+    const { capture, frames } = await result;
+    expect(capture.sizes).toEqual([
+      ...Array.from({ length: 12 }, (_, i) => i + 1),
+      ...Array(6).fill((1536 * 1536) / 8),
+      13,
+    ]);
+    expect(frames).toHaveLength(19);
+    const shots = engine.render.mock.calls;
+    expect(shots).toHaveLength(7);
+    const [, size, compare, , config] = shots[6];
+    expect(size).toEqual({ width: 1024, height: 1024 });
+    expect(compare).toBe(false);
+    expect(config.designMask).toBeUndefined();
+    const overhead = new PerspectiveCamera();
+    const down = new PerspectiveCamera();
+    shots[5][4].pose(down);
+    config.pose(overhead);
+    expect(overhead.fov).toBe(90);
+    expect(overhead.position.distanceTo(down.position)).toBeCloseTo(300 - options.altitude);
+    expect(overhead.quaternion.angleTo(down.quaternion)).toBeCloseTo(0);
+    expect(engine.dispose).toHaveBeenCalledOnce();
+  });
+
   it('aborts before submission if the map never finishes loading', async () => {
     const result = capture360(source(0.5), options, new AbortController().signal, vi.fn());
     const failed = expect(result).rejects.toThrow('No credits were used');

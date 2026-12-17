@@ -83,6 +83,16 @@ def test_malformed_frames_never_enter_the_queue(package):
         assert failure.value.status_code == 422
 
 
+def test_overhead_and_explicit_mode_must_match_before_billing(package):
+    info, source = package
+    for mode, extra in [(None, image(1024, "red")), ("wide-overhead-1", b""),
+                        ("wide-overhead-1", image(512, "blue")), ("wide-overhead-1", b"x" * 1000)]:
+        sizes = info["sizes"] + ([len(extra)] if extra else [])
+        with pytest.raises(HTTPException) as failure:
+            request(dict(info, context=mode, sizes=sizes), source + extra).validated_sources()
+        assert failure.value.status_code == 422
+
+
 def test_empty_or_wrong_size_masks_fail_before_billing(package):
     info, data = package
     sizes = list(info["sizes"])
@@ -213,10 +223,20 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
     async def post(_client, url, *, data, files):
         assert url == "https://api.openai.com/v1/images/edits"
         assert data["model"] == "gpt-image-2.6-sunburst" and data["n"] == "1"
-        assert list(files) == ["image[]"]
+        if isinstance(files, list):
+            assert [k for k, _ in files] == ["image[]"] * 3
+            assert [part[0] for k, part in files] == ["source.jpg", "wide.jpg", "overhead.jpg"]
+            assert files[2][1][1] == f.overhead
+            wide = Image.open(BytesIO(files[1][1][1]))
+            assert wide.size == (896, 896)
+            target = Image.open(BytesIO(files[0][1][1]))
+            assert np.max(np.abs(np.array(wide.getpixel((448, 448)), int) - target.getpixel((768, 768)))) <= 3
+            files = dict([files[0]])
+        else:
+            assert list(files) == ["image[]"]
         assert "isometric" not in data["prompt"].lower()
         index = round(Image.open(BytesIO(files["image[]"][1])).getpixel((1, 1))[0] / 12)
-        assert data["prompt"] == worker.instruction(index)
+        assert data["prompt"] == worker.instruction(index, bool(f.info.get("context")))
         f.calls.append(index)
         if f.fail and index == 2:
             return httpx.Response(429)
@@ -260,9 +280,18 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
 
 
 @pytest.mark.asyncio
-async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(gallery):
+@pytest.mark.parametrize("contextual", [False, True])
+async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(gallery, contextual):
     f = gallery
+    if contextual:
+        f.overhead = image(1024, "orange")
+        f.raw += f.overhead
+        f.info.update(context="wide-overhead-1", sizes=[*f.info["sizes"], len(f.overhead)])
+        assert (await f.submit()).status_code == 409
+        f.settings.documentary_360_context_enabled = True
     status = (await f.client.get(f.url + "/render-status")).json()
+    if contextual:
+        assert status.pop("context") == "wide-overhead-1"
     from app.api.v1.render import _MODEL_TOKEN_COST
 
     assert CREDITS == EDITS * _MODEL_TOKEN_COST["gpt-image-2.6-sunburst"]
@@ -284,6 +313,10 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
     assert (await f.client.get(f"/render/direct-3d-attempts/{attempt.id}/result")).status_code == 409
     saved, legacy = (await f.client.get(f.url)).json()
     assert legacy == f.legacy
+    assert ("context" in saved) == contextual
+    expected = request(f.info, f.raw).model_dump(mode="json", exclude_none=True)
+    expected["project_id"] = str(f.project.id)
+    assert attempt.request_sha256 == jobs.revision_sha256(expected)
     assert saved["id"] == status["id"] and saved["style"] == "documentary" and saved["version"] == 3
     assert saved["attribution"] == f.info["attribution"] and saved["bearing"] == f.info["bearing"]
     f.store.assert_called_once()
@@ -303,7 +336,9 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
             # The red test edit on a uniform surface hits the 36-level tone limit.
             assert np.max(np.abs(np.array(frame.getpixel((0, 0))) - [219, 36, 36])) <= 3
         offset += size
-    assert (await f.read(attempt, "documentary-10"))["usage"] == {"total_tokens": 43}
+    evidence = await f.read(attempt, "documentary-10")
+    assert evidence["usage"] == {"total_tokens": 43}
+    assert len(evidence["context_sha256"]) == (2 if contextual else 0)
     async with f.sessions() as db:
         assert (await db.get(User, f.user.id)).render_credits == 1000 - CREDITS
         assert (await db.scalars(select(RenderAuditLog.tokens_spent))).one() == CREDITS

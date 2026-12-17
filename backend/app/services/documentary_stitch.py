@@ -219,6 +219,15 @@ def jpeg(rgb):
     return out.getvalue()
 
 
+CONTEXT_FOV = 132
+
+
+def wider_references(sources: list[bytes]) -> list[bytes]:
+    """Same optical centre and axes as each edit. Never use the independent existing sphere."""
+    faces = [decode_source(source) for source in sources[:COUNT:2]]
+    return [jpeg(project(faces, axis, vertical, 896, 896, CONTEXT_FOV)) for axis, vertical in zip(FORWARD, UP)]
+
+
 def assemble(raw: list[bytes], capture: Capture, sources: list[bytes]):
     if len(raw) != EDITS or len(sources) != PARTS:
         raise ValueError("Incomplete Documentary render")

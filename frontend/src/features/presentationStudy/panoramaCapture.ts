@@ -81,10 +81,15 @@ export async function capture360(
       throw Error('Editor closed. Reopen the project to try again.');
   };
   try {
-    for (let i = 0; i < FACE_COUNT; i++) {
+    // Take the extra reference last. Changing tile residency must not influence the six main views.
+    const count = FACE_COUNT + (options.context ? 1 : 0);
+    let overhead: Blob | undefined;
+    for (let i = 0; i < count; i++) {
       check();
-      progress(i / FACE_COUNT, 'Capturing ' + ['north', 'east', 'south', 'west', 'sky', 'ground'][i]);
-      const size = { width: 1536, height: 1536 };
+      const overview = i === FACE_COUNT;
+      progress(i / count, 'Capturing ' + ['north', 'east', 'south', 'west', 'sky', 'ground', 'area context'][i]);
+      const edge = overview ? 1024 : 1536;
+      const size = { width: edge, height: edge };
       const view: View = {
         documentary: true,
         x: 0,
@@ -94,8 +99,12 @@ export async function capture360(
         width: options.span,
       };
       // Give the worker 14 degrees of shared coverage across each 90° seam.
-      const pose = (cam: T.PerspectiveCamera) => look(cam, frame, options.altitude, i, options.source_fov);
-      const designMask = new Uint8Array((size.width * size.height) / 8);
+      // North at the top. At a street-level pin this covers about 600 m across on level terrain.
+      const pose = (cam: T.PerspectiveCamera) =>
+        overview
+          ? look(cam, frame, Math.max(300, options.altitude * 2), 5, 90)
+          : look(cam, frame, options.altitude, i, options.source_fov);
+      const designMask = overview ? undefined : new Uint8Array((edge * edge) / 8);
       const config = { pose, exact: true, designMask };
       engine.prepare(view, size, config);
       // The editor owns tile streaming. Wait for its culling and refinement
@@ -112,14 +121,19 @@ export async function capture360(
       check();
       if (source.tiles.loadProgress < 1 || performance.now() - lastChange < 110)
         throw Error('The map is still loading. Wait for detail and try again. No credits were used.');
-      engine.render(view, size, true, false, config);
+      engine.render(view, size, !overview, false, config);
       for (const credit of source.tiles.getAttributions())
         if (credit.type === 'string' && typeof credit.value === 'string') credits.add(credit.value);
-      output.push(...(await Promise.all(images.map(jpeg))));
-      masks.push(new Blob([designMask]));
+      if (designMask) {
+        output.push(...(await Promise.all(images.map(jpeg))));
+        masks.push(new Blob([designMask]));
+      } else {
+        overhead = await jpeg(images[0]);
+      }
     }
     check();
     output.push(...masks);
+    if (overhead) output.push(overhead);
     const capture: Capture360 = {
       ...options,
       attribution: [...credits].join(' · '),

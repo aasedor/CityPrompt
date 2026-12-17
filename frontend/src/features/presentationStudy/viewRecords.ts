@@ -16,6 +16,7 @@ export type Capture360 = Location360 & {
   version: 3;
   style: 'documentary';
   source_fov: 104;
+  context?: 'wide-overhead-1';
   accepted_credits: number;
 };
 export type Saved360 = Location360 & {
@@ -30,7 +31,13 @@ export type Attempt360 = {
   status: 'queued' | 'running' | 'completed' | 'unknown' | 'failed';
   error?: { message?: string } | null;
 };
-export type RenderStatus = { enabled: boolean; credits: number; edits: number; latest: Attempt360 | null };
+export type RenderStatus = {
+  context?: Capture360['context'];
+  enabled: boolean;
+  credits: number;
+  edits: number;
+  latest: Attempt360 | null;
+};
 export type Job360 = {
   pin?: Pin;
   progress?: number;

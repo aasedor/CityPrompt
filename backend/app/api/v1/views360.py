@@ -63,6 +63,7 @@ async def render_status(
         ),
         "credits": CREDITS,
         "edits": EDITS,
+        **({"context": "wide-overhead-1"} if settings.documentary_360_context_enabled else {}),
         "latest": describe_attempt(recent) if recent else None,
     }
 
@@ -82,6 +83,8 @@ async def submit_view(
     except ValidationError as exc:
         # A stale free-capture client must never trigger a charge.
         raise HTTPException(422, "Refresh City Prompt and confirm a Documentary 360° render.") from exc
+    if capture.context and not get_settings().documentary_360_context_enabled:
+        raise HTTPException(409, "360° reference mode changed. Refresh before confirming.")
     if (frames.size or 0) > MAX_BYTES or sum(capture.sizes) > MAX_BYTES:
         raise HTTPException(413, "360° capture is too large")
     data = await frames.read(MAX_BYTES + 1)

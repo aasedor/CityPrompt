@@ -20,6 +20,7 @@ CREDITS = EDITS * 13 * OPENAI_IMAGE_CREDIT_MULTIPLIERS[SUNBURST_IMAGE_MODEL]
 SOURCE_EDGE = 1536
 MASK_BYTES = SOURCE_EDGE * SOURCE_EDGE // 8
 PARTS = COUNT + EDITS
+OVERHEAD_EDGE = 1024
 FOV = 104
 MAX_BYTES = 24 * 1024 * 1024
 INDEX = "saved_views360"
@@ -41,7 +42,9 @@ class Capture(BaseModel):
     design: str = Field(pattern=r"^[0-9a-f]{64}$")
     attribution: str = Field(max_length=3000)
     # Six proposed/existing JPEG pairs, then six packed visibility masks in the same axis order.
-    sizes: list[int] = Field(min_length=PARTS, max_length=PARTS)
+    # Optional, explicitly confirmed 360-only context. Never part of the viewer cube.
+    context: Literal["wide-overhead-1"] | None = None
+    sizes: list[int] = Field(min_length=PARTS, max_length=PARTS + 1)
 
 
 class DocumentaryRequest(BaseModel):
@@ -62,23 +65,34 @@ class DocumentaryRequest(BaseModel):
             raise HTTPException(422, "Incomplete 360° view")
         frames = []
         offset = 0
-        if sizes[COUNT:] != [MASK_BYTES] * EDITS:
+        if len(sizes) != PARTS + int(self.capture.context is not None):
+            raise HTTPException(422, "Mismatched 360° reference count")
+        if sizes[COUNT:PARTS] != [MASK_BYTES] * EDITS:
             raise HTTPException(422, "Invalid design mask dimensions")
-        for length in sizes[:COUNT]:
-            frame = data[offset : offset + length]
-            offset += length
+
+        def validate_jpeg(frame: bytes, edge: int) -> None:
             try:
                 with Image.open(BytesIO(frame), formats=["JPEG"]) as image:
-                    if image.size != (SOURCE_EDGE, SOURCE_EDGE) or not frame.endswith(b"\xff\xd9"):
+                    if image.size != (edge, edge) or not frame.endswith(b"\xff\xd9"):
                         raise ValueError("Frame dimensions")
                     image.load()
             except (OSError, ValueError, Image.DecompressionBombError) as exc:
                 raise HTTPException(422, "Invalid 360° source frame") from exc
+
+        for length in sizes[:COUNT]:
+            frame = data[offset : offset + length]
+            offset += length
+            validate_jpeg(frame, SOURCE_EDGE)
             frames.append(frame)
-        masks = [data[i : i + MASK_BYTES] for i in range(offset, len(data), MASK_BYTES)]
+        end = offset + EDITS * MASK_BYTES
+        masks = [data[i : i + MASK_BYTES] for i in range(offset, end, MASK_BYTES)]
         if not any(mask.strip(b"\x00") for mask in masks):
             raise HTTPException(
                 422,
                 "No visible proposal at this camera. Move the camera or add a design.",
             )
-        return frames + masks
+        parts = frames + masks
+        if self.capture.context:
+            validate_jpeg(data[end:], OVERHEAD_EDGE)
+            parts.append(data[end:])
+        return parts

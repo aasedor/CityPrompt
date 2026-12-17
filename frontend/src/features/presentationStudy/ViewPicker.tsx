@@ -241,6 +241,7 @@ export default function ViewPicker({
     span,
     data.design,
     quote?.credits,
+    quote?.context,
   ]);
   const confirming = !!selected && !blocked && request === confirmation;
   useEffect(() => {
@@ -444,7 +445,8 @@ export default function ViewPicker({
               {redo && <p>The previous version stays in Project Renders.</p>}
               {confirming && quote && (
                 <p role="status">
-                  Send {quote.edits} proposal views to OpenAI? Only the design gets AI detail. The existing map
+                  Send {quote.edits} proposal views to OpenAI{quote.context ? ' with wider views and an overhead reference' : ''}?
+                  Only the design gets AI detail. The existing map
                   stays as captured. The total is {quote.credits} credits.
                   Cancel any time before upload.
                 </p>

@@ -43,11 +43,11 @@ const latest = {
   design: 'old',
   created_at: '2026-12-01',
 } as Saved360;
-function launch(views: Saved360[] = [], reason = '', enabled = true) {
+function launch(views: Saved360[] = [], reason = '', enabled = true, context = false) {
   const data = {
     views,
     design: 'current',
-    quote: { enabled, credits: 156, edits: 6, latest: null },
+    quote: { enabled, context: context ? 'wide-overhead-1' : undefined, credits: 156, edits: 6, latest: null },
     open: vi.fn(),
     generate: vi.fn(),
     setLive: vi.fn(),
@@ -82,6 +82,14 @@ it('starts with a map, requires a camera and confirms the full Documentary price
     expect.any(Number),
     expect.any(Number),
   );
+});
+it('discloses both extra reference views before confirming', () => {
+  const data = launch([], '', true, true);
+  fireEvent.keyDown(screen.getByRole('application'), { key: 'Enter' });
+  click(submit);
+  expect(screen.getByText(/wider views and an overhead reference/)).toBeTruthy();
+  click('Cancel');
+  expect(data.generate).not.toHaveBeenCalled();
 });
 it('reopens the newest view, flags changes and keeps the camera locked on regeneration', () => {
   const data = launch([latest, { ...latest, id: 'first', longitude: -114.0402 }]);
