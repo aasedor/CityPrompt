@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { X, Plus, Minus, MapPin, LocateFixed, Camera, Box, ArrowUpRight, Check } from 'lucide-react';
+import { X, Plus, Minus, MapPin, LocateFixed, ArrowUpRight, Check } from 'lucide-react';
 import type { ExploreSession } from './Explore360';
 import { createIsometricScene } from './isometricScene';
 import { projectFrame, initialView, groundAt, move, zoom, type View } from './isometricCamera';
 import { worldPin, localPin } from './panoramaCapture';
-import { latestPins, pinNumber, samePin, type Pin, type Saved360, type ViewStyle } from './viewRecords';
+import { latestPins, pinNumber, samePin, type Pin, type Saved360 } from './viewRecords';
 import type { Views360 } from './useViews360';
 import './views360.css';
 import ViewElevation from './ViewElevation';
@@ -47,7 +47,9 @@ export default function ViewPicker({
   const [adding, setAdding] = useState(false);
   const current = adding ? undefined : (data.views.find((v) => v.id === picked) ?? pins[0]);
   const [draft, setDraft] = useState<Pin>();
-  const [style, setStyle] = useState<ViewStyle>(initial?.style ?? 'documentary');
+  const [confirmation, setConfirmation] = useState<string>();
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  const quote = data.quote;
   const suggestion = useMemo(
     () => recommendView(zones ?? source.zones, buildings),
     [zones, source, buildings],
@@ -197,7 +199,6 @@ export default function ViewPicker({
     setDraft(undefined);
     setAdding(false);
     setRedo(false);
-    setStyle(v.style);
     setHeight(v.altitude);
     focus(v);
   }
@@ -211,6 +212,13 @@ export default function ViewPicker({
 
   const blocked =
     reason ||
+    (data.priceError
+      ? 'Could not verify the render price.'
+      : !quote
+        ? 'Checking render price…'
+        : !quote.enabled
+          ? 'Paid 360° rendering is currently unavailable.'
+          : '') ||
     (data.noCrypto
       ? 'Open CityPrompt on localhost or HTTPS to generate a view.'
       : !data.design
@@ -225,6 +233,19 @@ export default function ViewPicker({
         ? 315
         : ((Math.atan2(aim.x - eye.x, aim.y - eye.y) * 180) / Math.PI + 360) % 360;
   const span = redo && current && current.altitude === height ? current.span : orbitSpan(height);
+  const request = JSON.stringify([
+    selected?.latitude,
+    selected?.longitude,
+    height,
+    bearing,
+    span,
+    data.design,
+    quote?.credits,
+  ]);
+  const confirming = !!selected && !blocked && request === confirmation;
+  useEffect(() => {
+    if (confirming) confirmButton.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [confirming]);
   return (
     <dialog
       className="v360 picker"
@@ -306,8 +327,8 @@ export default function ViewPicker({
               {number(pin)}
             </button>
           ))}
-          {job && !job.error && (
-            <span className="v360-pin pending" style={position(job)}>
+          {job?.pin && !job.error && (
+            <span className="v360-pin pending" style={position(job.pin)}>
               …
             </span>
           )}
@@ -347,10 +368,16 @@ export default function ViewPicker({
             <section role="status">
               <strong>{job.message}</strong>
               {!job.error && <progress value={job.progress} max={100} />}
-              {job.progress < 96 || job.error ? (
+              {job.canCancel || job.error ? (
                 <button onClick={data.cancel}>{job.error ? 'Dismiss' : 'Cancel'}</button>
               ) : null}
-              {!job.error && <p>You can close the map. Keep this project open until saving finishes.</p>}
+              {!job.error && (
+                <p>
+                  {job.canCancel
+                    ? 'Keep the project open during capture.'
+                    : 'Find the finished view in Project Renders.'}
+                </p>
+              )}
             </section>
           )}
           {!busy && current && !redo && (
@@ -368,7 +395,6 @@ export default function ViewPicker({
                 <button
                   onClick={() => {
                     setHeight(current.altitude);
-                    setStyle(current.style);
                     setRedo(true);
                   }}
                 >
@@ -383,7 +409,6 @@ export default function ViewPicker({
                 setAdding(true);
                 setDraft(undefined);
                 setHeight(suggestion.height);
-                setStyle('documentary');
               }}
             >
               <Plus />
@@ -393,18 +418,13 @@ export default function ViewPicker({
           {canEdit && !busy && (!current || redo) && (
             <section>
               <h3>{redo ? 'Regenerate view' : 'New viewpoint'}</h3>
-              <div className="v360-options">
-                {(['documentary', 'isometric'] as const).map((s) => (
-                  <button key={s} onClick={() => setStyle(s)} aria-pressed={s === style}>
-                    {s === 'documentary' ? <Camera /> : <Box />}
-                    {s === 'documentary' ? 'Documentary' : 'Isometric'}
-                  </button>
-                ))}
-              </div>
+              <p>
+                <strong>Documentary 360°</strong> · AI render
+              </p>
               <ViewElevation
                 source={source}
                 pin={selected}
-                style={style}
+                style="documentary"
                 bearing={bearing}
                 height={height}
                 suggested={suggestion.height}
@@ -418,20 +438,32 @@ export default function ViewPicker({
               ) : (
                 <p>
                   {!selected ? 'Click the map to preview. ' : ''}Height above site ground.{' '}
-                  {height < 8 ? 'Choose open ground. ' : ''}Both styles and before / after included.
+                  {height < 8 ? 'Choose open ground. ' : ''}Includes existing and proposed views.
                 </p>
               )}
               {redo && <p>The previous version stays in Project Renders.</p>}
+              {confirming && quote && (
+                <p role="status">
+                  Send {quote.edits} images to OpenAI for both views? The total is {quote.credits} credits.
+                  Cancel any time before upload.
+                </p>
+              )}
               <button
+                ref={confirmButton}
                 className="primary"
                 disabled={!selected || !!blocked || fault || data.loading || data.loadError}
                 onClick={() => {
-                  if (!selected) return;
-                  void data.generate(source, selected, style, height, span, bearing);
+                  if (!selected || !quote?.enabled) return;
+                  if (!confirming) return setConfirmation(request);
+                  setConfirmation(undefined);
+                  void data.generate(source, selected, height, span, bearing);
                 }}
               >
-                Generate 360° · 0 credits
+                {confirming ? 'Confirm render' : 'Generate 360°'}
+                {quote?.enabled ? ' · ' + quote.credits + ' credits' : ''}
               </button>
+              {confirming && <button onClick={() => setConfirmation(undefined)}>Cancel</button>}
+              {data.priceError && <button onClick={() => void data.checkPrice()}>Retry price check</button>}
               {blocked && <p>{blocked}</p>}
               {pins.length > 0 && (
                 <button onClick={() => select(current ?? pins[0])}>Back to saved views</button>
@@ -454,7 +486,7 @@ export default function ViewPicker({
           )}
           {!busy && (
             <button className="v360-live" onClick={() => data.setLive(true)}>
-              Explore live 3D <ArrowUpRight />
+              Preview live 3D <ArrowUpRight />
             </button>
           )}
         </aside>

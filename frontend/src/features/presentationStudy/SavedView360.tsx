@@ -109,7 +109,7 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const points = useRef(new Map<number, { x: number; y: number }>());
-  const iso = style === 'isometric';
+  const iso = item.version === 1 && style === 'isometric';
   const step = orbitFrame(pose.yaw, item.bearing);
   const bearing = (((iso ? item.bearing + step * stride : pose.yaw) % 360) + 360) % 360;
   const zoom = (factor: number) =>
@@ -145,7 +145,9 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
       .get<Blob>(item.frames_url, { responseType: 'blob', signal: abort.signal, timeout: 90000 })
       .then(({ data }) => {
         if (abort.signal.aborted) return;
-        screen.current = mountScreen(canvas.current!, unpack(data, item.sizes), () => setError(true));
+        screen.current = mountScreen(canvas.current!, unpack(data, item.sizes, item.version), () =>
+          setError(true),
+        );
         setUrls(screen.current.urls);
       })
       .catch(() => {
@@ -271,7 +273,11 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
               aria-valuetext={share + '% existing, ' + (100 - share) + '% proposed'}
             />
           </div>
-          {share > 18 && <span className="existing v360-tag">Existing · Map imagery</span>}
+          {share > 18 && (
+            <span className="existing v360-tag">
+              {item.version === 2 ? 'Existing · AI interpretation' : 'Existing · Map imagery'}
+            </span>
+          )}
           {share < 82 && <span className="proposed v360-tag">Proposed</span>}
         </>
       )}
@@ -280,16 +286,20 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
           <small>360° · {Math.round(bearing) % 360}°</small>
           <h2>View {number}</h2>
         </div>
-        <div className="v360-options">
-          <button aria-pressed={!iso} onClick={() => setStyle('documentary')}>
-            <Camera />
-            Documentary
-          </button>
-          <button aria-pressed={iso} onClick={() => setStyle('isometric')}>
-            <Box />
-            Isometric
-          </button>
-        </div>
+        {item.version === 1 ? (
+          <div className="v360-options">
+            <button aria-pressed={!iso} onClick={() => setStyle('documentary')}>
+              <Camera />
+              Documentary
+            </button>
+            <button aria-pressed={iso} onClick={() => setStyle('isometric')}>
+              <Box />
+              Isometric
+            </button>
+          </div>
+        ) : (
+          <small>Documentary · AI interpretation</small>
+        )}
         <button aria-pressed={compare} onClick={() => setCompare((v) => !v)}>
           <Columns2 />
           Before / after

@@ -3,7 +3,7 @@ import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 import { shadowGroundFrame } from '@/components/viewer/globe/shadowStudyGeometry';
 import { createIsometricScene, type IsometricSource } from './isometricScene';
 import { ISO_TILT, type Frame, type View } from './isometricCamera';
-import { FACE_COUNT, ORBIT_STEPS, type Pin, type Capture360 } from './viewRecords';
+import { FACE_COUNT, type Pin, type Capture360 } from './viewRecords';
 
 // Local right-handed coordinates: X east, Y up, -Z north. Each axis has
 // the same intrinsics and eye. Poles are oriented toward the north face.
@@ -34,7 +34,7 @@ export function worldPin(frame: Frame, x: number, y: number): Pin {
 export function pinFrame(p: Pin, elevation: number, span: number): Frame {
   return { ...shadowGroundFrame({ ...p, height: elevation, radius: span }), extent: span };
 }
-export function look(camera: T.PerspectiveCamera, frame: Frame, altitude: number, index: number) {
+export function look(camera: T.PerspectiveCamera, frame: Frame, altitude: number, index: number, fov = 90) {
   const axis = (v: T.Vector3) =>
     frame.east.clone().multiplyScalar(v.x).addScaledVector(frame.up, v.y).addScaledVector(frame.north, -v.z);
   const [dir, up] = FACES[index];
@@ -43,7 +43,7 @@ export function look(camera: T.PerspectiveCamera, frame: Frame, altitude: number
   camera.lookAt(camera.position.clone().add(axis(dir)));
   camera.near = 0.2;
   camera.far = 45000;
-  camera.fov = 90;
+  camera.fov = fov;
   camera.aspect = 1;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
@@ -69,9 +69,6 @@ export async function capture360(
   const frame = pinFrame(options, options.elevation, options.span);
   const images = [document.createElement('canvas'), document.createElement('canvas')];
   const output: Blob[] = [];
-  const thumb = document.createElement('canvas');
-  thumb.width = 400;
-  thumb.height = 300;
   let lastChange = performance.now();
   const engine = createIsometricScene(source, frame, images, () => {
     lastChange = performance.now();
@@ -83,48 +80,42 @@ export async function capture360(
       throw Error('Editor closed. Reopen the project to try again.');
   };
   try {
-    const count = FACE_COUNT + ORBIT_STEPS;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < FACE_COUNT; i++) {
       check();
-      const cube = i < FACE_COUNT,
-        step = i - FACE_COUNT;
-      const label = cube
-        ? 'Documentary · ' + ['north', 'east', 'south', 'west', 'sky', 'ground'][i]
-        : 'Isometric · ' + (step + 1) + ' of ' + ORBIT_STEPS;
-      progress(i / count, label);
-      const size = cube ? { width: 1536, height: 1536 } : { width: 1440, height: 1080 };
+      progress(i / FACE_COUNT, 'Capturing ' + ['north', 'east', 'south', 'west', 'sky', 'ground'][i]);
+      const size = { width: 1536, height: 1536 };
       const view: View = {
-        documentary: cube,
+        documentary: true,
         x: 0,
         y: 0,
-        bearing: options.bearing + (step * 360) / ORBIT_STEPS,
+        bearing: options.bearing,
         tilt: ISO_TILT,
         width: options.span,
       };
-      const pose = cube ? (cam: T.PerspectiveCamera) => look(cam, frame, options.altitude, i) : undefined;
+      // Give the worker 14 degrees of shared coverage across each 90° seam.
+      const pose = (cam: T.PerspectiveCamera) => look(cam, frame, options.altitude, i, options.source_fov);
       const config = { pose, exact: true };
       engine.prepare(view, size, config);
       // The editor owns tile streaming. Wait for its culling and refinement
       // passes, including after turning to a previously unseen direction.
       const start = performance.now();
-      const minWait = cube || step === 0 ? 520 : 120;
-      await wait(minWait);
+      await wait(520);
       while (
         (source.tiles.loadProgress < 1 || performance.now() - lastChange < 110) &&
-        performance.now() - start < 6500
+        performance.now() - start < 15000
       ) {
         check();
         await wait(90);
       }
       check();
+      if (source.tiles.loadProgress < 1 || performance.now() - lastChange < 110)
+        throw Error('The map is still loading. Wait for detail and try again. No credits were used.');
       engine.render(view, size, true, false, config);
       for (const credit of source.tiles.getAttributions())
         if (credit.type === 'string' && typeof credit.value === 'string') credits.add(credit.value);
-      if (step === 0) thumb.getContext('2d')!.drawImage(images[0], 0, 0, 400, 300);
       output.push(...(await Promise.all(images.map(jpeg))));
     }
     check();
-    output.unshift(await jpeg(thumb));
     const capture: Capture360 = {
       ...options,
       attribution: [...credits].join(' · '),

@@ -43,16 +43,14 @@ function open() {
   render(<Explore360 title="Class project" source={source} onClose={close} onSaved={saved} />);
   return { dropPin, close, saved };
 }
-it('keeps one viewer, camera and split through style changes', () => {
+it('keeps the Documentary preview and comparison in one viewer', () => {
   open();
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   click('Before / after');
   const divider = screen.getByRole('slider', { name: /Existing share/ });
   fireEvent.change(divider, { target: { value: '31' } });
-  click('Isometric');
-  expect(controls.setDocumentary).toHaveBeenCalledWith(false);
-  click('Documentary');
-  expect(controls.setDocumentary).toHaveBeenLastCalledWith(true);
+  expect(screen.queryByRole('button', { name: 'Isometric' })).toBeNull();
+  expect(controls.setDocumentary).not.toHaveBeenCalled();
   expect(controls.setCompare).toHaveBeenCalledTimes(1);
   expect(controls.setSplit).toHaveBeenCalledWith(31);
   expect(divider.getAttribute('aria-valuetext')).toBe('31% existing, 69% proposed');

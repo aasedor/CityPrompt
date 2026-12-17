@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Box,
-  Camera,
   ChevronLeft,
   ChevronRight,
   Columns2,
@@ -37,7 +35,6 @@ export default function Explore360({
   const proposal = useRef<HTMLCanvasElement>(null),
     existing = useRef<HTMLCanvasElement>(null);
   const controls = useRef<ReturnType<typeof mountIsometric>>();
-  const [documentary, setDocumentary] = useState(true);
   const [compare, setCompare] = useState(false),
     [share, setShare] = useState(50);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -76,10 +73,6 @@ export default function Explore360({
       modal.close();
     };
   }, [source]);
-  function style(photo: boolean) {
-    controls.current?.setDocumentary(photo);
-    setDocumentary(photo);
-  }
   function toggle() {
     controls.current?.setCompare(!compare);
     if (!compare && (share === 0 || share === 100)) {
@@ -162,18 +155,8 @@ export default function Explore360({
       )}
       <header>
         <div className="cp-explore-title">
-          <strong>Explore 360°</strong>
+          <strong>Live 3D preview</strong>
           <span>{title}</span>
-        </div>
-        <div className="cp-explore-style" role="group" aria-label="View style">
-          <button aria-pressed={documentary} onClick={() => style(true)}>
-            <Camera />
-            Documentary
-          </button>
-          <button aria-pressed={!documentary} onClick={() => style(false)}>
-            <Box />
-            Isometric
-          </button>
         </div>
         <button aria-pressed={compare} onClick={toggle}>
           <Columns2 />
@@ -230,15 +213,6 @@ export default function Explore360({
           />
           <span>{Math.round(tilt)}°</span>
         </label>
-        {!documentary && (
-          <button
-            onClick={() => controls.current?.act('iso')}
-            title="Snap to true isometric"
-            aria-label="Snap to true isometric"
-          >
-            Iso
-          </button>
-        )}
         {onSaved && (
           <button onClick={onSaved} title="Compare saved renders from your original editor view">
             Saved views

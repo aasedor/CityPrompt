@@ -1,0 +1,188 @@
+"""One credit reservation, two independent spheres, no automatic paid retries."""
+
+import asyncio
+from base64 import b64decode
+from datetime import datetime, timezone
+import hashlib
+import time
+
+from fastapi import HTTPException
+import httpx
+from sqlalchemy import select
+
+from app.core.config import get_settings
+from app.core.security import check_project_permission
+from app.models.models import Project
+from app.schemas.documentary360 import (
+    COUNT,
+    CREDITS,
+    DIRECTIONS,
+    FOV,
+    INDEX,
+    MAX_VIEWS,
+    DocumentaryRequest,
+)
+from app.services.documentary_stitch import EDIT_EDGE, assemble, decode_edit
+from app.services.render_attempt_storage import write_evidence
+from app.services.image_model_availability import get_image_model_availability
+from app.services.render_trial import reserve_trial_slot
+
+INSTRUCTION = (
+    f"Documentary architectural photograph. Render the exact square {FOV}-degree rectilinear view "
+    "in the supplied 3D source. This is one overlapping perspective from a stationary panorama. "
+    "Keep the exact camera, lens, silhouettes, spacing, facade openings, road and rail alignment, "
+    "shorelines, ground, sky boundary and skyline, including at the edges. Do not crop, level, zoom, "
+    "warp, correct perspective, draw panorama seams or create a collage. No invented buildings, "
+    "trees, people, vehicles, signs or landmarks. Retain all visible design elements and material "
+    "colours. Natural documentary daylight, neutral white balance, soft shadows, subtle reflections, "
+    "pale blue sky wherever visible. No captions, diagrams, map overlays or stylized effects."
+)
+
+
+async def lock_gallery(db, project_id):
+    project = await db.scalar(
+        select(Project).where(Project.id == project_id).with_for_update().execution_options(populate_existing=True)
+    )
+    if not project:
+        raise HTTPException(404, "Project not found")
+    if len((project.metadata_ or {}).get(INDEX, [])) >= MAX_VIEWS:
+        raise HTTPException(409, "This project has reached its 360° storage limit.")
+    return project
+
+
+async def admit(db, attempt):
+    project = await lock_gallery(db, attempt.project_id)
+    # A bounded project trial must authorize all images, not just one job.
+    for i in range(COUNT):
+        reserve_trial_slot(project, attempt.user_id, "image", f"{attempt.idempotency_key}:{i}", attempt.request_sha256)
+
+
+def instruction(index):
+    direction = DIRECTIONS[index // 2]
+    subject = (
+        "Existing map conditions only. Do not introduce any proposed development."
+        if index % 2
+        else "Proposed view. Preserve the design exactly where it appears."
+    )
+    return f"{INSTRUCTION} {subject} The camera looks straight {direction}. Preserve that axis."
+
+
+async def edit(client, attempt, source, index):
+    prompt = instruction(index)
+    started = time.monotonic()
+    response = await client.post(
+        "https://api.openai.com/v1/images/edits",
+        data={
+            "model": attempt.model,
+            "n": "1",
+            "quality": "high",
+            "output_format": "png",
+            "size": f"{EDIT_EDGE}x{EDIT_EDGE}",
+            "prompt": prompt,
+        },
+        files={"image[]": ("source.jpg", source, "image/jpeg")},
+    )
+    if response.status_code != 200:
+        # Never log provider bodies, request headers or the user's source imagery.
+        await write_evidence(attempt, f"documentary-{index}", {"status": response.status_code})
+        raise ValueError("Documentary provider rejected a direction")
+    body = response.json()
+    encoded = body["data"][0]["b64_json"]
+    raw = b64decode(encoded, validate=True)
+    await write_evidence(
+        attempt,
+        f"documentary-{index}",
+        {
+            "model": attempt.model,
+            "prompt": prompt,
+            "request_id": response.headers.get("x-request-id"),
+            "seconds": round(time.monotonic() - started, 3),
+            "usage": body.get("usage"),
+            "source_sha256": hashlib.sha256(source).hexdigest(),
+            "output_sha256": hashlib.sha256(raw).hexdigest(),
+            "image_base64": encoded,
+        },
+    )
+    await asyncio.to_thread(decode_edit, raw)
+    return raw
+
+
+def store_frames(prefix, data, thumbnail_size):
+    from app.api.v1.files import _s3_client
+
+    client = _s3_client()
+    try:
+        for ext, body, mime in [
+            (".bin", data, "application/octet-stream"),
+            (".jpg", data[:thumbnail_size], "image/jpeg"),
+        ]:
+            client.put_object(Bucket=get_settings().s3_bucket_name, Key=prefix + ext, Body=body, ContentType=mime)
+    finally:
+        client.close()
+
+
+async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
+    from app.api.v1.direct_3d_render import _reserve_direct_render
+
+    settings = get_settings()
+    if not settings.direct_3d_jobs_enabled or not settings.direct_3d_images_enabled or not settings.openai_api_key:
+        raise HTTPException(503, "Documentary 360° rendering is unavailable.")
+    if attempt.model != req.model or req.project_id != attempt.project_id:
+        raise HTTPException(409, "The saved 360° request changed.")
+    await check_project_permission(req.project_id, user, db, required="editor")
+    sources = await asyncio.to_thread(req.validated_sources)
+    availability = await get_image_model_availability(settings.openai_api_key)
+    if not any(m["id"] == req.model and m["available"] is True for m in availability["models"]):
+        raise HTTPException(503, "Could not verify Sunburst access. No 360° credits were charged.")
+    await lock_gallery(db, req.project_id)
+    reservation = await _reserve_direct_render(
+        db,
+        user,
+        token_cost=CREDITS,
+        daily_cap=settings.render_global_daily_token_cap,
+        prompt="360° Documentary · 12 photographic edits",
+        project_id=req.project_id,
+        model=req.model,
+        attempt=attempt,
+    )
+    # Four bounded waves. Await the entire current wave on error, never start
+    # another. Partial/uncertain provider cost stays in the global daily cap.
+    rendered = []
+    async with httpx.AsyncClient(
+        headers={"Authorization": f"Bearer {settings.openai_api_key}"},
+        timeout=160.0,
+    ) as client:
+        for start in range(0, COUNT, 3):
+            wave = await asyncio.gather(
+                *(edit(client, attempt, sources[i], i) for i in range(start, start + 3)),
+                return_exceptions=True,
+            )
+            for result in wave:
+                if isinstance(result, BaseException):
+                    raise result
+                rendered.append(result)
+    data, sizes = await asyncio.to_thread(assemble, rendered, req.capture)
+    identity = hashlib.sha256(data).hexdigest()
+    prefix = f"projects/{req.project_id}/views360/{attempt.id}/{identity}"
+    await asyncio.to_thread(store_frames, prefix, data, sizes[0])
+    # Publish and mark completed in the same transaction. A failed upload,
+    # lost permission or interrupted commit cannot leave a partial gallery item.
+    await db.refresh(attempt, with_for_update=True)
+    if attempt.status != "running":
+        raise HTTPException(409, "This 360° attempt is no longer active.")
+    await check_project_permission(req.project_id, user, db, required="editor")
+    project = await lock_gallery(db, req.project_id)
+    saved = {
+        **req.capture.model_dump(exclude={"accepted_credits", "sizes", "source_fov"}),
+        "id": str(attempt.id),
+        "identity": identity,
+        "model": req.model,
+        "sizes": sizes,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "image_url": f"/api/v1/files/{prefix}.jpg",
+        "frames_url": f"/api/v1/files/{prefix}.bin",
+    }
+    meta = project.metadata_ or {}
+    project.metadata_ = {**meta, INDEX: [saved, *meta.get(INDEX, [])]}
+    reservation.prompt_preview = "[360° Documentary] 12 photographic edits · " + str(attempt.id)
+    reservation.output_image_key = prefix + ".jpg"

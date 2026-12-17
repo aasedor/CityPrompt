@@ -43,10 +43,11 @@ const latest = {
   design: 'old',
   created_at: '2026-12-01',
 } as Saved360;
-function launch(views: Saved360[] = [], reason = '') {
+function launch(views: Saved360[] = [], reason = '', enabled = true) {
   const data = {
     views,
     design: 'current',
+    quote: { enabled, credits: 312, edits: 12, latest: null },
     open: vi.fn(),
     generate: vi.fn(),
     setLive: vi.fn(),
@@ -59,20 +60,24 @@ function launch(views: Saved360[] = [], reason = '') {
 function click(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
 }
-const submit = 'Generate 360° · 0 credits';
-it('starts with a map, requires a camera and confirms both free styles before capture', () => {
+const submit = 'Generate 360° · 312 credits';
+const confirm = 'Confirm render · 312 credits';
+it('starts with a map, requires a camera and confirms the full Documentary price before capture', () => {
   const data = launch();
   click(submit);
   expect(data.generate).not.toHaveBeenCalled();
   fireEvent.keyDown(screen.getByRole('application'), { key: 'Enter' });
   fireEvent.change(screen.getByLabelText('Camera height in metres'), { target: { value: '17.5' } });
-  click('Isometric');
-  expect(data.generate).not.toHaveBeenCalled();
+  expect(screen.queryByText('Isometric')).toBeNull();
   click(submit);
+  expect(screen.getByText(/Send 12 images to OpenAI/)).toBeTruthy();
+  click('Cancel');
+  click(submit);
+  expect(data.generate).not.toHaveBeenCalled();
+  click(confirm);
   expect(data.generate).toHaveBeenCalledWith(
     source,
     expect.objectContaining({ latitude: expect.closeTo(51, 5) }),
-    'isometric',
     17.5,
     expect.any(Number),
     expect.any(Number),
@@ -86,7 +91,17 @@ it('reopens the newest view, flags changes and keeps the camera locked on regene
   expect(data.generate).not.toHaveBeenCalled();
   click('Regenerate view');
   click(submit);
-  expect(data.generate).toHaveBeenCalledWith(source, latest, 'isometric', 35, 360, 122);
+  expect(screen.queryByText('Isometric')).toBeNull();
+  expect(data.generate).not.toHaveBeenCalled();
+  click(confirm);
+  expect(data.generate).toHaveBeenCalledWith(source, latest, 35, 360, 122);
+});
+it('blocks generation when the worker is disabled without falling back to exact captures', () => {
+  const data = launch([], '', false);
+  fireEvent.keyDown(screen.getByRole('application'), { key: 'Enter' });
+  expect(screen.getByText(/currently unavailable/)).toBeTruthy();
+  click('Generate 360°');
+  expect(data.generate).not.toHaveBeenCalled();
 });
 it('does not reuse a prior pin when Add new view is pressed or generate during a save', () => {
   const data = launch([latest], 'Wait for the design to save.');
