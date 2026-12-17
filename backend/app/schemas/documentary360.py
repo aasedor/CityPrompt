@@ -13,10 +13,13 @@ from app.core.image_models import SUNBURST_IMAGE_MODEL, OPENAI_IMAGE_CREDIT_MULT
 
 STYLE = "documentary-360"
 DIRECTIONS = ("north", "east", "south", "west", "up", "down")
-COUNT = len(DIRECTIONS) * 2
+EDITS = len(DIRECTIONS)
+COUNT = EDITS * 2  # Paired source frames. Only the proposal goes to the provider.
 # Same per-edit price as the standard photographic Sunburst image option.
-CREDITS = COUNT * 13 * OPENAI_IMAGE_CREDIT_MULTIPLIERS[SUNBURST_IMAGE_MODEL]
+CREDITS = EDITS * 13 * OPENAI_IMAGE_CREDIT_MULTIPLIERS[SUNBURST_IMAGE_MODEL]
 SOURCE_EDGE = 1536
+MASK_BYTES = SOURCE_EDGE * SOURCE_EDGE // 8
+PARTS = COUNT + EDITS
 FOV = 104
 MAX_BYTES = 24 * 1024 * 1024
 INDEX = "saved_views360"
@@ -25,7 +28,7 @@ MAX_VIEWS = 60
 
 class Capture(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
-    version: Literal[2]
+    version: Literal[3]
     style: Literal["documentary"]
     source_fov: Literal[104]
     accepted_credits: int = Field(gt=0)
@@ -37,8 +40,8 @@ class Capture(BaseModel):
     span: float = Field(ge=24, le=30000)
     design: str = Field(pattern=r"^[0-9a-f]{64}$")
     attribution: str = Field(max_length=3000)
-    # Six overlapping rectilinear sources, each proposed then existing.
-    sizes: list[int] = Field(min_length=COUNT, max_length=COUNT)
+    # Six proposed/existing JPEG pairs, then six packed visibility masks in the same axis order.
+    sizes: list[int] = Field(min_length=PARTS, max_length=PARTS)
 
 
 class DocumentaryRequest(BaseModel):
@@ -59,7 +62,9 @@ class DocumentaryRequest(BaseModel):
             raise HTTPException(422, "Incomplete 360° view")
         frames = []
         offset = 0
-        for length in sizes:
+        if sizes[COUNT:] != [MASK_BYTES] * EDITS:
+            raise HTTPException(422, "Invalid design mask dimensions")
+        for length in sizes[:COUNT]:
             frame = data[offset : offset + length]
             offset += length
             try:
@@ -70,4 +75,10 @@ class DocumentaryRequest(BaseModel):
             except (OSError, ValueError, Image.DecompressionBombError) as exc:
                 raise HTTPException(422, "Invalid 360° source frame") from exc
             frames.append(frame)
-        return frames
+        masks = [data[i : i + MASK_BYTES] for i in range(offset, len(data), MASK_BYTES)]
+        if not any(mask.strip(b"\x00") for mask in masks):
+            raise HTTPException(
+                422,
+                "No visible proposal at this camera. Move the camera or add a design.",
+            )
+        return frames + masks

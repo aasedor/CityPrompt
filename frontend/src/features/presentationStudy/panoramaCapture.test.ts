@@ -8,10 +8,10 @@ vi.mock('./isometricScene', () => ({ createIsometricScene: () => engine }));
 vi.mock('@/services/api', () => ({ api: {} }));
 
 const options = {
-  version: 2,
+  version: 3,
   style: 'documentary',
   source_fov: 104,
-  accepted_credits: 312,
+  accepted_credits: 156,
   longitude: -114.06,
   latitude: 51.04,
   altitude: 40,
@@ -44,9 +44,12 @@ describe('paid 360° source capture', () => {
     const result = capture360(source(), options, new AbortController().signal, vi.fn());
     await vi.runAllTimersAsync();
     const { capture, frames } = await result;
-    expect(capture.sizes).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(capture.sizes).toEqual([
+      ...Array.from({ length: 12 }, (_, i) => i + 1),
+      ...Array(6).fill((1536 * 1536) / 8),
+    ]);
     expect(capture.attribution).toBe('Map attribution');
-    expect(frames).toHaveLength(12);
+    expect(frames).toHaveLength(18);
     expect(engine.render).toHaveBeenCalledTimes(6);
     const positions = new Set();
     for (const [view, size, compare, moving, config] of engine.render.mock.calls) {
@@ -55,6 +58,7 @@ describe('paid 360° source capture', () => {
       expect(compare).toBe(true);
       expect(moving).toBe(false);
       const camera = new PerspectiveCamera();
+      expect(config.designMask).toHaveLength((1536 * 1536) / 8);
       config.pose(camera);
       expect(camera.fov).toBe(104);
       positions.add(camera.position.toArray().join(','));

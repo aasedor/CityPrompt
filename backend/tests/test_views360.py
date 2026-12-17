@@ -17,8 +17,21 @@ from sqlalchemy import select
 from app.api.v1 import views360 as views, render_attempts as api
 from app.models.models import Project, RenderAuditLog, User
 from app.models.render_attempt import RenderAttempt
-from app.schemas.documentary360 import Capture, DocumentaryRequest, COUNT, CREDITS, INDEX, MAX_VIEWS
-from app.services import documentary360 as worker, documentary_stitch as stitch, render_attempts as jobs
+from app.schemas.documentary360 import (
+    Capture,
+    DocumentaryRequest,
+    COUNT,
+    CREDITS,
+    EDITS,
+    INDEX,
+    MASK_BYTES,
+    MAX_VIEWS,
+)
+from app.services import (
+    documentary360 as worker,
+    documentary_stitch as stitch,
+    render_attempts as jobs,
+)
 from tests.test_render_attempts import isolated as queue_fixture, execute  # noqa: F401
 
 
@@ -31,8 +44,9 @@ def image(edge, colour, fmt="JPEG"):
 @pytest.fixture
 def package():
     frames = [image(1536, (i * 12, 66, 98)) for i in range(COUNT)]
+    frames.extend([b"\xff" * MASK_BYTES] * EDITS)
     return dict(
-        version=2,
+        version=3,
         longitude=-114,
         latitude=51,
         elevation=1032,
@@ -50,7 +64,9 @@ def package():
 
 def request(info, data):
     return DocumentaryRequest(
-        project_id=uuid4(), capture=Capture.model_validate(info), sources=base64.b64encode(data).decode()
+        project_id=uuid4(),
+        capture=Capture.model_validate(info),
+        sources=base64.b64encode(data).decode(),
     )
 
 
@@ -65,6 +81,94 @@ def test_malformed_frames_never_enter_the_queue(package):
         with pytest.raises(HTTPException) as failure:
             request(dict(info, sizes=sizes), raw).validated_sources()
         assert failure.value.status_code == 422
+
+
+def test_empty_or_wrong_size_masks_fail_before_billing(package):
+    info, data = package
+    sizes = list(info["sizes"])
+    sizes[-1] -= 1
+    with pytest.raises(HTTPException, match="mask"):
+        request(dict(info, sizes=sizes), data[:-1]).validated_sources()
+    n = MASK_BYTES * EDITS
+    with pytest.raises(HTTPException, match="visible proposal"):
+        request(info, data[:-n] + bytes(n)).validated_sources()
+
+
+def test_mask_preserves_native_context_and_disagreement_restores_geometry():
+    # Map-coloured background and edits crossing the north/east seam.
+    source = np.full((128, 128, 3), (75, 85, 95), np.uint8)
+    faces = [source] * EDITS
+    layers = [np.full((128, 128, 4), (200, 170, 150, 255), np.uint8) for _ in faces]
+    ahead = (stitch.FORWARD[0] + stitch.FORWARD[1]) / np.sqrt(np.float32(2))
+
+    def sample():
+        return stitch.project(faces, ahead, stitch.UP[0], 129, 129, 70, layers=layers)
+
+    assert np.all(sample() == [200, 170, 150])
+    layers[0][:, :, 3] = 0
+    assert np.all(sample()[64, 64] == source[0, 0])
+    layers[0][:] = [0, 0, 0, 255]
+    layers[1][:] = [255, 255, 255, 255]
+    assert np.max(np.abs(sample()[64, 64].astype(int) - source[0, 0])) <= 1
+    for layer in layers:
+        layer[:, :, 3] = 0
+    assert np.array_equal(sample(), stitch.project(faces, ahead, stitch.UP[0], 129, 129, 70))
+
+
+def test_join_avoids_a_disputed_window_and_shares_one_path_between_faces():
+    # Identical walls, except one edit places a bright window across the
+    # geometrical north/east boundary. The path should pass beside it.
+    layers = [np.full((512, 512, 4), (80, 80, 80, 255), np.uint8) for _ in range(EDITS)]
+    layers[0][:, 440:472, :3] = 245
+    paths = stitch.seam_paths(layers)
+    east, along, path, _ = next(p for p in paths[0] if np.array_equal(p[0], stitch.FORWARD[1]))
+    other = next(p for p in paths[1] if np.array_equal(p[0], stitch.FORWARD[0]))
+    assert abs(path[256]) > 0.03
+    assert np.array_equal(path, -other[2])
+    assert np.array_equal(along, other[1])
+    a = stitch.FORWARD[0]
+    pos = np.linspace(-0.10, 0.10, 101, dtype=np.float32)
+    rays = (a + east + pos[:, None] * (east - a))[None, :, :]
+    weights = []
+    for i in (0, 1):
+        weight = np.ones(rays.shape[:2], np.float32)
+        stitch.apply_seams(rays, rays @ stitch.FORWARD[i], weight, paths[i], np.zeros_like(rays))
+        weights.append(weight)
+    assert np.allclose(weights[0] + weights[1], 1.0)
+    assert np.all(np.diff(weights[0]) <= 1e-6)
+    # Never route a provider sample into the sky, even with a precomputed path.
+    for layer in layers:
+        layer[:, :, 3] = 0
+    sky = [np.full((512, 512, 3), (190, 210, 230), np.uint8)] * EDITS
+    forward = (a + east) / np.sqrt(np.float32(2))
+    got = stitch.project(sky, forward, stitch.UP[0], 129, 129, 80, layers=layers, paths=paths)
+    np.testing.assert_array_equal(got, stitch.project(sky, forward, stitch.UP[0], 129, 129, 80))
+
+
+def test_lawn_lighting_does_not_depend_on_the_cube_face():
+    edge = stitch.SOURCE_EDGE
+    mask = np.ones((edge, edge), np.uint8)
+    source = np.full((edge, edge, 3), (90, 112, 66), np.uint8)
+    left = np.full_like(source, (104, 115, 50))
+    right = np.full_like(source, (65, 94, 33))
+    # Same surface, different exposure. Preserve fine texture and the palette.
+    left[::2] += 5
+    a = stitch.anchor_flat_surfaces(source, left, mask)
+    b = stitch.anchor_flat_surfaces(source, right, mask)
+    assert np.max(np.abs(a.mean(axis=(0, 1)) - b.mean(axis=(0, 1)))) < 5
+    assert np.all(a[500, 500] - a[501, 500] == 5)
+
+
+def test_provider_colour_cannot_escape_visible_proposal():
+    source = np.full((1536, 1536, 3), 65, np.uint8)
+    mask = np.zeros(source.shape[:2], np.uint8)
+    mask[:, 768:] = 1
+    layer = stitch.proposal_layer(image(stitch.EDIT_EDGE, "red", "PNG"), np.packbits(mask).tobytes(), source)
+    assert layer[:, :769, 3].max() == 0
+    assert layer[:, 780:, 3].min() == 255
+    result = stitch.project([source] * 6, stitch.FORWARD[0], stitch.UP[0], 128, 128, 70, layers=[layer] * 6)
+    assert np.all(result[:, :64] == 65)
+    assert np.all(result[:, 65:, 0] > 170)
 
 
 def test_spherical_projection_preserves_orientation_and_seams_at_all_edges():
@@ -85,7 +189,12 @@ def test_spherical_projection_preserves_orientation_and_seams_at_all_edges():
 async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
     f = queue_fixture
     f.info, f.raw = package
-    f.legacy = {"id": str(uuid4()), "style": "isometric", "version": 1, "sizes": [100] * 61}
+    f.legacy = {
+        "id": str(uuid4()),
+        "style": "isometric",
+        "version": 1,
+        "sizes": [100] * 61,
+    }
     async with f.sessions() as db:
         project = await db.get(Project, f.project.id)
         project.metadata_ = {INDEX: [f.legacy], "other_data": 123}
@@ -109,9 +218,15 @@ async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
         index = round(Image.open(BytesIO(files["image[]"][1])).getpixel((1, 1))[0] / 12)
         assert data["prompt"] == worker.instruction(index)
         f.calls.append(index)
-        if f.fail and index == 1:
+        if f.fail and index == 2:
             return httpx.Response(429)
-        return httpx.Response(200, json={"data": [{"b64_json": originals[index % 2]}], "usage": {"total_tokens": 43}})
+        return httpx.Response(
+            200,
+            json={
+                "data": [{"b64_json": originals[index % 2]}],
+                "usage": {"total_tokens": 43},
+            },
+        )
 
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
 
@@ -150,8 +265,8 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
     status = (await f.client.get(f.url + "/render-status")).json()
     from app.api.v1.render import _MODEL_TOKEN_COST
 
-    assert CREDITS == COUNT * _MODEL_TOKEN_COST["gpt-image-2.6-sunburst"]
-    assert status == {"enabled": True, "credits": 312, "edits": 12, "latest": None}
+    assert CREDITS == EDITS * _MODEL_TOKEN_COST["gpt-image-2.6-sunburst"]
+    assert status == {"enabled": True, "credits": 156, "edits": 6, "latest": None}
     first, duplicate = await asyncio.gather(f.submit(), f.submit())
     assert first.status_code == duplicate.status_code == 202, first.text
     assert first.json() == duplicate.json()
@@ -163,13 +278,13 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
     await asyncio.gather(execute(f, attempt), execute(f, attempt))
     status = (await f.client.get(f.url + "/render-status")).json()["latest"]
     assert status["status"] == "completed", status
-    assert sorted(f.calls) == list(range(COUNT))
+    assert sorted(f.calls) == list(range(0, COUNT, 2))
     assert (await f.submit()).json() == status
     assert (await f.client.get(f"/render/direct-3d-attempts?project_id={f.project.id}")).json() == []
     assert (await f.client.get(f"/render/direct-3d-attempts/{attempt.id}/result")).status_code == 409
     saved, legacy = (await f.client.get(f.url)).json()
     assert legacy == f.legacy
-    assert saved["id"] == status["id"] and saved["style"] == "documentary" and saved["version"] == 2
+    assert saved["id"] == status["id"] and saved["style"] == "documentary" and saved["version"] == 3
     assert saved["attribution"] == f.info["attribution"] and saved["bearing"] == f.info["bearing"]
     f.store.assert_called_once()
     prefix, package, thumb = f.store.call_args.args
@@ -181,9 +296,14 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
         frame = Image.open(BytesIO(package[offset : offset + size]))
         assert frame.size == ((400, 300) if not i else (1024, 1024))
         # Thumbnail comes from the proposed paid render. Existing never borrows it.
-        assert frame.getpixel((0, 0))[2 if i and i % 2 == 0 else 0] >= 250
+        if i and i % 2 == 0:
+            # The corners intentionally sample three directions. The centre belongs to this axis.
+            assert np.max(np.abs(np.array(frame.getpixel((512, 512))) - [(i - 1) * 12, 66, 98])) <= 3
+        else:
+            # The red test edit on a uniform surface hits the 36-level tone limit.
+            assert np.max(np.abs(np.array(frame.getpixel((0, 0))) - [219, 36, 36])) <= 3
         offset += size
-    assert (await f.read(attempt, "documentary-11"))["usage"] == {"total_tokens": 43}
+    assert (await f.read(attempt, "documentary-10"))["usage"] == {"total_tokens": 43}
     async with f.sessions() as db:
         assert (await db.get(User, f.user.id)).render_credits == 1000 - CREDITS
         assert (await db.scalars(select(RenderAuditLog.tokens_spent))).one() == CREDITS
@@ -221,7 +341,7 @@ async def test_partial_failure_refunds_once_no_raw_fallback_or_replay(gallery):
         reservation = await db.scalar(select(RenderAuditLog))
         assert reservation.student_refunded_at and reservation.tokens_spent == CREDITS
     assert (await f.submit()).json()["status"] == "unknown"
-    assert sorted(f.calls) == [0, 1, 2]
+    assert sorted(f.calls) == [0, 2, 4]
     f.store.assert_not_called()
     assert (await f.client.get(f.url)).json() == [f.legacy]
 
@@ -231,6 +351,7 @@ async def test_no_silent_upgrade_no_unconfirmed_or_unfunded_jobs(gallery, monkey
     f = gallery
     for bad in [
         dict(version=1),
+        dict(version=2, accepted_credits=312),
         dict(style="isometric"),
         dict(altitude=-5),
         dict(sizes=[10] * 61),

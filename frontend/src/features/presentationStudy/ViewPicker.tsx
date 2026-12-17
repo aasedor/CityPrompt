@@ -444,7 +444,8 @@ export default function ViewPicker({
               {redo && <p>The previous version stays in Project Renders.</p>}
               {confirming && quote && (
                 <p role="status">
-                  Send {quote.edits} images to OpenAI for both views? The total is {quote.credits} credits.
+                  Send {quote.edits} proposal views to OpenAI? Only the design gets AI detail. The existing map
+                  stays as captured. The total is {quote.credits} credits.
                   Cancel any time before upload.
                 </p>
               )}

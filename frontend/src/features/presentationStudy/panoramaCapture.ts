@@ -69,6 +69,7 @@ export async function capture360(
   const frame = pinFrame(options, options.elevation, options.span);
   const images = [document.createElement('canvas'), document.createElement('canvas')];
   const output: Blob[] = [];
+  const masks: Blob[] = [];
   let lastChange = performance.now();
   const engine = createIsometricScene(source, frame, images, () => {
     lastChange = performance.now();
@@ -94,7 +95,8 @@ export async function capture360(
       };
       // Give the worker 14 degrees of shared coverage across each 90° seam.
       const pose = (cam: T.PerspectiveCamera) => look(cam, frame, options.altitude, i, options.source_fov);
-      const config = { pose, exact: true };
+      const designMask = new Uint8Array((size.width * size.height) / 8);
+      const config = { pose, exact: true, designMask };
       engine.prepare(view, size, config);
       // The editor owns tile streaming. Wait for its culling and refinement
       // passes, including after turning to a previously unseen direction.
@@ -114,8 +116,10 @@ export async function capture360(
       for (const credit of source.tiles.getAttributions())
         if (credit.type === 'string' && typeof credit.value === 'string') credits.add(credit.value);
       output.push(...(await Promise.all(images.map(jpeg))));
+      masks.push(new Blob([designMask]));
     }
     check();
+    output.push(...masks);
     const capture: Capture360 = {
       ...options,
       attribution: [...credits].join(' · '),

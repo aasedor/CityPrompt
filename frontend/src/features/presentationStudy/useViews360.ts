@@ -49,7 +49,7 @@ export function useViews360(
     enabled: !!id,
     queryFn: async ({ signal }) => {
       const { data } = await api.get<RenderStatus>(PROJECT_VIEWS(id!) + '/render-status', { signal });
-      if (!Number.isSafeInteger(data?.credits) || data.credits <= 0 || data.edits !== 12)
+      if (!Number.isSafeInteger(data?.credits) || data.credits <= 0 || data.edits !== 6)
         throw Error('Could not verify the 360° price.');
       return data;
     },
@@ -161,7 +161,13 @@ export function useViews360(
     setSelected(item);
     setNotice(undefined);
   };
-  async function generate(source: ExploreSession, pin: Pin, altitude: number, span: number, bearing: number) {
+  async function generate(
+    source: ExploreSession,
+    pin: Pin & { elevation?: number },
+    altitude: number,
+    span: number,
+    bearing: number,
+  ) {
     const quote = status.data;
     if (!id || busy || !quote?.enabled || status.isError || controller.current || !design) return;
     const abort = new AbortController();
@@ -177,7 +183,7 @@ export function useViews360(
       const result = await capture360(
         source,
         {
-          version: 2,
+          version: 3,
           source_fov: 104,
           accepted_credits: quote.credits,
           longitude: pin.longitude,
@@ -187,7 +193,8 @@ export function useViews360(
           span,
           style: 'documentary',
           design,
-          elevation: source.height,
+          // A saved camera keeps its ground datum even if the tiles refine.
+          elevation: pin.elevation ?? source.height,
         },
         signal,
         (fraction, message) => {

@@ -14,7 +14,7 @@ from app.core.security import check_project_permission, require_auth
 from app.models.models import Project, User
 from app.models.render_attempt import RenderAttempt
 from app.schemas.documentary360 import (
-    COUNT,
+    EDITS,
     CREDITS,
     INDEX,
     MAX_BYTES,
@@ -62,7 +62,7 @@ async def render_status(
             settings.direct_3d_jobs_enabled and settings.direct_3d_images_enabled and settings.openai_api_key
         ),
         "credits": CREDITS,
-        "edits": COUNT,
+        "edits": EDITS,
         "latest": describe_attempt(recent) if recent else None,
     }
 

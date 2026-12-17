@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.security import check_project_permission
 from app.models.models import Project
 from app.schemas.documentary360 import (
-    COUNT,
+    EDITS,
     CREDITS,
     DIRECTIONS,
     FOV,
@@ -35,7 +35,9 @@ INSTRUCTION = (
     "warp, correct perspective, draw panorama seams or create a collage. No invented buildings, "
     "trees, people, vehicles, signs or landmarks. Retain all visible design elements and material "
     "colours. Natural documentary daylight, neutral white balance, soft shadows, subtle reflections, "
-    "pale blue sky wherever visible. No captions, diagrams, map overlays or stylized effects."
+    "unchanged sky. Enhance only the proposal's surfaces. Leave all surrounding buildings, "
+    "parking, distant walls and the horizon exactly as in the source. Never add water or a shoreline. "
+    "No captions, diagrams, map overlays or stylized effects."
 )
 
 
@@ -53,18 +55,19 @@ async def lock_gallery(db, project_id):
 async def admit(db, attempt):
     project = await lock_gallery(db, attempt.project_id)
     # A bounded project trial must authorize all images, not just one job.
-    for i in range(COUNT):
-        reserve_trial_slot(project, attempt.user_id, "image", f"{attempt.idempotency_key}:{i}", attempt.request_sha256)
+    for i in range(EDITS):
+        reserve_trial_slot(
+            project,
+            attempt.user_id,
+            "image",
+            f"{attempt.idempotency_key}:{i}",
+            attempt.request_sha256,
+        )
 
 
 def instruction(index):
     direction = DIRECTIONS[index // 2]
-    subject = (
-        "Existing map conditions only. Do not introduce any proposed development."
-        if index % 2
-        else "Proposed view. Preserve the design exactly where it appears."
-    )
-    return f"{INSTRUCTION} {subject} The camera looks straight {direction}. Preserve that axis."
+    return f"{INSTRUCTION} The camera looks straight {direction}. Preserve that axis."
 
 
 async def edit(client, attempt, source, index):
@@ -116,7 +119,12 @@ def store_frames(prefix, data, thumbnail_size):
             (".bin", data, "application/octet-stream"),
             (".jpg", data[:thumbnail_size], "image/jpeg"),
         ]:
-            client.put_object(Bucket=get_settings().s3_bucket_name, Key=prefix + ext, Body=body, ContentType=mime)
+            client.put_object(
+                Bucket=get_settings().s3_bucket_name,
+                Key=prefix + ext,
+                Body=body,
+                ContentType=mime,
+            )
     finally:
         client.close()
 
@@ -140,28 +148,28 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
         user,
         token_cost=CREDITS,
         daily_cap=settings.render_global_daily_token_cap,
-        prompt="360° Documentary · 12 photographic edits",
+        prompt=f"360° Documentary · {EDITS} proposal edits",
         project_id=req.project_id,
         model=req.model,
         attempt=attempt,
     )
-    # Four bounded waves. Await the entire current wave on error, never start
+    # Only even source indices are proposal frames. Await the entire current wave on error, never start
     # another. Partial/uncertain provider cost stays in the global daily cap.
     rendered = []
     async with httpx.AsyncClient(
         headers={"Authorization": f"Bearer {settings.openai_api_key}"},
         timeout=160.0,
     ) as client:
-        for start in range(0, COUNT, 3):
+        for start in range(0, EDITS, 3):
             wave = await asyncio.gather(
-                *(edit(client, attempt, sources[i], i) for i in range(start, start + 3)),
+                *(edit(client, attempt, sources[2 * i], 2 * i) for i in range(start, min(EDITS, start + 3))),
                 return_exceptions=True,
             )
             for result in wave:
                 if isinstance(result, BaseException):
                     raise result
                 rendered.append(result)
-    data, sizes = await asyncio.to_thread(assemble, rendered, req.capture)
+    data, sizes = await asyncio.to_thread(assemble, rendered, req.capture, sources)
     identity = hashlib.sha256(data).hexdigest()
     prefix = f"projects/{req.project_id}/views360/{attempt.id}/{identity}"
     await asyncio.to_thread(store_frames, prefix, data, sizes[0])
@@ -184,5 +192,5 @@ async def run_documentary(req: DocumentaryRequest, user, db, *, attempt):
     }
     meta = project.metadata_ or {}
     project.metadata_ = {**meta, INDEX: [saved, *meta.get(INDEX, [])]}
-    reservation.prompt_preview = "[360° Documentary] 12 photographic edits · " + str(attempt.id)
+    reservation.prompt_preview = f"[360° Documentary] {EDITS} proposal edits · {attempt.id}"
     reservation.output_image_key = prefix + ".jpg"

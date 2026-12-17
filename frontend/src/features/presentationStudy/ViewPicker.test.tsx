@@ -47,7 +47,7 @@ function launch(views: Saved360[] = [], reason = '', enabled = true) {
   const data = {
     views,
     design: 'current',
-    quote: { enabled, credits: 312, edits: 12, latest: null },
+    quote: { enabled, credits: 156, edits: 6, latest: null },
     open: vi.fn(),
     generate: vi.fn(),
     setLive: vi.fn(),
@@ -60,8 +60,8 @@ function launch(views: Saved360[] = [], reason = '', enabled = true) {
 function click(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
 }
-const submit = 'Generate 360° · 312 credits';
-const confirm = 'Confirm render · 312 credits';
+const submit = 'Generate 360° · 156 credits';
+const confirm = 'Confirm render · 156 credits';
 it('starts with a map, requires a camera and confirms the full Documentary price before capture', () => {
   const data = launch();
   click(submit);
@@ -70,7 +70,7 @@ it('starts with a map, requires a camera and confirms the full Documentary price
   fireEvent.change(screen.getByLabelText('Camera height in metres'), { target: { value: '17.5' } });
   expect(screen.queryByText('Isometric')).toBeNull();
   click(submit);
-  expect(screen.getByText(/Send 12 images to OpenAI/)).toBeTruthy();
+  expect(screen.getByText(/Send 6 proposal views to OpenAI/)).toBeTruthy();
   click('Cancel');
   click(submit);
   expect(data.generate).not.toHaveBeenCalled();

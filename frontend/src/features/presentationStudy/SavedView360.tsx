@@ -298,7 +298,7 @@ export default function SavedView360({ item, number, onClose, regenerate, stale 
             </button>
           </div>
         ) : (
-          <small>Documentary · AI interpretation</small>
+          <small>{item.version === 3 ? 'Documentary · AI design' : 'Documentary · AI interpretation'}</small>
         )}
         <button aria-pressed={compare} onClick={() => setCompare((v) => !v)}>
           <Columns2 />

@@ -6,7 +6,7 @@ import {
   DIRECT_3D_PROPOSAL_ROLES,
   DIRECT_3D_PROPOSAL_ROLE_KEY,
 } from '@/components/viewer/globe/direct3dCapture';
-import { renderPhases } from './isometricScene';
+import { packVisibleDesign, renderPhases } from './isometricScene';
 
 function fixture() {
   const scene = new Scene(),
@@ -32,6 +32,35 @@ function fixture() {
   return { scene, overlay, backdrop, invisible, context, features, fog };
 }
 describe('live project comparison', () => {
+  it('packs RGB changes before compression, MSB first, ignoring alpha', () => {
+    const mask = new Uint8Array([255, 255]);
+    const foreground = new Uint8ClampedArray(16 * 4);
+    foreground[0] = foreground[7 * 4 + 1] = foreground[9 * 4 + 2] = 1;
+    foreground[3 + 4] = 255;
+    packVisibleDesign(foreground, new Uint8ClampedArray(16 * 4), mask);
+    expect([...mask]).toEqual([129, 64]);
+    expect(() => packVisibleDesign(foreground, foreground, new Uint8Array(3))).toThrow();
+  });
+  it('takes a context-only pass and restores the scene on failure', () => {
+    const { scene, features, overlay, fog } = fixture();
+    const order: string[] = [];
+    const draw = (existing: boolean) => order.push(existing ? 'map' : 'design');
+    const measure = () => {
+      expect(features.some((o) => o.visible)).toBe(false);
+      expect(overlay.visible).toBe(false);
+      order.push('context');
+    };
+    renderPhases(scene, null, true, draw, measure);
+    expect(order).toEqual(['design', 'context', 'map']);
+    expect(() =>
+      renderPhases(scene, null, true, draw, () => {
+        throw Error('mask failed');
+      }),
+    ).toThrow('mask failed');
+    expect(features.every((o) => o.visible)).toBe(true);
+    expect(overlay.visible).toBe(true);
+    expect(scene.fog).toBe(fog);
+  });
   it('only draws the proposal once when comparison is off', () => {
     const { scene, features } = fixture();
     const frames: boolean[] = [];

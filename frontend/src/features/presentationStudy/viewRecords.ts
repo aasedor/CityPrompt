@@ -13,7 +13,7 @@ type Location360 = Pin & {
   sizes: number[];
 };
 export type Capture360 = Location360 & {
-  version: 2;
+  version: 3;
   style: 'documentary';
   source_fov: 104;
   accepted_credits: number;
@@ -23,7 +23,7 @@ export type Saved360 = Location360 & {
   created_at: string;
   image_url: string;
   frames_url: string;
-} & ({ version: 1; style: ViewStyle } | { version: 2; style: 'documentary'; model: string });
+} & ({ version: 1; style: ViewStyle } | { version: 2 | 3; style: 'documentary'; model: string });
 export type Attempt360 = {
   id: string;
   idempotency_key: string;

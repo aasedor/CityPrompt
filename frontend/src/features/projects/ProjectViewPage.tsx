@@ -2597,7 +2597,7 @@ function ProjectRendersTray({ views = [], job, onSelect360, renders, videos, ope
                 <img className="aspect-square w-full object-cover" src={resolveApiFileUrl(item.view.image_url)} alt=""/>
                 <span className="absolute left-2 top-2 rounded-full bg-lime-300 px-2 py-1 text-xs font-bold text-slate-950">360°</span>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 pt-7 text-xs capitalize">
-                  View {pinNumber(views,item.view)} · {item.view.version === 2 ? 'Documentary · AI' : item.view.style}
+                  View {pinNumber(views,item.view)} · {item.view.version !== 1 ? 'Documentary · AI' : item.view.style}
                   <span className="block text-[10px]">{new Date(item.created_at).toLocaleString()}</span>
                 </span>
               </button>
