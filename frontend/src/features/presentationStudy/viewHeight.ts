@@ -3,20 +3,13 @@ import { pointInPolygon } from '@/utils/coordTransform';
 import { getSiteBoundaries } from '@/utils/siteBoundary';
 import type { Pin } from './viewRecords';
 
-export const MIN_EYE = 1.7;
-export const MAX_EYE = 1500;
-export const heightStops = [1.7, 15, 45, 120, 300, 600, 1500];
-// A piecewise scale leaves space for fine adjustments around a house.
-export function fromSlider(position: number) {
-  const i = Math.max(0, Math.min(heightStops.length - 2, Math.floor(position / 100)));
-  const h = heightStops[i] + (heightStops[i + 1] - heightStops[i]) * (position / 100 - i);
-  return h < 15 ? Math.round(h * 10) / 10 : Math.round(h);
-}
-export function toSlider(height: number) {
-  const n = heightStops.findIndex((h) => h >= height);
-  if (n < 0) return 600;
-  if (!n) return 0;
-  return 100 * (n - 1 + (height - heightStops[n - 1]) / (heightStops[n] - heightStops[n - 1]));
+export const MIN_EYE = 20;
+export const MAX_EYE = 80;
+export const DEFAULT_EYE = MIN_EYE;
+
+// Only constrain a new capture. Saved panoramas keep their original camera.
+export function captureHeight(height: number) {
+  return Number.isFinite(height) ? Math.min(MAX_EYE, Math.max(MIN_EYE, Math.round(height * 10) / 10)) : DEFAULT_EYE;
 }
 export function initialPitch(height: number) {
   return -Math.min(58, Math.max(0, 27 * Math.log2((height + 12) / 14)));
@@ -44,7 +37,7 @@ export function recommendView(zones: SiteZone[], buildings: Building[] = []) {
     s = Math.min(s, lat);
     n = Math.max(n, lat);
   }
-  if (!Number.isFinite(w)) return { height: 120, centre: undefined };
+  if (!Number.isFinite(w)) return { height: DEFAULT_EYE, centre: undefined };
   const centre: Pin = { longitude: (w + e) * 0.5, latitude: (s + n) * 0.5 };
   const span = Math.max((e - w) * 111320 * Math.cos((centre.latitude * Math.PI) / 180), (n - s) * 111320);
   let roof = 0;
@@ -60,7 +53,7 @@ export function recommendView(zones: SiteZone[], buildings: Building[] = []) {
   // the actual proposal where possible and give tall roofs some clearance.
   const step = span < 50 ? 1 : span < 200 ? 5 : 10;
   const fit = Math.min(300, span * 0.53 + roof * 0.35);
-  const height = Math.min(MAX_EYE, Math.max(12, Math.ceil(Math.max(fit, roof + 4) / step) * step));
+  const height = captureHeight(Math.ceil(Math.max(fit, roof + 4) / step) * step);
   return { height, centre };
 }
 

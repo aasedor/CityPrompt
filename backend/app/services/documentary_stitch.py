@@ -132,6 +132,16 @@ def scene_layer(raw: bytes, source: np.ndarray, packed: bytes | None) -> np.ndar
     nearby = cv2.resize(cv2.dilate(sky.astype(np.uint8), window, iterations=3), (SOURCE_EDGE, SOURCE_EDGE))
     r, g, b = cv2.split(source)
     backdrop = (nearby > 0) & (b > 240) & (r > 213) & (cv2.subtract(b, r) > 6) & (g > 225)
+    if packed is not None:
+        # The edit can move a thin roof support into adjacent sky. Reject
+        # sky-coloured edits on the design there, including antialiased edges.
+        # Use the native camera silhouette, independently on each face.
+        edge = cv2.dilate(backdrop.astype(np.uint8), window, iterations=12)
+        pr, pg, pb = cv2.split(pixels)
+        visible_design = (edge > 0) & (design > 0) & ~backdrop
+        blue_sky = (pb > 180) & (pg > 145) & (cv2.subtract(pb, pr) > 8)
+        lost_detail = (cv2.subtract(pb, b) > 35) | (cv2.subtract(pg, g) > 40)
+        alpha[visible_design & blue_sky & lost_detail] = 0
     alpha[backdrop] = 0
     return np.dstack((pixels, np.rint(255 * alpha).astype(np.uint8)))
 
@@ -145,7 +155,7 @@ PATH_LIMIT = 0.09
 def seam_paths(layers):
     """Find a continuous low-disagreement path for each difficult shared edge."""
     paths = [[] for _ in layers]
-    # Directions on the common tangent plane are a + b + x*(b-a) + y*(a×b).
+    # Directions on the common tangent plane are a + b + x*(b-a) + y*(aÃ—b).
     # Stay inside both lenses with room for a soft transition on either side.
     x = np.linspace(-PATH_LIMIT, PATH_LIMIT, 101, dtype=np.float32)
     y = np.linspace(-1, 1, 513, dtype=np.float32)
@@ -231,8 +241,8 @@ def project(faces, direction, up, width, height, vertical_fov, *, layers=None, p
     x = ((np.arange(width, dtype=np.float32) + 0.5) * 2 - width) * (extent / height)
     y = ((np.arange(height, dtype=np.float32) + 0.5) * 2 - height) * (extent / height)
     result = np.empty((height, width, 3), dtype=np.uint8)
-    # Exclude the last few source texels. The full 104° coverage gives
-    # roughly 13° of useful overlap, including across the sky and ground.
+    # Exclude the last few source texels. The full 104Â° coverage gives
+    # roughly 13Â° of useful overlap, including across the sky and ground.
     start_ratio = (1 + 2 / half) / source_extent
     if layers is not None and paths is None:
         paths = seam_paths(layers)

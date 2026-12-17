@@ -69,7 +69,17 @@ it('starts with a map, requires a camera and confirms the full Documentary price
   click(submit);
   expect(data.generate).not.toHaveBeenCalled();
   fireEvent.keyDown(screen.getByRole('application'), { key: 'Enter' });
-  fireEvent.change(screen.getByLabelText('Camera height in metres'), { target: { value: '17.5' } });
+  const entry = screen.getByLabelText('Camera height in metres') as HTMLInputElement;
+  expect(entry.valueAsNumber).toBe(20);
+  const slider = screen.getByLabelText('Adjust camera height') as HTMLInputElement;
+  expect([slider.min, slider.max]).toEqual(['20', '80']);
+  fireEvent.change(entry, { target: { value: '100' } });
+  fireEvent.blur(entry);
+  expect(entry.valueAsNumber).toBe(80);
+  fireEvent.change(entry, { target: { value: '7' } });
+  fireEvent.blur(entry);
+  expect(entry.valueAsNumber).toBe(20);
+  fireEvent.change(slider, { target: { value: '27.5' } });
   expect(screen.queryByText('Isometric')).toBeNull();
   click(submit);
   expect(screen.getByText(/Send 6 proposal views to OpenAI/)).toBeTruthy();
@@ -80,7 +90,7 @@ it('starts with a map, requires a camera and confirms the full Documentary price
   expect(data.generate).toHaveBeenCalledWith(
     source,
     expect.objectContaining({ latitude: expect.closeTo(51, 5) }),
-    17.5,
+    27.5,
     expect.any(Number),
     expect.any(Number),
   );
@@ -115,6 +125,18 @@ it('reopens the newest view, flags changes and keeps the camera locked on regene
   expect(data.generate).not.toHaveBeenCalled();
   click(confirm);
   expect(data.generate).toHaveBeenCalledWith(source, latest, 35, 360, 122);
+});
+it.each([[7, 20], [120, 80]])('preserves a %i m legacy view but limits regeneration to %i m', (altitude, expected) => {
+  const view = { ...latest, altitude };
+  const data = launch([view]);
+  click('Open 360°');
+  expect(data.open).toHaveBeenCalledWith(view);
+  click('Regenerate view');
+  expect((screen.getByLabelText('Camera height in metres') as HTMLInputElement).valueAsNumber).toBe(expected);
+  click(submit);
+  click(confirm);
+  expect(vi.mocked(data.generate).mock.calls[0][2]).toBe(expected);
+  expect(view.altitude).toBe(altitude);
 });
 it('blocks generation when the worker is disabled without falling back to exact captures', () => {
   const data = launch([], '', false);

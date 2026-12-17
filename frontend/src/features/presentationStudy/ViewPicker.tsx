@@ -8,7 +8,7 @@ import { latestPins, pinNumber, samePin, type Pin, type Saved360 } from './viewR
 import type { Views360 } from './useViews360';
 import './views360.css';
 import ViewElevation from './ViewElevation';
-import { recommendView, orbitSpan, possibleObstruction } from './viewHeight';
+import { captureHeight, DEFAULT_EYE, recommendView, orbitSpan, possibleObstruction } from './viewHeight';
 import type { Building, SiteZone } from '@/types';
 
 type Props = {
@@ -54,7 +54,7 @@ export default function ViewPicker({
     () => recommendView(zones ?? source.zones, buildings),
     [zones, source, buildings],
   );
-  const [height, setHeight] = useState(initial?.altitude ?? suggestion.height);
+  const [height, setHeight] = useState(captureHeight(initial?.altitude ?? DEFAULT_EYE));
   const [redo, setRedo] = useState(!!initial);
   const selected = draft ?? current;
   const busy = data.busy;
@@ -199,7 +199,7 @@ export default function ViewPicker({
     setDraft(undefined);
     setAdding(false);
     setRedo(false);
-    setHeight(v.altitude);
+    setHeight(captureHeight(v.altitude));
     focus(v);
   }
   function position(pin: Pin) {
@@ -397,7 +397,7 @@ export default function ViewPicker({
               {canEdit && (
                 <button
                   onClick={() => {
-                    setHeight(current.altitude);
+                    setHeight(captureHeight(current.altitude));
                     setRedo(true);
                   }}
                 >
@@ -411,7 +411,7 @@ export default function ViewPicker({
               onClick={() => {
                 setAdding(true);
                 setDraft(undefined);
-                setHeight(suggestion.height);
+                setHeight(DEFAULT_EYE);
               }}
             >
               <Plus />
@@ -440,8 +440,7 @@ export default function ViewPicker({
                 </p>
               ) : (
                 <p>
-                  {!selected ? 'Click the map to preview. ' : ''}Height above site ground.{' '}
-                  {height < 8 ? 'Choose open ground. ' : ''}Includes existing and proposed views.
+                  {!selected ? 'Click the map to preview. ' : ''}20–80 m above site ground. Includes existing and proposed views.
                 </p>
               )}
               {redo && <p>The previous version stays in Project Renders.</p>}

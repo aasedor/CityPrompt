@@ -50,7 +50,7 @@ def package():
         longitude=-114,
         latitude=51,
         elevation=1032,
-        altitude=120,
+        altitude=20,
         span=400,
         bearing=315,
         style="documentary",
@@ -68,6 +68,17 @@ def request(info, data):
         capture=Capture.model_validate(info),
         sources=base64.b64encode(data).decode(),
     )
+
+
+def test_capture_height_range(package):
+    from pydantic import ValidationError
+
+    info, _ = package
+    for height in (20, 52.5, 80):
+        assert Capture.model_validate({**info, "altitude": height}).altitude == height
+    for height in (7, 19.99, 80.01, 1500):
+        with pytest.raises(ValidationError, match="altitude"):
+            Capture.model_validate({**info, "altitude": height})
 
 
 def test_malformed_frames_never_enter_the_queue(package):
@@ -205,6 +216,18 @@ def test_full_scene_renders_the_map_even_outside_design_but_resists_large_replac
         assert layer[120, 500, 3] == layer[700, 1200, 3] == 0
 
 
+def test_scene_layer_keeps_thin_roof_posts_when_edit_draws_sky_in_their_place():
+    edge = stitch.SOURCE_EDGE
+    source = np.full((edge, edge, 3), (234, 245, 255), np.uint8)
+    source[500:800, 740:746] = [188, 99, 42]
+    design = np.zeros((edge, edge), np.uint8)
+    design[500:800, 740:746] = 1
+    raw = BytesIO()
+    Image.new("RGB", (stitch.EDIT_EDGE, stitch.EDIT_EDGE), (188, 210, 248)).save(raw, "PNG")
+    result = stitch.scene_layer(raw.getvalue(), source, np.packbits(design).tobytes())
+    assert not result[500:800, 740:746, 3].any()
+
+
 def test_spherical_projection_preserves_orientation_and_seams_at_all_edges():
     # Encode world direction into RGB in each overlapping source. Check
     # every pixel against the analytic 90-degree target including poles.
@@ -222,6 +245,8 @@ def test_spherical_projection_preserves_orientation_and_seams_at_all_edges():
 @pytest.fixture
 async def gallery(queue_fixture, monkeypatch, package):  # noqa: F811
     f = queue_fixture
+    # Exercise the lower-priced opt-out mode as well as the full-scene default.
+    f.settings.documentary_360_tiles_enabled = False
     f.info, f.raw = package
     f.legacy = {
         "id": str(uuid4()),

@@ -3,7 +3,7 @@ import type { PerspectiveCamera } from 'three';
 import { ISO_TILT } from './isometricCamera';
 import { createIsometricScene, type IsometricSource } from './isometricScene';
 import { pinFrame } from './panoramaCapture';
-import { MIN_EYE, MAX_EYE, fromSlider, toSlider, initialPitch } from './viewHeight';
+import { MIN_EYE, MAX_EYE, DEFAULT_EYE, captureHeight, initialPitch } from './viewHeight';
 import type { Pin, ViewStyle } from './viewRecords';
 
 type Props = {
@@ -125,7 +125,7 @@ export default function ViewElevation(props: Props) {
               }}
               onBlur={(e) => {
                 const v = e.target.valueAsNumber;
-                if (Number.isFinite(v)) set(Math.min(MAX_EYE, Math.max(MIN_EYE, Math.round(v * 10) / 10)));
+                if (Number.isFinite(v)) set(captureHeight(v));
                 else setEntered(undefined);
               }}
               onKeyDown={(e) => {
@@ -137,18 +137,25 @@ export default function ViewElevation(props: Props) {
         </label>
         <input
           type="range"
-          min={0}
-          max={600}
-          step={1}
+          min={MIN_EYE}
+          max={MAX_EYE}
+          step={0.1}
           aria-label="Adjust camera height"
           aria-valuetext={height + ' metres above site ground'}
-          value={Math.round(toSlider(height))}
-          onChange={(e) => set(fromSlider(e.target.valueAsNumber))}
+          value={height}
+          onChange={(e) => set(captureHeight(e.target.valueAsNumber))}
         />
         <div>
-          <button onClick={() => set(MIN_EYE)}>Street · 1.7 m</button>
-          <button aria-pressed={suggested === height} onClick={() => set(suggested)}>
-            Suggested · {suggested} m
+          <button aria-pressed={height === DEFAULT_EYE} onClick={() => set(DEFAULT_EYE)}>
+            Default · {DEFAULT_EYE} m
+          </button>
+          {suggested > DEFAULT_EYE && suggested < MAX_EYE && (
+            <button aria-pressed={suggested === height} onClick={() => set(suggested)}>
+              Suggested · {suggested} m
+            </button>
+          )}
+          <button aria-pressed={height === MAX_EYE} onClick={() => set(MAX_EYE)}>
+            Max · {MAX_EYE} m
           </button>
         </div>
       </div>

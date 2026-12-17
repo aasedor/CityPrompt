@@ -43,7 +43,7 @@ class Capture(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     latitude: float = Field(ge=-90, le=90)
     elevation: float = Field(ge=-12000, le=12000)
-    altitude: float = Field(ge=1, le=1500)
+    altitude: float = Field(ge=20, le=80)
     bearing: float = Field(ge=0, lt=360)
     span: float = Field(ge=24, le=30000)
     design: str = Field(pattern=r"^[0-9a-f]{64}$")
