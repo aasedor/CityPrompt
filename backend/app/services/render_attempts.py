@@ -14,7 +14,7 @@ import uuid
 from fastapi import HTTPException
 from sqlalchemy import select, text, update
 
-from app.core.config import get_settings
+from app.core.config import accepts_image_jobs, get_settings
 from app.core.image_models import image_provider_key
 from app.core.security import check_project_permission, is_admin_or_above
 from app.core.render_credits import effective_render_credit_balance
@@ -140,7 +140,7 @@ async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceR
             )
         await db.commit()
         return existing
-    if not settings.direct_3d_jobs_enabled or not settings.direct_3d_images_enabled:
+    if not accepts_image_jobs(settings, documentary=isinstance(req, DocumentaryRequest)):
         raise HTTPException(503, "AI image generation is paused. Exact 3D images remain available.")
     if not image_provider_key(settings, req.model):
         raise HTTPException(503, "Image generation is not configured")

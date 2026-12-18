@@ -312,6 +312,9 @@ class Settings(BaseSettings):
     documentary_360_context_enabled: bool = False
     documentary_360_tiles_enabled: bool = True
     documentary_360_geography_enabled: bool = True
+    # API-only opt-in for deployments that keep ordinary Direct 3D synchronous.
+    # The worker still needs DIRECT_3D_JOBS_ENABLED, direct3d and maintenance beat.
+    documentary_360_api_queue_enabled: bool = False
     direct_3d_jobs_enabled: bool = False
     direct_3d_images_enabled: bool = True
     direct_3d_queue_name: str = Field(default="direct3d", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
@@ -349,8 +352,7 @@ class Settings(BaseSettings):
             raise ValueError("Image recovery must outlive the worker hard limit; queue expiry must be at least 60s")
         if (
             self.is_production
-            and self.direct_3d_jobs_enabled
-            and self.direct_3d_images_enabled
+            and accepts_image_jobs(self, documentary=True)
             and self.render_global_daily_token_cap <= 0
         ):
             raise ValueError("Durable production images require a positive RENDER_GLOBAL_DAILY_TOKEN_CAP")
@@ -419,6 +421,12 @@ class Settings(BaseSettings):
             raise ValueError("ALLOWED_ORIGINS must not include wildcard or localhost origins in production")
 
         return self
+
+
+def accepts_image_jobs(settings: Settings, *, documentary: bool = False) -> bool:
+    return settings.direct_3d_images_enabled and (
+        settings.direct_3d_jobs_enabled or (documentary and settings.documentary_360_api_queue_enabled)
+    )
 
 
 @lru_cache()
