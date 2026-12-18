@@ -14,6 +14,7 @@ import { isParkTrio } from './parkTrioLayout';
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import type { SiteZone } from '@/types';
+import { NANO_BANANA_MODEL } from '@/config/imageModels';
 import { api, documentsApi, rendersApi, siteZonesApi } from '@/services/api';
 import { isCommunity3DCompiled } from '@/features/community3d/community3d';
 import { METERS_PER_DEG_LAT, metersPerDegLon } from '../mapEngine/geoUtils';
@@ -50,7 +51,6 @@ const CANVAS = 1024;
 const PROCEDURAL_CANVAS = 512;
 /** Park occupies this fraction of the canvas' limiting dimension. */
 const FIT = 0.86;
-const PARK_GROUND_MODEL = 'gemini-3.1-flash-image';
 const PARK_TEXTURE_TIMEOUT_MS = 60_000;
 const PARK_TEXTURE_FETCH_ATTEMPTS = 2;
 
@@ -2030,7 +2030,7 @@ export async function generateParkGroundTexture(
       surroundingContextPrompt,
     ),
     archetype_images: archetypeImages.length > 0 ? archetypeImages : undefined,
-    model: PARK_GROUND_MODEL,
+    model: NANO_BANANA_MODEL,
     project_id: zone.project_id,
   });
   if (!image_base64) throw new Error('Render returned no image');
@@ -2055,7 +2055,7 @@ export async function generateParkGroundTexture(
       width: Math.round(diagram.sizeM.width * 10) / 10,
       height: Math.round(diagram.sizeM.height * 10) / 10,
     },
-    model: PARK_GROUND_MODEL,
+    model: NANO_BANANA_MODEL,
     generated_at: new Date().toISOString(),
     source_signature: parkGroundSourceSignature(zone),
     profile_id: profile.id,

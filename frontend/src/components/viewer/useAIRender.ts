@@ -82,7 +82,7 @@ export interface AIRenderOptions {
    * All site zones â€” used for structured zone-by-zone prompt generation.
    */
   siteZones?: SiteZone[];
-  /** Gemini model ID override (e.g. 'gemini-3-pro-image-preview') */
+  /** Optional render model ID override. */
   model?: string;
   /** Project ID for render audit log linking */
   projectId?: string;

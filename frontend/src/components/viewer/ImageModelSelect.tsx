@@ -1,4 +1,4 @@
-import { imageModelOptions, imageModelsForChoice, imageModelUnavailable, type ImageModelChoice, type ImageModelAvailability } from '@/config/imageModels';
+import { imageModelOptions, imageModelsForChoice, imageModelUnavailable, isNanoBananaModel, type ImageModelChoice, type ImageModelAvailability } from '@/config/imageModels';
 
 export function ImageModelSelect({ value, onChange, disabled = false, availability }: {
   value: ImageModelChoice;
@@ -27,7 +27,7 @@ export function ImageModelSelect({ value, onChange, disabled = false, availabili
         </select>
       </label>
       <p className="mt-1 text-[10px] opacity-75">
-        {value === 'gemini-nano-banana-2.1'
+        {isNanoBananaModel(value)
           ? 'Google image generation · 2K output for Direct 3D · one image call. Uses the same captured scene and geometry controls.'
           : value === 'compare-all-three'
           ? 'Three image calls, billed separately. Same source view: GPT Image 2, Flare, then Sunburst. Each result is saved.'

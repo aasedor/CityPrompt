@@ -108,7 +108,9 @@ async def test_exact_affordable_cost_admits_without_charging(admission):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gpt-image-2", "gpt-image-2.5-sunburst", "gemini-nano-banana-2.1"])
+@pytest.mark.parametrize(
+    "model", ["gpt-image-2", "gpt-image-2.5-sunburst", "gemini-nano-banana-3", "gemini-nano-banana-2.1"]
+)
 async def test_exact_cost_includes_selected_engine_and_real_capture_controls(admission, model):
     f = admission
     req = _request(model=model, presentation_mode="scene")

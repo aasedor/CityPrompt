@@ -23,9 +23,11 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.image_models import NANO_BANANA_MODEL
 from app.models.models import Building, MasterPlan2DOption, Project, SiteZone
 from app.schemas.schemas import MasterPlan2DGenerateRequest, MasterPlan3DGenerateRequest
 from app.services.master_plan_design_knowledge import build_master_plan_style_guide
+from app.services.nano_banana_image import nearest_aspect_ratio
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -4270,20 +4272,25 @@ def _run_gemini_style_pass(
     if not settings.gemini_api_key:
         return None, "GEMINI_API_KEY not configured"
     try:
-        google = importlib.import_module("google")
-        genai = getattr(google, "genai")
+        from google import genai
+
         client = genai.Client(api_key=settings.gemini_api_key)
+        model = settings.master_plan_2d_style_model or NANO_BANANA_MODEL
         payload = [
             genai.types.Part.from_bytes(data=_image_to_png_bytes(base_image.convert("RGB")), mime_type="image/png"),
             prompt,
         ]
         response = client.models.generate_content(
-            model=str(getattr(settings, "master_plan_2d_style_model", "") or "gemini-3.1-flash-image-preview"),
+            model=model,
             contents=payload,
             config=genai.types.GenerateContentConfig(
-                temperature=0.2,
                 candidate_count=1,
                 response_modalities=["IMAGE"],
+                image_config=(
+                    {"image_size": "1K", "aspect_ratio": nearest_aspect_ratio(*base_image.size)}
+                    if model == NANO_BANANA_MODEL
+                    else None
+                ),
             ),
         )
         if not response or not getattr(response, "candidates", None):
@@ -4372,9 +4379,7 @@ def _apply_ai_style_pass(
                 composited = _compose_ai_style_pass(working_image, styled, scene, variant)
                 status["applied"] = True
                 status["provider"] = "gemini"
-                status["model"] = str(
-                    getattr(settings, "master_plan_2d_style_model", "") or "gemini-3.1-flash-image-preview"
-                )
+                status["model"] = settings.master_plan_2d_style_model or NANO_BANANA_MODEL
                 status["reason"] = None
                 return composited, status
         elif provider == "stability":
@@ -5925,7 +5930,7 @@ class MasterPlan2DService:
                     str(getattr(settings, "master_plan_2d_image_provider", MASTER_PLAN_2D_PROVIDER_DEFAULT)),
                     default="vertex",
                 ),
-                "model": str(getattr(settings, "gemini_2d_image_model", "") or "gemini-3-pro-image-preview"),
+                "model": settings.gemini_2d_image_model or NANO_BANANA_MODEL,
                 "prompt_type": "2d_site_image",
                 "job_type": "2d",
                 "assets": assets,

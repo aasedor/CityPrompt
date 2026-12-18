@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { WGS84_ELLIPSOID } from '3d-tiles-renderer';
 import type { SavedRender, SiteZone } from '@/types';
 import { ZONE_TYPE_CONFIG } from '@/types';
+import { isNanoBananaModel, NANO_BANANA_MODEL } from '@/config/imageModels';
 import { api, resolveApiFileUrl } from '@/services/api';
 import { useViewerStore } from '@/store';
 import { getActiveSiteBoundary } from '@/utils/siteBoundary';
@@ -2492,7 +2493,7 @@ export function useGlobeAIRender() {
     zones = prepareZonesForRender(zones);
 
     try {
-      const { style = 'photorealistic', model = 'gemini-3.1-flash-image', imageQuality = 'auto', customPrompt } = options;
+      const { style = 'photorealistic', model = NANO_BANANA_MODEL, imageQuality = 'auto', customPrompt } = options;
 
       // 0. Auto-frame pilot (localStorage cc_auto_frame='1', DEV builds): fly
       // the camera so the zones fill ~55% of frame at the default oblique
@@ -2562,7 +2563,7 @@ export function useGlobeAIRender() {
                 `building, road, and landscape element stays where it is; only the ` +
                 `artistic medium changes.`,
               negative_prompt: 'low quality, blurry, text, watermark',
-              model: 'gemini-3.1-flash-image',
+              model: NANO_BANANA_MODEL,
               image_quality: imageQuality,
               project_id: options.projectId,
               image_size: '2K',
@@ -2619,7 +2620,7 @@ export function useGlobeAIRender() {
       // an artistic base, and GPT won't stylize (ledger #34) — a GPT pass 2
       // would reintroduce the exact seam the toggle exists to remove.
       const effectiveModel = twoPass && baseBase64 !== rawBase64
-        ? 'gemini-3.1-flash-image'
+        ? NANO_BANANA_MODEL
         : model;
 
       const frameZones = selectZonesInRenderFrame(
@@ -2864,19 +2865,15 @@ export function useGlobeAIRender() {
         );
       }
 
-      // GPT Image 2 accepts at most 16 input images — we used to attach up to
-      // 48, so "Image N" prompt labels could reference images GPT never saw
-      // (silently breaking the slot-1 plan-diagram contract). Clamp BEFORE the
-      // label loop below so numbering matches what the model receives; the
-      // plan diagram stays in slot 1. Gemini keeps the full set.
-      // 15, not 16: the backend counts the source screenshot against the cap
-      // (render.py: max_refs = 16 - 1 - previous - context = 15 on this path)
-      // and silently slices archetype_images[:15].
-      const GPT_MAX_REFS = 15;
-      if (effectiveModel.startsWith('gpt-image-2') && archetypeImages.length > GPT_MAX_REFS) {
-        const dropped = archetypeImages.length - GPT_MAX_REFS;
-        archetypeImages.splice(GPT_MAX_REFS);
-        console.warn(`[GlobeAIRender] GPT ref cap: kept first ${GPT_MAX_REFS} reference images (plan diagram in slot 1), dropped ${dropped}`);
+      // Count the capture before numbering references. Google counts the mask
+      // as an image too. Keep the plan diagram first when space is limited.
+      const maxReferences = isNanoBananaModel(effectiveModel)
+        ? 14 - 1 - Number(Boolean(maskBase64))
+        : effectiveModel.startsWith('gpt-image-2') ? 15 : 48;
+      if (archetypeImages.length > maxReferences) {
+        const dropped = archetypeImages.length - maxReferences;
+        archetypeImages.splice(maxReferences);
+        console.warn(`[GlobeAIRender] ${effectiveModel}: kept ${maxReferences} reference images, dropped ${dropped}`);
       }
 
       if (archetypeImages.length > 0) {
@@ -2974,12 +2971,15 @@ export function useGlobeAIRender() {
       // photoreal/photomontage only: when plan streets no longer read as the
       // original street surface, re-roll once and keep the better score.
       // Kill switch: localStorage cc_render_verification_gate = '0'.
-      // GPT is exempt: its output is reframed (ledger §4-B), so a pixel-wise
+      // Nano Banana uses one request per pass. Its aligned result must not
+      // trigger another paid generation. GPT is exempt too: its output is
+      // reframed (ledger §4-B), so a pixel-wise
       // comparison against the raw capture false-fails and burns a paid
       // re-roll that would be just as misaligned.
       if (
         VERIFICATION_GATE_STYLES.has(style)
         && !effectiveModel.startsWith('gpt-image-2')
+        && !isNanoBananaModel(effectiveModel)
         && localStorage.getItem('cc_render_verification_gate') !== '0'
         && resp.data?.image_base64
       ) {
@@ -3123,7 +3123,7 @@ export function useGlobeAIRender() {
     isRenderingRef.current = true;
     const count = options.count ?? 3;
     const previewVariants = options.variants ?? Array.from({ length: count }, (_, index) => ({
-      model: options.model ?? 'gemini-3.1-flash-image',
+      model: options.model ?? NANO_BANANA_MODEL,
       label: `Preview ${index + 1}`,
       imageQuality: options.imageQuality,
     }));
@@ -3293,7 +3293,7 @@ export function useGlobeAIRender() {
     zones = prepareZonesForRender(zones);
 
     try {
-      const { style = 'photorealistic', model = 'gemini-3.1-flash-image', imageQuality = 'auto', customPrompt, onProgress } = options;
+      const { style = 'photorealistic', model = NANO_BANANA_MODEL, imageQuality = 'auto', customPrompt, onProgress } = options;
 
       // 1. Capture base screenshot
       console.log('[GlobeAIRender:PerZone] Capturing canvas...');

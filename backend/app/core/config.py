@@ -14,6 +14,8 @@ from dotenv import dotenv_values
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.image_models import NANO_BANANA_MODEL
+
 _BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
 _PROJECT_ROOT = _BACKEND_ROOT.parent
 _SHARED_ENV_FILENAME = ".env"
@@ -246,8 +248,8 @@ class Settings(BaseSettings):
     direct_3d_street_view_context_enabled: bool = False
     fal_key: str = ""
     fal_style_model: str = "fal-ai/fast-sdxl/image-to-image"
-    gemini_2d_image_model: str = "gemini-3-pro-image-preview"
-    master_plan_2d_style_model: str = "gemini-3.1-flash-image"
+    gemini_2d_image_model: str = NANO_BANANA_MODEL
+    master_plan_2d_style_model: str = NANO_BANANA_MODEL
     master_plan_2d_image_provider: str = "vertex"
     master_plan_3d_image_provider: str = "vertex"
     layout_ai_provider: str = "claude"

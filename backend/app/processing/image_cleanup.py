@@ -18,15 +18,18 @@ Gemini outage degrades to the old behaviour instead of failing the task.
 """
 
 import base64
+import io
 import logging
 
 import httpx
+from PIL import Image
 
 from app.core.config import get_settings
+from app.core.image_models import NANO_BANANA_MODEL
+from app.services.nano_banana_image import nearest_aspect_ratio
 
 logger = logging.getLogger(__name__)
 
-_CLEANUP_MODEL = "gemini-3.1-flash-image"
 _TIMEOUT_S = 120.0
 
 _REMOVE_BY_LEVEL = {
@@ -75,11 +78,9 @@ def clean_reference_image(image_bytes: bytes, level: str = "entourage") -> bytes
         "beautify, or alter the building in any way."
     )
     try:
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/"
-            f"models/{_CLEANUP_MODEL}:generateContent"
-            f"?key={settings.gemini_api_key}"
-        )
+        with Image.open(io.BytesIO(image_bytes)) as source:
+            aspect_ratio = nearest_aspect_ratio(*source.size)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{NANO_BANANA_MODEL}:generateContent"
         payload = {
             "contents": [
                 {
@@ -90,11 +91,12 @@ def clean_reference_image(image_bytes: bytes, level: str = "entourage") -> bytes
                     ],
                 }
             ],
-            # Temperature 0 for maximum edit fidelity — this is surgical
-            # removal, not generation.
-            "generationConfig": {"responseModalities": ["TEXT", "IMAGE"], "temperature": 0.0},
+            "generationConfig": {
+                "responseModalities": ["IMAGE"],
+                "imageConfig": {"aspectRatio": aspect_ratio, "imageSize": "1K"},
+            },
         }
-        resp = httpx.post(url, json=payload, timeout=_TIMEOUT_S)
+        resp = httpx.post(url, headers={"x-goog-api-key": settings.gemini_api_key}, json=payload, timeout=_TIMEOUT_S)
         if resp.status_code != 200:
             logger.warning(
                 "Image cleanup failed (non-fatal): HTTP %d %s",

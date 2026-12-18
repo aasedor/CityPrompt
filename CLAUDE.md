@@ -112,7 +112,7 @@ Default operating style for non-trivial work in this repo. Preserved from the 20
 2. Each archetype gets unique polygon color (archetypeShadeMap.ts)
 3. Screenshot + mask generated from zone colors
 4. Prompt built from archetype metadata + style + constraints
-5. POST /api/v1/render → Gemini API (gemini-3.1-flash-image — GA id; the -preview alias is deprecated)
+5. Google image renders use Nano Banana 3 (`gemini-nano-banana-3`). Direct 3D and saved edits use Interactions with PNG output at 2K by default. Keep explicit 2.1 jobs on their original model and JPEG format. Model-less 512px requests still use Flash.
 6. Post-processing (sharpen, contrast, color) → composite onto map
 
 ### Aerial Render

@@ -21,15 +21,35 @@ it('keeps the previous version when model access is unknown', () => {
   expect(screen.queryByRole('option', { name: /Flare 2.6/ })).not.toBeInTheDocument();
 });
 
-it('offers Nano Banana independently of OpenAI and emits its exact model ID',()=>{
+it('offers the latest Nano Banana independently of OpenAI and emits its exact model ID',()=>{
   const change=vi.fn();
   render(<ImageModelSelect value="gpt-image-2" onChange={change}
-    availability={{default_model:'gpt-image-2',models:[{id:'gpt-image-2',available:false},{id:'gemini-nano-banana-2.1',available:true}]}}/>);
-  expect(screen.getByRole('option',{name:/Nano Banana 2.1/})).toBeEnabled();
-  fireEvent.change(screen.getByRole('combobox'),{target:{value:'gemini-nano-banana-2.1'}});
-  expect(change).toHaveBeenCalledWith('gemini-nano-banana-2.1');
+    availability={{default_model:'gpt-image-2',models:[
+      {id:'gpt-image-2',available:false},
+      {id:'gemini-nano-banana-2.1',available:true},
+      {id:'gemini-nano-banana-3',available:true},
+    ]}}/>);
+  expect(screen.getByRole('option',{name:/Nano Banana 3/})).toBeEnabled();
+  expect(screen.queryByRole('option',{name:/Nano Banana 2.1/})).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole('combobox'),{target:{value:'gemini-nano-banana-3'}});
+  expect(change).toHaveBeenCalledWith('gemini-nano-banana-3');
 });
 it('keeps Google unavailable until the backend advertises its configuration',()=>{
   render(<ImageModelSelect value="gpt-image-2" onChange={vi.fn()} availability={null}/>);
-  expect(screen.getByRole('option',{name:/Nano Banana 2.1/})).toBeDisabled();
+  expect(screen.getByRole('option',{name:/Nano Banana 3/})).toBeDisabled();
+});
+it('keeps the Google option usable on a server that only offers 2.1', () => {
+  render(<ImageModelSelect value="gemini-nano-banana-2.1" onChange={vi.fn()}
+    availability={{default_model:'gpt-image-2',models:[{id:'gemini-nano-banana-2.1',available:true}]}} />);
+  expect(screen.getByRole('option', { name: /Nano Banana 2.1/ })).toBeEnabled();
+  expect(screen.getByText(/Google image generation/)).toBeInTheDocument();
+});
+it('disables version 3 when discovery cannot confirm access', () => {
+  render(<ImageModelSelect value="gemini-nano-banana-3" onChange={vi.fn()}
+    availability={{default_model:'gpt-image-2',models:[
+      {id:'gemini-nano-banana-3',available:null},
+      {id:'gemini-nano-banana-2.1',available:null},
+    ]}} />);
+  expect(screen.getByRole('option', { name: /Nano Banana 3/ })).toBeDisabled();
+  expect(screen.getByText(/Google image generation/)).toBeInTheDocument();
 });

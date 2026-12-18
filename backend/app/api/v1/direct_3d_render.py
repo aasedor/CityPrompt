@@ -35,7 +35,7 @@ from app.api.v1.render import (
 )
 from app.core.config import get_settings
 from app.services import studio_budget
-from app.core.image_models import image_provider_key, NANO_BANANA_MODEL
+from app.core.image_models import image_provider_key, NANO_BANANA_MODELS
 from app.core.database import get_db
 from app.core.security import check_project_permission, is_admin_or_above, require_auth
 from app.models.models import Building, Project, RenderAuditLog, SiteZone, User
@@ -1829,7 +1829,7 @@ async def run_direct_3d_render(
     if not image_provider_key(settings, req.model):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Direct 3D rendering is unavailable because {'Google' if req.model == NANO_BANANA_MODEL else 'OpenAI'} is not configured.",
+            detail=f"Direct 3D rendering is unavailable because {'Google' if req.model in NANO_BANANA_MODELS else 'OpenAI'} is not configured.",
         )
 
     try:
@@ -1872,7 +1872,7 @@ async def run_direct_3d_render(
     try:
         service = (
             Direct3DRenderService(settings.openai_api_key, gemini_api_key=settings.gemini_api_key)
-            if req.model == NANO_BANANA_MODEL
+            if req.model in NANO_BANANA_MODELS
             else Direct3DRenderService(settings.openai_api_key)
         )
         result = await service.generate(

@@ -8,7 +8,7 @@ import { useRenderDraft } from './useRenderDraft';
 import { ImagePresentationControls } from './ImagePresentationControls';
 import { RenderMoreOptions, RenderPanelHeading, RenderPrimaryButton, RenderPrompt, RenderResultCard } from '../RenderPanelControls';
 import { RecoverImageAttempts } from './RecoverImageAttempts';
-import { imageModelLabel, imageModelsForChoice, imageModelUnavailable } from '@/config/imageModels';
+import { imageModelLabel, imageModelsForChoice, imageModelUnavailable, isNanoBananaModel } from '@/config/imageModels';
 import { useAuthStore } from '@/store';
 import { ImageModelSelect } from '../ImageModelSelect';
 import { useImageModelChoice } from '../useImageModelChoice';
@@ -931,7 +931,7 @@ export function GlobeAIRenderPanel({
       const sourceGeometryOnly = resolveDirect3DPresentationMode(selectedStyle) === 'scene';
       const archetypeReferences = sourceGeometryOnly
         ? []
-        : await collectDirect3DArchetypeReferences(siteZones, directImageModel === 'gemini-nano-banana-2.1' ? 7 : 8, capture);
+        : await collectDirect3DArchetypeReferences(siteZones, isNanoBananaModel(directImageModel) ? 7 : 8, capture);
       await runImageModelBatch(directImageModel, (model) => renderDirect3D(capture, {
         model,
         style: selectedStyle,
