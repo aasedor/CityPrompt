@@ -2,7 +2,7 @@
 
 from base64 import b64decode
 from io import BytesIO
-from typing import Literal
+from typing import Final, Literal
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.image_models import SUNBURST_IMAGE_MODEL, OPENAI_IMAGE_CREDIT_MULTIPLIERS
 
-STYLE = "documentary-360"
+STYLE: Final = "documentary-360"
 DIRECTIONS = ("north", "east", "south", "west", "up", "down")
 EDITS = len(DIRECTIONS)
 COUNT = EDITS * 2  # Paired source frames. Full-scene mode renders both sides.
@@ -57,7 +57,7 @@ class Capture(BaseModel):
 class DocumentaryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     purpose: Literal["documentary_360"] = "documentary_360"
-    model: Literal[SUNBURST_IMAGE_MODEL] = SUNBURST_IMAGE_MODEL
+    model: Literal["gpt-image-2.6-sunburst"] = SUNBURST_IMAGE_MODEL
     style: Literal["documentary-360"] = STYLE
     project_id: UUID
     capture: Capture
