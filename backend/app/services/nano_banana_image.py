@@ -2,8 +2,8 @@
 
 Contract: https://ai.google.dev/api/interactions-api
 Image options: https://ai.google.dev/gemini-api/docs/image-generation
-Keep a canonical PNG of the decoded provider pixels separately from the
-viewport-aligned copy; the live model currently returns JPEG only.
+Keep native PNGs intact and convert legacy JPEG pixels to PNG separately
+from the viewport-aligned copy.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 import httpx
 from PIL import Image
 
-from app.core.image_models import NANO_BANANA_MODEL
+from app.core.image_models import NANO_BANANA_MODEL, NANO_BANANA_MODELS, NanoBananaModel
 
 RATIOS = (
     "1:1",
@@ -62,6 +62,13 @@ class NanoBananaImage:
     provider_image_base64: str
 
 
+def nearest_aspect_ratio(width: int, height: int) -> str:
+    return min(
+        RATIOS,
+        key=lambda value: abs(math.log((int(value.split(":")[0]) / int(value.split(":")[1])) / (width / height))),
+    )
+
+
 def _read_image(encoded: str) -> Image.Image:
     raw = base64.b64decode(encoded.split(",", 1)[-1], validate=True)
     if len(raw) > 40_000_000:
@@ -72,7 +79,7 @@ def _read_image(encoded: str) -> Image.Image:
     if max(image.size) > 16384 or image.width * image.height > 32_000_000:
         raise ValueError("Image exceeds the decoded pixel limit")
     image.load()
-    return image.convert("RGB")
+    return image
 
 
 def _png(image: Image.Image) -> str:
@@ -86,20 +93,20 @@ async def generate_nano_banana_image(
     parts: list[dict],
     *,
     target_size: tuple[int, int],
+    model: NanoBananaModel = NANO_BANANA_MODEL,
     same_camera_images: set[str] | None = None,
     resolution: str = "2K",
 ) -> NanoBananaImage:
     if not api_key:
         raise NanoBananaProviderError("Google image generation is not configured", billing_status="unproduced")
+    if model not in NANO_BANANA_MODELS:
+        raise NanoBananaProviderError("Unsupported Google image model", billing_status="unproduced")
     width, height = target_size
     if min(width, height) <= 0 or max(width, height) > 16384 or width * height > 32_000_000:
         raise NanoBananaProviderError("Invalid source viewport size", billing_status="unproduced")
     if resolution not in {"1K", "2K", "4K"}:
         raise NanoBananaProviderError("Nano Banana supports 1K, 2K or 4K output", billing_status="unproduced")
-    ratio = min(
-        RATIOS,
-        key=lambda value: abs(math.log((int(value.split(":")[0]) / int(value.split(":")[1])) / (width / height))),
-    )
+    ratio = nearest_aspect_ratio(width, height)
     horizontal, vertical = map(int, ratio.split(":"))
     unit = math.ceil(max(width / horizontal, height / vertical))
     canvas_size = (unit * horizontal, unit * vertical)
@@ -121,7 +128,7 @@ async def generate_nano_banana_image(
             elif "inlineData" in part:
                 inline = part["inlineData"]
                 encoded = inline["data"]
-                image = _read_image(encoded)
+                image = _read_image(encoded).convert("RGB")
                 if encoded in same_camera_images:
                     if image.size != target_size:
                         raise ValueError("Same-camera controls must match the source viewport")
@@ -137,15 +144,14 @@ async def generate_nano_banana_image(
             f"Cannot prepare Google image inputs: {exc}", billing_status="unproduced"
         ) from exc
     payload = {
-        "model": NANO_BANANA_MODEL,
+        "model": model,
         "input": contents,
         "store": False,
         "response_format": {
             "type": "image",
-            # Live Nano Banana 2.1 rejects PNG output (HTTP 400), despite
-            # generic guide examples. Decode JPEG once and preserve those
-            # pixels as PNG for the existing gallery/capture contract.
-            "mime_type": "image/jpeg",
+            # The 2.1 endpoint rejects PNG. Preserve its original request
+            # format for queued jobs without retrying a failed generation.
+            "mime_type": "image/png" if model == NANO_BANANA_MODEL else "image/jpeg",
             "aspect_ratio": ratio,
             "image_size": resolution,
         },
@@ -155,7 +161,7 @@ async def generate_nano_banana_image(
             response = await client.post(
                 "https://generativelanguage.googleapis.com/v1beta/interactions",
                 json=payload,
-                headers={"x-goog-api-key": api_key},
+                headers={"x-goog-api-key": api_key, "Api-Revision": "2026-05-20"},
             )
     except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
         raise NanoBananaProviderError(
@@ -204,8 +210,12 @@ async def generate_nano_banana_image(
         ) from exc
     original = None
     try:
-        generated = _read_image(image_parts[0]["data"])
-        original = _png(generated)
+        encoded = image_parts[0]["data"].split(",", 1)[-1]
+        native = _read_image(encoded)
+        generated = native.convert("RGB")
+        # Use the validated file format, not the response's MIME label.
+        # Re-encoding a native PNG would strip provider metadata.
+        original = encoded if native.format == "PNG" else _png(generated)
         if abs((generated.width / generated.height) / (horizontal / vertical) - 1) > 0.02:
             raise ValueError("Google output does not match the requested aspect ratio")
         # Undo only the framing padding, then resample to the pipeline's exact

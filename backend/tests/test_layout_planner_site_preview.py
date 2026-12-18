@@ -94,6 +94,7 @@ def test_site_preview_sanitizer_neutralizes_elevation_language():
 def test_site_preview_generation_uses_planimetric_prompt_and_skips_reference_images(monkeypatch):
     boundary, zone_layouts, non_buildable_zones = _site_preview_fixture()
     monkeypatch.setattr(layout_planner.settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(layout_planner.settings, "gemini_2d_image_model", "")
 
     captured: dict[str, object] = {}
 
@@ -147,6 +148,8 @@ def test_site_preview_generation_uses_planimetric_prompt_and_skips_reference_ima
     )
 
     assert image_bytes == b"fake-image"
+    assert captured["model"] == "gemini-nano-banana-3"
+    assert captured["config"]["image_config"] == {"aspect_ratio": "1:1", "image_size": "1K"}
     contents = captured["contents"]
     prompt = contents[-1]
     lowered = prompt.lower()

@@ -3164,10 +3164,12 @@ class _RecordingClient:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("model", ["gemini-nano-banana-3", "gemini-nano-banana-2.1"])
 async def test_nano_banana_direct_capture_uses_google_key_and_same_geometry_controls(
     monkeypatch,
+    model,
 ):
-    request = _request(model="gemini-nano-banana-2.1", presentation_mode="scene")
+    request = _request(model=model, presentation_mode="scene")
     capture = prepare_direct_3d_capture(request)
     _RecordingClient.calls = []
     _RecordingClient.response = _FakeResponse(
@@ -3194,6 +3196,7 @@ async def test_nano_banana_direct_capture_uses_google_key_and_same_geometry_cont
     assert len(_RecordingClient.calls) == 1
     call = _RecordingClient.calls[0]
     assert "generativelanguage.googleapis.com" in call["url"]
+    assert call["json"]["model"] == model
     assert call["headers"]["x-goog-api-key"] == "google-key"
     assert "direct-3d-beauty.png" in str(call["json"]["input"])
     assert "direct-3d-class-id.png" in str(call["json"]["input"])
@@ -5083,7 +5086,8 @@ def test_control_bundle_v2_rejects_incomplete_geometry_controls():
 
 
 @pytest.mark.parametrize("mode,limit", [("reproject", 7), ("source_anchored", 6)])
-def test_google_reference_limit_accounts_for_geometry_and_edit_mask(mode, limit):
+@pytest.mark.parametrize("model", ["gemini-nano-banana-3", "gemini-nano-banana-2.1"])
+def test_google_reference_limit_accounts_for_geometry_and_edit_mask(mode, limit, model):
     base = _request(
         presentation_mode=mode,
         style="isometric" if mode == "reproject" else "photorealistic",
@@ -5092,7 +5096,7 @@ def test_google_reference_limit_accounts_for_geometry_and_edit_mask(mode, limit)
     identity = [1.0 if i % 5 == 0 else 0.0 for i in range(16)]
     fields = {
         **base.model_dump(),
-        "model": "gemini-nano-banana-2.1",
+        "model": model,
         "control_bundle_version": 2,
         "object_id_image_base64": controls.object_id_image_base64,
         "object_id_manifest": controls.object_id_manifest,

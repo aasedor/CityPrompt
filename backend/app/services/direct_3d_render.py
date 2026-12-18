@@ -28,7 +28,7 @@ from app.core.config import get_settings
 from app.core.image_models import (
     DEFAULT_OPENAI_IMAGE_MODEL,
     PAID_IMAGE_CREDIT_MULTIPLIERS,
-    NANO_BANANA_MODEL,
+    NANO_BANANA_MODELS,
     PaidImageModel,
 )
 from app.schemas.direct_3d_render import Direct3DRenderRequest
@@ -4214,9 +4214,9 @@ class Direct3DRenderService:
         *,
         server_inventory: list[dict[str, Any]] | None = None,
     ) -> Image.Image:
-        if not (self.gemini_api_key if req.model == NANO_BANANA_MODEL else self.api_key):
+        if not (self.gemini_api_key if req.model in NANO_BANANA_MODELS else self.api_key):
             raise Direct3DProviderError(
-                "Google is not configured" if req.model == NANO_BANANA_MODEL else "OpenAI is not configured",
+                "Google is not configured" if req.model in NANO_BANANA_MODELS else "OpenAI is not configured",
                 billing_status="unproduced",
             )
 
@@ -4361,7 +4361,7 @@ class Direct3DRenderService:
             preserve_captured_entourage=not has_street_view,
             reference_instruction=_STREET_VIEW_REFERENCE_INSTRUCTION if has_street_view else "",
         )
-        if req.model == NANO_BANANA_MODEL:
+        if req.model in NANO_BANANA_MODELS:
             from app.services.nano_banana_image import (
                 generate_nano_banana_image,
                 NanoBananaProviderError,
@@ -4382,6 +4382,7 @@ class Direct3DRenderService:
                 result = await generate_nano_banana_image(
                     self.gemini_api_key,
                     parts,
+                    model=req.model,
                     target_size=capture.normalized_beauty.size,
                     same_camera_images=same_camera,
                 )

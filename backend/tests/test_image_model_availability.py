@@ -99,16 +99,27 @@ async def test_google_model_is_discovered_without_an_openai_key(monkeypatch):
             calls.append((url, kwargs))
             return httpx.Response(
                 200,
-                json={"name": "models/gemini-nano-banana-2.1"},
+                json={"name": f"models/{url.split('/')[-1]}"},
                 request=httpx.Request("GET", url),
             )
 
     monkeypatch.setattr(availability.httpx, "AsyncClient", Client)
     result = await availability.get_image_model_availability("", "google-key")
+    assert next(item for item in result["models"] if item["id"] == "gemini-nano-banana-3")["available"] is True
     assert next(item for item in result["models"] if item["id"] == "gemini-nano-banana-2.1")["available"] is True
     assert all(not item["available"] for item in result["models"] if item["id"].startswith("gpt-image"))
-    assert len(calls) == 1
-    assert calls[0][1]["headers"]["x-goog-api-key"] == "google-key"
+    assert {url for url, _ in calls} == {
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1",
+    }
+    assert all(params["headers"]["x-goog-api-key"] == "google-key" for _, params in calls)
+
+
+@pytest.mark.parametrize("model", ["gemini-nano-banana-3", "gemini-nano-banana-2.1"])
+def test_google_credit_reservations(model):
+    assert not render._is_openai_model(model)
+    assert render._MODEL_TOKEN_COST[model] == 25
+    assert estimate_direct_3d_token_cost(1024, 1024, object_id_attached=True, model=model) == 51
 
 
 @pytest.mark.parametrize(
@@ -149,4 +160,5 @@ async def test_google_revoked_key_disables_option(monkeypatch):
 
     monkeypatch.setattr(availability.httpx, "AsyncClient", Client)
     result = await availability.get_image_model_availability("", "revoked-key")
+    assert next(item for item in result["models"] if item["id"] == "gemini-nano-banana-3")["available"] is False
     assert next(item for item in result["models"] if item["id"] == "gemini-nano-banana-2.1")["available"] is False

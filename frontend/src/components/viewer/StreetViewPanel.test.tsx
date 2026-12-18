@@ -217,7 +217,7 @@ describe('student street render', () => {
       create.mockRestore(); click.mockRestore();
     }
   });
-  it.each(['gpt-image-2.5-sunburst','gemini-nano-banana-2.1'] as const)('uses the captured image and selected %s engine once when geometry passes are unavailable', async model => {
+  it.each(['gpt-image-2.5-sunburst','gemini-nano-banana-3','gemini-nano-banana-2.1'] as const)('uses the captured image and selected %s engine once when geometry passes are unavailable', async model => {
     mocks.imageModels.mockResolvedValue({
       default_model: 'gpt-image-2.5-sunburst',
       models: [...new Set(['gpt-image-2.5-sunburst', model])].map(id => ({ id, available: true })),

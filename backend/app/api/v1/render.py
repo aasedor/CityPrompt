@@ -33,7 +33,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas.render_media import SavedRenderResponse
 from app.core.config import get_settings
 from app.core.render_credits import WEEKLY_TOKEN_ALLOWANCE as _WEEKLY_TOKEN_ALLOWANCE
-from app.core.image_models import DEFAULT_OPENAI_IMAGE_MODEL, OPENAI_IMAGE_CREDIT_MULTIPLIERS, NANO_BANANA_MODEL
+from app.core.image_models import (
+    DEFAULT_OPENAI_IMAGE_MODEL,
+    NANO_BANANA_MODEL,
+    NANO_BANANA_MODELS,
+    OPENAI_IMAGE_CREDIT_MULTIPLIERS,
+)
 from app.core.database import get_db
 from app.core.security import (
     require_auth,
@@ -54,11 +59,9 @@ router = APIRouter()
 # Config
 # ---------------------------------------------------------------------------
 
-# Gemini model for render pipeline — must support image generation
-# (responseModalities: ["TEXT", "IMAGE"])
-# GA id since 2026-05-28; the -preview alias is deprecated (shutdown announced
-# ~2026-06-25, still on a grace alias as of 2026-07-12).
-_GEMINI_RENDER_MODEL = "gemini-3.1-flash-image"
+# Nano Banana 3 starts at 1K. Keep model-less 512px requests on Flash.
+_GEMINI_RENDER_MODEL = NANO_BANANA_MODEL
+_GEMINI_SMALL_IMAGE_MODEL = "gemini-3.1-flash-image"
 _OPENAI_RENDER_MODEL = DEFAULT_OPENAI_IMAGE_MODEL
 
 
@@ -130,7 +133,7 @@ class RenderRequest(BaseModel):
     )
     model: Optional[str] = Field(
         default=None,
-        description="Gemini model ID to use. Defaults to gemini-2.5-flash-image.",
+        description=f"Render model ID. Defaults to {_GEMINI_RENDER_MODEL} (Flash for 512px).",
     )
     archetype_images: Optional[list[ArchetypeImage]] = Field(
         default=None,
@@ -334,10 +337,10 @@ async def _save_render_audit(
 
 
 _ALLOWED_MODELS = {
-    NANO_BANANA_MODEL,
+    *NANO_BANANA_MODELS,
     "gemini-2.5-flash-image",
     "gemini-3-pro-image-preview",
-    "gemini-3.1-flash-image",
+    _GEMINI_SMALL_IMAGE_MODEL,
     "gemini-3.1-flash-image-preview",
     "gpt-image-2",
     "gpt-image-2-2026-04-21",
@@ -347,9 +350,9 @@ _OPENAI_MODELS = set(OPENAI_IMAGE_CREDIT_MULTIPLIERS)
 
 # Token cost per render by model ($5 = 1000 tokens, 1 token = $0.005)
 _MODEL_TOKEN_COST: dict[str, int] = {
-    NANO_BANANA_MODEL: 25,  # Conservative application reserve; inputs/thinking are additional to image output.
+    **{model: 25 for model in NANO_BANANA_MODELS},  # Same application reserve for 2.1 and 3.
     "gemini-2.5-flash-image": 8,  # ~$0.039
-    "gemini-3.1-flash-image": 13,  # ~$0.067 (GA id)
+    _GEMINI_SMALL_IMAGE_MODEL: 13,
     "gemini-3.1-flash-image-preview": 13,  # ~$0.067 (deprecated alias)
     "gemini-3-pro-image-preview": 27,  # ~$0.134
     **{model: 13 * multiplier for model, multiplier in OPENAI_IMAGE_CREDIT_MULTIPLIERS.items()},
@@ -402,31 +405,27 @@ def _build_gemini_url(settings, model: str | None = None) -> str:
     """
     render_model = model if model and model in _ALLOWED_MODELS else _GEMINI_RENDER_MODEL
     if settings.gemini_api_key:
-        return (
-            f"https://generativelanguage.googleapis.com/v1beta/"
-            f"models/{render_model}:generateContent"
-            f"?key={settings.gemini_api_key}"
-        )
-    else:
-        # Vertex AI path â€” requires Generative AI API enabled on project
-        location = "us-central1"
-        return (
-            f"https://{location}-aiplatform.googleapis.com/v1/"
-            f"projects/{settings.vertex_ai_project}/"
-            f"locations/{location}/"
-            f"publishers/google/models/{render_model}:generateContent"
-        )
+        return f"https://generativelanguage.googleapis.com/v1beta/models/{render_model}:generateContent"
+    # Nano Banana 3 on Vertex serves only the global endpoint.
+    location = "global" if render_model in NANO_BANANA_MODELS else "us-central1"
+    host = "aiplatform.googleapis.com" if location == "global" else f"{location}-aiplatform.googleapis.com"
+    return (
+        f"https://{host}/v1/projects/{settings.vertex_ai_project}/locations/{location}/"
+        f"publishers/google/models/{render_model}:generateContent"
+    )
 
 
 def _get_auth_headers(settings) -> dict[str, str]:
     """Return authorization headers for the Gemini API call.
 
-    If using API key (in URL), no auth header needed.
+    Send the API key in a header so request URLs are safe to log.
     If using Vertex AI, get a Bearer token from service account.
     """
     headers = {"Content-Type": "application/json"}
 
-    if not settings.gemini_api_key:
+    if settings.gemini_api_key:
+        headers["x-goog-api-key"] = settings.gemini_api_key
+    else:
         # Vertex AI â€” need Bearer token
         import google.auth
         import google.auth.transport.requests
@@ -1018,7 +1017,10 @@ async def generate_render(
         )
     if req.project_id:
         await check_project_permission(req.project_id, user, db, required="editor")
-    render_model = req.model if req.model in _ALLOWED_MODELS else _GEMINI_RENDER_MODEL
+    default_model = _GEMINI_SMALL_IMAGE_MODEL if req.image_size == "512" else _GEMINI_RENDER_MODEL
+    render_model = req.model if req.model in _ALLOWED_MODELS else default_model
+    if render_model in NANO_BANANA_MODELS and req.image_size == "512":
+        raise HTTPException(400, "Nano Banana supports 1K, 2K or 4K output.")
     token_cost = _MODEL_TOKEN_COST.get(render_model, _DEFAULT_TOKEN_COST)
     reservation = await _reserve_render(db, user, req, render_model, token_cost, settings.render_global_daily_token_cap)
     try:
@@ -1033,9 +1035,9 @@ async def generate_render(
             if isinstance(exc, HTTPException) and isinstance(exc.detail, dict)
             else None
         )
-        if render_model != NANO_BANANA_MODEL or google_billing not in {"unknown", "produced"}:
+        if render_model not in NANO_BANANA_MODELS or google_billing not in {"unknown", "produced"}:
             await _refund_render(db, user, reservation)
-        if render_model == NANO_BANANA_MODEL and isinstance(exc, HTTPException) and isinstance(exc.detail, dict):
+        if render_model in NANO_BANANA_MODELS and isinstance(exc, HTTPException) and isinstance(exc.detail, dict):
             original = exc.detail.get("provider_image_base64")
             if original:
                 try:
@@ -1053,7 +1055,7 @@ async def generate_render(
                 except Exception:
                     await db.rollback()
                     logger.exception("Google image exists but original audit storage failed: %s", reservation.id)
-                await _preserve_google_original(db, req, original)
+                await _preserve_google_original(db, req, original, render_model)
         raise
     # An image exists: optional image polish or audit storage failure must not
     # trigger a refund or another paid generation.
@@ -1080,13 +1082,13 @@ async def generate_render(
     except Exception:
         await db.rollback()
         logger.exception("Render image produced but audit image storage failed: %s", reservation.id)
-    await _preserve_google_original(db, req, provider_original)
+    await _preserve_google_original(db, req, provider_original, render_model)
     return RenderResponse(
         image_base64=image_b64, seed=req.seed, model=render_model, provider_image_base64=provider_original
     )
 
 
-async def _preserve_google_original(db, req: RenderRequest, original: str | None):
+async def _preserve_google_original(db, req: RenderRequest, original: str | None, render_model: str):
     if not original or not req.project_id:
         return
     try:
@@ -1096,7 +1098,7 @@ async def _preserve_google_original(db, req: RenderRequest, original: str | None
             SaveRenderRequest(
                 image_base64=original,
                 prompt=req.prompt,
-                model=NANO_BANANA_MODEL,
+                model=render_model,
                 seed=req.seed,
             ),
             variant="provider_original",
@@ -1112,7 +1114,12 @@ async def _generate_render_image(req: RenderRequest, settings, render_model: str
         return await _generate_openai_render(req, settings, render_model)
     if not settings.gemini_api_key and not settings.vertex_ai_project:
         raise HTTPException(status_code=503, detail="Image generation is not configured.")
-    if render_model == NANO_BANANA_MODEL:
+    # Camera-aligned edits use Interactions. Text-only requests and Vertex
+    # projects retain generateContent, including its explicit aspect ratio.
+    use_interactions = (
+        render_model in NANO_BANANA_MODELS and bool(settings.gemini_api_key) and req.image_base64 is not None
+    )
+    if use_interactions:
         req, _ = _prepare_openai_inputs(req, None)
 
     # --- Build payload ---
@@ -1269,21 +1276,20 @@ async def _generate_render_image(req: RenderRequest, settings, render_model: str
     prompt_text = _finish_render_prompt(req, prompt_text)
     parts.append({"text": prompt_text})
 
-    if render_model == NANO_BANANA_MODEL:
+    if use_interactions:
         from app.services.nano_banana_image import (
             generate_nano_banana_image,
             NanoBananaProviderError,
         )
 
-        target_size = (1536, 1024)
-        if req.image_base64:
-            with Image.open(io.BytesIO(base64.b64decode(req.image_base64))) as source:
-                target_size = source.size
+        with Image.open(io.BytesIO(base64.b64decode(req.image_base64))) as source:
+            target_size = source.size
         frame_images = {value for value in (req.image_base64, req.semantic_guide_base64, req.mask_base64) if value}
         try:
             result = await generate_nano_banana_image(
                 settings.gemini_api_key,
                 parts,
+                model=render_model,
                 target_size=target_size,
                 same_camera_images=frame_images,
                 resolution=req.image_size or "2K",
@@ -1315,7 +1321,8 @@ async def _generate_render_image(req: RenderRequest, settings, render_model: str
 
     # Add image size for models that support higher resolution
     _HIRES_MODELS = {
-        "gemini-3.1-flash-image",
+        *NANO_BANANA_MODELS,
+        _GEMINI_SMALL_IMAGE_MODEL,
         "gemini-3.1-flash-image-preview",
         "gemini-3-pro-image-preview",
     }
@@ -1345,7 +1352,7 @@ async def _generate_render_image(req: RenderRequest, settings, render_model: str
 
     # Add thinking budget for complex scenes (only models that support it)
     _THINKING_MODELS = {
-        "gemini-3.1-flash-image",
+        _GEMINI_SMALL_IMAGE_MODEL,
         "gemini-3.1-flash-image-preview",
         "gemini-3-pro-image-preview",
     }
@@ -1370,7 +1377,7 @@ async def _generate_render_image(req: RenderRequest, settings, render_model: str
     auth_mode = "API key" if settings.gemini_api_key else "Vertex AI"
     logger.info(
         "Render request — model=%s, auth=%s, prompt_length=%d, has_mask=%s, " "imageSize=%s, aspectRatio=%s",
-        req.model or _GEMINI_RENDER_MODEL,
+        render_model,
         auth_mode,
         len(req.prompt),
         bool(req.mask_base64),
@@ -1381,7 +1388,7 @@ async def _generate_render_image(req: RenderRequest, settings, render_model: str
 
     # --- Call Gemini ---
     try:
-        url = _build_gemini_url(settings, model=req.model)
+        url = _build_gemini_url(settings, model=render_model)
         headers = _get_auth_headers(settings)
     except Exception as exc:
         logger.exception("Failed to prepare Gemini request: %s", exc)

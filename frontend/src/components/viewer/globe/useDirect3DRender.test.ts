@@ -329,15 +329,17 @@ describe('Direct 3D presentation adapter', () => {
     expect(prompt).toContain('never build a new surface for them');
   });
 
-  it('does not label a Google image with OpenAI quality', async () => {
-    const model = 'gemini-nano-banana-2.1';
+  it.each([
+    ['gemini-nano-banana-3', 'Nano Banana 3'],
+    ['gemini-nano-banana-2.1', 'Nano Banana 2.1'],
+  ] as const)('labels %s without OpenAI quality', async (model, label) => {
     vi.mocked(rendersApi.generateDirect3D).mockResolvedValue({ ...response, model });
     const { result } = renderHook(() => useDirect3DRender());
     const direct = await result.current.renderDirect3D(capture, {
       style: 'photorealistic', model, projectId: 'project-1', community3DClaims,
     });
     expect(direct.render.imageQuality).toBeUndefined();
-    expect(direct.render.providerLabel).toContain('Nano Banana 2.1');
+    expect(direct.render.providerLabel).toContain(label);
   });
 
   it.each(['photomontage', 'survey'])('keeps %s usable from a street camera without prescribing an aerial viewpoint', (style) => {
@@ -529,7 +531,7 @@ describe('Direct 3D presentation adapter', () => {
     })).rejects.toThrow('Unknown Direct 3D style');
     expect(rendersApi.generateDirect3D).not.toHaveBeenCalled();
   });
-  it.each(['gpt-image-2.5-sunburst', 'gpt-image-2.6-sunburst', 'gemini-nano-banana-2.1'] as const)('sends the project draft’s persisted %s engine to the mocked image request', async model => {
+  it.each(['gpt-image-2.5-sunburst', 'gpt-image-2.6-sunburst', 'gemini-nano-banana-3', 'gemini-nano-banana-2.1'] as const)('sends the project draft’s persisted %s engine to the mocked image request', async model => {
     sessionStorage.setItem('cityprompt:render-draft:project-1', JSON.stringify({ imageModel: model }));
     vi.mocked(rendersApi.imageModels).mockResolvedValue({default_model:'gpt-image-2.5-flare',models:[{id:model,available:true}]});
     const { result, unmount } = renderHook(() => ({choice:useImageModelChoice({projectId:'project-1'}), renderer:useDirect3DRender()}));

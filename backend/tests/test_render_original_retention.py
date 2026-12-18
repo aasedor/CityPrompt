@@ -15,7 +15,7 @@ from tests.test_direct_3d_render import _request, _fake_service_result, _png_b64
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gemini-nano-banana-2.1", "gpt-image-2.5-flare"])
+@pytest.mark.parametrize("model", ["gemini-nano-banana-3", "gemini-nano-banana-2.1", "gpt-image-2.5-flare"])
 @pytest.mark.parametrize("strategy", [None, "provider_full_scene"])
 @pytest.mark.parametrize("distinct", [False, True])
 async def test_gallery_retains_each_distinct_provider_original(monkeypatch, model, strategy, distinct):
@@ -59,13 +59,14 @@ async def test_gallery_retains_each_distinct_provider_original(monkeypatch, mode
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("outcome", ["accepted", "review_required"])
-async def test_interrupted_response_recovers_original_without_another_provider_call(monkeypatch, outcome):
+@pytest.mark.parametrize("model", ["gemini-nano-banana-3", "gemini-nano-banana-2.1"])
+async def test_interrupted_response_recovers_original_without_another_provider_call(monkeypatch, outcome, model):
     result = replace(
         _fake_service_result("unused-source"),
         outcome=outcome,
         provider_image_base64=_png_b64(Image.new("RGB", (4, 3), "blue")),
     )
-    evidence = {"result": asdict(result), "model": "gemini-nano-banana-2.1"}
+    evidence = {"result": asdict(result), "model": model}
     read = AsyncMock(side_effect=lambda attempt, part: evidence if part == "provider-result" else None)
     provider = AsyncMock(side_effect=AssertionError("Recovery must not repeat paid generation"))
     monkeypatch.setattr(jobs, "read_evidence", read)

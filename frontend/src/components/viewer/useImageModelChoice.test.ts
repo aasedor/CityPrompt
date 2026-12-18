@@ -26,15 +26,28 @@ it('clears stale account credit metadata immediately and ignores an earlier acco
   expect(hook.result.current.availability).toBeNull();
 });
 it('remembers an explicitly selected Google engine without changing the default engine',async()=>{
-  vi.mocked(rendersApi.imageModels).mockResolvedValue({default_model:'gpt-image-2',models:[{id:'gemini-nano-banana-2.1',available:true}]});
+  vi.mocked(rendersApi.imageModels).mockResolvedValue({default_model:'gpt-image-2',models:[{id:'gemini-nano-banana-3',available:true}]});
   const first=renderHook(()=>useImageModelChoice({projectId:'google'}));
   await waitFor(()=>expect(first.result.current.availability).not.toBeNull());
   expect(first.result.current.imageModel).toBe('gpt-image-2');
-  act(()=>first.result.current.setImageModel('gemini-nano-banana-2.1'));
+  act(()=>first.result.current.setImageModel('gemini-nano-banana-3'));
   first.unmount();
   const next=renderHook(()=>useImageModelChoice({projectId:'google'}));
-  expect(next.result.current.imageModel).toBe('gemini-nano-banana-2.1');
+  expect(next.result.current.imageModel).toBe('gemini-nano-banana-3');
   await waitFor(()=>expect(next.result.current.availability).not.toBeNull());
+});
+it('upgrades a Google draft when 3 is available without rewriting its stored settings', async () => {
+  const key = 'cityprompt:render-draft:google';
+  const draft = { imageModel: 'gemini-nano-banana-2.1', customPrompt: 'Keep the street trees' };
+  sessionStorage.setItem(key, JSON.stringify(draft));
+  vi.mocked(rendersApi.imageModels).mockResolvedValue({
+    default_model: 'gpt-image-2',
+    models: [{ id: 'gemini-nano-banana-2.1', available: true }, { id: 'gemini-nano-banana-3', available: true }],
+  });
+  const view = renderHook(() => useImageModelChoice({ projectId: 'google' }));
+  await waitFor(() => expect(view.result.current.availability).not.toBeNull());
+  expect(view.result.current.imageModel).toBe('gemini-nano-banana-3');
+  expect(JSON.parse(sessionStorage.getItem(key)!)).toEqual(draft);
 });
 it.each(['flux-klein', 'qwen-image'])('replaces a retired %s draft with the discovered default without submitting a render', async model => {
   sessionStorage.setItem('cityprompt:render-draft:retired', JSON.stringify({ imageModel: model, customPrompt: 'Keep the brick facade' }));

@@ -10,7 +10,7 @@ from app.core.image_models import (
     DEFAULT_OPENAI_IMAGE_MODEL,
     FLARE_IMAGE_MODEL,
     LEGACY_FLARE_IMAGE_MODEL,
-    NANO_BANANA_MODEL,
+    NANO_BANANA_MODELS,
     SUNBURST_IMAGE_MODEL,
     OPENAI_IMAGE_CREDIT_MULTIPLIERS,
 )
@@ -19,13 +19,13 @@ _cache: tuple[str, float, dict] | None = None
 _lock = asyncio.Lock()
 
 
-async def _google_availability(api_key: str) -> bool | None:
+async def _google_availability(api_key: str, model: str) -> bool | None:
     if not api_key:
         return False
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             response = await client.get(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{NANO_BANANA_MODEL}",
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}",
                 headers={"x-goog-api-key": api_key},
             )
             if response.status_code in {400, 401, 404}:
@@ -36,7 +36,7 @@ async def _google_availability(api_key: str) -> bool | None:
             ):
                 return False
             response.raise_for_status()
-            return True if response.json().get("name") == f"models/{NANO_BANANA_MODEL}" else None
+            return True if response.json().get("name") == f"models/{model}" else None
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         # Metadata permission need not equal image-generation permission.
         return None
@@ -63,7 +63,10 @@ async def get_image_model_availability(api_key: str, gemini_api_key: str = "") -
     async with _lock:
         if _cache and _cache[0] == key_id and _cache[1] > time.monotonic():
             return _cache[2]
-        available, google = await asyncio.gather(_openai_availability(api_key), _google_availability(gemini_api_key))
+        available, *google = await asyncio.gather(
+            _openai_availability(api_key),
+            *(_google_availability(gemini_api_key, model) for model in NANO_BANANA_MODELS),
+        )
         default_model = next(
             (
                 model
@@ -81,11 +84,11 @@ async def get_image_model_availability(api_key: str, gemini_api_key: str = "") -
                 }
                 for model in OPENAI_IMAGE_CREDIT_MULTIPLIERS
             ]
-            + [{"id": NANO_BANANA_MODEL, "available": google}],
+            + [{"id": model, "available": access} for model, access in zip(NANO_BANANA_MODELS, google)],
         }
         _cache = (
             key_id,
-            time.monotonic() + (300 if available is not None and google is not None else 30),
+            time.monotonic() + (300 if available is not None and None not in google else 30),
             result,
         )
         return result

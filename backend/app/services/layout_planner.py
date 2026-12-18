@@ -22,6 +22,7 @@ from shapely.ops import unary_union
 from shapely import minimum_rotated_rectangle
 
 from app.core.config import get_settings
+from app.core.image_models import NANO_BANANA_MODEL
 from app.services.master_plan_design_knowledge import build_site_preview_design_brief
 from app.services.site_engine import RealWorldSiteEngine
 from app.schemas.schemas import (
@@ -159,7 +160,7 @@ def _generate_civic_anchor_spaces(
 def _gemini_2d_image_model() -> str:
     """Return the configured Gemini model for AI 2D image previews."""
     model = str(getattr(settings, "gemini_2d_image_model", "") or "").strip()
-    return model or "gemini-3-pro-image-preview"
+    return model or NANO_BANANA_MODEL
 
 
 def _ensure_image_bytes(data: bytes) -> bytes:
@@ -3003,6 +3004,7 @@ Requirements:
             contents=prompt,
             config=genai.types.GenerateContentConfig(
                 response_modalities=["IMAGE", "TEXT"],
+                image_config={"image_size": "1K", "aspect_ratio": "1:1"} if model_name == NANO_BANANA_MODEL else None,
             ),
         )
 
@@ -3866,6 +3868,13 @@ OUTPUT RULES:
             contents=contents,
             config=genai.types.GenerateContentConfig(
                 response_modalities=["IMAGE", "TEXT"],
+                # The synthetic site guide is square. Let Google follow the
+                # source framing for a fallback map screenshot.
+                image_config=(
+                    {"image_size": "1K", "aspect_ratio": "1:1"}
+                    if model_name == NANO_BANANA_MODEL and geometry_guide_bytes
+                    else None
+                ),
             ),
         )
 

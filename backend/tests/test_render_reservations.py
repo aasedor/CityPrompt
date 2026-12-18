@@ -13,7 +13,8 @@ from app.api.v1 import render
 
 
 @pytest.mark.asyncio
-async def test_google_edit_preserves_original_before_optional_polish(monkeypatch, mock_db):
+@pytest.mark.parametrize("model", [None, "gemini-nano-banana-3", "gemini-nano-banana-2.1"])
+async def test_google_edit_preserves_original_before_optional_polish(monkeypatch, mock_db, model):
     account = user(100)
     monkeypatch.setattr(render, "get_settings", lambda: SimpleNamespace(render_global_daily_token_cap=0))
     monkeypatch.setattr(render, "check_project_permission", AsyncMock())
@@ -28,7 +29,7 @@ async def test_google_edit_preserves_original_before_optional_polish(monkeypatch
     monkeypatch.setattr(render, "persist_render_to_gallery", gallery)
     req = request().model_copy(
         update={
-            "model": "gemini-nano-banana-2.1",
+            "model": model,
             "post_process": True,
             "project_id": uuid.UUID(int=1),
         }
@@ -38,6 +39,8 @@ async def test_google_edit_preserves_original_before_optional_polish(monkeypatch
     assert result.provider_image_base64 == "original-2K"
     assert audit.call_args.args[5] == "original-2K"
     assert gallery.call_args.args[2].image_base64 == "original-2K"
+    assert result.model == (model or "gemini-nano-banana-3")
+    assert audit.call_args.args[2] == gallery.call_args.args[2].model == result.model
     assert gallery.call_args.kwargs["variant"] == "provider_original"
     assert account.render_credits == 75
 
@@ -54,7 +57,7 @@ async def test_google_unusable_image_is_recoverable_without_refund_or_retry(monk
     monkeypatch.setattr(render, "_generate_render_image", call)
     monkeypatch.setattr(render, "persist_render_to_gallery", gallery)
     monkeypatch.setattr(render, "_save_render_audit", audit)
-    req = request().model_copy(update={"model": "gemini-nano-banana-2.1", "project_id": uuid.UUID(int=1)})
+    req = request().model_copy(update={"model": "gemini-nano-banana-3", "project_id": uuid.UUID(int=1)})
     with pytest.raises(HTTPException):
         await render.generate_render(req, account, mock_db)
     call.assert_awaited_once()
@@ -75,6 +78,24 @@ def user(credits=13):
 
 def request():
     return render.RenderRequest(prompt="A complete neighborhood", model="gpt-image-2", post_process=False)
+
+
+@pytest.mark.asyncio
+async def test_512px_uses_flash_only_when_no_nano_banana_model_was_selected(monkeypatch, mock_db):
+    account = user(100)
+    monkeypatch.setattr(render, "get_settings", lambda: SimpleNamespace(render_global_daily_token_cap=0))
+    generate = AsyncMock(return_value="small-image")
+    monkeypatch.setattr(render, "_generate_render_image", generate)
+    monkeypatch.setattr(render, "_save_render_audit", AsyncMock())
+    req = render.RenderRequest(prompt="Small preview", image_size="512", post_process=False)
+    with pytest.raises(HTTPException) as exc:
+        await render.generate_render(req.model_copy(update={"model": "gemini-nano-banana-3"}), account, mock_db)
+    assert exc.value.status_code == 400
+    assert account.render_credits == 100
+    generate.assert_not_awaited()
+    result = await render.generate_render(req, account, mock_db)
+    assert result.model == generate.call_args.args[2] == "gemini-3.1-flash-image"
+    assert account.render_credits == 87
 
 
 @pytest.mark.asyncio
@@ -172,7 +193,8 @@ async def test_provider_failure_refunds_once(monkeypatch, mock_db):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("billing,expected", [("unproduced", 100), ("unknown", 75), ("produced", 75)])
-async def test_google_edit_refunds_only_a_confirmed_unproduced_call(monkeypatch, mock_db, billing, expected):
+@pytest.mark.parametrize("model", ["gemini-nano-banana-3", "gemini-nano-banana-2.1"])
+async def test_google_edit_refunds_only_a_confirmed_unproduced_call(monkeypatch, mock_db, billing, expected, model):
     account = user(100)
     monkeypatch.setattr(render, "get_settings", lambda: SimpleNamespace(render_global_daily_token_cap=0))
     monkeypatch.setattr(
@@ -182,7 +204,7 @@ async def test_google_edit_refunds_only_a_confirmed_unproduced_call(monkeypatch,
     )
     with pytest.raises(HTTPException):
         await render.generate_render(
-            request().model_copy(update={"model": "gemini-nano-banana-2.1"}),
+            request().model_copy(update={"model": model}),
             account,
             mock_db,
         )
