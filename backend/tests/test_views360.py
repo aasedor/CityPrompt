@@ -32,7 +32,7 @@ from app.services import (
     documentary_stitch as stitch,
     render_attempts as jobs,
 )
-from tests.test_render_attempts import isolated as queue_fixture, execute  # noqa: F401
+from tests.test_render_attempts import isolated as queue_fixture, execute, submit as submit_ordinary  # noqa: F401
 
 
 def image(edge, colour, fmt="JPEG"):
@@ -410,6 +410,50 @@ async def test_confirmed_render_is_paid_once_and_reopens_alongside_legacy(galler
         assert (await db.get(User, f.user.id)).render_credits == 1000 - CREDITS
         assert (await db.scalars(select(RenderAuditLog.tokens_spent))).one() == CREDITS
         assert (await db.get(Project, f.project.id)).metadata_["other_data"] == 123
+
+
+@pytest.mark.asyncio
+async def test_documentary_queue_without_changing_ordinary_render_routing(gallery, monkeypatch):
+    f = gallery
+    monkeypatch.setattr(api, "get_settings", lambda: f.settings)
+    f.settings.direct_3d_jobs_enabled = False
+    f.settings.documentary_360_api_queue_enabled = False
+    f.settings.documentary_360_tiles_enabled = True
+    f.info.update(context="wide-tiles-1", accepted_credits=CREDITS * 2)
+    assert not (await f.client.get(f.url + "/render-status")).json()["enabled"]
+    assert (await f.submit()).status_code == 503
+
+    f.settings.documentary_360_api_queue_enabled = True
+    f.settings.direct_3d_images_enabled = False
+    assert not (await f.client.get(f.url + "/render-status")).json()["enabled"]
+    assert (await f.submit()).status_code == 503
+    f.settings.direct_3d_images_enabled = True
+    assert (await f.client.get(f.url + "/render-status")).json()["enabled"]
+    assert not (await f.client.get("/render/direct-3d-attempts/capabilities")).json()["enabled"]
+    with pytest.raises(HTTPException) as exc:
+        await submit_ordinary(f)
+    assert exc.value.status_code == 503
+    assert (await f.submit()).status_code == 202
+    f.delivered.assert_awaited_once()
+    assert not f.calls
+    assert not f.settings.direct_3d_jobs_enabled
+
+
+def test_documentary_only_api_still_needs_a_production_credit_cap():
+    from app.core.config import get_settings
+
+    settings = get_settings().model_copy(
+        update=dict(
+            app_env="production",
+            classroom_release=False,
+            direct_3d_jobs_enabled=False,
+            documentary_360_api_queue_enabled=True,
+            direct_3d_images_enabled=True,
+            render_global_daily_token_cap=0,
+        )
+    )
+    with pytest.raises(ValueError, match="RENDER_GLOBAL_DAILY_TOKEN_CAP"):
+        settings._validate_render_queue()
 
 
 @pytest.mark.asyncio

@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
+from app.core.config import accepts_image_jobs, get_settings
 from app.core.database import get_db
 from app.core.security import check_project_permission, require_auth
 from app.models.models import Project, User
@@ -64,9 +64,7 @@ async def render_status(
         mode = "wide-overhead-1"
     edits, credits = quote(mode)
     return {
-        "enabled": bool(
-            settings.direct_3d_jobs_enabled and settings.direct_3d_images_enabled and settings.openai_api_key
-        ),
+        "enabled": bool(accepts_image_jobs(settings, documentary=True) and settings.openai_api_key),
         "credits": credits,
         "edits": edits,
         **({"context": mode} if mode else {}),
