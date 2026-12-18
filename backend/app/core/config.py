@@ -310,6 +310,9 @@ class Settings(BaseSettings):
     documentary_360_context_enabled: bool = False
     documentary_360_tiles_enabled: bool = True
     documentary_360_geography_enabled: bool = True
+    # API-only opt-in for deployments that keep ordinary Direct 3D synchronous.
+    # The worker still needs DIRECT_3D_JOBS_ENABLED, direct3d and maintenance beat.
+    documentary_360_api_queue_enabled: bool = False
     direct_3d_jobs_enabled: bool = False
     direct_3d_images_enabled: bool = True
     direct_3d_queue_name: str = Field(default="direct3d", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
@@ -318,6 +321,11 @@ class Settings(BaseSettings):
     direct_3d_queue_timeout_seconds: int = 900
     # Longer than the worker's 600-second hard limit. Running jobs never retry.
     direct_3d_recovery_seconds: int = 900
+
+    def accepts_image_jobs(self, *, documentary: bool = False) -> bool:
+        return self.direct_3d_images_enabled and (
+            self.direct_3d_jobs_enabled or (documentary and self.documentary_360_api_queue_enabled)
+        )
 
     @model_validator(mode="after")
     def _validate_render_queue(self) -> "Settings":
@@ -345,12 +353,7 @@ class Settings(BaseSettings):
             raise ValueError("DIRECT_3D_PROJECT_QUEUE_LIMIT exceeds the global queue")
         if self.direct_3d_recovery_seconds < 660 or self.direct_3d_queue_timeout_seconds < 60:
             raise ValueError("Image recovery must outlive the worker hard limit; queue expiry must be at least 60s")
-        if (
-            self.is_production
-            and self.direct_3d_jobs_enabled
-            and self.direct_3d_images_enabled
-            and self.render_global_daily_token_cap <= 0
-        ):
+        if self.is_production and self.accepts_image_jobs(documentary=True) and self.render_global_daily_token_cap <= 0:
             raise ValueError("Durable production images require a positive RENDER_GLOBAL_DAILY_TOKEN_CAP")
         return self
 

@@ -140,7 +140,7 @@ async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceR
             )
         await db.commit()
         return existing
-    if not settings.direct_3d_jobs_enabled or not settings.direct_3d_images_enabled:
+    if not settings.accepts_image_jobs(documentary=isinstance(req, DocumentaryRequest)):
         raise HTTPException(503, "AI image generation is paused. Exact 3D images remain available.")
     if not image_provider_key(settings, req.model):
         raise HTTPException(503, "Image generation is not configured")

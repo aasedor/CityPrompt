@@ -5717,7 +5717,7 @@ export function GlobeSitePlannerMap({
               }
             }}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-white px-3 py-2 text-sm font-bold text-slate-950 hover:bg-lime-100 disabled:opacity-50"
-            title={onExplore360 ? 'Explore your project in Documentary or Isometric and compare before and after' : 'Drop a pin to look around in live 3D for free'}>
+            title={onExplore360 ? 'Compare before and after with a Documentary 360° render' : 'Drop a pin to look around in live 3D for free'}>
             <MapPin size={18} aria-hidden="true" />{pinned ? 'Return to map' : viewMode === 'pin' ? 'Cancel 360° pin' : '360° view'}
           </button>
           <button type="button" data-tour="walk-btn"

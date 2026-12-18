@@ -64,9 +64,7 @@ async def render_status(
         mode = "wide-overhead-1"
     edits, credits = quote(mode)
     return {
-        "enabled": bool(
-            settings.direct_3d_jobs_enabled and settings.direct_3d_images_enabled and settings.openai_api_key
-        ),
+        "enabled": bool(settings.accepts_image_jobs(documentary=True) and settings.openai_api_key),
         "credits": credits,
         "edits": edits,
         **({"context": mode} if mode else {}),

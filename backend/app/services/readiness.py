@@ -51,7 +51,7 @@ async def images_ready():
     from app.tasks.worker import celery_app
 
     settings = get_settings()
-    if not settings.direct_3d_jobs_enabled or not settings.direct_3d_images_enabled:
+    if not settings.accepts_image_jobs(documentary=True):
         return "not_enabled"
     async with redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2) as client:
         if not await client.exists(maintenance_key()):
