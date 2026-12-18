@@ -1651,8 +1651,8 @@ export function ProjectViewPage() {
           </Suspense>}
         {!explore && !views360.selected && !showProjectRenders && (views360.job || views360.notice) &&
           <div className="absolute bottom-16 left-3 z-30 flex max-w-[92%] items-center gap-3 rounded-xl bg-slate-950 p-3 text-sm text-white shadow-lg">
-            {views360.job ? <><span role="status">360° · {views360.job.message} {views360.job.error?'':views360.job.progress+'%'}</span>
-              {views360.job.progress<96 && <button className="underline" onClick={views360.cancel}>{views360.job.error?'Dismiss':'Cancel'}</button>}</>
+            {views360.job ? <><span role="status">360° · {views360.job.message} {views360.job.progress == null ? '' : views360.job.progress+'%'}</span>
+              {(views360.job.canCancel || views360.job.error) && <button className="underline" onClick={views360.cancel}>{views360.job.error?'Dismiss':'Cancel'}</button>}</>
               : <><button className="text-lime-300" onClick={()=>views360.open(views360.notice!)}>360° ready · Open view</button>
               <button aria-label="Dismiss view notification" onClick={()=>views360.setNotice(undefined)}><X size={16}/></button></>}
           </div>}
@@ -2581,7 +2581,7 @@ function ProjectRendersTray({ views = [], job, onSelect360, renders, videos, ope
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {job && <div className="mb-2 rounded-lg bg-slate-900 p-3 text-xs text-white" role="status">360° · {job.message} {job.error?'':job.progress+'%'}</div>}
+        {job && <div className="mb-2 rounded-lg bg-slate-900 p-3 text-xs text-white" role="status">360° · {job.message} {job.progress == null ? '' : job.progress+'%'}</div>}
         {items.length === 0 && !job ? (
           <div className="flex min-h-36 flex-col items-center justify-center rounded-lg border border-dashed border-primary-950/[0.12] px-4 py-6 text-center">
             <Sparkles size={22} className="text-primary-950/25" />
@@ -2597,7 +2597,7 @@ function ProjectRendersTray({ views = [], job, onSelect360, renders, videos, ope
                 <img className="aspect-square w-full object-cover" src={resolveApiFileUrl(item.view.image_url)} alt=""/>
                 <span className="absolute left-2 top-2 rounded-full bg-lime-300 px-2 py-1 text-xs font-bold text-slate-950">360°</span>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 pt-7 text-xs capitalize">
-                  View {pinNumber(views,item.view)} · {item.view.style}
+                  View {pinNumber(views,item.view)} · {item.view.version !== 1 ? 'Documentary · AI' : item.view.style}
                   <span className="block text-[10px]">{new Date(item.created_at).toLocaleString()}</span>
                 </span>
               </button>

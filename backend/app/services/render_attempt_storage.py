@@ -8,11 +8,17 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from app.core.config import get_settings
+from app.schemas.documentary360 import COUNT as DOCUMENTARY_COUNT
 from app.services.render_provenance import canonical_json
 
 
+_PARTS = {"request", "source", "provider-result", "response", "provider-error"} | {
+    f"documentary-{index}" for index in range(DOCUMENTARY_COUNT)
+}
+
+
 def evidence_key(attempt, name: str) -> str:
-    if name not in {"request", "source", "provider-result", "response", "provider-error"}:
+    if name not in _PARTS:
         raise ValueError("Unknown image evidence part")
     return f"projects/{attempt.project_id}/render-attempts/{attempt.id}/{name}.json"
 

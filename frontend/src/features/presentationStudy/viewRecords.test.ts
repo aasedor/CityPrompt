@@ -94,5 +94,9 @@ describe('panorama geometry and comparison', () => {
     expect(unpack(bytes, Array(61).fill(2))).toHaveLength(61);
     expect(() => unpack(bytes, Array(61).fill(1))).toThrow('Incomplete');
     expect(() => unpack(bytes, [122])).toThrow('Incomplete');
+    const paid = new Blob([new Uint8Array(26)]);
+    expect(unpack(paid, Array(13).fill(2), 2)).toHaveLength(13);
+    expect(() => unpack(bytes, Array(61).fill(2), 2)).toThrow('Incomplete');
+    expect(() => unpack(paid, Array(13).fill(2), 1)).toThrow('Incomplete');
   });
 });

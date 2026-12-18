@@ -22,6 +22,7 @@ from app.models.models import RenderAuditLog, User
 from app.models.render_attempt import RenderAttempt
 from app.schemas.direct_3d_render import Direct3DRenderRequest, Direct3DRenderResponse
 from app.schemas.video_appearance import VideoAppearanceRequest
+from app.schemas.documentary360 import STYLE as DOCUMENTARY, DocumentaryRequest, quote as documentary_quote
 from app.services.render_attempt_storage import read_evidence, write_evidence
 from app.services.render_provenance import revision_sha256
 from app.services.render_trial import reserve_image_trial_slot
@@ -56,6 +57,9 @@ def describe_attempt(attempt):
 
 
 def _estimate_admission_tokens(req):
+    if isinstance(req, DocumentaryRequest):
+        req.validated_sources()
+        return documentary_quote(req.capture.context)[1]
     if isinstance(req, VideoAppearanceRequest):
         from app.services.video_appearance import GUIDE_CREDIT_COST
 
@@ -110,7 +114,7 @@ def _check_credit_admission(user, token_cost):
         )
 
 
-async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceRequest, key: str):
+async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceRequest | DocumentaryRequest, key: str):
     settings = get_settings()
     await check_project_permission(req.project_id, user, db, required="editor")
     user_id = user.id
@@ -118,6 +122,9 @@ async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceR
     # Retries of pre-Street View jobs must hash the same request as before rollout.
     if payload.get("street_view_context") is None:
         payload.pop("street_view_context", None)
+    # Keep pre-context Documentary retries byte-compatible with their original manifest.
+    if isinstance(req, DocumentaryRequest) and req.capture.context is None:
+        payload["capture"].pop("context", None)
     fingerprint = revision_sha256(payload)
     # Recover existing jobs without capture work or waiting for global admission.
     existing = await db.scalar(
@@ -194,17 +201,33 @@ async def submit_attempt(db, user, req: Direct3DRenderRequest | VideoAppearanceR
         style=req.style,
         created_at=now(),
     )
-    await reserve_image_trial_slot(db, req.project_id, user.id, key, fingerprint)
+    if isinstance(req, DocumentaryRequest):
+        from app.services.documentary360 import admit
+
+        if any(item.project_id == req.project_id and item.style == DOCUMENTARY for item in active):
+            raise HTTPException(409, "This project already has a 360° render in progress.")
+        await admit(db, attempt, req.capture.context)
+    else:
+        await reserve_image_trial_slot(db, req.project_id, user.id, key, fingerprint)
     await write_evidence(attempt, "request", payload)
     db.add(attempt)
     await db.commit()
     # Broker outages do not lose the request or make the client submit anew.
     # Beat re-delivers committed queued rows after connectivity returns.
-    await deliver_attempt(attempt.id)
+    await _deliver_queued(attempt.id, attempt.style)
     return attempt
 
 
-async def deliver_attempt(attempt_id):
+async def _deliver_queued(attempt_id, style):
+    if style == DOCUMENTARY:
+        # Allow four provider waves plus stitching. Maintenance waits at
+        # least 900 seconds before reconciling this longer task.
+        await deliver_attempt(attempt_id, soft_time_limit=735, time_limit=795)
+    else:
+        await deliver_attempt(attempt_id)
+
+
+async def deliver_attempt(attempt_id, **limits):
     import asyncio
     from app.tasks.direct_3d import render_direct_3d_attempt
 
@@ -214,6 +237,7 @@ async def deliver_attempt(attempt_id):
             args=[str(attempt_id)],
             queue=get_settings().direct_3d_queue_name,
             retry=False,
+            **limits,
         )
     except Exception:
         logger.warning("Image %s is saved; broker delivery will be retried by maintenance", attempt_id)
@@ -282,7 +306,11 @@ async def execute_attempt(db, attempt_id):
         payload = await read_evidence(attempt, "request")
         if payload is None or revision_sha256(payload) != attempt.request_sha256:
             raise HTTPException(409, "The saved image request could not be verified. No image was generated.")
-        if payload.get("purpose") == "video_appearance":
+        if attempt.style == DOCUMENTARY:
+            from app.services.documentary360 import run_documentary
+
+            await run_documentary(DocumentaryRequest.model_validate(payload), user, db, attempt=attempt)
+        elif payload.get("purpose") == "video_appearance":
             from app.services.video_appearance import run_appearance_render
 
             req = VideoAppearanceRequest.model_validate(payload)
@@ -314,7 +342,9 @@ async def reconcile_attempt(db, attempt_id, *, error=None):
     if not attempt or attempt.status != "running":
         await db.commit()
         return
-    result = await recover_result(attempt)
+    # Documentary publication and completion commit atomically. Partial
+    # per-direction evidence is never a deliverable panorama.
+    result = None if attempt.style == DOCUMENTARY else await recover_result(attempt)
     if result:
         attempt.status, attempt.error, attempt.finished_at = "completed", None, now()
         await db.commit()
@@ -322,7 +352,7 @@ async def reconcile_attempt(db, attempt_id, *, error=None):
     detail = error.detail if isinstance(error, HTTPException) else None
     reservation = await db.get(RenderAuditLog, attempt.audit_id) if attempt.audit_id else None
     if reservation and reservation.student_refunded_at is None:
-        provider_error = await read_evidence(attempt, "provider-error")
+        provider_error = None if attempt.style == DOCUMENTARY else await read_evidence(attempt, "provider-error")
         if provider_error and provider_error.get("billing_status") == "produced":
             detail = {
                 "code": "direct_3d_billed_safety_rejection",
@@ -396,6 +426,7 @@ async def maintain_attempts(db):
     )
     await db.commit()
     cutoff = now() - timedelta(seconds=settings.direct_3d_recovery_seconds)
+    documentary_cutoff = now() - timedelta(seconds=max(900, settings.direct_3d_recovery_seconds))
     stale = list(
         (
             await db.scalars(
@@ -403,6 +434,7 @@ async def maintain_attempts(db):
                 .where(
                     RenderAttempt.status == "running",
                     RenderAttempt.started_at < cutoff,
+                    (RenderAttempt.style != DOCUMENTARY) | (RenderAttempt.started_at < documentary_cutoff),
                 )
                 .limit(64)
             )
@@ -415,7 +447,11 @@ async def maintain_attempts(db):
         except Exception:
             await db.rollback()
             logger.exception("Recovery pending for image %s", attempt_id)
-    queued = list((await db.scalars(select(RenderAttempt.id).where(RenderAttempt.status == "queued").limit(64))).all())
+    queued = (
+        await db.execute(
+            select(RenderAttempt.id, RenderAttempt.style).where(RenderAttempt.status == "queued").limit(64)
+        )
+    ).all()
     await db.commit()
-    for attempt_id in queued:
-        await deliver_attempt(attempt_id)
+    for attempt_id, style in queued:
+        await _deliver_queued(attempt_id, style)

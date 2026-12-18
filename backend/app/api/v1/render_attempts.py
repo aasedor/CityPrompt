@@ -15,6 +15,7 @@ from app.models.models import User
 from app.models.render_attempt import RenderAttempt
 from app.schemas.direct_3d_render import Direct3DRenderRequest
 from app.schemas.video_appearance import VideoAppearanceRequest
+from app.schemas.documentary360 import STYLE as DOCUMENTARY
 from app.services.render_attempt_storage import read_evidence
 from app.services.render_attempts import authorized_attempt, describe_attempt, recover_result, submit_attempt
 
@@ -64,7 +65,7 @@ async def recent(
                 (
                     RenderAttempt.style == "video-appearance"
                     if purpose == "video_appearance"
-                    else RenderAttempt.style != "video-appearance"
+                    else RenderAttempt.style.notin_(("video-appearance", DOCUMENTARY))
                 ),
             )
             .order_by(RenderAttempt.created_at.desc())
@@ -82,6 +83,8 @@ async def status(attempt_id: UUID, user: User = Depends(require_auth), db: Async
 @router.get("/direct-3d-attempts/{attempt_id}/result")
 async def result(attempt_id: UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
     attempt = await authorized_attempt(db, user, attempt_id)
+    if attempt.style == DOCUMENTARY:
+        raise HTTPException(409, "Open the 360° view in Project Renders.")
     if attempt.status != "completed":
         raise HTTPException(409, "This image is not ready yet. Check the saved attempt again.")
     response = await recover_result(attempt)

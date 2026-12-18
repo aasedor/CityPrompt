@@ -51,6 +51,9 @@ export const test = base.extend<CityPromptFixtures>({
       });
     });
     await page.route('**/api/v1/projects/*/views360', route => route.fulfill({ json: [] }));
+    await page.route('**/api/v1/projects/*/views360/render-status', route =>
+      route.fulfill({ json: { enabled: true, credits: 312, edits: 12, latest: null } }),
+    );
     await page.route('**/api/v1/projects/*/versions', route =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 201, json: { id: 'daily-version', kind: 'auto' } })

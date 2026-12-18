@@ -3,25 +3,49 @@ import { api } from '@/services/api';
 
 export type ViewStyle = 'documentary' | 'isometric';
 export type Pin = { longitude: number; latitude: number };
-export type Capture360 = Pin & {
-  version: 1;
+type Location360 = Pin & {
   elevation: number;
   altitude: number;
   bearing: number;
   span: number;
   design: string;
   attribution: string;
-  style: ViewStyle;
   sizes: number[];
 };
-export type Saved360 = Capture360 & { id: string; created_at: string; image_url: string; frames_url: string };
-export type Job360 = Pin & {
+export type Capture360 = Location360 & {
+  version: 3;
+  style: 'documentary';
+  source_fov: 104;
+  context?: 'wide-overhead-1' | 'wide-tiles-1';
+  accepted_credits: number;
+};
+export type Saved360 = Location360 & {
+  context?: Capture360['context'];
   id: string;
-  style: ViewStyle;
   created_at: string;
-  progress: number;
+  image_url: string;
+  frames_url: string;
+} & ({ version: 1; style: ViewStyle } | { version: 2 | 3; style: 'documentary'; model: string });
+export type Attempt360 = {
+  id: string;
+  idempotency_key: string;
+  status: 'queued' | 'running' | 'completed' | 'unknown' | 'failed';
+  error?: { message?: string } | null;
+};
+export type RenderStatus = {
+  geography?: boolean;
+  context?: Capture360['context'];
+  enabled: boolean;
+  credits: number;
+  edits: number;
+  latest: Attempt360 | null;
+};
+export type Job360 = {
+  pin?: Pin;
+  progress?: number;
   message: string;
   error?: boolean;
+  canCancel?: boolean;
 };
 export const ORBIT_STEPS = 24;
 export const FACE_COUNT = 6;
@@ -89,7 +113,7 @@ export async function fingerprint(value: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
-export async function save360(
+export async function submit360(
   projectId: string,
   id: string,
   capture: Capture360,
@@ -100,18 +124,18 @@ export async function save360(
   form.append('manifest', JSON.stringify(capture));
   form.append('frames', new Blob(frames, { type: 'application/octet-stream' }), 'frames.bin');
   return (
-    await api.put<Saved360>(PROJECT_VIEWS(projectId) + '/' + id, form, {
+    await api.put<Attempt360>(PROJECT_VIEWS(projectId) + '/' + id, form, {
       signal,
       timeout: 120000,
       headers: { 'Content-Type': 'multipart/form-data' },
     })
   ).data;
 }
-export function unpack(blob: Blob, sizes: number[]) {
+export function unpack(blob: Blob, sizes: number[], version: Saved360['version'] = 1) {
   if (
-    sizes.length !== 1 + (FACE_COUNT + ORBIT_STEPS) * 2 ||
+    sizes.length !== 1 + (FACE_COUNT + (version === 1 ? ORBIT_STEPS : 0)) * 2 ||
     sizes.reduce((a, b) => a + b, 0) !== blob.size ||
-    sizes.some((n) => n <= 0)
+    sizes.some((n) => !Number.isSafeInteger(n) || n <= 0)
   )
     throw Error('Incomplete 360° view');
   let offset = 0;

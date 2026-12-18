@@ -23,6 +23,7 @@ export function renderPhases(
   tiles: T.Object3D | null,
   compare: boolean,
   draw: (existing: boolean) => void,
+  withoutDesign?: () => void,
 ) {
   const hidden: T.Object3D[] = [],
     proposal: T.Object3D[] = [];
@@ -38,11 +39,30 @@ export function renderPhases(
     draw(false);
     if (compare) {
       for (const o of proposal) o.visible = false;
+      // Keep the same tile clipping while measuring the visible proposal.
+      // Unmasking the site here would misclassify removed context as design.
+      withoutDesign?.();
       withUnmaskedSpatialTiles(tiles, () => draw(true));
     }
   } finally {
     for (const o of [...hidden, ...proposal]) o.visible = true;
     scene.fog = previousFog;
+  }
+}
+
+// Compare uncompressed pixels from synchronous draws. This respects depth,
+// cutouts and transparent surfaces and avoids JPEG ringing around silhouettes.
+export function packVisibleDesign(
+  design: Uint8ClampedArray,
+  context: Uint8ClampedArray,
+  mask: Uint8Array,
+) {
+  if (design.length !== context.length || mask.length * 32 !== design.length)
+    throw Error('Invalid 360° visibility mask dimensions.');
+  mask.fill(0);
+  for (let p = 0, j = 0; j < design.length; p++, j += 4) {
+    if (design[j] !== context[j] || design[j + 1] !== context[j + 1] || design[j + 2] !== context[j + 2])
+      mask[p >> 3] |= 128 >> (p & 7);
   }
 }
 
@@ -147,7 +167,11 @@ export function createIsometricScene(
     }
   }
 
-  type CaptureOptions = { pose?: (camera: T.PerspectiveCamera) => void; exact?: boolean };
+  type CaptureOptions = {
+    pose?: (camera: T.PerspectiveCamera) => void;
+    exact?: boolean;
+    designMask?: Uint8Array;
+  };
   function prepare(view: View, size: Size, options?: CaptureOptions) {
     const next = view.documentary ? photo : iso;
     if (registered && camera !== next) tiles?.deleteCamera(camera);
@@ -183,25 +207,38 @@ export function createIsometricScene(
     uniforms.metres.value = view.width / w;
     uniforms.pixel.value.set(1 / w, 1 / h);
     uniforms.documentary.value = view.documentary;
-    isolated(() =>
-      renderPhases(scene, tiles?.group ?? null, compare, (existing) => {
-        const index = existing ? 1 : 0,
-          target = targets[index],
-          canvas = canvases[index];
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
+    function renderPixels(index: number) {
+      const target = targets[index];
+      target.setSize(w, h);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      bind(index);
+      renderer.setRenderTarget(output);
+      renderer.render(post, screen);
+      renderer.readRenderTargetPixels(output, 0, 0, w, h, new Uint8Array(frameImage.data.buffer));
+    }
+
+    const mask = options?.designMask;
+    let proposal: Uint8ClampedArray;
+    const draw = (existing: boolean) => {
+      const index = existing ? 1 : 0;
+      const canvas = canvases[index];
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      renderPixels(index);
+      if (mask && !existing) proposal = frameImage.data.slice();
+      contexts[index]!.putImageData(frameImage, 0, 0);
+    };
+    const withoutDesign = mask
+      ? () => {
+          // Reuse the second target before drawing the independent existing map.
+          renderPixels(1);
+          packVisibleDesign(proposal, frameImage.data, mask);
         }
-        target.setSize(w, h);
-        renderer.setRenderTarget(target);
-        renderer.render(scene, camera);
-        bind(index);
-        renderer.setRenderTarget(output);
-        renderer.render(post, screen);
-        renderer.readRenderTargetPixels(output, 0, 0, w, h, new Uint8Array(frameImage.data.buffer));
-        contexts[index]!.putImageData(frameImage, 0, 0);
-      }),
-    );
+      : undefined;
+    isolated(() => renderPhases(scene, tiles?.group ?? null, compare, draw, withoutDesign));
   }
 
   function heightAt(p: Point, size: Size, existing: boolean) {
