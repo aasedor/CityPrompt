@@ -322,11 +322,6 @@ class Settings(BaseSettings):
     # Longer than the worker's 600-second hard limit. Running jobs never retry.
     direct_3d_recovery_seconds: int = 900
 
-    def accepts_image_jobs(self, *, documentary: bool = False) -> bool:
-        return self.direct_3d_images_enabled and (
-            self.direct_3d_jobs_enabled or (documentary and self.documentary_360_api_queue_enabled)
-        )
-
     @model_validator(mode="after")
     def _validate_render_queue(self) -> "Settings":
         if (self.studio_pilot_users or self.studio_astra_enabled) and not self.classroom_release:
@@ -353,7 +348,11 @@ class Settings(BaseSettings):
             raise ValueError("DIRECT_3D_PROJECT_QUEUE_LIMIT exceeds the global queue")
         if self.direct_3d_recovery_seconds < 660 or self.direct_3d_queue_timeout_seconds < 60:
             raise ValueError("Image recovery must outlive the worker hard limit; queue expiry must be at least 60s")
-        if self.is_production and self.accepts_image_jobs(documentary=True) and self.render_global_daily_token_cap <= 0:
+        if (
+            self.is_production
+            and accepts_image_jobs(self, documentary=True)
+            and self.render_global_daily_token_cap <= 0
+        ):
             raise ValueError("Durable production images require a positive RENDER_GLOBAL_DAILY_TOKEN_CAP")
         return self
 
@@ -420,6 +419,12 @@ class Settings(BaseSettings):
             raise ValueError("ALLOWED_ORIGINS must not include wildcard or localhost origins in production")
 
         return self
+
+
+def accepts_image_jobs(settings: Settings, *, documentary: bool = False) -> bool:
+    return settings.direct_3d_images_enabled and (
+        settings.direct_3d_jobs_enabled or (documentary and settings.documentary_360_api_queue_enabled)
+    )
 
 
 @lru_cache()

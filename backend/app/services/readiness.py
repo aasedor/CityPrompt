@@ -8,7 +8,7 @@ from pathlib import Path
 import redis.asyncio as redis
 from sqlalchemy import text
 
-from app.core.config import get_settings
+from app.core.config import accepts_image_jobs, get_settings
 from app.core.database import async_session_factory
 from app.services.classroom_acceptance import RECEIPT_SCHEMA, api_native_evidence, picker_binding_errors
 from app.services.native_street_registry import load_native_street_rows, native_street_roster
@@ -51,7 +51,7 @@ async def images_ready():
     from app.tasks.worker import celery_app
 
     settings = get_settings()
-    if not settings.accepts_image_jobs(documentary=True):
+    if not accepts_image_jobs(settings, documentary=True):
         return "not_enabled"
     async with redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2) as client:
         if not await client.exists(maintenance_key()):
