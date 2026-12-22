@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "Glass residential tower",
+  "style": "Glass residential tower",
+  "construction": "Conceptual envelope and modular structural bays",
+  "family": "tower",
+  "dimensions": {
+    "width": 20,
+    "depth": 16,
+    "storeys": 24,
+    "height": 74,
+    "entry": 0,
+    "floor": 3,
+    "chimney_top": 0
+  },
+  "bays": 7,
+  "doors": 1,
+  "entrance": "centre",
+  "glazing": "curtain",
+  "window_width": 1.4,
+  "window_fraction": 0.59,
+  "door_width": 1.5,
+  "party_walls": false,
+  "ground_use": "lobby",
+  "balcony": "projecting",
+  "bay_projection": 0,
+  "setback": 1.7,
+  "ornament": "plain",
+  "wall": "painted metal",
+  "trim": "concrete",
+  "side": "painted metal",
+  "roof_finish": "membrane",
+  "roof": "flat",
+  "skylight": false,
+  "evidence": [
+    {
+      "feature": "Dimensions and materials",
+      "basis": "inferred",
+      "source": "Offline test design, no photograph",
+      "confidence": "low"
+    }
+  ]
+}

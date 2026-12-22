@@ -1,0 +1,340 @@
+{
+  "$defs": {
+    "Dimensions": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "maximum": 60.0,
+          "minimum": 4.5,
+          "type": "number"
+        },
+        "depth": {
+          "maximum": 48.0,
+          "minimum": 6.0,
+          "type": "number"
+        },
+        "height": {
+          "maximum": 180.0,
+          "minimum": 3.0,
+          "type": "number"
+        },
+        "storeys": {
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "entry": {
+          "maximum": 2.8,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "floor": {
+          "maximum": 5.0,
+          "minimum": 2.45,
+          "type": "number"
+        },
+        "chimney_top": {
+          "maximum": 184.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "width",
+        "depth",
+        "height",
+        "storeys",
+        "entry",
+        "floor",
+        "chimney_top"
+      ],
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "feature": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "observed",
+            "written",
+            "inferred",
+            "user"
+          ],
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 160,
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature",
+        "basis",
+        "source",
+        "confidence"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+    },
+    "style": {
+      "maxLength": 90,
+      "minLength": 1,
+      "type": "string"
+    },
+    "construction": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+    },
+    "family": {
+      "enum": [
+        "house",
+        "rowhouse",
+        "apartment",
+        "shop",
+        "tower",
+        "landmark"
+      ],
+      "type": "string"
+    },
+    "dimensions": {
+      "$ref": "#/$defs/Dimensions"
+    },
+    "bays": {
+      "maximum": 18,
+      "minimum": 2,
+      "type": "integer"
+    },
+    "doors": {
+      "maximum": 4,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "entrance": {
+      "enum": [
+        "left",
+        "centre",
+        "right"
+      ],
+      "type": "string"
+    },
+    "glazing": {
+      "enum": [
+        "sash",
+        "casement",
+        "curtain"
+      ],
+      "type": "string"
+    },
+    "window_width": {
+      "maximum": 4.0,
+      "minimum": 0.55,
+      "type": "number"
+    },
+    "window_fraction": {
+      "maximum": 0.82,
+      "minimum": 0.38,
+      "type": "number"
+    },
+    "door_width": {
+      "maximum": 2.6,
+      "minimum": 0.92,
+      "type": "number"
+    },
+    "party_walls": {
+      "type": "boolean"
+    },
+    "ground_use": {
+      "enum": [
+        "residential",
+        "commercial",
+        "lobby"
+      ],
+      "type": "string"
+    },
+    "balcony": {
+      "enum": [
+        "none",
+        "projecting",
+        "recessed"
+      ],
+      "type": "string"
+    },
+    "bay_projection": {
+      "maximum": 1.4,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "setback": {
+      "maximum": 3.0,
+      "minimum": 0.0,
+      "type": "number"
+    },
+    "ornament": {
+      "enum": [
+        "plain",
+        "trim",
+        "italianate"
+      ],
+      "type": "string"
+    },
+    "wall": {
+      "enum": [
+        "red brick",
+        "brown brick",
+        "historic brick",
+        "sandstone",
+        "brownstone",
+        "limestone",
+        "concrete",
+        "stucco",
+        "wood siding",
+        "timber",
+        "painted metal",
+        "weathered metal",
+        "glass",
+        "membrane",
+        "shingles",
+        "clay tiles"
+      ],
+      "type": "string"
+    },
+    "trim": {
+      "enum": [
+        "red brick",
+        "brown brick",
+        "historic brick",
+        "sandstone",
+        "brownstone",
+        "limestone",
+        "concrete",
+        "stucco",
+        "wood siding",
+        "timber",
+        "painted metal",
+        "weathered metal",
+        "glass",
+        "membrane",
+        "shingles",
+        "clay tiles"
+      ],
+      "type": "string"
+    },
+    "side": {
+      "enum": [
+        "red brick",
+        "brown brick",
+        "historic brick",
+        "sandstone",
+        "brownstone",
+        "limestone",
+        "concrete",
+        "stucco",
+        "wood siding",
+        "timber",
+        "painted metal",
+        "weathered metal",
+        "glass",
+        "membrane",
+        "shingles",
+        "clay tiles"
+      ],
+      "type": "string"
+    },
+    "roof_finish": {
+      "enum": [
+        "red brick",
+        "brown brick",
+        "historic brick",
+        "sandstone",
+        "brownstone",
+        "limestone",
+        "concrete",
+        "stucco",
+        "wood siding",
+        "timber",
+        "painted metal",
+        "weathered metal",
+        "glass",
+        "membrane",
+        "shingles",
+        "clay tiles"
+      ],
+      "type": "string"
+    },
+    "roof": {
+      "enum": [
+        "flat",
+        "gable",
+        "hip"
+      ],
+      "type": "string"
+    },
+    "skylight": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "maxItems": 28,
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "style",
+    "construction",
+    "family",
+    "dimensions",
+    "bays",
+    "doors",
+    "entrance",
+    "glazing",
+    "window_width",
+    "window_fraction",
+    "door_width",
+    "party_walls",
+    "ground_use",
+    "balcony",
+    "bay_projection",
+    "setback",
+    "ornament",
+    "wall",
+    "trim",
+    "side",
+    "roof_finish",
+    "roof",
+    "skylight",
+    "evidence"
+  ],
+  "type": "object"
+}

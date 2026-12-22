@@ -42,15 +42,18 @@ class HostedAssetsTests(unittest.TestCase):
 
     def test_only_explicit_editor_switches_reach_the_hosted_build(self):
         required = {"VITE_GOOGLE_MAPS_API_KEY": "restricted", "VITE_API_URL": "https://api.example.org"}
-        switches = ("VITE_SHADOW_STUDY", "VITE_BEFORE_AFTER", "VITE_DESIGN_CREATOR", "VITE_PLAN_COMPLIANCE")
+        switches = ("VITE_SHADOW_STUDY", "VITE_BEFORE_AFTER", "VITE_DESIGN_CREATOR",
+                    "VITE_ASTRA_BUILDING_GENERATOR", "VITE_PLAN_COMPLIANCE")
         for state in (None, "0", "1"):
-            source = {**required, "VITE_CONTEXT_PILOT": "true", "STUDIO_ASTRA_ENABLED": "true"}
+            source = {**required, "VITE_CONTEXT_PILOT": "true", "STUDIO_ASTRA_ENABLED": "true",
+                      "ASTRA_BUILDING_ENABLED": "1"}
             if state is not None:
                 source.update(dict.fromkeys(switches, state))
             env = browser_environment(source, Path("env"), Path("public"))
             for key in switches:
                 self.assertEqual(env.get(key, "0"), state or "0")
             self.assertNotIn("STUDIO_ASTRA_ENABLED", env)
+            self.assertNotIn("ASTRA_BUILDING_ENABLED", env)
             self.assertNotIn("VITE_CONTEXT_PILOT", env)
         for key in switches:
             with self.assertRaisesRegex(ValueError, key):

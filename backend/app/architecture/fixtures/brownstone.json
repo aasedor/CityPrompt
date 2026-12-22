@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "Brooklyn • Italianate row house",
+  "style": "Brooklyn Italianate, circa 1860s",
+  "construction": "Brick party walls and carved brown sandstone street elevation",
+  "family": "rowhouse",
+  "dimensions": {
+    "width": 6.096,
+    "depth": 13.716,
+    "height": 12.5,
+    "storeys": 4,
+    "entry": 2.1,
+    "floor": 3.25,
+    "chimney_top": 13.9
+  },
+  "bays": 3,
+  "doors": 1,
+  "entrance": "left",
+  "glazing": "sash",
+  "window_width": 1.1,
+  "window_fraction": 0.658,
+  "door_width": 1.5,
+  "party_walls": true,
+  "ground_use": "residential",
+  "balcony": "none",
+  "bay_projection": 0,
+  "setback": 0,
+  "ornament": "italianate",
+  "wall": "brownstone",
+  "trim": "sandstone",
+  "side": "historic brick",
+  "roof_finish": "membrane",
+  "roof": "flat",
+  "skylight": true,
+  "evidence": [
+    {
+      "feature": "Body dimensions, levels, entrance, chimney height and style",
+      "basis": "user",
+      "source": "Brooklyn brownstone benchmark",
+      "confidence": "high"
+    },
+    {
+      "feature": "Rear openings, party walls, skylight, ornament profiles and bay spacing",
+      "basis": "inferred",
+      "source": "Architectural interpretation of the requested period",
+      "confidence": "low"
+    }
+  ]
+}

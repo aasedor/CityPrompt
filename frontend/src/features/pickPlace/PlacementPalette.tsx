@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store';
 import { isSpecialistStreet } from '@/components/viewer/globe/specialistStreetProgram';
 import { localStreetChoices, localStreetTrials } from './LocalStreetTrials';
 import { customStreetPresets } from './customStreetPresets';
@@ -20,6 +21,8 @@ import { CatalogueFacetControls } from './CatalogueFacetControls';
 import { choiceMatchesFacets, type CatalogueFacets } from './catalogueFacets';
 
 const DesignCreator = lazy(() => import('../designCreator/DesignCreator').then(module=>({default:module.DesignCreator})));
+const ArchitectureGenerator = lazy(() => import('../designCreator/ArchitectureGenerator'));
+const ArchitectureStatus = lazy(() => import('../designCreator/ArchitectureStatus').then(m=>({default:m.ArchitectureStatus})));
 const CustomSectionEditor = lazy(() => import('./CustomSectionEditor').then(module => ({ default: module.CustomSectionEditor })));
 
 const sections = [
@@ -53,6 +56,11 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
   const [customOpen, setCustomOpen] = useState(false);
   const [importOpen,setImportOpen] = useState(false);
   const [creating,create]=useState<'building'|'park'|null>(null);
+  const [architectureOpen, setArchitectureOpen] = useState(false);
+  const [watch, setWatch] = useState<{project:string;account?:string;id:string}>();
+  const student=useAuthStore(state=>state.user?.id);
+  const canGenerate=useAuthStore(state=>state.user?.role==='admin' || state.user?.role==='cofounder')
+    && import.meta.env.VITE_ASTRA_BUILDING_GENERATOR==='1';
   const enabled=import.meta.env.VITE_DESIGN_CREATOR==='1' && Boolean(projectId && onPickGenerated && onPickPark);
   const launch=(kind:'building'|'park')=>{setOpen(false);create(kind);onBrowseChange?.(true);};
   const [expanded, setExpanded] = useState(false);
@@ -141,8 +149,20 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
           onApply={section => { setCustomOpen(false); close(); onCustomStreet(section); }} />
       </Suspense>
     )}
+    {canGenerate && !architectureOpen && projectId && watch?.project===projectId && student===watch.account && <Suspense fallback={null}>
+      <ArchitectureStatus projectId={projectId} id={watch.id} onOpen={()=>{setOpen(false);setArchitectureOpen(true);onBrowseChange?.(true);}}/>
+    </Suspense>}
+    {canGenerate && architectureOpen && projectId && onPickGenerated && <Suspense fallback={<p role="status">Opening generator…</p>}>
+      <ArchitectureGenerator key={projectId} projectId={projectId}
+        onWatch={id=>setWatch(id?{id,account:student,project:projectId}:undefined)}
+        onClose={() => { setArchitectureOpen(false); close(); }}
+        onPlace={model => { setArchitectureOpen(false); close(); onPickGenerated(model); }}/>
+    </Suspense>}
     {open && <StudioDialog title="Community catalogue" onClose={close} layout="catalogue" expanded={expanded} onToggleExpand={() => setExpanded(value => !value)}>
       <div className="h-full min-h-0 space-y-3 overflow-y-auto overscroll-contain text-slate-900">
+        {canGenerate && section === 'building' && projectId && onPickGenerated &&
+          <button type="button" aria-haspopup="dialog" className="min-h-11 rounded-lg border-2 border-slate-950 bg-[#c9ff3d] px-4 text-sm font-bold"
+            onClick={() => { setOpen(false); setArchitectureOpen(true); }}>Generate Building</button>}
         <div className="shrink-0 space-y-3">
           <label className="flex items-center gap-2 text-sm font-semibold">Collection
             <select aria-label="Catalogue collection" value={collection} className={filterStyle}

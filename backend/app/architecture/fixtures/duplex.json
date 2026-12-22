@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "Calgary infill duplex",
+  "style": "Calgary infill duplex",
+  "construction": "Conceptual envelope and modular structural bays",
+  "family": "house",
+  "dimensions": {
+    "width": 10.8,
+    "depth": 15.8,
+    "storeys": 2,
+    "height": 6.35,
+    "entry": 0,
+    "floor": 3,
+    "chimney_top": 0
+  },
+  "bays": 4,
+  "doors": 2,
+  "entrance": "centre",
+  "glazing": "casement",
+  "window_width": 1.4,
+  "window_fraction": 0.59,
+  "door_width": 1.5,
+  "party_walls": false,
+  "ground_use": "residential",
+  "balcony": "none",
+  "bay_projection": 0.62,
+  "setback": 0,
+  "ornament": "trim",
+  "wall": "stucco",
+  "trim": "wood siding",
+  "side": "brown brick",
+  "roof_finish": "shingles",
+  "roof": "gable",
+  "skylight": false,
+  "evidence": [
+    {
+      "feature": "Dimensions and materials",
+      "basis": "inferred",
+      "source": "Offline test design, no photograph",
+      "confidence": "low"
+    }
+  ]
+}

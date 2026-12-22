@@ -182,7 +182,8 @@ def browser_environment(source: dict, env_dir: Path, public: Path) -> dict:
         if source.get(key):
             env[key] = source[key]
     # These are browser controls only. Paid creator access remains server-authorized.
-    for key in ("VITE_SHADOW_STUDY", "VITE_BEFORE_AFTER", "VITE_PLAN_COMPLIANCE", "VITE_DESIGN_CREATOR"):
+    for key in ("VITE_SHADOW_STUDY", "VITE_BEFORE_AFTER", "VITE_PLAN_COMPLIANCE",
+                "VITE_DESIGN_CREATOR", "VITE_ASTRA_BUILDING_GENERATOR"):
         if key in source:
             if source[key] not in {"0", "1"}:
                 raise ValueError(f"{key} must be 0 or 1")

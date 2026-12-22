@@ -1,3 +1,14 @@
+# Build a separate, credential-free filesystem only for the opt-in Blender worker.
+FROM debian:trixie-slim AS architecture
+ARG ASTRA_WORKER_BLENDER=0
+COPY backend/app/architecture/worker/*.py /opt/architecture/
+RUN mkdir /sandbox && if [ "$ASTRA_WORKER_BLENDER" = 1 ]; then \
+    apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    blender python3-numpy libseccomp2 && \
+    cp -a /usr /etc /opt /bin /lib /lib64 /sandbox/ && \
+    mkdir -p /sandbox/dev /sandbox/tmp /sandbox/jobs && chmod 0711 /sandbox/jobs && \
+    touch /sandbox/dev/null && chmod 0666 /sandbox/dev/null; fi
+
 FROM python:3.11-slim
 
 # Build from the repository root. Runtime contracts retain their repository paths.
@@ -20,6 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY --from=architecture /sandbox/ /opt/cityprompt-blender/
 COPY backend/ .
 COPY seed/model-library/rlasm-architectural-clay/house-flex-pilot-v001.json /app/seed/model-library/rlasm-architectural-clay/house-flex-pilot-v001.json
 COPY frontend/src/data/localTowerStoreyPrograms.json /app/frontend/src/data/localTowerStoreyPrograms.json

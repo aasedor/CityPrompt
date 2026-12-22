@@ -2,7 +2,11 @@
 Celery worker configuration and task definitions.
 """
 
+import logging
+import os
+
 from celery import Celery
+from celery.signals import celeryd_after_setup
 
 from app.core.config import get_settings
 
@@ -37,6 +41,24 @@ celery_app.conf.update(
         else {}
     ),
 )
+
+# Add the opt-in queue to the existing worker without replacing its image/maintenance queues.
+if os.getenv("ASTRA_WORKER_BLENDER") == "1":
+    celery_app.conf.imports = (*celery_app.conf.imports, "app.architecture.jobs")
+
+    @celeryd_after_setup.connect
+    def add_architecture_queue(instance, **kwargs):
+        from app.architecture.jobs import QUEUE, probe
+
+        instance.app.amqp.queues.select_add(QUEUE)
+        # A failed startup check must leave the other image queues available.
+        # Every submission repeats this probe through the actual broker before a hold.
+        logger = logging.getLogger(__name__)
+        if probe.run():
+            logger.warning("Astra Blender isolation check passed on %s", QUEUE)
+        else:
+            logger.warning("Astra Blender unavailable on %s, admission will recheck", QUEUE)
+
 
 # Import tasks so they register with Celery
 import app.tasks.processing  # noqa: F401, E402
