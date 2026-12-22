@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "Courtyard fourplex",
+  "style": "Courtyard fourplex",
+  "construction": "Conceptual envelope and modular structural bays",
+  "family": "rowhouse",
+  "dimensions": {
+    "width": 19.2,
+    "depth": 11.8,
+    "storeys": 3,
+    "height": 9.3,
+    "entry": 0,
+    "floor": 3,
+    "chimney_top": 0
+  },
+  "bays": 8,
+  "doors": 4,
+  "entrance": "centre",
+  "glazing": "casement",
+  "window_width": 1.4,
+  "window_fraction": 0.59,
+  "door_width": 1.5,
+  "party_walls": false,
+  "ground_use": "residential",
+  "balcony": "projecting",
+  "bay_projection": 0,
+  "setback": 0,
+  "ornament": "plain",
+  "wall": "brown brick",
+  "trim": "limestone",
+  "side": "red brick",
+  "roof_finish": "shingles",
+  "roof": "hip",
+  "skylight": false,
+  "evidence": [
+    {
+      "feature": "Dimensions and materials",
+      "basis": "inferred",
+      "source": "Offline test design, no photograph",
+      "confidence": "low"
+    }
+  ]
+}

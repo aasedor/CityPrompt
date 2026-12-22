@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "Historic main street",
+  "style": "Historic main street",
+  "construction": "Conceptual envelope and modular structural bays",
+  "family": "shop",
+  "dimensions": {
+    "width": 12,
+    "depth": 16.7,
+    "storeys": 3,
+    "height": 10.7,
+    "entry": 0,
+    "floor": 3,
+    "chimney_top": 0
+  },
+  "bays": 5,
+  "doors": 1,
+  "entrance": "centre",
+  "glazing": "sash",
+  "window_width": 1.4,
+  "window_fraction": 0.59,
+  "door_width": 1.5,
+  "party_walls": true,
+  "ground_use": "commercial",
+  "balcony": "none",
+  "bay_projection": 0,
+  "setback": 0,
+  "ornament": "italianate",
+  "wall": "historic brick",
+  "trim": "limestone",
+  "side": "red brick",
+  "roof_finish": "membrane",
+  "roof": "flat",
+  "skylight": true,
+  "evidence": [
+    {
+      "feature": "Dimensions and materials",
+      "basis": "inferred",
+      "source": "Offline test design, no photograph",
+      "confidence": "low"
+    }
+  ]
+}

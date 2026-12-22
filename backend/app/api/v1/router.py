@@ -28,6 +28,7 @@ from app.api.v1 import (
     settings,
     files,
     model_library,
+    architecture,
     model_cache,
     master_plan_2d,
     render,
@@ -66,6 +67,7 @@ api_router.include_router(analytics.router, prefix="/analytics", tags=["Cofounde
 api_router.include_router(settings.router, prefix="/settings", tags=["Platform Settings"])
 api_router.include_router(files.router, prefix="/files", tags=["Files"])
 api_router.include_router(model_library.router, prefix="/model-library", tags=["Model Library"])
+api_router.include_router(architecture.router, prefix="/architecture", tags=["Architecture"])
 api_router.include_router(model_cache.router, prefix="/model-cache", tags=["Archetype Model Cache"])
 api_router.include_router(lego_assembly.router, prefix="/lego-assembly", tags=["LEGO Assembly Experiment"])
 

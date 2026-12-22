@@ -22,6 +22,21 @@ PUBLIC_DESIGN = "public_design"
 LOCK = 23_140_785_570_749
 
 
+CREDIT_UNITS = 50_000  # tenths of a USD microdollar
+
+
+def can_dispatch(remaining: int, max_input: int, max_output: int, tool_allowance: int = 0) -> bool:
+    """Budget all text, image, reasoning, search-content and cache-write tokens.
+
+    The caller supplies upper bounds including tool output and a separate fee
+    allowance for the tools themselves. No rounding until the single settlement.
+    """
+    bounds = (remaining, max_input, max_output, tool_allowance)
+    return all(type(n) is int and n >= 0 for n in bounds) and (
+        max_input <= 272_000 and max_input * 100 + max_output * 400 + tool_allowance <= remaining
+    )
+
+
 def enrolled(user):
     cohort = get_settings().studio_pilot_users
     return bool(cohort and user.id in cohort and user.role not in ("admin", "cofounder"))
@@ -99,7 +114,10 @@ async def finish_design(db, row):
     if row.operation == PUBLIC_DESIGN and row.status != "uncertain":
         account = await db.get(User, row.user_id, with_for_update=True, populate_existing=True)
         if account and (not account.credits_reset_at or account.credits_reset_at <= row.created_at):
-            charged = int(row.credits_used) if row.status in ("charged", "overrun") else 0
+            charged = 0
+            if row.status in ("charged", "overrun"):
+                # Rejected models count against the site budget only.
+                charged = int(row.metadata_.get("studio_student_credits", row.credits_used))
             account.render_credits += row.metadata_["maximum"] - charged
     await db.commit()
 

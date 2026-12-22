@@ -412,6 +412,8 @@
     "src/features/context/splatSpatialMask.ts",
     "src/features/context/surveyGround.ts",
     "src/features/context/useContextPresentation.ts",
+    "src/features/designCreator/ArchitectureGenerator.tsx",
+    "src/features/designCreator/ArchitectureStatus.tsx",
     "src/features/designCreator/CreatorProgress.tsx",
     "src/features/designCreator/DesignCreator.tsx",
     "src/features/designCreator/LandscapeControls.tsx",

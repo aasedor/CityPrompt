@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { useAuthStore } from '@/store';
 import { PlacementPalette } from './PlacementPalette';
 import * as catalogue from './canonicalCatalogue';
 import { PARKADE_BUILDING_ASSETS } from './assetRegistry';
@@ -182,5 +183,27 @@ describe('student asset browsing', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Cancel placement/ }));
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('administrator building pilot', () => {
+  it.each([
+    ['editor', '1', false],
+    ['admin', '0', false],
+    ['admin', '1', true],
+    ['cofounder', '1', true],
+  ] as const)('checks the role and switch for %s with %s', (role, flag, visible) => {
+    const original = useAuthStore.getState().user;
+    vi.stubEnv('VITE_ASTRA_BUILDING_GENERATOR', flag);
+    useAuthStore.setState({ user: { ...original, id: 'tester', role } as NonNullable<typeof original> });
+    try {
+      render(<PlacementPalette projectId="project" selected={null} onPick={vi.fn()} onPickCanonical={vi.fn()}
+        onPickGenerated={vi.fn()} onCancel={vi.fn()} status="ready" message="" onRetry={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Buildings' }));
+      expect(Boolean(screen.queryByRole('button', { name: 'Generate Building' }))).toBe(visible);
+    } finally {
+      useAuthStore.setState({ user: original });
+      vi.unstubAllEnvs();
+    }
   });
 });
