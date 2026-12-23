@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "status": "review",
+  "category": "Traffic calming",
+  "axes": "Y up, +Z front",
+  "dimension_order": [
+    "width",
+    "depth",
+    "height"
+  ],
+  "transforms": [
+    "translation",
+    "yaw"
+  ],
+  "models": [
+    {
+      "id": "hv-gate-kit-right",
+      "name": "TC · Keep right",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        1.765
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-right.glb",
+        "sha256": "78ee306e0a05c41c0b600fa6d00f5db2b0d7858290a80e1ab0e18b2dab3b4794",
+        "bytes": 179816
+      },
+      "thumbnail": {
+        "file": "assets/kit-right.png",
+        "sha256": "5b363ba2ecad6337a33a9afa38c5415f24c596d62b70904dc380ca96fdcdffb0",
+        "bytes": 37349
+      }
+    },
+    {
+      "id": "hv-gate-kit-right-pair",
+      "name": "TC · Keep right · both sides",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        1.765
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-right-pair.glb",
+        "sha256": "9318e27ebb4ac6a3a079414768e6a22819c8780b4bfbc8cb9b4dd1f20d083c4f",
+        "bytes": 186668
+      },
+      "thumbnail": {
+        "file": "assets/kit-right-pair.png",
+        "sha256": "fa360c30cc832ee78ae4131c068c648f036b07f2149bfd96d71d210328617201",
+        "bytes": 37549
+      }
+    },
+    {
+      "id": "hv-gate-kit-marker",
+      "name": "TC · Striped hazard marker",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        1.96
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-marker.glb",
+        "sha256": "70da4a11813c70f891e4ec845ba2c8af2468de354baa5770001e18a5f6876408",
+        "bytes": 150976
+      },
+      "thumbnail": {
+        "file": "assets/kit-marker.png",
+        "sha256": "34a9281039082eb9ddcadfef8cab7c1824d527351ff8a1852da08e72593ca712",
+        "bytes": 32963
+      }
+    },
+    {
+      "id": "hv-gate-kit-walk",
+      "name": "TC · Pedestrian crossing",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        3.379
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-walk.glb",
+        "sha256": "acc0d9aabd61ed664514bf7801bc3da05d5386af29100d97db1ac55b5a63c111",
+        "bytes": 192704
+      },
+      "thumbnail": {
+        "file": "assets/kit-walk.png",
+        "sha256": "068cc6e8556c2de0c38fcc58c3c64af614f49223bdf10b4eef5478835eee8023",
+        "bytes": 19755
+      }
+    },
+    {
+      "id": "hv-gate-kit-walk-right",
+      "name": "TC · Crossing both sides + keep right one side",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        3.28
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-walk-right.glb",
+        "sha256": "e0db4ae2e3de9ab506dd0751df6b2dfa4542cd235c2575478ffebc106de99dea",
+        "bytes": 246848
+      },
+      "thumbnail": {
+        "file": "assets/kit-walk-right.png",
+        "sha256": "991da840474d31dabf31b4a7f38b2b0f859ff9309d47d42a806c03812cfc0d2e",
+        "bytes": 24009
+      }
+    },
+    {
+      "id": "hv-gate-kit-walk-pair",
+      "name": "TC · Crossing + keep right · both sides",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        3.099
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-walk-pair.glb",
+        "sha256": "7cab4aa753725e1e268f4190909c84366eac89986b430175bf4c8b6d3ef8732c",
+        "bytes": 246360
+      },
+      "thumbnail": {
+        "file": "assets/kit-walk-pair.png",
+        "sha256": "4450b8783d3dc7e80ab2721c90dce2c76ed0afcbd52c1968f3063bae89982f7f",
+        "bytes": 25172
+      }
+    },
+    {
+      "id": "hv-gate-kit-yellow",
+      "name": "TC · Yellow delineator",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        1.2
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-yellow.glb",
+        "sha256": "5fad27ad8c46512f1fbdb5eee3b23868b4392575b11c1464660fdf568f4b7771",
+        "bytes": 142524
+      },
+      "thumbnail": {
+        "file": "assets/kit-yellow.png",
+        "sha256": "1819b959904d3ea915538ade4d5ca656116f6a040890873761fbe6fdecdbe398",
+        "bytes": 43110
+      }
+    },
+    {
+      "id": "hv-gate-kit-white",
+      "name": "TC · White delineator",
+      "dimensions_m": [
+        1.005523,
+        2.750826,
+        1.2
+      ],
+      "pivot": "pole axis",
+      "group": "curb assembly",
+      "model": {
+        "file": "assets/kit-white.glb",
+        "sha256": "380de895a0a95b5b5ea9f4c493c82e68d11930a84232ecd85f0c5e5d7fceee11",
+        "bytes": 142540
+      },
+      "thumbnail": {
+        "file": "assets/kit-white.png",
+        "sha256": "25bd6fdf75d5e01a21109e582ca3942ec69afa5dc0545a31b59ff29880dbde32",
+        "bytes": 43096
+      }
+    },
+    {
+      "id": "hv-wa-50",
+      "name": "WA-50 speed cushion warning",
+      "dimensions_m": [
+        1.074802,
+        0.155,
+        3.117401
+      ],
+      "pivot": "pole axis",
+      "group": "sign",
+      "model": {
+        "file": "assets/wa-50.glb",
+        "sha256": "49e3f08d7e4807ad0bae53b095c06d3815b73795cd443a2753aa919c53402a7f",
+        "bytes": 27740
+      },
+      "thumbnail": {
+        "file": "assets/wa-50.png",
+        "sha256": "bb2dd796f58e642599d4ea82def64a647dee3f557fb002a88378b5ea62ac2674",
+        "bytes": 10236
+      }
+    },
+    {
+      "id": "hv-maximum-40",
+      "name": "Maximum 40",
+      "dimensions_m": [
+        0.61,
+        0.155,
+        2.96
+      ],
+      "pivot": "pole axis",
+      "group": "sign",
+      "model": {
+        "file": "assets/maximum-40.glb",
+        "sha256": "c7a4e51e54739498f47f504ec4f2ced80648ac60b073ee2d2b1ae8d0ba0a16e2",
+        "bytes": 37800
+      },
+      "thumbnail": {
+        "file": "assets/maximum-40.png",
+        "sha256": "409479f8a551ec45293c5896c3816050ea5bae5863b6613d7ca816cccb532728",
+        "bytes": 10863
+      }
+    },
+    {
+      "id": "hv-speed-cushion",
+      "name": "Marked speed cushion",
+      "dimensions_m": [
+        1.821669,
+        2.134439,
+        0.077
+      ],
+      "pivot": "footprint centre",
+      "group": "roadway",
+      "model": {
+        "file": "assets/speed-cushion.glb",
+        "sha256": "d762e68d6992f779b1d1b2d3f88412d72e7e8fc05a5f14496b29bf3bcf5f7b96",
+        "bytes": 525708
+      },
+      "thumbnail": {
+        "file": "assets/speed-cushion.png",
+        "sha256": "44d38598125d3c79cba37e5572fa7286aac1bbff0aa9e06ad3859b4f6071abbf",
+        "bytes": 88285
+      }
+    }
+  ]
+}
