@@ -65,6 +65,18 @@ export function atStation(site: Station, mode: TourMode, split: number): Pose {
   return pose;
 }
 
+// A shared location or aerial link still opens the requested comparison.
+// Bare links and mail tracking parameters lead to the corridor map.
+export function hasDestination(cameras: Station[], search: string) {
+  const q = new URLSearchParams(search);
+  return q.get('mode') === 'render' || cameras.some(c => c.k === q.get('camera'));
+}
+
+export function primaryCamera(cameras: Station[], sheet: number) {
+  // The Boulevard sheet also covers the Bay, which comes first in the camera menu.
+  return cameras.find(c => c.sheet === sheet && c.k === 'boulevard') ?? cameras.find(c => c.sheet === sheet)!;
+}
+
 export function openTour(cameras: Station[], search: string) {
   const q = new URLSearchParams(search), view = q.get('mode');
   const mode = view === 'still' || view === 'plan' || view === 'render' ? view : 'street';

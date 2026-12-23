@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkPack, openTour } from './streetStations';
+import { checkPack, hasDestination, openTour, primaryCamera } from './streetStations';
 
 // Keep Node-only inspection out of the browser dependency graph.
 const { readFileSync, readdirSync } = await vi.importActual<{
@@ -43,6 +43,25 @@ describe('Hidden Valley review distribution', () => {
       expect(selected).toBe(site);
       expect(pose).toMatchObject({ mode:'street', stop:site.sheet, treatment:'temporary', split:50 });
     }
+  });
+
+  it('starts unselected on the map and preserves every direct view', () => {
+    const { cameras } = checkPack(JSON.parse(readFileSync(data+'/streets-r14.json','utf8')));
+    for (const search of ['', '?utm_source=email', '?split=30', '?camera=unknown', '?mode=plan']) {
+      expect(hasDestination(cameras,search)).toBe(false);
+    }
+    expect(hasDestination(cameras,'?mode=render')).toBe(true);
+    for (const {k} of cameras) {
+      for (const mode of ['street','still','plan']) {
+        const search = '?camera='+k+'&mode='+mode+'&split=67';
+        expect(hasDestination(cameras,search)).toBe(true);
+        const state = openTour(cameras,search);
+        expect(state.site.k).toBe(k);
+        expect(state.pose).toMatchObject({mode, split:67});
+      }
+    }
+    const keys = ['gate','rise','boulevard','drive','place','circle','point'];
+    keys.forEach((k,i) => expect(primaryCamera(cameras,i+1)).toMatchObject({k,sheet:i+1}));
   });
 
   it.each([
