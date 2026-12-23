@@ -7,6 +7,7 @@ import { selectViteEnvDir } from './src/config/viteEnvDir';
 import { catalogueAssetGuard } from './scripts/catalogue-asset-guard.mjs';
 import { packedCatalogue } from './scripts/packed-catalogue.mjs';
 import { applyLocalRuntimeProfile, localRuntimeGuard } from './scripts/local-runtime-guard.mjs';
+import { hiddenValleyReview } from './scripts/hiddenValleyReview';
 import { publicEnvironment } from './scripts/public-env.mjs';
 
 function gitCommonDir(projectRoot: string): string | null {
@@ -86,7 +87,7 @@ export default defineConfig(({ command, mode }) => {
   // common directory. VITE_ENV_DIR and a worktree-root .env remain explicit
   // overrides for unusual local or CI setups.
   envDir,
-  plugins: [react(), catalogueAssetGuard(), packedCatalogue(), localRuntimeGuard(publicEnv), {
+  plugins: [react(), hiddenValleyReview(process.env.HIDDEN_VALLEY_REVIEW_ID, publicEnv.VITE_GOOGLE_MAPS_API_KEY), catalogueAssetGuard(), packedCatalogue(), localRuntimeGuard(publicEnv), {
     name: 'local-terrain-rehearsal-data',
     apply: 'serve',
     configureServer(server) {

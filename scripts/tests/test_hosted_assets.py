@@ -321,6 +321,19 @@ class HostedAssetsTests(unittest.TestCase):
                 write_asset(root, "/a.png", b"two")
             self.assertEqual((root / "a.png").read_bytes(), b"one")
 
+    def test_review_path_is_optional_and_must_be_one_opaque_directory(self):
+        source = {"VITE_GOOGLE_MAPS_API_KEY": "browser-key", "VITE_API_URL": "https://api.example.org"}
+        key = "HIDDEN_VALLEY_REVIEW_ID"
+        args = (Path("env"), Path("public"))
+        self.assertNotIn(key, browser_environment(source, *args))
+        token = "aa" * 16
+        env = browser_environment({**source, key: token, "VITE_" + key: token}, *args)
+        self.assertEqual(env[key], token)
+        self.assertNotIn("VITE_" + key, env)
+        for invalid in ("..", "../" + token, token + "/extra", "1" * 31, "g" * 32):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                browser_environment({**source, key: invalid}, *args)
+
     def test_browser_build_requires_explicit_safe_origins_and_has_no_server_secrets(self):
         source = {"VITE_GOOGLE_MAPS_API_KEY": "restricted-browser-key", "VITE_API_URL": "https://api.example.org",
                   "VITE_FAL_KEY": "never-browser", "FAL_KEY": "server-only", "VITE_ENV_DIR": "developer-env"}

@@ -188,6 +188,13 @@ def browser_environment(source: dict, env_dir: Path, public: Path) -> dict:
             if source[key] not in {"0", "1"}:
                 raise ValueError(f"{key} must be 0 or 1")
             env[key] = source[key]
+    # This directory component is a build input for the standalone review only.
+    # Keeping it outside VITE_* prevents disclosure in the public app bundle.
+    review_id = source.get("HIDDEN_VALLEY_REVIEW_ID")
+    if review_id:
+        if not re.fullmatch(r"[a-f0-9]{32}", review_id):
+            raise ValueError("Invalid Hidden Valley review directory")
+        env["HIDDEN_VALLEY_REVIEW_ID"] = review_id
     env.update(VITE_API_URL=origin, VITE_WS_URL=origin.replace("https://", "wss://", 1),
                VITE_CLAUDE_FIVE_TRIAL=profile,
                VITE_ENV_DIR=str(env_dir.resolve()), CITYPROMPT_PUBLIC_DIR=str(public.resolve()), NODE_ENV="production")
