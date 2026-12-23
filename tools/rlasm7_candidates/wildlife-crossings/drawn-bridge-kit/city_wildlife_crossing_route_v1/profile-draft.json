@@ -1,0 +1,104 @@
+{
+ "id": "city_wildlife_crossing_route_v1",
+ "sourceArchetypeId": "PROPOSED_wildlife_crossing",
+ "title": "City Wildlife Crossing \u2014 Draw Route",
+ "status": "candidate",
+ "sourceAssemblySha256": "5184d3246b2792104217f1c728134c20d70f71426df8a78acf63d10c37bd7fa0",
+ "referenceSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "widthM": 81.048,
+ "fixtureLengthM": 176.0,
+ "routeAxis": "local_y",
+ "junctionSurface": "pavers",
+ "sections": [
+  {
+   "name": "habitat",
+   "x": 0,
+   "width": 81.048,
+   "material": "planting"
+  }
+ ],
+ "placements": [],
+ "treeWells": [],
+ "modules": {
+  "wild_left_end": {
+   "sha256": "3ae07c61d94ede63d9cec6df477619e481b019cda8ec36c911e81ba8cd41f205",
+   "bytes": 860196,
+   "url": "/street-kits/pilots/city_wildlife_crossing_route_v1/wild_left_end.glb"
+  },
+  "wild_path_arch": {
+   "sha256": "3f1684192bf8c1a348bf4d3105aa345c993fcc98b6d1d873d5c935bae964ec13",
+   "bytes": 293200,
+   "url": "/street-kits/pilots/city_wildlife_crossing_route_v1/wild_path_arch.glb"
+  },
+  "wild_bay": {
+   "sha256": "6e613863a478ef174149a2390228879ad209eceb9637201c7e9da769142d2c90",
+   "bytes": 243376,
+   "url": "/street-kits/pilots/city_wildlife_crossing_route_v1/wild_bay.glb"
+  },
+  "wild_right_end": {
+   "sha256": "0a4998f2c1d42537468b48e4f953656678f6b7f7f4f2b76f377fd380bfdafa63",
+   "bytes": 843116,
+   "url": "/street-kits/pilots/city_wildlife_crossing_route_v1/wild_right_end.glb"
+  },
+  "wild_habitat": {
+   "sha256": "97f36c29c3fd34eb6c313ad24f85557b935665ef63f17b30d093f1ac9a1a7939",
+   "bytes": 310652,
+   "url": "/street-kits/pilots/city_wildlife_crossing_route_v1/wild_habitat.glb"
+  }
+ },
+ "program": {
+  "schemaVersion": 1,
+  "adapter": "source-span-bridge-v1",
+  "bridge": {
+   "deckHeightM": 9.6,
+   "clearWidthM": 42.0,
+   "approachM": 52.0,
+   "endM": 0,
+   "trafficKind": "walk",
+   "parts": [
+    {
+     "kind": "wild_left_end",
+     "lengthM": 52.0,
+     "mode": "fixed"
+    },
+    {
+     "kind": "wild_path_arch",
+     "lengthM": 12.0,
+     "mode": "fixed"
+    },
+    {
+     "kind": "wild_bay",
+     "lengthM": 30.0,
+     "mode": "repeat",
+     "companions": [
+      {
+       "kind": "wild_habitat",
+       "pitchM": 20.0,
+       "lengthM": 20.0
+      }
+     ]
+    },
+    {
+     "kind": "wild_right_end",
+     "lengthM": 52.0,
+     "mode": "fixed"
+    }
+   ]
+  },
+  "surfaceRegions": [],
+  "details": [],
+  "paving": "source-native",
+  "pavingModuleM": [
+   0.3,
+   0.15
+  ],
+  "baseLiftM": 0,
+  "palette": {},
+  "minLengthM": 161.0,
+  "maxLengthM": 296.0,
+  "preparedLevelOnly": true
+ },
+ "programSha256": "da87143097377a89562b789a3a53dc5d0c19f0afe34c518de41bf9e01cc95d06",
+ "thumbnailUrl": "",
+ "sourceRecipeSha256": "68e2cf0749883504770f23b9896466e0e696ee79375ce164e99f98c0e903dbf1"
+}

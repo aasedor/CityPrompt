@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "candidate": "calgary-walkup-1970s-clay-v001",
+    "family": "calgary_walkup_1970s_v1",
+    "archetype_id": "calgary_walkup_1970s",
+    "archetype_label": "1970s Walk-up Apartments",
+    "variant_id": "calgary_walkup_1970s_v1",
+    "variant_label": "1970s Walk-up Apartments",
+    "runtime_enabled": true,
+    "native_floors": 3,
+    "design_dimensions_m": {
+      "width": 24,
+      "depth": 14,
+      "height": 9.8
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/calgary-walkup-1970s/variant_0.png",
+        "bytes": 0,
+        "sha256": "FILL-IN-AFTER-SAVING-FULL-SIZE-IMAGE"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/calgary-walkup-1970s/variant_0_angle_60.png",
+        "bytes": 0,
+        "sha256": "FILL-IN-AFTER-SAVING-FULL-SIZE-IMAGE"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/calgary-walkup-1970s/variant_0_angle_90.png",
+        "bytes": 0,
+        "sha256": "FILL-IN-AFTER-SAVING-FULL-SIZE-IMAGE"
+      }
+    ],
+    "external_evidence": "FILL-IN",
+    "picker": {
+      "id": "clay_calgary_walkup_1970s_v1",
+      "description": "Three-storey walk-up apartment building in stucco and brick, with front and rear balconies and one central stair. No elevator.",
+      "group_id": "apartments",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Resize the surrounding plot; this complete building keeps its authored dimensions.",
+      "width": 29,
+      "depth": 21,
+      "max_size": 250
+    }
+  },
+  "model_file": "calgary-walkup-1970s-clay-v001.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "suburban_front_garage_house",
+  "title": "Suburban Front-Garage House",
+  "aestheticCategory": "contemporary_urban",
+  "description": "One two-storey detached house with an attached double garage, a bonus room above it, a covered front porch and a rear deck. No secondary suite.",
+  "developmentType": "residential_single_family",
+  "generationTags": [
+    "Suburban Front-Garage House",
+    "Calgary suburb",
+    "Single Detached Dwelling",
+    "attached garage",
+    "original design"
+  ],
+  "thumbnailUrl": "/archetypes/buildings/suburban-front-garage-house/variant_0.png",
+  "minFloors": 2,
+  "maxFloors": 2,
+  "suggestedFloorHeight": 2.95,
+  "suggestedWidth_m": 8.6,
+  "suggestedDepth_m": 12.9,
+  "minWidth_m": 8.6,
+  "maxWidth_m": 8.6,
+  "minDepth_m": 12.9,
+  "maxDepth_m": 12.9,
+  "variants": [
+    {
+      "id": "suburban_front_garage_v1",
+      "label": "Suburban Front-Garage House",
+      "description": "One two-storey detached house with an attached double garage, a bonus room above it, a covered front porch and a rear deck. No secondary suite.",
+      "thumbnailUrl": "/archetypes/buildings/suburban-front-garage-house/variant_0.png",
+      "minFloors": 2,
+      "maxFloors": 2
+    }
+  ]
+}

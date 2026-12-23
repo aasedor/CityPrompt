@@ -1,0 +1,73 @@
+{
+  "entry": {
+    "candidate": "suburban-front-garage-clay-v001",
+    "family": "suburban_front_garage_v1",
+    "archetype_id": "suburban_front_garage_house",
+    "archetype_label": "Suburban Front-Garage House",
+    "variant_id": "suburban_front_garage_v1",
+    "variant_label": "Suburban Front-Garage House",
+    "runtime_enabled": true,
+    "native_floors": 2,
+    "design_dimensions_m": {
+      "width": 8.6,
+      "depth": 12.9,
+      "height": 8.4
+    },
+    "references": [
+      {
+        "role": "front",
+        "repo_path": "frontend/public/archetypes/buildings/suburban-front-garage-house/variant_0.png",
+        "bytes": 0,
+        "sha256": "FILL-IN-AFTER-SAVING-FULL-SIZE-IMAGE"
+      },
+      {
+        "role": "oblique",
+        "repo_path": "frontend/public/archetypes/buildings/suburban-front-garage-house/variant_0_angle_60.png",
+        "bytes": 0,
+        "sha256": "FILL-IN-AFTER-SAVING-FULL-SIZE-IMAGE"
+      },
+      {
+        "role": "top",
+        "repo_path": "frontend/public/archetypes/buildings/suburban-front-garage-house/variant_0_angle_90.png",
+        "bytes": 0,
+        "sha256": "FILL-IN-AFTER-SAVING-FULL-SIZE-IMAGE"
+      }
+    ],
+    "external_evidence": "FILL-IN",
+    "picker": {
+      "id": "clay_suburban_front_garage_v1",
+      "description": "One two-storey detached house with an attached double garage, a bonus room above it, a covered front porch and a rear deck. No secondary suite.",
+      "group_id": "detached",
+      "reshape_mode": "fixed_native",
+      "reshape_description": "Resize the surrounding plot; this complete building keeps its authored dimensions.",
+      "width": 13,
+      "depth": 20,
+      "max_size": 250
+    }
+  },
+  "model_file": "suburban-front-garage-clay-v001.glb",
+  "review_file": "independent-review.json",
+  "approval": {
+    "authorized_by": "",
+    "quote": "",
+    "date": "",
+    "model_sha256": ""
+  },
+  "trial": {
+    "model_sha256": "",
+    "project_url": "",
+    "tested_by": "",
+    "tested_at": "",
+    "evidence": [],
+    "checks": {
+      "catalogue_card": false,
+      "exact_variant": false,
+      "ground_contact": false,
+      "small_and_large_plot": false,
+      "rotation": false,
+      "save_reload": false,
+      "close_and_occluded_capture": false,
+      "no_console_errors": false
+    }
+  }
+}

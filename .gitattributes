@@ -222,3 +222,8 @@ tools/clay_student_residence_tower/integration/independent-review.md -text white
 
 # Exact reviewed catalogue pilot models (rebuilt byte-for-byte from build.py; SHA-256 locked in evidence/independent-review-v*.json).
 tools/catalogue_*_pilot/integration/*.glb filter=lfs diff=lfs merge=lfs -text
+
+# December 2026 RLASM 7.0 candidates. Ordinary blobs for now: the build session could not reach LFS storage. Move to LFS before merging.
+tools/rlasm7_candidates/**/*.glb binary
+tools/rlasm7_candidates/**/*.py -text whitespace=-blank-at-eol,cr-at-eol
+tools/rlasm7_candidates/**/*.json -text whitespace=cr-at-eol

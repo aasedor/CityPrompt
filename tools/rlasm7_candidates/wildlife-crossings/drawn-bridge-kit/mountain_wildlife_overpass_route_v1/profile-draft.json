@@ -1,0 +1,94 @@
+{
+ "id": "mountain_wildlife_overpass_route_v1",
+ "sourceArchetypeId": "PROPOSED_wildlife_crossing",
+ "title": "Mountain Wildlife Overpass \u2014 Draw Route",
+ "status": "candidate",
+ "sourceAssemblySha256": "5f7098c174485d91d94998d8aa6160ef95a5ebbef973b544d2cdc830748b2605",
+ "referenceSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "widthM": 101.431,
+ "fixtureLengthM": 164.0,
+ "routeAxis": "local_y",
+ "junctionSurface": "pavers",
+ "sections": [
+  {
+   "name": "habitat",
+   "x": 0,
+   "width": 101.431,
+   "material": "planting"
+  }
+ ],
+ "placements": [],
+ "treeWells": [],
+ "modules": {
+  "wild_left_end": {
+   "sha256": "96ebd8823ac0ee66e7fa972d5381b264273243530bf9ad287371e1c3768bfc38",
+   "bytes": 913716,
+   "url": "/street-kits/pilots/mountain_wildlife_overpass_route_v1/wild_left_end.glb"
+  },
+  "wild_bay": {
+   "sha256": "6fb9485a024ba2091ac2be101b1e53a0d2bcba19887a59dcc963d7e8c2ab7272",
+   "bytes": 268960,
+   "url": "/street-kits/pilots/mountain_wildlife_overpass_route_v1/wild_bay.glb"
+  },
+  "wild_right_end": {
+   "sha256": "b6b00360768ece498b9b12e71e39530336655ed3920a3947dc32dd7dba9de461",
+   "bytes": 936284,
+   "url": "/street-kits/pilots/mountain_wildlife_overpass_route_v1/wild_right_end.glb"
+  },
+  "wild_habitat": {
+   "sha256": "06b649395286b0fe47d5f79dcfceef9e718503523fd39d7d804561e4f7cce9b6",
+   "bytes": 355512,
+   "url": "/street-kits/pilots/mountain_wildlife_overpass_route_v1/wild_habitat.glb"
+  }
+ },
+ "program": {
+  "schemaVersion": 1,
+  "adapter": "source-span-bridge-v1",
+  "bridge": {
+   "deckHeightM": 9.6,
+   "clearWidthM": 52.0,
+   "approachM": 52.0,
+   "endM": 0,
+   "trafficKind": "walk",
+   "parts": [
+    {
+     "kind": "wild_left_end",
+     "lengthM": 52.0,
+     "mode": "fixed"
+    },
+    {
+     "kind": "wild_bay",
+     "lengthM": 30.0,
+     "mode": "repeat",
+     "companions": [
+      {
+       "kind": "wild_habitat",
+       "pitchM": 20.0,
+       "lengthM": 20.0
+      }
+     ]
+    },
+    {
+     "kind": "wild_right_end",
+     "lengthM": 52.0,
+     "mode": "fixed"
+    }
+   ]
+  },
+  "surfaceRegions": [],
+  "details": [],
+  "paving": "source-native",
+  "pavingModuleM": [
+   0.3,
+   0.15
+  ],
+  "baseLiftM": 0,
+  "palette": {},
+  "minLengthM": 149.0,
+  "maxLengthM": 284.0,
+  "preparedLevelOnly": true
+ },
+ "programSha256": "0c043bcc513622bff897cca44978c61ceb8861662625fcf687bad67fdc2f9d78",
+ "thumbnailUrl": "",
+ "sourceRecipeSha256": "68e2cf0749883504770f23b9896466e0e696ee79375ce164e99f98c0e903dbf1"
+}

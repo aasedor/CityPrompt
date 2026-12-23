@@ -161,5 +161,6 @@ tools/archetype_compiler/sticker_assets/**/.*.tmp.png
 !/frontend/public/model-revisions/*.glb
 !seed/classroom-parks/**/*.glb
 !seed/classroom-streets/**/*.glb
+!tools/rlasm7_candidates/**/*.glb
 # Private, extracted portable validation runtime; never commit credentials.
 .validation/

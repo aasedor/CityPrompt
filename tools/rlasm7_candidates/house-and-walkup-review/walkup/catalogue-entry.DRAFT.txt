@@ -1,0 +1,34 @@
+{
+  "id": "calgary_walkup_1970s",
+  "title": "1970s Walk-up Apartments",
+  "aestheticCategory": "contemporary_urban",
+  "description": "Three-storey walk-up apartment building in stucco and brick, with front and rear balconies and one central stair. No elevator.",
+  "developmentType": "residential_multifamily",
+  "generationTags": [
+    "1970s Walk-up Apartments",
+    "Calgary inner city",
+    "Multi-Residential Development",
+    "walk-up",
+    "original design"
+  ],
+  "thumbnailUrl": "/archetypes/buildings/calgary-walkup-1970s/variant_0.png",
+  "minFloors": 3,
+  "maxFloors": 3,
+  "suggestedFloorHeight": 2.7,
+  "suggestedWidth_m": 24,
+  "suggestedDepth_m": 14,
+  "minWidth_m": 24,
+  "maxWidth_m": 24,
+  "minDepth_m": 14,
+  "maxDepth_m": 14,
+  "variants": [
+    {
+      "id": "calgary_walkup_1970s_v1",
+      "label": "1970s Walk-up Apartments",
+      "description": "Three-storey walk-up apartment building in stucco and brick, with front and rear balconies and one central stair. No elevator.",
+      "thumbnailUrl": "/archetypes/buildings/calgary-walkup-1970s/variant_0.png",
+      "minFloors": 3,
+      "maxFloors": 3
+    }
+  ]
+}
