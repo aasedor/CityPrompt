@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Droplets, List, Minus, Plus, X } from 'lucide-react';
 import { file, limit, number, pantegoMapEye, stops, type Geography, type Inlet, type Pose } from './corridor';
 
 const home = { x: 0, y: 0, zoom: 1 };
-type Props = { streetEye?: readonly [number,number,number]; tour?: boolean; pose: Pose; select: (id: number) => void; drains: boolean; toggle?: () => void; info: () => void; close: () => void };
+type Overview = { highlight:number; highlightPin:(n:number)=>void };
+type Props = { overview?:Overview; streetEye?: readonly [number,number,number]; tour?: boolean; pose: Pose; select: (id: number) => void; drains: boolean; toggle?: () => void; info?: () => void; close?: () => void };
 const rad = Math.PI / 180;
 const load = (name: string) => fetch(file(name + '.json')).then(r => r.json());
 
-export function MapPanel({ pose, select, drains, toggle, info, close, streetEye, tour }: Props) {
+export function MapPanel({ pose, select, drains, toggle, info, close, streetEye, tour, overview }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [geo, setGeo] = useState<Geography>();
   const [inlets, setInlets] = useState<Inlet[]>([]);
@@ -18,15 +19,27 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
   const drag = useRef<{ x: number; y: number; start: typeof home }>();
   const shapes = useMemo(() => Object.fromEntries(Object.entries(geo?.paths ?? {}).map(([k, d]) => [k, new Path2D(d)])), [geo]);
   const [w, h] = size;
-  const base = Math.max(.15, Math.min((w - 98) / 626, (h - (h < 520 ? 128 : 180)) / 1090));
+  const showNames = Boolean(overview && w >= 660 && h >= 520);
+  const nameSide = useCallback((num:number, x:number) => {
+    if (!showNames) return null;
+    if (num === 6 || num === 7) return x > 105 && x < w-105 ? num === 6 ? 'top' : 'bottom' : null;
+    if (num === 2 || num === 3 || num === 4) return x > 217 ? 'left' : null;
+    return x < w-210 ? 'right' : null;
+  }, [showNames,w]);
+  const base = overview
+    ? Math.max(.14, Math.min((w - 108) / 626, (h - (h < 520 ? 85 : 144)) / 1090))
+    : Math.max(.15, Math.min((w - 98) / 626, (h - (h < 520 ? 128 : 180)) / 1090));
   const scale = state.zoom * base;
-  const x0 = w / 2 - state.x * scale, y0 = h / 2 + (h < 520 ? 11 : 2) - state.y * scale;
+  const x0 = w / 2 - state.x * scale, y0 = h / 2 + (overview ? -7 : h < 520 ? 11 : 2) - state.y * scale;
   const pins = useMemo(() => (geo?.pins ?? []).map(p => {
     const x = x0 + p.x * scale, y = y0 + p.y * scale;
     const offset = p.num === 7 ? Math.max(0, 47 - 126 * scale) : 0;
     return { ...p, x: x + offset, y: y + offset * .7, offset };
   }), [geo, scale, x0, y0]);
   const meters = [10, 20, 50, 100, 200, 500].reduce((a, b) => Math.abs(a * scale - 54) < Math.abs(b * scale - 54) ? a : b);
+  useEffect(() => {
+    if (drains) load('inlets').then(setInlets).catch(() => setInlets([]));
+  }, [drains]);
   const jump = (id: number) => { showList(false); select(id); };
   const zoom = (k: number, x = w / 2, y = h / 2 + 2) => {
     const z = limit(k * state.zoom, 1, 14), delta = (1 - state.zoom / z) / scale;
@@ -34,7 +47,6 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
   };
   useEffect(() => {
     load('atlas').then(setGeo).catch(() => { setFailed(true); showList(true); });
-    load('inlets').then(setInlets).catch(() => setInlets([]));
     const el = ref.current!;
     const ro = new ResizeObserver(() => resize([el.clientWidth, el.clientHeight]));
     ro.observe(el);
@@ -79,8 +91,15 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
         blocked.push([x - 6, y - 6, 12, 12]);
       }
     }
-    for (const { x, y, offset } of pins) {
+    for (const { x, y, offset, num } of pins) {
       blocked.push([x - 22, y - 22, 44, 44]);
+      const side = nameSide(num,x);
+      if (side) {
+        const width = 32 + stops[num-1].name.length * 7;
+        const dx = side === 'left' ? -width-23 : side === 'right' ? 23 : -width/2;
+        const dy = side === 'top' ? -60 : side === 'bottom' ? 24 : -18;
+        blocked.push([x+dx,y+dy,width,36]);
+      }
       if (offset) {
         ctx.strokeStyle = '#738db4'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x - offset, y - offset * .7); ctx.lineTo(x, y); ctx.stroke();
@@ -114,10 +133,10 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
         if (label(name, x0 + x * scale + off * Math.sin(a * rad), y0 + y * scale - off * Math.cos(a * rad), a, rank)) break;
       }
     }
-  }, [geo, shapes, pins, inlets, drains, h, w, scale, x0, y0, state.zoom]);
+  }, [geo, shapes, pins, inlets, drains, h, w, scale, x0, y0, state.zoom, nameSide]);
 
   const eye = pose.mode === 'render' ? pantegoMapEye : streetEye;
-  return <aside className="hv-map" aria-label="Hidden Valley corridor map">
+  return <aside className="hv-map" data-zoomed={state.zoom > 1 || undefined} aria-label="Hidden Valley corridor map">
     <canvas ref={ref} aria-label="Street map of Hidden Valley" onWheel={e => zoom(Math.exp(-e.deltaY * .0018), e.nativeEvent.offsetX, e.nativeEvent.offsetY)}
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, start: state }; }}
       onPointerMove={e => {
@@ -132,24 +151,29 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
     }} />}
     {pins.map(({ num, x, y }) => {
       const name = stops[num - 1].name;
-      return <button type="button" key={num} style={{ left: x, top: y }} className="hv-pin" aria-current={num === pose.stop}
+      const side = nameSide(num,x);
+      return <button type="button" key={num} style={{ left: x, top: y }} className="hv-pin"
+        aria-current={overview ? undefined : num === pose.stop} data-hot={overview?.highlight === num || undefined}
+        onPointerEnter={() => overview?.highlightPin(num)} onPointerLeave={() => overview?.highlightPin(0)}
+        onFocus={() => overview?.highlightPin(num)} onBlur={() => overview?.highlightPin(0)}
         title={name} aria-label={number(num) + ' ' + name} onClick={() => jump(num)} hidden={x < 0 || x > w || y < 0 || y > h}>
-        {number(num)}
+        {number(num)}{side && <span className={'hl-label hl-'+side}>{name}</span>}
       </button>;
     })}
-    <div className="hv-maphead">
+    {!overview && <div className="hv-maphead">
       <button className="hv-float" aria-expanded={list} onClick={() => showList(!list)}>{list ? <X /> : <List />}7 locations</button>
       {toggle && <button className="hv-float hv-wet" aria-pressed={drains} onClick={toggle}><Droplets />Drains</button>}
       <button className="hv-float hv-mobile" aria-label="Close map" onClick={close}><X /></button>
-    </div>
+    </div>}
+    {overview && failed && <p role="alert" className="hl-error">Map unavailable. Choose a street from the list.</p>}
     {drains && !list && <div className="hv-key">{inlets.length ? <><i />Catch basin<i />Grated manhole</> : 'Drain data unavailable'}</div>}
     <div className="hv-maptools">
       <button aria-label="Fit all locations" title="Fit all locations" onClick={() => move(home)}><Crosshair /></button>
       <button aria-label="Zoom map in" onClick={() => zoom(1.6)} disabled={state.zoom >= 14}><Plus /></button>
       <button aria-label="Zoom map out" onClick={() => zoom(1 / 1.6)} disabled={state.zoom <= 1}><Minus /></button>
     </div>
-    <div className="hv-mapfoot"><span className="hv-north">N</span><span style={{ width: meters * scale }}>{meters} m</span><button onClick={info}>© Open Calgary</button></div>
-    {list && <div className="hv-stoplist">
+    <div className="hv-mapfoot"><span className="hv-north">N</span><span style={{ width: meters * scale }}>{meters} m</span>{overview ? <a href="https://data.calgary.ca/d/u45n-7awa" target="_blank" rel="noreferrer">© Open Calgary</a> : <button onClick={info}>© Open Calgary</button>}</div>
+    {!overview && list && <div className="hv-stoplist">
       {failed && <p>Map unavailable. Select a location below.</p>}
       {stops.map(({ name }, i) => <button key={name} onClick={() => jump(i + 1)} aria-current={pose.stop === i + 1}>
         <b>{number(i + 1)}</b>{name}<small>{tour ? 'Street 360°' : 'Compare'}</small>

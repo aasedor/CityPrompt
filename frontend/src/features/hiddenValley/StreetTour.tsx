@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Camera, ChevronDown, CircleHelp, Copy, ExternalLink, Layers, Link2, Map, Orbit, ScanLine, SplitSquareHorizontal, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, ChevronDown, CircleHelp, ExternalLink, Layers, Link2, Map, Orbit, ScanLine, SplitSquareHorizontal, X } from 'lucide-react';
 import { CityPromptLogo } from '@/components/CityPromptLogo';
+import { LocationMap } from './LocationMap';
+import { ShareDialog } from './ShareDialog';
 import { MapPanel } from './MapPanel';
 import { SignEvidence } from './SignEvidence';
 import { riseGroups } from './streetFittings';
 import { StreetScene } from './StreetScene';
 import { Viewer } from './Viewer';
 import { browserKey, city, number, plans, stops } from './corridor';
-import { atStation, loadTour, openTour, photoDate, type TourMode } from './streetStations';
+import { atStation, hasDestination, loadTour, openTour, photoDate, primaryCamera, type TourMode } from './streetStations';
 import type { Station, StreetPack } from './streetGeometry';
 import './page.css';
 import './details.css';
 import './streetTour.css';
+import './locationMap.css';
 
 const tabs = [
   ['street', 'Street 360°', ScanLine], ['render', 'Aerial 360°', Orbit],
@@ -21,7 +24,7 @@ const tabs = [
 function Tour({ pack }: { pack: StreetPack }) {
   const { cameras, geometry } = pack;
   const [initial] = useState(() => {
-    const route = openTour(cameras, location.search || '?camera=circle&split=0');
+    const route = openTour(cameras, location.search);
     if (!browserKey && (route.pose.mode === 'street' || route.pose.mode === 'render')) {
       return { ...route, photo:false, pose:atStation(route.site,'still',route.pose.split) };
     }
@@ -36,12 +39,10 @@ function Tour({ pack }: { pack: StreetPack }) {
   const [drains, showDrains] = useState(false);
   const info = useRef<HTMLDialogElement>(null);
   const share = useRef<HTMLDialogElement>(null);
-  const address = useRef<HTMLInputElement>(null);
-  const [message, announce] = useState('');
   const { mode, split, stop } = pose;
   const street = mode === 'street';
   const connected = Boolean(browserKey);
-  const first = (n: number) => cameras.find(x => x.sheet === n)!;
+  const first = (n: number) => primaryCamera(cameras,n);
   const site = active.sheet === stop ? active : first(stop);
   const index = cameras.indexOf(site);
   const available = street && connected ? site.photo : undefined;
@@ -85,16 +86,6 @@ function Tour({ pack }: { pack: StreetPack }) {
     return () => clearTimeout(refresh);
   }, [url]);
   useEffect(() => { document.title = title + ' · Hidden Valley | City Prompt'; }, [title]);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      announce('Link copied');
-    } catch {
-      address.current?.focus();
-      address.current?.select();
-      announce('Copy the selected link from the address field.');
-    }
-  }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !info.current?.open && !share.current?.open) { expand(false); showMap(false); }
@@ -108,7 +99,7 @@ function Tour({ pack }: { pack: StreetPack }) {
     <header className="hv-bar">
       <div className="hv-identity">
         <CityPromptLogo href="/" className="hv-brand" />
-        <div className="hv-project">Hidden Valley<span>{connected ? 'May 2024 draft plan' : 'Offline · May 2024 draft'}</span></div>
+        <a href="./" className="hl-back"><ArrowLeft/>All locations</a>
       </div>
       <nav className="hv-tabs" aria-label="View type">
         {tabs.filter(([id]) => connected || (id !== 'street' && id !== 'render')).map(([id, label, Icon]) => <button key={id} aria-pressed={mode === id}
@@ -119,7 +110,7 @@ function Tour({ pack }: { pack: StreetPack }) {
         <button className="hv-mobile" onClick={() => showMap(true)} aria-label="Open location map"><Map/></button>
         <button onClick={about} aria-label="About this view"><CircleHelp/><span>About this view</span></button>
         <button className="hv-primary" aria-label="Share review" title="Share review"
-          onClick={() => { announce(''); share.current?.showModal(); }}><Link2/><span>Share</span></button>
+          onClick={() => share.current?.showModal()}><Link2/><span>Share</span></button>
       </div>
     </header>
     <div className="hv-body">
@@ -182,19 +173,10 @@ function Tour({ pack }: { pack: StreetPack }) {
         </footer>
       </section>
     </div>
-    <dialog ref={share} className="hs-info" aria-labelledby="hv-share-title">
-      <button className="hs-close" aria-label="Close sharing" onClick={() => share.current?.close()}><X/></button>
-      <small>Hidden Valley · C-10{stop}</small>
-      <h2 id="hv-share-title">Share {title}</h2>
-      <p>Anyone with the link can open all seven locations without signing in.</p>
-      <p>The link opens this location and view{!photo && mode !== 'plan' && ' with the current slider position'}.
-        {illustrate && optional && ' Optional sign examples are off when the link opens.'}</p>
-      <div className="hs-copy">
-        <input ref={address} readOnly value={url} aria-label="Review link" onFocus={e => e.currentTarget.select()}/>
-        <button onClick={() => void copy()}><Copy/>Copy link</button>
-      </div>
-      <p role="status">{message}</p>
-    </dialog>
+    <ShareDialog dialog={share} title={title} url={url} stop={stop}>
+      The link opens this location and view{!photo && mode !== 'plan' && ' with the current slider position'}.
+      {illustrate && optional && ' Optional sign examples are off when the link opens.'}
+    </ShareDialog>
     <dialog ref={info} className="hs-info" aria-label="About this view">
       <button className="hs-close" aria-label="Close notes" onClick={() => info.current?.close()}><X/></button>
       <small>Hidden Valley · C-10{stop}</small>
@@ -236,7 +218,7 @@ export default function StreetTour() {
     loadTour().then(p => { if (mounted) store(p); }).catch(() => { if (mounted) fail(true); });
     return () => { mounted = false; };
   }, []);
-  if (pack) return <Tour pack={pack}/>;
+  if (pack) return hasDestination(pack.cameras,location.search) ? <Tour pack={pack}/> : <LocationMap pack={pack}/>;
   return <main className="hv"><div className="hv-loading" role={error ? 'alert' : 'status'}>
     {error ? <><p>The street tour data could not be verified.</p><a href={plans}>Open the City drawings</a></> : <><span/>Loading Hidden Valley…</>}
   </div></main>;
