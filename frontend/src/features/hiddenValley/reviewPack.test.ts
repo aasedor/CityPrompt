@@ -38,7 +38,14 @@ describe('Hidden Valley review distribution', () => {
   it('ships all 21 dated street cameras with all 33 groups and 80 temporary units', () => {
     const pack = checkPack(JSON.parse(readFileSync(data+'/streets-r14.json','utf8')));
     expect(pack.cameras).toHaveLength(21);
+    const sheets = [1,2,3,4,5,6,7].map(n => pack.cameras.filter(c => c.sheet === n));
+    expect(sheets.map(cameras => cameras.length)).toEqual([2,4,3,7,2,1,2]);
+    // Drive and Point each have two headings from the same panorama.
+    expect(sheets.map(cameras => new Set(cameras.map(c => c.id)).size)).toEqual([2,4,3,6,2,1,1]);
+    expect(new Set(pack.cameras.map(c => c.id + '/' + c.pose[0])).size).toBe(21);
     for (const site of pack.cameras) {
+      expect(site.photo?.id).toBeTruthy();
+      expect(site.photo?.date.localeCompare(site.date)).toBeGreaterThan(0);
       const { site: selected, pose } = openTour(pack.cameras,'?camera='+site.k+'&split=50');
       expect(selected).toBe(site);
       expect(pose).toMatchObject({ mode:'street', stop:site.sheet, treatment:'temporary', split:50 });

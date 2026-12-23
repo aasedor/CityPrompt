@@ -40,6 +40,8 @@ export function hiddenValleyReview(token: string | undefined, maps: string | und
         build:{outDir,emptyOutDir:false,sourcemap:false,reportCompressedSize:false},
       });
       for (const f of known) copyFileSync(path.join(data,f),path.join(outDir,f));
+      copyFileSync(path.resolve(frontend,'node_modules/@fontsource-variable/open-sans/LICENSE'),
+        path.join(outDir,'assets','open-sans-license.txt'));
       const libs = path.resolve(frontend,'node_modules/three/examples/jsm/libs');
       for (const f of ['basis/basis_transcoder.js','basis/basis_transcoder.wasm',
         'draco/gltf/draco_decoder.wasm','draco/gltf/draco_wasm_wrapper.js']) {

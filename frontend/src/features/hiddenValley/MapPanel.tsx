@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair, Droplets, List, Minus, Plus, X } from 'lucide-react';
+import { Droplets, House, List, Minus, Plus, X } from 'lucide-react';
 import { file, limit, number, pantegoMapEye, stops, type Geography, type Inlet, type Pose } from './corridor';
 
 const home = { x: 0, y: 0, zoom: 1 };
@@ -20,14 +20,16 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
   const shapes = useMemo(() => Object.fromEntries(Object.entries(geo?.paths ?? {}).map(([k, d]) => [k, new Path2D(d)])), [geo]);
   const [w, h] = size;
   const showNames = Boolean(overview && w >= 660 && h >= 520);
+  const fullSize = showNames && w >= 930 && h >= 740;
   const nameSide = useCallback((num:number, x:number) => {
     if (!showNames) return null;
-    if (num === 6 || num === 7) return x > 105 && x < w-105 ? num === 6 ? 'top' : 'bottom' : null;
-    if (num === 2 || num === 3 || num === 4) return x > 217 ? 'left' : null;
+    if (num === 6 || num === 7) return x > 109 && x < w-109 ? num === 6 ? 'top' : 'bottom' : null;
+    if (num === 2 || num === 3 || num === 4) return x > (fullSize ? 280 : 227) ? 'left' : null;
     return x < w-210 ? 'right' : null;
-  }, [showNames,w]);
+  }, [showNames,fullSize,w]);
+  // Add the label margins gradually so short screens keep the two central stops apart.
   const base = overview
-    ? Math.max(.14, Math.min((w - 108) / 626, (h - (h < 520 ? 85 : 144)) / 1090))
+    ? Math.max(.14, Math.min((w - 108) / 626, (h - limit(h - 460, 85, 144)) / 1090))
     : Math.max(.15, Math.min((w - 98) / 626, (h - (h < 520 ? 128 : 180)) / 1090));
   const scale = state.zoom * base;
   const x0 = w / 2 - state.x * scale, y0 = h / 2 + (overview ? -7 : h < 520 ? 11 : 2) - state.y * scale;
@@ -62,20 +64,21 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
     const d = Math.min(2, devicePixelRatio);
     canvas.width = Math.round(w * d); canvas.height = Math.round(h * d);
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillStyle = '#f1f2f1'; ctx.fillRect(0, 0, w, h);
+    const accent = getComputedStyle(canvas).getPropertyValue('--accent').trim();
+    ctx.fillStyle = '#f1f1ef'; ctx.fillRect(0, 0, w, h);
     ctx.save(); ctx.translate(x0, y0); ctx.scale(scale, scale);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     function fill(key: string, color: string) { ctx.fillStyle = color; ctx.fill(shapes[key], 'evenodd'); }
     function line(key: string, color: string, width: number) {
       ctx.strokeStyle = color; ctx.lineWidth = width / scale; ctx.stroke(shapes[key]);
     }
-    fill('parks', '#bde2c5'); fill('water', '#9ed8f7'); fill('houses', '#dde0e1');
+    fill('parks', '#b7e3a9'); fill('water', '#86d4f4'); fill('houses', '#d6d9dc');
     ctx.setLineDash([3 / scale, 3.6 / scale]); line('paths', '#73ad8a', Math.max(1, scale * 1.5)); ctx.setLineDash([]);
     const roads = Object.entries({ alley: Math.max(.8, 3 * scale), minor: Math.max(3.4, 8.5 * scale),
       mid: Math.max(5, 12 * scale), big: Math.max(7, 14 * scale), focus: Math.max(8, 13 * scale) });
     roads.forEach(([key, width]) => line(key, key === 'alley' ? '#ecefef' : '#cfd5da', width + 1.6));
     roads.forEach(([key, width]) => line(key, '#fff', width));
-    line('focus', '#2559e8', Math.max(4.2, 5.7 * scale)); line('focus', '#527df9', Math.max(2, 3 * scale));
+    line('focus', accent, Math.max(fullSize ? 6.5 : 4.2, 7 * scale));
     ctx.restore();
     const blocked = [[0, 0, 179, 77], [w - 110, 0, 110, 76], [0, h - 63, w, 65], [w - 67, h - 220, 67, 220]];
     if (drains) {
@@ -92,19 +95,21 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
       }
     }
     for (const { x, y, offset, num } of pins) {
-      blocked.push([x - 22, y - 22, 44, 44]);
+      blocked.push([x - 27, y - 27, 54, 54]);
       const side = nameSide(num,x);
       if (side) {
-        const width = 32 + stops[num-1].name.length * 7;
-        const dx = side === 'left' ? -width-23 : side === 'right' ? 23 : -width/2;
-        const dy = side === 'top' ? -60 : side === 'bottom' ? 24 : -18;
-        blocked.push([x+dx,y+dy,width,36]);
+        const width = 32 + stops[num-1].name.length * (fullSize ? 10 : 8);
+        const dx = side === 'left' ? -width-28 : side === 'right' ? 28 : -width/2;
+        const dy = side === 'top' ? -70 : side === 'bottom' ? 27 : -21;
+        blocked.push([x+dx,y+dy,width,42]);
       }
       if (offset) {
         ctx.strokeStyle = '#738db4'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x - offset, y - offset * .7); ctx.lineTo(x, y); ctx.stroke();
       }
     }
+    // At the overview scale the seven clickable street names serve as the labels.
+    if (showNames && state.zoom === 1) return;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const used = new Set<string>();
     function label(text: string, x: number, y: number, angle: number, rank: number) {
@@ -117,7 +122,7 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
       if (l < 3 || t < 3 || l + bw > w - 3 || t + bh > h - 3 || blocked.some(([X, Y, W, H]) => l < X + W && l + bw > X && t < Y + H && t + bh > Y)) return false;
       blocked.push([l, t, bw, bh]); used.add(text); ctx.save(); ctx.translate(x, y); ctx.rotate(a);
       ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffffed'; ctx.lineWidth = 3.2; ctx.strokeText(text, 0, 0);
-      ctx.fillStyle = rank === 0 ? '#1d439b' : rank === 1 ? '#4b626f' : '#687887';
+      ctx.fillStyle = rank === 0 ? '#393c41' : rank === 1 ? '#50565e' : '#68717b';
       ctx.fillText(text, 0, 0); ctx.restore(); return true;
     }
     if (state.zoom < 1.6) {
@@ -133,10 +138,10 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
         if (label(name, x0 + x * scale + off * Math.sin(a * rad), y0 + y * scale - off * Math.cos(a * rad), a, rank)) break;
       }
     }
-  }, [geo, shapes, pins, inlets, drains, h, w, scale, x0, y0, state.zoom, nameSide]);
+  }, [geo, shapes, pins, inlets, drains, h, w, scale, x0, y0, state.zoom, nameSide, showNames, fullSize]);
 
   const eye = pose.mode === 'render' ? pantegoMapEye : streetEye;
-  return <aside className="hv-map" data-zoomed={state.zoom > 1 || undefined} aria-label="Hidden Valley corridor map">
+  return <aside className="hv-map" data-large={fullSize || undefined} data-zoomed={state.zoom > 1 || undefined} aria-label="Hidden Valley corridor map">
     <canvas ref={ref} aria-label="Street map of Hidden Valley" onWheel={e => zoom(Math.exp(-e.deltaY * .0018), e.nativeEvent.offsetX, e.nativeEvent.offsetY)}
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, start: state }; }}
       onPointerMove={e => {
@@ -147,7 +152,7 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
       }} onLostPointerCapture={() => { drag.current = undefined; }} onDoubleClick={() => zoom(1.65)} />
     {pose.mode !== 'plan' && pose.mode !== 'still' && eye && <div className="hv-bearing" style={{
       left: x0 + eye[0] * scale, top: y0 + eye[2] * scale, transform: 'translate(-50%,-50%) rotate(' + pose.yaw + 'deg)',
-      background: 'conic-gradient(from -' + pose.fov / 2 + 'deg,#1e58faa1 0deg ' + pose.fov + 'deg,transparent 0deg)',
+      background: 'conic-gradient(from -' + pose.fov / 2 + 'deg,var(--bearing) 0deg ' + pose.fov + 'deg,transparent 0deg)',
     }} />}
     {pins.map(({ num, x, y }) => {
       const name = stops[num - 1].name;
@@ -168,7 +173,7 @@ export function MapPanel({ pose, select, drains, toggle, info, close, streetEye,
     {overview && failed && <p role="alert" className="hl-error">Map unavailable. Choose a street from the list.</p>}
     {drains && !list && <div className="hv-key">{inlets.length ? <><i />Catch basin<i />Grated manhole</> : 'Drain data unavailable'}</div>}
     <div className="hv-maptools">
-      <button aria-label="Fit all locations" title="Fit all locations" onClick={() => move(home)}><Crosshair /></button>
+      <button aria-label="Fit all locations" title="Fit all locations" onClick={() => move(home)}><House /></button>
       <button aria-label="Zoom map in" onClick={() => zoom(1.6)} disabled={state.zoom >= 14}><Plus /></button>
       <button aria-label="Zoom map out" onClick={() => zoom(1 / 1.6)} disabled={state.zoom <= 1}><Minus /></button>
     </div>
