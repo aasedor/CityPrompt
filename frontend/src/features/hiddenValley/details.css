@@ -1,0 +1,198 @@
+.hv-dock { padding: clamp(19px, 2.8vh, 32px) var(--space) clamp(16px, 2.4vh, 27px); }
+.hv-site, .hv-foot, .hv-summary { justify-content: space-between; gap: 16px; }
+.hv-kicker { font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .115em; color: var(--blue); margin-bottom: 3px; }
+.hv h1 { font-size: clamp(26px, 2.21vw, 42px); font-weight: 740; letter-spacing: -.046em; line-height: 1.16; }
+.hv-pager { flex: none; gap: 15px; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; color: #738297; }
+.hv-pager b { color: var(--ink); font-weight: 800; }
+.hv-pager button, .hv-notes header .hv-site button { border: 1px solid var(--hair); border-radius: 50%; color: var(--ink); }
+.hv-pager svg:not(.hv-curb) { width: 20px; height: 20px; }
+.hv-stages, .hv-summary { gap: 14px; margin: clamp(15px,2.4vh,27px) 0 clamp(13px,1.95vh,22px); }
+.hv-stages button { border: 1px solid #d5deea; border-radius: 15px; padding: 12px 18px; height: clamp(71px, 9vh, 90px); flex: 1; min-width: 0; justify-content: flex-start; gap: 15px; text-align: left; letter-spacing: -.02em; font-size: 15px; font-weight: 720; }
+.hv-stages button:hover { background: #f8faff; border-color: #b2c6fd; }
+.hv-stages button[aria-pressed=true] { border-color: var(--blue); background: #f2f6ff; box-shadow: inset 0 0 0 .8px var(--blue); color: #1245c8; }
+.hv-stages small { display: block; color: var(--slate); font-size: 12px; font-weight: 500; letter-spacing: 0; margin-top: 2px; }
+.hv-stages i { display: grid; place-items: center; border: 1.5px solid #bccadb; border-radius: 50%; width: 20px; height: 20px; margin-left: auto; flex: none; color: white; }
+.hv-stages i svg:not(.hv-curb) { width: 13px; height: 13px; stroke-width: 3.2; }
+.hv-stages [aria-pressed=true] i { background: var(--blue); border-color: var(--blue); }
+.hv-foot, .hv-summary, .hv-link { color: var(--blue); font-size: 13px; }
+.hv-foot button, .hv-summary button { height: 22px; }
+.hv-foot .hv-muted { color: var(--slate); font-weight: 520; gap: 6px; }
+.hv-foot svg:not(.hv-curb) { width: 16px; height: 16px; }
+.hv-summary { border-radius: 14px; color: var(--slate); background: #f2f6fc; padding: 17px 19px; min-height: 70px; }
+.hv-summary button { color: var(--blue); }
+.hv-notes { background: #fff; position: fixed; inset: 0 0 0 auto; margin: 0; width: min(540px, 100%); max-width: 100%; height: 100dvh; max-height: none; border: none; color: var(--ink); padding: 0; box-shadow: -6px 0 32px #07162c20; }
+.hv-notes::backdrop { background: #091f4396; backdrop-filter: blur(3px); }
+.hv-notes article { padding: 0 var(--space) 50px; }
+.hv-notes header { padding: 24px 0 16px; position: sticky; top: 0; background: white; border-bottom: 1px solid var(--hair); z-index: 2; }
+.hv-notes header .hv-site button { width: 36px; height: 36px; }
+.hv h2 { font-size: 24px; font-weight: 740; letter-spacing: -.035em; }
+.hv h3 { font-size: 18px; font-weight: 720; letter-spacing: -.018em; line-height: 1.32; margin: 26px 0 9px; }
+.hv-notes header nav, .hv-options { display: flex; align-items: center; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
+.hv-notes nav button, .hv-options button { padding: 9px 12px; font-size: 13px; background: #f3f6fa; border-radius: 9px; }
+.hv-notes nav button[aria-pressed=true], .hv-options button[aria-pressed=true] { background: var(--blue); color: white; }
+.hv-notes p { font-size: 14px; line-height: 1.66; color: #4b6077; margin: 0 0 14px; }
+.hv-notes a, .hv-notes .hv-link { display: flex; width: fit-content; color: var(--blue); margin: 12px 0; font-size: 13px; }
+.hv-notes a:hover { text-decoration: underline; }
+.hv-notes figure { margin: 18px 0; }
+.hv-notes img, .hv-notes iframe { width: 100%; border: 1px solid var(--hair); border-radius: 12px; }
+.hv-notes iframe { height: 275px; }
+.hv-notes figcaption { font-size: 11.5px; color: var(--slate); margin-top: 6px; }
+.hv-notes table { font-size: 13px; width: 100%; margin: 10px 0 16px; border-collapse: collapse; }
+.hv-notes :is(th,td) { text-align: left; border-bottom: 1px solid var(--hair); padding: 9px 0; }
+.hv-notes td:last-child { color: var(--blue); font-weight: 700; }
+
+@media (max-width: 1150px) {
+  .hv-bar { height: 70px; }
+  .hv-brand span { display: none; }
+  .hv-project { font-size: 14px; }
+  .hv-tabs button, .hv-actions button { padding: 0 13px; font-size: 13px; }
+  .hv-actions .hv-primary { min-width: 115px; }
+  .hv-stages { gap: 10px; }
+  .hv-stages button { font-size: 14px; padding: 10px 13px; gap: 9px; }
+  .hv-stages small { font-size: 11.5px; }
+  .hv-curb { width: 40px; }
+  .hv-pager { gap: 10px; }
+}
+@media (max-width: 955px) {
+  .hv { --space: 16px; }
+  .hv-identity { gap: 10px; }
+  .hv-tabs button { padding: 0 10px; font-size: 12px; gap: 5px; }
+  .hv-actions button { padding: 0 11px; }
+  .hv-actions button:first-of-type + button span, .hv-stages i { display: none; }
+  .hv-body { grid-template-columns: minmax(314px, 36%) minmax(0, 1fr); }
+  .hv-pager { gap: 7px; }
+  .hv-pager button { width: 33px; height: 33px; }
+  .hv-stages button { padding: 9px 12px; font-size: 13px; height: 66px; gap: 9px; }
+  .hv-stages small { font-size: 10.5px; }
+  .hv-curb { width: 33px; }
+  .hv h1 { font-size: 23px; }
+  .hv-foot { font-size: 12px; }
+  .hv-foot button span { display: none; }
+  .hv-lenses > button span { display: none; }
+  .hv-heights button { padding: 0 5px; }
+}
+@media (max-width: 810px) {
+  .hv .hv-mobile { display: inline-flex; }
+  .hv-map { display: none; }
+  .hv-body { grid-template-columns: 1fr; position: relative; }
+  .hv-showmap .hv-map { display: block; position: absolute; inset: 0; z-index: 4; }
+  .hv-maphead { justify-content: flex-start; gap: 8px; }
+  .hv-maphead .hv-mobile { margin-left: auto; }
+  .hv-actions button span, .hv-actions .hv-primary span { display: none; }
+  .hv-actions button, .hv-actions .hv-primary { width: 38px; height: 38px; padding: 0; min-width: 0; }
+  .hv-stages i { display: grid; }
+  .hv-stages button { padding: 10px 14px; font-size: 14px; }
+  .hv-kicker { font-size: 10px; }
+  .hv-dock { padding-block: 18px; }
+  .hv-notes header { padding-top: 18px; }
+}
+@media (max-width: 700px) {
+  .hv-bar { height: auto; padding: 10px var(--space) 11px; display: grid; grid-template-columns: 1fr auto; gap: 10px 8px; }
+  .hv-tabs { grid-row: 2; grid-column: 1 / -1; padding: 3px; border-radius: 11px; }
+  .hv-tabs button { flex: 1; height: 35px; padding: 0 6px; border-radius: 9px; font-size: 12px; gap: 6px; }
+  .hv-tabs svg:not(.hv-curb) { width: 16px; height: 16px; }
+  .hv-actions { gap: 3px; }
+  .hv-site { gap: 6px; }
+  .hv h1 { font-size: clamp(19px, 5.25vw, 24px); }
+  .hv-project { font-size: 14px; padding-left: 11px; }
+  .hv-project span { font-size: 11px; }
+  .hv-brand svg:not(.hv-curb) { width: 29px; height: 34px; }
+  .hv-dock { padding: 17px var(--space) max(14px, env(safe-area-inset-bottom)); }
+  .hv-pager { font-size: 11px; }
+  .hv-stages { margin: 15px 0 12px; }
+  .hv-stages button { height: 79px; border-radius: 12px; position: relative; display: flex; align-items: flex-start; flex-direction: column; justify-content: center; gap: 2px; font-size: 13px; padding: 9px 12px; }
+  .hv-stages small { display: none; }
+  .hv-stages i { position: absolute; right: 11px; top: 12px; width: 17px; height: 17px; }
+  .hv-curb { width: 40px; height: 30px; }
+  .hv-foot { font-size: 12px; }
+  .hv-foot .hv-muted { font-weight: 650; }
+  .hv-viewtools { right: 12px; bottom: 46px; z-index: 1; }
+  .hv-viewtools button { width: 36px; height: 36px; }
+  .hv-lenses { left: 12px; bottom: 46px; gap: 5px; font-size: 11px; }
+  .hv-angles, .hv-heights, .hv-lenses > button { padding: 0 8px; min-height: 36px; border-radius: 9px; gap: 5px; }
+  .hv-heights { padding: 2px; gap: 1px; }
+  .hv-heights button { font-size: 11px; }
+  .hv-dial { width: 14px; height: 14px; }
+  .hv-attrib { font-size: 10px; padding: 5px 12px 9px; gap: 7px; }
+  .hv-attrib b { display: none; }
+  .hv-attrib img { height: 16px; }
+  .hv-tag { top: 14px; font-size: 12px; height: 29px; padding: 0 11px; }
+  .hv-before { left: 14px; }
+  .hv-after { right: 14px; }
+  .hv-split { border-width: 2px; }
+  .hv-split span { width: 40px; height: 40px; }
+  .hv-summary { margin: 13px 0 10px; font-size: 12px; padding: 10px; }
+  .hv-summary button { gap: 4px; }
+  .hv-wide .hv-bar { display: none; }
+  .hv-wide { grid-template-rows: 1fr; }
+}
+@media (max-width: 380px) {
+  .hv { --space: 12px; }
+  .hv-tabs button { font-size: 11px; padding: 0 5px; gap: 4px; }
+  .hv-pager span, .hv-lenses .hv-dial { display: none; }
+  .hv-angles, .hv-lenses > button { padding: 0 6px; gap: 3px; }
+  .hv-maphead { left: 13px; right: 13px; }
+  .hv-float { padding: 0 10px; }
+  .hv-stages button { padding: 9px; }
+}
+@media (max-height: 700px) and (min-width: 701px) {
+  .hv-bar { height: 61px; }
+  .hv-dock { padding-block: 12px; }
+  .hv-stages { margin: 10px 0; }
+  .hv-stages button { height: 60px; }
+  .hv h1 { font-size: 24px; }
+  .hv-maphead { top: 12px; }
+  .hv-viewtools { flex-wrap: wrap-reverse; max-height: 128px; }
+}
+@media (max-height: 550px) {
+  .hv-bar { height: 54px; display: flex; padding-block: 0; }
+  .hv-project, .hv-actions button span, .hv-brand span { display: none; }
+  .hv-actions button, .hv-actions .hv-primary { width: 34px; height: 34px; min-width: 0; padding: 0; }
+  .hv-dock { padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hv-site .hv-kicker, .hv-dock .hv-foot .hv-muted, .hv-stages small, .hv-stages i, .hv-dock .hv-pager { display: none; }
+  .hv-dock h1 { font-size: 14px; }
+  .hv-stages, .hv-summary { margin: 0; flex: 1; gap: 4px; padding: 0; min-height: 0; justify-content: center; }
+  .hv-summary { background: transparent; }
+  .hv-summary p { display: none; }
+  .hv-stages button { height: 38px; max-width: 180px; flex-direction: row; align-items: center; justify-content: center; font-size: 11px; padding: 4px; border-radius: 8px; }
+  .hv-curb { width: 24px; }
+  .hv-viewtools { bottom: 45px; right: 12px; display: grid; grid-template-columns: repeat(2, 34px); max-height: none; }
+  .hv-viewtools button { width: 34px; height: 34px; }
+  .hv-lenses { left: 12px; bottom: 40px; gap: 4px; }
+  .hv-angles, .hv-lenses > button { padding: 0 8px; }
+  .hv-after, .hv-before { top: 12px; }
+  .hv-dock .hv-foot button { display: inline-flex; font-size: 0; gap: 0; }
+  .hv-dock .hv-foot button svg { width: 22px; height: 22px; }
+}
+@media (max-height: 550px) and (max-width: 590px) {
+  .hv-brand, .hv-identity, .hv-dock .hv-site { display: none; }
+  .hv-tabs { flex: 1; }
+  .hv-bar { gap: 7px; }
+  .hv-tabs button { font-size: 11px; padding: 0 4px; }
+  .hv-tabs button svg:not(.hv-curb) { display: none; }
+  .hv-dock .hv-stages { justify-content: space-evenly; }
+}
+@media (prefers-reduced-motion: reduce) { .hv * { transition: none !important; animation: none !important; } }
+
+.hv-waypoints { position: absolute; inset: 0; pointer-events: none; }
+.hv .hv-waypoints svg.hv-traces { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px #081630a6); }
+.hv-marker, .hv-showpins { position: absolute; background: white; pointer-events: auto; box-shadow: 0 2px 8px #0a193333; }
+.hv-marker { transform: translate(-50%, -50%); font-size: 12px; line-height: 1; height: 32px; padding: 0 11px 0 5px; border-radius: 30px; gap: 6px; }
+.hv-marker b { background: #1950dd; color: white; font-size: 10.5px; height: 23px; width: 23px; display: grid; place-items: center; border-radius: 50%; }
+.hv-marker:hover { background: #e4edff; }
+.hv-showpins { top: 66px; right: 22px; border-radius: 12px; height: 40px; width: 40px; color: white; background: #0a1a30b5; backdrop-filter: blur(14px); }
+.hv-showpins[aria-pressed=true] { background: #fff; color: var(--blue); }
+.hv-waypoints + .hv-viewtools { z-index: 1; }
+.hv-split { z-index: 2; pointer-events: none; }
+.hv-split > div { pointer-events: auto; }
+.hv-lenses, .hv-attrib { z-index: 3; }
+.hv-split > div { place-content: center; }
+@media(max-width: 700px) {
+  .hv-showpins { top: 54px; right: 12px; height: 36px; width: 36px; }
+}
+@media(max-width: 535px), (min-width: 811px) and (max-width: 850px) {
+  .hv-marker { padding: 4px; }
+}
+@media(max-height: 460px) {
+  .hv-showpins { top: 11px; right: 120px; }
+}

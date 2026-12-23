@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from 'vitest';
+import { checkPack, openTour } from './streetStations';
+
+// Keep Node-only inspection out of the browser dependency graph.
+const { readFileSync, readdirSync } = await vi.importActual<{
+  readFileSync(path: string): Uint8Array;
+  readFileSync(path: string, encoding: 'utf8'): string;
+  readdirSync(path: string): string[];
+}>('node:fs');
+const { createHash } = await vi.importActual<{
+  createHash(name: string): { update(bytes: Uint8Array): { digest(encoding: 'hex'): string } };
+}>('node:crypto');
+const root = 'review/hidden-valley';
+const data = root + '/data';
+const read = (name: string) => readFileSync(data + '/' + name);
+
+describe('Hidden Valley review distribution', () => {
+  it('keeps guest pages out of search results and limits the referrer to the host', () => {
+    const html = readFileSync(root + '/index.html', 'utf8');
+    expect(html).toMatch(/name="robots" content="noindex,nofollow,/);
+    expect(html).toContain('name="referrer" content="strict-origin"');
+    expect(html).not.toMatch(/\/auth\/|\/login|\/projects|google-analytics|googletagmanager/);
+  });
+
+  it('includes only the published plan comparisons and the registered overlay data', () => {
+    const plans = Array.from({length:7}, (_,i) => [
+      'plan'+(i+1)+'.jpg', (i+1)+'-base.webp', (i+1)+'-plan.webp',
+    ]).flat();
+    const files = [...plans, 'streets-r14.json','crossing.glb','r10-pantego.glb','atlas.json','inlets.json'];
+    expect(readdirSync(data).sort()).toEqual(files.sort());
+    for (const name of plans) {
+      const bytes = read(name);
+      if (name.endsWith('.jpg')) expect([...bytes.slice(0,2)]).toEqual([255,216]);
+      else expect(String.fromCharCode(...bytes.slice(8,12))).toBe('WEBP');
+    }
+  });
+
+  it('ships all 21 dated street cameras with all 33 groups and 80 temporary units', () => {
+    const pack = checkPack(JSON.parse(readFileSync(data+'/streets-r14.json','utf8')));
+    expect(pack.cameras).toHaveLength(21);
+    for (const site of pack.cameras) {
+      const { site: selected, pose } = openTour(pack.cameras,'?camera='+site.k+'&split=50');
+      expect(selected).toBe(site);
+      expect(pose).toMatchObject({ mode:'street', stop:site.sheet, treatment:'temporary', split:50 });
+    }
+  });
+
+  it.each([
+    ['streets-r14.json', '219eb715a3d5d803148e9970bb52b6306b9467ffd935118b806a049b3d8b86d0'],
+    ['crossing.glb', 'e07c4a3dd7245ab62c8c37f8b3f13df4330668aa502049b835638c8a9aadedc7'],
+    ['r10-pantego.glb', 'd82fd27f2b935bc314f63efaec6750f2de5f45ad1d267bafe9d8f064a8a028e1'],
+  ])('checks bytes for %s before release', (name, expected) => {
+    expect(createHash('sha256').update(read(name)).digest('hex')).toBe(expected);
+  });
+});

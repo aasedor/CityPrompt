@@ -27,6 +27,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
+  // Keep unlisted review links and on-demand map imagery out of the
+  // editor's offline cache, including when a visitor has used the editor.
+  if (url.pathname.startsWith('/review/') ||
+      ['tile.googleapis.com', 'maps.googleapis.com', 'maps.gstatic.com',
+        'streetviewpixels-pa.googleapis.com'].includes(url.hostname)) {
+    return;
+  }
+
   // Skip non-GET and API requests
   if (request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return;

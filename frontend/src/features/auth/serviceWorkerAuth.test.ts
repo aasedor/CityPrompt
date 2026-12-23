@@ -34,6 +34,19 @@ it('retires the old worker cache containing legacy callback request keys', async
   expect(caches.delete).toHaveBeenCalledWith('siteforge-v1');
 });
 
+it.each(['https://class.example/review/opaque/?camera=circle',
+  'https://class.example/review/opaque/crossing.glb',
+  'https://tile.googleapis.com/v1/3dtiles/tile.glb',
+  'https://streetviewpixels-pa.googleapis.com/v1/tile'])(
+  'leaves the review and live map resources to the browser for %s', async url => {
+    const { listeners, cache } = await worker();
+    const respondWith = vi.fn();
+    listeners.get('fetch')!({ request: { method: 'GET', url }, respondWith });
+    expect(respondWith).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  },
+);
+
 it('continues caching ordinary static assets', async () => {
   const { listeners, cache } = await worker();
   let response: Promise<unknown> | undefined;
