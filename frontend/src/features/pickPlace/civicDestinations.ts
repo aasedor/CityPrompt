@@ -1,3 +1,4 @@
+import trial from '@/data/civicTrial.json';
 import registry from '@/data/localWaterparks.json';
 import type { SiteZone, SiteZoneProperties } from '@/types';
 import type { PlaceAsset } from './assetRegistry';
@@ -8,7 +9,7 @@ export interface CivicDestination {
   title: string;
   description: string;
   dimensionsM: [number, number, number];
-  siteAreaM2: number;
+  siteAreaM2?: number;
   revision: string;
   thumbnail: string;
   lodUrls: Record<'0' | '1' | '2' | '3', string>;
@@ -20,7 +21,7 @@ export interface CivicDestination {
 
 // The checked geometry lives in the local Civic Destinations review package.
 const enabled = import.meta.env.DEV && import.meta.env.VITE_CIVIC_DESTINATIONS === '1';
-const current: CivicDestination[] = enabled ? registry.models as CivicDestination[] : [];
+const current: CivicDestination[] = enabled ? trial as unknown as CivicDestination[] : [];
 const previous: CivicDestination[] = enabled ? registry.previousRevisions as CivicDestination[] : [];
 
 export function hasCivicDestinationIdentity(zone: Pick<SiteZone, 'properties'>): boolean {
@@ -42,12 +43,14 @@ export function civicLayerVisible(properties: SiteZoneProperties | undefined, id
 
 export function civicPlacementAsset(row: CivicDestination): PlaceAsset {
   const [width, depth, height] = row.dimensionsM;
+  const market = row.variant.startsWith('civic_market_');
+  const use = market ? 'Public market' : row.variant.startsWith('civic_waterpark_') ? 'Indoor waterpark' : 'Aquatic centre';
   return {
     id: row.id, kind: 'object', zoneType: 'building', label: row.title,
-    description: `Indoor waterpark (local trial). ${row.description}`, thumbnail: row.thumbnail,
+    description: `${use} (local trial). ${row.description}`, thumbnail: row.thumbnail,
     definitionVersion: 1, readiness: 'pilot', reshapeMode: 'fixed_native',
     model: { variantId: row.variant, revision: row.revision, method: 'RLASM 6.1 civic destination trial' },
-    calgaryGuide: { groupId: 'civic', basis: 'design_reference' },
+    calgaryGuide: { groupId: market ? 'shops' : 'civic', basis: 'design_reference' },
     width, depth, minWidth: width, minDepth: depth, maxWidth: width, maxDepth: depth,
     maxSize: Math.max(width, depth), nativeDimensions: row.dimensionsM,
     standaloneNative: true, preparedLevelOnly: true, referenceLotAreaM2: row.siteAreaM2,

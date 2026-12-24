@@ -154,6 +154,8 @@ import { GlobePegman } from './GlobePegman';
 import { authoredCameraGround } from './authoredCameraGround';
 import { authoredWalkPathsForZone, resolveAuthoredWalkMove, type AuthoredWalkMatch } from './authoredWalkProfiles';
 import { authoredWalkSurface, sampleAuthoredWalkStep, type WalkSurfaceHit } from './authoredWalkSurface';
+import { CIVIC_WALK_STEP_METERS, civicSlideTrip, civicWalkGround, civicWalkSlide } from '@/features/pickPlace/civicGround';
+import { prepareCivicSlidePath } from '@/features/pickPlace/civicSlides';
 import { detailWalkGround } from '@/features/parks/detailWalking';
 import { preparedWalkSurface } from './preparedWalkSurface';
 import { elevatedRailLiftDestination } from './elevatedRailWalking';
@@ -1956,6 +1958,13 @@ export function GlobeSitePlannerMap({
   const [walkPickError, setWalkPickError] = useState('');
   const walkPoseRef = useRef<WalkPose | null>(null);
   const walkProfileRef = useRef<AuthoredWalkMatch | null>(null);
+  const [walkSlide, setWalkSlide] = useState<string | null>(null);
+  const [sliding, setSliding] = useState(false);
+  const slideFrameRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (slideFrameRef.current !== null) cancelAnimationFrame(slideFrameRef.current);
+    slideFrameRef.current = null;
+  }, []);
   const [walkHasParkEntrance, setWalkHasParkEntrance] = useState(false);
   const [walkLiftLabel, setWalkLiftLabel] = useState<string|null>(null);
   const [walkHasBuildingEntrance, setWalkHasBuildingEntrance] = useState(false);
@@ -2660,9 +2669,21 @@ export function GlobeSitePlannerMap({
 
   const applyWalkPose = useCallback((next: WalkPose, startSurface?: AuthoredWalkMatch) => {
     const camera = cameraRef.current;
-    if (!camera) return;
+    if (!camera || slideFrameRef.current !== null) return;
+    let civicGround = civicWalkGround(terrainZonesRef.current, next);
     const previous = walkPoseRef.current;
-    const authoredMove = startSurface ? {pose: next, surface: startSurface}
+    if (previous && civicGround?.height == null) {
+      const previousGround = civicWalkGround(terrainZonesRef.current, previous);
+      const siteGround = authoredCameraGround(terrainZonesRef.current, next.lng, next.lat, next.groundHeight);
+      const steppingOff = previousGround?.height != null && previousGround.aboveBase > CIVIC_WALK_STEP_METERS
+        && previous.groundHeight - siteGround > CIVIC_WALK_STEP_METERS;
+      if (civicGround?.blocked || steppingOff) {
+        next = { ...previous, heading: next.heading };
+        civicGround = previousGround;
+      }
+    }
+    if (civicGround?.height != null) endBuildingInspection();
+    const authoredMove = civicGround?.height != null ? null : startSurface ? {pose: next, surface: startSurface}
       : previous && previous.groundHeight === next.groundHeight && (walkProfileRef.current || authoredWalkPathsRef.current.length)
         ? resolveAuthoredWalkMove(authoredWalkPathsRef.current, previous, next, walkProfileRef.current,
           () => sampleAuthoredWalkStep(next, sceneRef.current, tilesRendererRef.current?.group),
@@ -2676,7 +2697,7 @@ export function GlobeSitePlannerMap({
       next = authoredMove.pose;
       endBuildingInspection();
     }
-    const inspection = authoredMove ? null : updateWalkBuildingInspection(terrainZonesRef.current, next);
+    const inspection = authoredMove || civicGround?.height != null ? null : updateWalkBuildingInspection(terrainZonesRef.current, next);
     const inspectionPose = inspection?.pose;
     setWalkBuildingZoneId(inspection?.zoneId ?? null);
     if (import.meta.env.DEV && walkPoseRef.current) {
@@ -2686,9 +2707,9 @@ export function GlobeSitePlannerMap({
       if(constrained)next={...next,...constrained};
     }
     if (inspectionPose) next = inspectionPose;
-    let groundHeight = inspectionPose?.groundHeight ?? authoredCameraGround(
+    let groundHeight = civicGround?.height ?? inspectionPose?.groundHeight ?? authoredCameraGround(
       terrainZonesRef.current, next.lng, next.lat, next.groundHeight, undefined, authoredMove?.pose.groundHeight);
-    if (!inspectionPose && !authoredMove) groundHeight = detailWalkGround(next.lng, next.lat, groundHeight, next.groundHeight, walkPoseRef.current);
+    if (civicGround?.height == null && !inspectionPose && !authoredMove) groundHeight = detailWalkGround(next.lng, next.lat, groundHeight, next.groundHeight, walkPoseRef.current);
     // The isolated terrain rehearsal uses the same physical surface for its
     // pedestrian camera. This development hook is absent from release builds.
     if (import.meta.env.DEV) {
@@ -2698,6 +2719,7 @@ export function GlobeSitePlannerMap({
       if (Number.isFinite(trialHeight)) groundHeight = trialHeight;
     }
     const pose = { ...next, groundHeight };
+    setWalkSlide(civicGround?.height == null ? null : civicWalkSlide(terrainZonesRef.current, pose)?.route.name ?? null);
     walkPoseRef.current = pose;
     setWalkHasParkEntrance(!inspectionPose && Boolean(nativeParkWalkEntrance(terrainZonesRef.current, pose)));
     const railLift=inspectionPose ? null : elevatedRailLiftDestination(terrainZonesRef.current,pose);
@@ -2721,7 +2743,54 @@ export function GlobeSitePlannerMap({
     camera.updateMatrixWorld();
   }, []);
 
+  const stopSlide = useCallback(() => {
+    if (slideFrameRef.current !== null) cancelAnimationFrame(slideFrameRef.current);
+    slideFrameRef.current = null;
+    setSliding(false);
+    if (walkPoseRef.current) applyWalkPose(walkPoseRef.current);
+  }, [applyWalkPose]);
+
+  const rideCivicSlide = useCallback(() => {
+    const pose = walkPoseRef.current;
+    const camera = cameraRef.current;
+    const ride = pose && civicWalkSlide(terrainZonesRef.current, pose);
+    if (!pose || !camera || !ride || slideFrameRef.current !== null) return;
+    const trip = civicSlideTrip(ride, pose.heading);
+    const path = prepareCivicSlidePath(trip.points);
+    const started = performance.now();
+    const up = new THREE.Vector3();
+    WGS84_ELLIPSOID.getEastNorthUpAxes(pose.lat * DEG_TO_RAD, pose.lng * DEG_TO_RAD,
+      new THREE.Vector3(), new THREE.Vector3(), up);
+    const look = new THREE.Vector3();
+    setSliding(true);
+    walkPointerRef.current = null;
+    const frame = (time: number) => {
+      if (cameraRef.current !== camera || !trip.available(terrainZonesRef.current)) {
+        stopSlide();
+        return;
+      }
+      const distance = (time - started) * .008;
+      if (distance >= path.length - .03) {
+        slideFrameRef.current = null;
+        setSliding(false);
+        applyWalkPose(trip.landing);
+        return;
+      }
+      path.at(distance, camera.position);
+      path.at(distance + 2.5, look);
+      camera.up.copy(up);
+      camera.lookAt(look);
+      camera.updateMatrixWorld();
+      slideFrameRef.current = requestAnimationFrame(frame);
+    };
+    slideFrameRef.current = requestAnimationFrame(frame);
+  }, [applyWalkPose, stopSlide]);
+
   const leaveWalk = useCallback(() => {
+    if (slideFrameRef.current !== null) cancelAnimationFrame(slideFrameRef.current);
+    slideFrameRef.current = null;
+    setSliding(false);
+    setWalkSlide(null);
     pinRef.current = null;
     endBuildingInspection();
     setWalkBuildingZoneId(null);
@@ -2829,10 +2898,13 @@ export function GlobeSitePlannerMap({
     const sampledGround = !hit.authoredSurface && tiles?.children.length
       ? raycastObjectFilteredTerrainHeightAtLngLat(hit.lngLat[0], hit.lngLat[1], tiles, new THREE.Raycaster(), hit.height)
       : hit.height;
-    const expectedGround = authoredCameraGround(
+    const siteGround = authoredCameraGround(
       terrainZonesRef.current, hit.lngLat[0], hit.lngLat[1], sampledGround ?? hit.height, hit.height, hit.authoredSurface?.height);
+    const civic = hit.authoredSurface ? null : civicWalkGround(terrainZonesRef.current,
+      { lng: hit.lngLat[0], lat: hit.lngLat[1], groundHeight: siteGround, heading: 0 }, hit.height);
+    const expectedGround = civic?.height ?? siteGround;
     const buildingEntrance = buildingWalkEntrance(terrainZonesRef.current, { lng: hit.lngLat[0], lat: hit.lngLat[1], groundHeight: expectedGround, heading: 0 });
-    if (!buildingEntrance && hit.height > expectedGround + 3) {
+    if (civic?.blocked || (!buildingEntrance && hit.height > expectedGround + 3)) {
       setWalkPickError(aboveGround);
       return;
     }
@@ -5339,6 +5411,8 @@ export function GlobeSitePlannerMap({
           onPointerUp={() => { walkPointerRef.current = null; }}
           onPointerCancel={() => { walkPointerRef.current = null; }} />
         <div className="absolute bottom-20 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-950 bg-white/95 p-2 text-xs font-semibold text-slate-950 shadow-xl">
+          {sliding ? <button type="button" onClick={stopSlide} className="min-h-11 rounded-lg border border-slate-700 px-3">Stop slide</button> : <>
+          {walkSlide && <button type="button" onClick={rideCivicSlide} className="min-h-11 rounded-lg border border-teal-800 bg-teal-50 px-3">Ride {walkSlide}</button>}
           <span className="px-2">WASD move · Drag to turn · Shift faster · Esc exit</span>
           {walkPickError && <span role="alert" className="px-2 text-red-800">{walkPickError}</span>}
           {walkHasParkEntrance &&
@@ -5361,6 +5435,7 @@ export function GlobeSitePlannerMap({
               if (entrance) applyWalkPose(entrance);
             }} className="min-h-11 rounded-lg border border-slate-700 px-3">Return to building entrance</button>}
           <button type="button" onClick={renderWalkView} className="min-h-11 rounded-lg bg-lime-300 px-3 font-bold">Street view render…</button>
+          </>}
           <button type="button" onClick={leaveWalk} className="min-h-11 rounded-lg border border-slate-700 px-3">Exit walk</button>
         </div>
       </>}
