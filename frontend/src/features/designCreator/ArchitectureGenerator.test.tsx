@@ -55,3 +55,29 @@ it('can reopen history and place the saved model when generation is turned off',
   expect(place).toHaveBeenCalledWith(model);
   expect(screen.queryByText('Generate · up to 380 credits')).toBeNull();
 });
+
+it('quotes the shared admin allowance and disables only unaffordable tiers before submission', async () => {
+  const budget = { available: 10985, pending: 0, remaining: 240, limit: 1000, overrun: false, resets: '2027-01-01T00:00:00Z' };
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { jobs: [], modes: { quick: 120, standard: 380 }, budget } });
+  const post = vi.spyOn(api, 'post');
+  render(<ArchitectureGenerator projectId="test" onClose={vi.fn()} onPlace={vi.fn()} />);
+  expect(await screen.findByRole('button', { name: /up to 380/ })).toBeDisabled();
+  expect(screen.getByText(/240 of 1,000 credits remaining/)).toBeVisible();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Quality' }), { target: { value: 'quick' } });
+  expect(screen.getByRole('button', { name: /up to 120/ })).toBeEnabled();
+  expect(post).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ pending: 40 }, /pending/i],
+  [{ overrun: true }, /review/i],
+  [{ available: 50 }, /account needs/i],
+])('blocks a new request and keeps history available when funding changes', async (change, message) => {
+  const budget = { available: 400, pending: 0, remaining: 1000, limit: 1000, overrun: false, resets: '2027-01-01T00:00:00Z', ...change };
+  const jobs = [{ id: 'existing', stage: 'ready', model: { name: 'Test house' } }];
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { jobs, modes: { standard: 380 }, budget } });
+  render(<ArchitectureGenerator projectId="test" onClose={vi.fn()} onPlace={vi.fn()} />);
+  expect(await screen.findByRole('button', { name: /up to 380/ })).toBeDisabled();
+  expect(screen.getByRole('alert')).toHaveTextContent(message);
+  expect(screen.getByRole('button', { name: 'Place building' })).toBeEnabled();
+});

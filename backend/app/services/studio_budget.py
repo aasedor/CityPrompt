@@ -42,23 +42,46 @@ def enrolled(user):
     return bool(cohort and user.id in cohort and user.role not in ("admin", "cofounder"))
 
 
-def public_limit():
+def public_limit(*, park=False):
     settings = get_settings()
-    return 0 if settings.classroom_release else getattr(settings, "studio_public_monthly_credits", 0)
+    if settings.classroom_release:
+        return 0
+    park_cap = getattr(settings, "studio_park_monthly_credits", None)
+    if park and park_cap is not None:
+        return park_cap
+    return getattr(settings, "studio_public_monthly_credits", 0)
 
 
-async def public_budget(db, user, at=None):
+def architecture_limit():
+    settings = get_settings()
+    return 0 if settings.classroom_release else settings.astra_building_monthly_credits
+
+
+async def public_budget(db, user, at=None, *, architecture=False, park=False):
     """Account balance already includes all holds. Never reset it on a read."""
     at = at or datetime.now(timezone.utc)
     start, end = month_window(at)
     log = ApiUsageLog
+    # Only the architecture endpoint writes this server-owned field. Count every
+    # admin together, across projects. NULL metadata belongs to the ordinary pool.
+    scope = log.metadata_["architecture"]
+    filters = [scope.is_not(None) if architecture else scope.is_(None)]
+    if not architecture and getattr(get_settings(), "studio_park_monthly_credits", None) is not None:
+        # The interpreter derives kind from the validated design. Include prior park spend this month.
+        kind = log.metadata_["kind"].as_string()
+        filters.append(kind == "park" if park else kind.is_distinct_from("park"))
+    limit = architecture_limit() if architecture else public_limit(park=park)
     total, overrun = (
         await db.execute(
             select(func.sum(log.credits_used), func.count().filter(log.status == "overrun")).where(
-                log.operation == PUBLIC_DESIGN, log.created_at >= start, log.created_at < end
+                log.operation == PUBLIC_DESIGN,
+                *filters,
+                log.created_at >= start,
+                log.created_at < end,
             )
         )
     ).one()
+    # An account with an unsettled request cannot start a second one in either pool.
     pending = await db.scalar(
         select(func.sum(log.credits_used)).where(
             log.user_id == user.id, log.operation == PUBLIC_DESIGN, log.status.in_(("held", "uncertain"))
@@ -68,13 +91,17 @@ async def public_budget(db, user, at=None):
         "available": effective_render_credit_balance(user, at=at),
         "pending": int(pending or 0),
         "resets": end,
-        "class_available": 0 if overrun else max(0, public_limit() - int(total or 0)),
+        "class_available": 0 if overrun else max(0, limit - int(total or 0)),
+        **({"limit": limit, "overrun": bool(overrun)} if architecture else {}),
     }
 
 
 async def reserve_public(db, user, credits, identifier, metadata):
     """Serialize the monthly cap, then lock the same account row used for images."""
-    if not public_limit() or credits <= 0:
+    architecture = "architecture" in metadata
+    park = not architecture and metadata.get("kind") == "park"
+    limit = architecture_limit() if architecture else public_limit(park=park)
+    if not limit or credits <= 0:
         raise HTTPException(403, "Paid creation is not enabled.")
     await db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK})
     if await db.get(ApiUsageLog, identifier) is not None:
@@ -83,10 +110,18 @@ async def reserve_public(db, user, credits, identifier, metadata):
     if not account or not account.is_active:
         raise HTTPException(403, "Account unavailable.")
     now = datetime.now(timezone.utc)
-    state = await public_budget(db, account, now)
+    if architecture and not is_admin_or_above(account):
+        raise HTTPException(403, "Building generation requires an administrator account.")
+    state = await public_budget(db, account, now, architecture=architecture, park=park)
     if state["pending"]:
         raise HTTPException(409, "Your previous creation request is still pending.")
     if state["class_available"] < credits:
+        if architecture:
+            if state["overrun"]:
+                raise HTTPException(403, "Building generation is paused for a cost review.")
+            raise HTTPException(403, "The monthly building allowance cannot cover this request.")
+        if park:
+            raise HTTPException(403, "The monthly park allowance cannot cover this request.")
         raise HTTPException(403, "The monthly site limit for AI creation has been reached.")
     if state["available"] < credits:
         raise HTTPException(403, "Insufficient credits for this model.")

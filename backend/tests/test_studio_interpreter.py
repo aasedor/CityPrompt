@@ -919,3 +919,64 @@ async def test_spend_entire_allowance_in_either_activity(isolated, monkeypatch, 
         assert (await ledger.budget(db, f.user))["available"] == 0
         with pytest.raises(HTTPException):
             await ledger.reserve(db, f.user, ledger.IMAGE, 1, uuid.uuid4(), {})
+
+
+async def test_park_quote_and_charge_are_separate_from_admin_and_legacy_budgets(isolated, monkeypatch):
+    from app.api.v1 import model_library
+
+    f = isolated
+    config = public_settings(monkeypatch, f.user, 0)
+    config.studio_park_monthly_credits = 1000
+    config.astra_building_monthly_credits = 1000
+    monkeypatch.setattr(model_library, "get_settings", lambda: config)
+    permission = AsyncMock()
+    monkeypatch.setattr(model_library, "check_project_permission", permission)
+    dispatch = AsyncMock(return_value=provider({**options(park), "trees": 19}))
+    monkeypatch.setattr(ai, "dispatch", dispatch)
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        assert await model_library.studio_quote(f.project.id, user, db) == {"enabled": False}
+        quote = await model_library.studio_quote(f.project.id, user, db, kind="park")
+        assert quote["enabled"] and quote["funded"] and quote["maximum"] == 40
+        permission.assert_awaited_once_with(f.project.id, user, db, required="editor")
+        # A park quote never authorizes a different kind of request.
+        with pytest.raises(HTTPException) as denied:
+            await ai.interpret(db, user, f.project.id, uuid.uuid4(), json.dumps(building), "tower", [], 40)
+        assert denied.value.status_code == 403
+        answer = await ai.interpret(db, user, f.project.id, uuid.uuid4(), json.dumps(park), "more trees", [], 40)
+        assert answer["charged"] == 8 and user.render_credits == 992
+        assert (await ledger.public_budget(db, user, park=True))["class_available"] == 992
+        assert (await ledger.public_budget(db, user, architecture=True))["class_available"] == 1000
+        config.studio_public_monthly_credits = 99
+        assert (await ledger.public_budget(db, user))["class_available"] == 99
+        config.studio_park_monthly_credits = 47
+        quote = await model_library.studio_quote(f.project.id, user, db, kind="park")
+        assert not quote["funded"]
+        with pytest.raises(HTTPException) as capped:
+            await ai.interpret(db, user, f.project.id, uuid.uuid4(), json.dumps(park), "again", [], 40)
+        assert capped.value.status_code == 403
+        config.studio_park_monthly_credits = 0
+        assert await model_library.studio_quote(f.project.id, user, db, kind="park") == {"enabled": False}
+        assert user.render_credits == 992
+        dispatch.assert_awaited_once()
+
+
+async def test_enabling_park_limit_counts_prior_park_spend_and_does_not_bypass_holds(isolated, monkeypatch):
+    f = isolated
+    config = public_settings(monkeypatch, f.user, 100)
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        row = await ledger.reserve_public(db, user, 40, uuid.uuid4(), {"kind": "park"})
+        await db.commit()
+        config.studio_park_monthly_credits = 1000
+        assert (await ledger.public_budget(db, user, park=True))["class_available"] == 960
+        assert (await ledger.public_budget(db, user))["class_available"] == 100
+        with pytest.raises(HTTPException) as held:
+            await ledger.reserve_public(db, user, 40, uuid.uuid4(), {"kind": "building"})
+        assert held.value.status_code == 409
+        row.status = "overrun"
+        await db.commit()
+        assert (await ledger.public_budget(db, user, park=True))["class_available"] == 0
+        assert (await ledger.public_budget(db, user))["class_available"] == 100
+        config.classroom_release = True
+        assert ledger.public_limit(park=True) == 0
