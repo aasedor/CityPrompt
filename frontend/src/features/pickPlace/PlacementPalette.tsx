@@ -55,14 +55,15 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
   const [open, setOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [importOpen,setImportOpen] = useState(false);
-  const [creating,create]=useState<'building'|'park'|null>(null);
+  const [creatingPark, setCreatingPark] = useState(false);
   const [architectureOpen, setArchitectureOpen] = useState(false);
   const [watch, setWatch] = useState<{project:string;account?:string;id:string}>();
   const student=useAuthStore(state=>state.user?.id);
   const canGenerate=useAuthStore(state=>state.user?.role==='admin' || state.user?.role==='cofounder')
     && import.meta.env.VITE_ASTRA_BUILDING_GENERATOR==='1';
-  const enabled=import.meta.env.VITE_DESIGN_CREATOR==='1' && Boolean(projectId && onPickGenerated && onPickPark);
-  const launch=(kind:'building'|'park')=>{setOpen(false);create(kind);onBrowseChange?.(true);};
+  const canCreatePark = import.meta.env.VITE_DESIGN_CREATOR === '1' && Boolean(projectId && onPickGenerated && onPickPark);
+  const launchPark = () => { setOpen(false); setCreatingPark(true); onBrowseChange?.(true); };
+  const launchGenerator = () => { setOpen(false); setArchitectureOpen(true); onBrowseChange?.(true); };
   const [expanded, setExpanded] = useState(false);
   const [categoryView, setCategoryView] = useState(true);
   const [browseMode,setBrowseMode] = useState<'use'|'style'|'planning'|'era'>('use');
@@ -104,22 +105,27 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
         <Icon size={22} />{label}
       </button>)}
     </div>
-    {enabled&&<div className="grid grid-cols-2 gap-1">
-      {(['building','park'] as const).map(kind=><button type="button" key={kind} aria-haspopup="dialog" onClick={()=>launch(kind)}
-        className="min-h-12 rounded-lg border-2 border-slate-900 bg-white px-1 text-xs font-bold hover:bg-lime-100">Create {kind}</button>)}
-    </div>}
-    {creating&&projectId&&onPickGenerated&&onPickPark&&<Suspense fallback={<p role="status">Opening creator…</p>}>
-      <DesignCreator kind={creating} projectId={projectId} zones={projectZones}
-        onDrawPark={creating==='park'&&onDrawPark ? ()=>{create(null);close();onDrawPark();} : undefined}
-        onClose={()=>{create(null);close();}}
-        onBuilding={model=>{create(null);close();onPickGenerated(model);}}
-        onPark={park=>{create(null);close();onPickPark(park);}}/>
-    </Suspense>}
-    {projectId && onPickGenerated && <button type="button" aria-haspopup="dialog"
-      onClick={() => { setImportOpen(true); onBrowseChange?.(true); }}
-      className="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-3 text-sm font-extrabold text-slate-950 shadow-[2px_2px_0_0_#151515] hover:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-      <Upload size={22} aria-hidden="true"/>Import building
+    {canGenerate && projectId && onPickGenerated && <button type="button" aria-haspopup="dialog"
+      onClick={launchGenerator}
+      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-2 text-sm font-extrabold text-slate-950 shadow-[2px_2px_0_0_#151515] hover:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+      <Building2 size={20} aria-hidden="true"/>Generate Building
     </button>}
+    {projectId && onPickGenerated && <div className={canCreatePark ? 'grid grid-cols-2 gap-1' : ''}>
+      {canCreatePark && <button type="button" aria-haspopup="dialog" onClick={launchPark}
+        className="min-h-12 rounded-lg border-2 border-slate-900 bg-white px-1 text-xs font-bold text-slate-900 hover:bg-lime-100">Create park</button>}
+      <button type="button" aria-haspopup="dialog"
+        onClick={() => { setImportOpen(true); onBrowseChange?.(true); }}
+        className="flex min-h-12 w-full items-center justify-center gap-1 rounded-lg border-2 border-slate-900 bg-white px-1 text-xs font-bold text-slate-900 hover:bg-lime-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Upload size={16} className="shrink-0" aria-hidden="true"/>Import building
+      </button>
+    </div>}
+    {creatingPark && projectId && onPickGenerated && onPickPark && <Suspense fallback={<p role="status">Opening creator…</p>}>
+      <DesignCreator kind="park" projectId={projectId} zones={projectZones}
+        onDrawPark={onDrawPark ? () => { setCreatingPark(false); close(); onDrawPark(); } : undefined}
+        onClose={() => { setCreatingPark(false); close(); }}
+        onBuilding={model => { setCreatingPark(false); close(); onPickGenerated(model); }}
+        onPark={park => { setCreatingPark(false); close(); onPickPark(park); }}/>
+    </Suspense>}
     {primaryAction}
     {importOpen && projectId && onPickGenerated && <ImportGlbDialog projectId={projectId}
       onClose={() => { setImportOpen(false); onBrowseChange?.(false); }}
@@ -150,7 +156,7 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
       </Suspense>
     )}
     {canGenerate && !architectureOpen && projectId && watch?.project===projectId && student===watch.account && <Suspense fallback={null}>
-      <ArchitectureStatus projectId={projectId} id={watch.id} onOpen={()=>{setOpen(false);setArchitectureOpen(true);onBrowseChange?.(true);}}/>
+      <ArchitectureStatus projectId={projectId} id={watch.id} onOpen={launchGenerator}/>
     </Suspense>}
     {canGenerate && architectureOpen && projectId && onPickGenerated && <Suspense fallback={<p role="status">Opening generator…</p>}>
       <ArchitectureGenerator key={projectId} projectId={projectId}
@@ -160,9 +166,6 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
     </Suspense>}
     {open && <StudioDialog title="Community catalogue" onClose={close} layout="catalogue" expanded={expanded} onToggleExpand={() => setExpanded(value => !value)}>
       <div className="h-full min-h-0 space-y-3 overflow-y-auto overscroll-contain text-slate-900">
-        {canGenerate && section === 'building' && projectId && onPickGenerated &&
-          <button type="button" aria-haspopup="dialog" className="min-h-11 rounded-lg border-2 border-slate-950 bg-[#c9ff3d] px-4 text-sm font-bold"
-            onClick={() => { setOpen(false); setArchitectureOpen(true); }}>Generate Building</button>}
         <div className="shrink-0 space-y-3">
           <label className="flex items-center gap-2 text-sm font-semibold">Collection
             <select aria-label="Catalogue collection" value={collection} className={filterStyle}
@@ -180,8 +183,8 @@ export function PlacementPalette({ projectId, projectZones=[], onPickPark, onCus
             {visibleSections.map(({ id, label, icon: Icon }) => <button key={id} aria-pressed={section === id} onClick={() => chooseSection(id)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${section === id ? 'border-slate-900 bg-[#c9ff3d]' : 'border-slate-300 bg-white hover:bg-lime-50'}`}><Icon size={18} />{label}</button>)}
           </nav>
-          {enabled && section!=='street_pathway' && <button type="button" className={browseButtonStyle}
-            onClick={()=>launch(section==='building'?'building':'park')}>Create {section==='building'?'building':'park'}</button>}
+          {canCreatePark && section === 'park_plaza' && <button type="button" className={browseButtonStyle}
+            onClick={launchPark}>Create park</button>}
           {section === 'street_pathway' && onCustomStreet && <button type="button" className={browseButtonStyle}
             onClick={() => { setOpen(false); setCustomOpen(true); }}>Custom cross-section</button>}
           {!userGenerated && <div role="group" aria-label="Ways to browse" className="flex flex-wrap items-center gap-2 text-xs">

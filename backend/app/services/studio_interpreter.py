@@ -45,10 +45,10 @@ def locked_fields(design):
     return LOCKED
 
 
-def enabled(user):
+def enabled(user, *, park=False):
     settings = get_settings()
     if not settings.classroom_release:
-        return bool(settings.openai_api_key and studio_budget.public_limit() and user.is_active)
+        return bool(settings.openai_api_key and studio_budget.public_limit(park=park) and user.is_active)
     return bool(
         settings.classroom_release
         and settings.studio_astra_enabled
@@ -469,9 +469,14 @@ async def interpret(
     target=None,
     marked_view=None,
 ):
-    if not enabled(user):
+    try:
+        design = TYPE.validate_json(raw)
+    except ValidationError as exc:
+        raise HTTPException(422, "Check the design settings before requesting a suggestion.") from exc
+    park = isinstance(design, ParkPlot)
+    if not enabled(user, park=park):
         raise HTTPException(403, "AI suggestions are not enabled for this account.")
-    public = bool(studio_budget.public_limit())
+    public = bool(studio_budget.public_limit(park=park))
     estimate = frozenset(estimate.split(",")) if estimate else frozenset()
     if building_match and (
         not sculpt or landscape or target is not None or marked_view is not None or quoted_model != "gpt-6.3-astra"
@@ -494,10 +499,6 @@ async def interpret(
         )
     if reverse and (not research or not vision_key):
         raise HTTPException(422, "Reverse search is unavailable. Use reference search without Google.")
-    try:
-        design = TYPE.validate_json(raw)
-    except ValidationError as exc:
-        raise HTTPException(422, "Check the design settings before requesting a suggestion.") from exc
     if (estimate and type(design) is not DetailedBuilding) or isinstance(design, ObservationTower):
         raise HTTPException(422, "Use a fresh building to estimate dimensions from a photograph.")
     if (landscape and (not isinstance(design, ParkPlot) or reverse)) or (

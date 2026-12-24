@@ -25,6 +25,8 @@ import {
   type ParkPlan,
 } from './design';
 import { artworks } from './parkArt';
+import { ParkStudio7, useBoundaryDraft, type ParkBoundary } from './ParkStudio7';
+import { composePark } from './hybridPark';
 import { parkLayout } from './parkLayout';
 import type { ParkFrame } from './parkFrame';
 import { exportDesign, Preview, renderedCanvas } from './preview';
@@ -36,8 +38,9 @@ import { StudioSuggestion, suggestionChanges, suggestionLabels, suggestionValue 
 type Props = {
   initial?: Design;
   parcel?: ParkFrame;
+  boundary?: ParkBoundary;
   onDrawPark?: () => void;
-  onUpdatePark?: (design: ParkPlan) => Promise<void>;
+  onUpdatePark?: (design: ParkPlan, resized?: number[][]) => Promise<void>;
   kind: Design['kind'];
   projectId: string;
   zones: SiteZone[];
@@ -184,10 +187,13 @@ export function DesignCreator({
   onPark,
   onBuilding,
   initial,
-  parcel,
+  parcel: originalParcel,
+  boundary,
   onDrawPark,
   onUpdatePark,
 }: Props) {
+  const draft = useBoundaryDraft(originalParcel, boundary, zones);
+  const { parcel } = draft;
   const user = useAuthStore((s) => s.user?.id);
   const key = 'cityprompt:creator:v1:' + user + ':' + projectId + ':' + kind;
   const [saved, setSaved] = useState(() => (user ? load(key) : []));
@@ -212,6 +218,7 @@ export function DesignCreator({
   const [sampling, sample] = useState(false);
   const [colours, palette] = useState<string[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [photoDesign, setPhotoDesign] = useState(false);
   const [mode, setMode] = useState<'manual' | 'generate' | 'revise'>('manual');
   const [manual, showManual] = useState(!!initial);
   const [sizeEdited, setSizeEdited] = useState(false);
@@ -229,6 +236,7 @@ export function DesignCreator({
     setEditing(false);
   }, []);
   const photoInput = useRef<HTMLInputElement>(null);
+  const promptBox = useRef<HTMLDivElement>(null);
   const clearPhotos = () => {
     if (photoInput.current) photoInput.current.value = '';
     setPhotos([]);
@@ -275,10 +283,10 @@ export function DesignCreator({
     () =>
       uniqueDesigns(
         [...saved, ...zones.map((z) => z.properties?.studio_design).filter(validDesign)].filter(
-          (item) => item.kind === kind,
+          (item) => item.kind === kind && (item.kind !== 'park' || !item.hybrid7 || !!parcel),
         ),
       ),
-    [zones, saved, kind],
+    [zones, saved, kind, parcel],
   );
   const edit = (changes: Partial<Design>) => {
     if (isSculpted(d) && changes.colour && !('volumes' in changes)) {
@@ -424,7 +432,7 @@ export function DesignCreator({
     } else fail('Browser storage is unavailable. Place the design to keep it with your project.');
   }
   async function submit(download = false) {
-    if (!validDesign(d) || busy || saving) return;
+    if (!validDesign(d) || busy || saving || draft.problem) return;
     if (!download && d.kind === 'building' && imported.current?.design === d) {
       onBuilding(imported.current.model);
       return;
@@ -437,7 +445,8 @@ export function DesignCreator({
       setBusy(true);
       fail('');
       try {
-        await onUpdatePark(d);
+        if (draft.coordinates) await onUpdatePark(d, draft.coordinates);
+        else await onUpdatePark(d);
         onClose();
       } catch {
         fail('Could not update this park. Check your connection and try again.');
@@ -474,6 +483,8 @@ export function DesignCreator({
       setBusy(false);
     }
   }
+  const hybrid = d.kind === 'park' && d.hybrid7;
+  const freePreset = hybrid && hybrid !== 'custom' && !photoDesign;
   const valid = validDesign(d);
   return (
     <StudioDialog
@@ -500,7 +511,8 @@ export function DesignCreator({
             Draw park boundary on map
           </button>
           <p className="mt-2">
-            Draw your site first, then add a photo and description. Skip this step for a rectangular park.
+            Draw a boundary to design from a photo with AI or try five editable Hybrid RLASM 7.0 designs for
+            free. Skip this step for a rectangular park.
           </p>
         </div>
       )}
@@ -510,8 +522,11 @@ export function DesignCreator({
             Drawn park · {Math.round(parcel.area).toLocaleString()} m² · {parcel.ring.length} corners
           </strong>
           <br />
-          When you submit, AI receives a diagram of nearby paths and footprints without map coordinates or
-          project names.
+          {freePreset
+            ? 'This design fits your drawn site and uses no AI credits.'
+            : hybrid === 'custom' && review
+              ? 'Your custom design is ready. Adjust the layout for free before placing it.'
+              : 'AI uses your image and a diagram of this site to design paths, planting and a centrepiece. Uploading is free. Review the credit limit before submitting.'}
           {parcel.site && (
             <details className="mt-2">
               <summary className="cursor-pointer font-semibold">View site diagram</summary>
@@ -549,6 +564,37 @@ export function DesignCreator({
             </details>
           )}
         </div>
+      )}
+      {parcel && d.kind === 'park' && onUpdatePark && !comparison && !editing && (
+        <ParkStudio7
+          active={d.hybrid7}
+          draft={draft}
+          canResize={!!boundary}
+          locked={busy || saving || sampling}
+          choosePhoto={() => {
+            setPhotoDesign(true);
+            showPrompt(true);
+            photoInput.current?.click();
+          }}
+          choose={(style) => {
+            setPhotoDesign(false);
+            clearPhotos();
+            showPrompt(false);
+            if (style) set(composePark(d, style));
+            else {
+              const copy = { ...d };
+              delete copy.hybrid7;
+              set(copy);
+              draft.changeScale(1);
+            }
+            setSource('loaded');
+            if (style) setMode('manual');
+            showManual(true);
+            remember(undefined);
+            say('');
+            fail('');
+          }}
+        />
       )}
       <div className="grid gap-5 text-slate-900 md:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0 md:sticky md:top-16 md:self-start">
@@ -812,7 +858,7 @@ export function DesignCreator({
               Editing this park in place. To change its size, start a copy from Create park.
             </p>
           )}
-          {!editing && !onUpdatePark && library.length > 0 && (
+          {!editing && (!onUpdatePark || (parcel && !initial)) && library.length > 0 && (
             <label className={label}>
               Start from a saved design
               <select
@@ -823,7 +869,12 @@ export function DesignCreator({
                 onChange={(e) => {
                   if (e.target.value !== '') {
                     const chosen = library[Number(e.target.value)];
-                    set(chosen);
+                    set(
+                      parcel && d.kind === 'park' && chosen.kind === 'park'
+                        ? { ...chosen, width: d.width, depth: d.depth }
+                        : chosen,
+                    );
+                    draft.changeScale(1);
                     setSource('loaded');
                     showManual(!isSculpted(chosen));
                     showPrompt(false);
@@ -855,7 +906,7 @@ export function DesignCreator({
               />
             </label>
           )}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div ref={promptBox} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             {review && (
               <div className="space-y-2 text-sm">
                 <h3 className="font-bold">Review your model</h3>
@@ -879,7 +930,9 @@ export function DesignCreator({
                       ? quick || start
                         ? 'Like the photo, but only 10 storeys tall'
                         : '6 storeys, 48 × 34 m, mixed-use garden court, pale brick and timber eaves'
-                      : '40 × 36 m garden with curved paths, freeform beds and a pond'
+                      : parcel
+                        ? 'Try 18 trees, 6 benches and 3 m paths'
+                        : '40 × 36 m garden with curved paths, freeform beds and a pond'
                   }
                   onChange={(e) => setBrief(e.target.value)}
                 />
@@ -918,7 +971,7 @@ export function DesignCreator({
                 </div>
               )}
               <details
-                hidden={start}
+                hidden={start || !!freePreset}
                 className={quick ? '-order-1 text-sm' : 'mt-2 text-sm'}
                 open={quick || undefined}
               >
@@ -957,6 +1010,7 @@ export function DesignCreator({
                       const samples = await Promise.all(files.map(referenceColours));
                       palette([...new Set(samples.flat())]);
                       setPhotos(files);
+                      if (parcel) promptBox.current?.scrollIntoView?.({ block: 'nearest' });
                       say(quick ? '' : 'Photos added. You can pick a colour or keep your current finish.');
                     } catch {
                       clearPhotos();
@@ -1002,35 +1056,37 @@ export function DesignCreator({
                 )}
               </details>
             </div>
-            <StudioSuggestion
-              start={start}
-              sizeEdited={sizeEdited}
-              fixedFootprint={!!onUpdatePark}
-              parcel={parcel}
-              review={review}
-              onReady={setMode}
-              sampling={sampling}
-              editing={editing}
-              mark={mark}
-              cancelEdit={endEdit}
-              onResult={receive}
-              onLibraryResult={async (draft, charge) => {
-                receive(draft, charge);
-                await saveGenerated(draft, charge);
-              }}
-              projectId={projectId}
-              design={d}
-              brief={brief}
-              photos={photos}
-              setBusy={setBusy}
-              apply={applySuggestion}
-              compare={(idea) => {
-                originalFocus.current =
-                  document.activeElement instanceof HTMLElement ? document.activeElement : null;
-                showSuggested(true);
-                compare(idea);
-              }}
-            />
+            {!freePreset && (
+              <StudioSuggestion
+                start={start}
+                sizeEdited={sizeEdited}
+                fixedFootprint={!!onUpdatePark}
+                parcel={parcel}
+                review={review}
+                onReady={setMode}
+                sampling={sampling || !!draft.problem}
+                editing={editing}
+                mark={mark}
+                cancelEdit={endEdit}
+                onResult={receive}
+                onLibraryResult={async (draft, charge) => {
+                  receive(draft, charge);
+                  await saveGenerated(draft, charge);
+                }}
+                projectId={projectId}
+                design={d}
+                brief={brief}
+                photos={photos}
+                setBusy={setBusy}
+                apply={applySuggestion}
+                compare={(idea) => {
+                  originalFocus.current =
+                    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+                  showSuggested(true);
+                  compare(idea);
+                }}
+              />
+            )}
           </div>
           {quick && generated && !editing && !isTower(d) && (
             <button
@@ -1058,7 +1114,7 @@ export function DesignCreator({
                 {!parcel && number('Depth (m)', 'depth', limits[kind].depth)}
                 {d.kind === 'building'
                   ? number('Storeys', 'storeys', limits.building.storeys)
-                  : number('Path (m)', 'pathWidth', limits.park.pathWidth)}
+                  : !hybrid && number('Path (m)', 'pathWidth', limits.park.pathWidth)}
               </div>
               {d.kind === 'building' ? (
                 <>
@@ -1163,6 +1219,7 @@ export function DesignCreator({
                   <div className="grid grid-cols-2 gap-2">
                     {select('Centre', 'centre', [...layouts, ...waterFeatures, ...artworks])}
                     {select('Paths', 'path', paths)}
+                    {hybrid && number('Path width (m)', 'pathWidth', limits.park.pathWidth)}
                     {number('Trees', 'trees', limits.park.trees)}
                     {number('Benches', 'benches', limits.park.benches)}
                   </div>
@@ -1195,14 +1252,19 @@ export function DesignCreator({
                 <Save size={15} />
                 Save on device
               </button>
-              <button type="button" className={button} disabled={!valid} onClick={() => void submit(true)}>
+              <button
+                type="button"
+                className={button}
+                disabled={!valid || !!draft.problem}
+                onClick={() => void submit(true)}
+              >
                 <Download size={15} />
                 GLB
               </button>
               <button
                 type="button"
                 className="min-h-11 flex-1 rounded-lg border-2 border-slate-900 bg-[#c9ff3d] px-3 py-2 text-sm font-extrabold disabled:opacity-50"
-                disabled={!valid || busy || saving}
+                disabled={!valid || busy || saving || !!draft.problem}
                 onClick={() => void submit()}
               >
                 {onUpdatePark && initial ? 'Update park' : 'Place ' + kind}

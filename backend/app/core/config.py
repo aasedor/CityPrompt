@@ -108,6 +108,10 @@ class Settings(BaseSettings):
     studio_astra_enabled: bool = False
     # Independent opt-in for the standard site. Zero leaves paid creation disabled.
     studio_public_monthly_credits: int = Field(default=0, ge=0)
+    # None keeps existing installations on the public pool. Explicit zero disables paid parks.
+    studio_park_monthly_credits: int | None = Field(default=None, ge=0)
+    # Shared only by the admin/cofounder Blender generator. UTC month, opt-in.
+    astra_building_monthly_credits: int = Field(default=0, ge=0)
     # Dedicated opt-in key. Map tiles and login credentials are never used for image search.
     studio_vision_api_key: str = Field(default="", repr=False)
     # Only allow reviewed short-context rates. The classroom explicitly chooses

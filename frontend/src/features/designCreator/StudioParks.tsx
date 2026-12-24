@@ -8,10 +8,18 @@ import {
 import { resolvePreparedSiteTerrainForZone } from '@/components/viewer/globe/sitePreparationSurface';
 import { rectangleDimensions } from '@/features/pickPlace/geometry';
 import { fittedSite } from './parkSite';
-import { StudioModel } from './StudioModel';
+import { AdaptiveParkModel, StudioModel } from './StudioModel';
 import { validDesign } from './design';
 
-export function StudioParks({ zones, terrainHeight }: { zones: SiteZone[]; terrainHeight: number }) {
+export function StudioParks({
+  zones,
+  terrainHeight,
+  capture = false,
+}: {
+  zones: SiteZone[];
+  terrainHeight: number;
+  capture?: boolean;
+}) {
   const parcels = useMemo(
     () =>
       new Map(
@@ -31,7 +39,11 @@ export function StudioParks({ zones, terrainHeight }: { zones: SiteZone[]; terra
         )
           return null;
         const parcel = parcels.get(zone.id);
-        if (!parcel && (zone.properties?.studio_park_outline || zone.coordinates.length < 4)) return null;
+        if (
+          !parcel &&
+          (design.hybrid7 || zone.properties?.studio_park_outline || zone.coordinates.length < 4)
+        )
+          return null;
         const { center, degrees } = parcel ?? rectangleDimensions(zone.coordinates);
         const height =
           resolvePreparedSiteTerrainForZone(zone, zones, terrainHeight) ??
@@ -48,7 +60,11 @@ export function StudioParks({ zones, terrainHeight }: { zones: SiteZone[]; terra
               userData={direct3DInstanceUserData(direct3DZoneInstanceDescriptor(zone.id, 'park'))}
             >
               <group rotation={[Math.PI / 2, 0, 0]}>
-                <StudioModel design={design} parcel={parcel} />
+                {design.hybrid7 && parcel ? (
+                  <AdaptiveParkModel design={design} parcel={parcel} capture={capture} />
+                ) : (
+                  <StudioModel design={design} parcel={parcel} />
+                )}
               </group>
             </group>
           </EastNorthUpFrame>

@@ -7,7 +7,7 @@ Save, browse, and reuse AI-generated 3D models across buildings and projects.
 import uuid
 from hashlib import sha256
 from io import BytesIO
-from typing import Annotated
+from typing import Annotated, Literal
 
 import boto3
 from botocore.config import Config
@@ -57,15 +57,21 @@ def _normalize_reference_png(data: bytes) -> bytes:
 
 
 @router.get("/projects/{project_id}/studio-quote")
-async def studio_quote(project_id: uuid.UUID, user: User = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+async def studio_quote(
+    project_id: uuid.UUID,
+    user: User = Depends(require_auth),
+    db: AsyncSession = Depends(get_db),
+    kind: Literal["building", "park"] = "building",
+):
     from app.services import studio_budget, studio_interpreter
 
-    if not studio_interpreter.enabled(user):
+    park = kind == "park"
+    if not studio_interpreter.enabled(user, park=park):
         return {"enabled": False}
     await check_project_permission(project_id, user, db, required="editor")
     project = await db.get(Project, project_id)
-    public = bool(studio_budget.public_limit())
-    state = await (studio_budget.public_budget(db, user) if public else studio_budget.budget(db, user))
+    public = bool(studio_budget.public_limit(park=park))
+    state = await (studio_budget.public_budget(db, user, park=park) if public else studio_budget.budget(db, user))
     funded = state.pop("class_available") >= studio_interpreter.MAX_CREDITS
     return {
         **state,

@@ -14,7 +14,7 @@ const leaf = '#466a36',
   soil = '#674c35';
 export const waterColour = '#419599';
 
-function disc(p: Parts, ring: Point[], y: number, colour: string) {
+export function disc(p: Parts, ring: Point[], y: number, colour: string) {
   const shape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)));
   p.put(new T.ShapeGeometry(shape).rotateX(-Math.PI / 2), colour, 0, y, 0);
 }
@@ -107,7 +107,15 @@ function foliage(radius: number, detail = 0) {
   return g;
 }
 
-function flowers(p: Parts, ring: Point[], x: number, z: number, s: Landscape, size: number) {
+function flowers(
+  p: Parts,
+  ring: Point[],
+  x: number,
+  z: number,
+  s: Landscape,
+  size: number,
+  grounded = false,
+) {
   disc(p, ring, 0.055, '#506531');
   // Nested rings follow the user's outline instead of scattering plants across paths.
   const radius = Math.min(0.57, size * 0.157);
@@ -119,19 +127,36 @@ function flowers(p: Parts, ring: Point[], x: number, z: number, s: Landscape, si
         b = z + (pz - z) * factor;
       const h = radius * (1 + 0.26 * Math.cos(5 * k + i));
       p.put(
-        foliage(1).scale(radius * 1.28, h, radius),
+        foliage(1).scale(radius * 1.28, grounded ? h * 0.77 : h, radius),
         k % 3 ? '#628342' : '#8d9b45',
         a,
-        0.05 + h * 0.48,
+        0.05 + h * (grounded ? 0.69 : 0.48),
         b,
         k,
       );
-      p.put(foliage(radius * 0.55), blooms[s.palette][(i + Math.floor(k / 4)) % 3], a, 0.06 + h * 1.4, b);
+      if (!grounded)
+        p.put(foliage(radius * 0.55), blooms[s.palette][(i + Math.floor(k / 4)) % 3], a, 0.06 + h * 1.4, b);
+      else {
+        // Taper the flowering heads into the foliage. Keep them small even in large beds.
+        for (let bud = 0; bud < 3; bud++) {
+          const angle = k + bud * 2.4,
+            spread = bud === 0 ? 0 : radius * 0.39;
+          const r = Math.min(0.112, radius * 0.24),
+            colour = blooms[s.palette][(i + Math.floor(k / 4) + (bud === 1 ? 1 : 0)) % 3];
+          p.put(
+            new T.CylinderGeometry(r, 0, r * 1.44, 5).rotateZ(0.31 * Math.sin(angle)),
+            colour,
+            a + spread * Math.cos(angle),
+            0.055 + h * (bud === 0 ? 1.39 : 1.27),
+            b + spread * Math.sin(angle),
+          );
+        }
+      }
     }
   }
 }
 
-function panel(
+export function panel(
   p: Parts,
   s: Landscape,
   beds: boolean,
@@ -141,6 +166,7 @@ function panel(
   maxX: number,
   minZ: number,
   maxZ: number,
+  grounded = false,
 ) {
   const x = (sx * (maxX + minX)) / 2,
     z = (sz * (maxZ + minZ)) / 2;
@@ -202,13 +228,13 @@ function panel(
             cz + sign * b * (turn ? stretch : 1) * r * 0.92,
           ],
         );
-        flowers(p, petals, cx, cz, s, r);
+        flowers(p, petals, cx, cz, s, r, grounded);
       }
     }
     return;
   }
   const ring: Point[] = curve.map(([a, b]) => [x + a * rx * 0.88, z + b * rz * 0.88]);
-  if (beds) flowers(p, ring, x, z, s, size);
+  if (beds) flowers(p, ring, x, z, s, size, grounded);
   if (s.hedge === 'border' || s.hedge === 'topiary') {
     clipped(p, ring, true, height, half);
     if (s.hedge === 'topiary')
@@ -221,7 +247,7 @@ function panel(
   }
 }
 
-function basin(p: Parts, d: ParkPlan) {
+export function basin(p: Parts, d: ParkPlan) {
   const channel = d.centre === 'rill';
   const pond = d.centre === 'pond';
   const ring: Point[] = Array.from({ length: 72 }, (_, i) => {
@@ -289,7 +315,7 @@ function specimen(p: Parts, x: number, z: number, s: Landscape, i: number) {
   }
 }
 
-function seat(p: Parts, x: number, z: number, angle: number) {
+export function seat(p: Parts, x: number, z: number, angle: number) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
   const slat = (colour: string, u: number, y: number, v: number, w: number, h: number, t: number) =>

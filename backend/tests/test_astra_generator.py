@@ -1,20 +1,25 @@
+import asyncio
 import json
 import uuid
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pytest
-from app.api.v1.architecture import authorize, sanitize
+from app.api.v1.architecture import authorize, history, sanitize
 from app.architecture import jobs, pipeline
 from app.architecture.pipeline import Brief, BudgetExceeded, Cancelled, Review, generate
 from app.architecture.provider import Astra, schema_for
 from app.architecture.spec import Design, Overrides, constrain
-from fastapi import HTTPException
+from app.models.models import ApiUsageLog, User
+from fastapi import HTTPException, Response
 from PIL import Image
 from pydantic import ValidationError
+from tests import test_render_attempts
+
+isolated = test_render_attempts.isolated
 
 FIXTURES = Path(pipeline.__file__).parent / "fixtures"
 STONE = Design.model_validate_json((FIXTURES / "brownstone.json").read_bytes())
@@ -233,7 +238,7 @@ async def test_missing_architecture_worker_does_not_reserve_or_upload(monkeypatc
     reserve, upload = AsyncMock(), AsyncMock()
     monkeypatch.setattr(jobs.budget, "reserve_public", reserve)
     monkeypatch.setattr(jobs, "put", upload)
-    monkeypatch.setattr(jobs.budget, "public_limit", lambda: 1000)
+    monkeypatch.setattr(jobs.budget, "architecture_limit", lambda: 1000)
     monkeypatch.setattr(jobs, "limits", lambda: {"standard": 380})
     monkeypatch.setattr(jobs, "worker_ready", lambda *_: False)
     description = BRIEF.model_copy(update={"mode": "description", "description": "townhouse"})
@@ -247,8 +252,6 @@ async def test_missing_architecture_worker_does_not_reserve_or_upload(monkeypatc
 
 
 def test_worker_preflight_requires_the_matching_queue_image_and_quote(monkeypatch):
-    from unittest.mock import Mock
-
     monkeypatch.delenv("ASTRA_WORKER_BLENDER", raising=False)
     send = Mock()
     monkeypatch.setattr(jobs.celery_app, "send_task", send)
@@ -300,8 +303,6 @@ def test_no_pdf_or_credentials_in_worker(monkeypatch):
 
 
 def test_host_probe_requires_an_isolated_healthy_worker(monkeypatch):
-    from unittest.mock import Mock
-
     from app.architecture import host
 
     monkeypatch.setenv("ASTRA_WORKER_BLENDER", "1")
@@ -315,14 +316,12 @@ def test_host_probe_requires_an_isolated_healthy_worker(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_concurrent_admin_request_rolls_back_without_dispatch(monkeypatch):
-    from unittest.mock import Mock
-
     from app.api.v1.architecture import submit
 
     db = SimpleNamespace(
         get=AsyncMock(return_value=None), scalar=AsyncMock(return_value=uuid.uuid4()), rollback=AsyncMock()
     )
-    monkeypatch.setattr(jobs.budget, "public_limit", lambda: 1700)
+    monkeypatch.setattr(jobs.budget, "architecture_limit", lambda: 1700)
     monkeypatch.setattr(jobs.budget, "reserve_public", AsyncMock())
     monkeypatch.setattr(jobs, "limits", lambda: {"standard": 380})
     monkeypatch.setattr(jobs, "worker_ready", lambda *_: True)
@@ -336,3 +335,124 @@ async def test_concurrent_admin_request_rolls_back_without_dispatch(monkeypatch)
     assert error.value.status_code == 409
     db.rollback.assert_awaited_once()
     send.assert_not_called()
+
+
+def configure_pilot(monkeypatch, limit=1000):
+    config = SimpleNamespace(
+        classroom_release=False,
+        studio_public_monthly_credits=40,
+        astra_building_monthly_credits=limit,
+        openai_api_key="local-fixture",
+    )
+    monkeypatch.setattr(jobs.budget, "get_settings", lambda: config)
+    monkeypatch.setattr(jobs, "get_settings", lambda: config)
+    monkeypatch.setenv("ASTRA_BUILDING_ENABLED", "1")
+    monkeypatch.setenv("ASTRA_BUILDING_CREDIT_CAP", "380")
+    monkeypatch.delenv("ASTRA_WORKER_BLENDER", raising=False)
+    return config
+
+
+def test_monthly_generator_opt_in_is_independent_and_excludes_classrooms(monkeypatch):
+    config = configure_pilot(monkeypatch, 0)
+    assert jobs.limits() == {}
+    config.studio_public_monthly_credits = 0
+    config.astra_building_monthly_credits = 1000
+    assert jobs.limits() == {"quick": 120, "standard": 380}
+    config.classroom_release = True
+    assert jobs.limits() == {} and not jobs.budget.architecture_limit()
+
+
+@pytest.mark.parametrize("studio_status", ["charged", "overrun"])
+async def test_admin_building_reservation_survives_exhausted_park_pool(isolated, monkeypatch, studio_status):
+    from app.api.v1.architecture import submit
+
+    f = isolated
+    configure_pilot(monkeypatch)
+    send = Mock()
+    monkeypatch.setattr(jobs, "worker_ready", lambda *_: True)
+    monkeypatch.setattr(jobs.celery_app, "send_task", send)
+    monkeypatch.setattr(jobs, "put", Mock())
+    brief = BRIEF.model_copy(update={"mode": "description", "description": "townhouse"})
+    async with f.sessions() as db:
+        user = await db.get(User, f.user.id)
+        user.role = "admin"
+        user.render_credits = 1000
+        db.add(
+            ApiUsageLog(
+                user_id=user.id,
+                provider="openai",
+                operation=jobs.budget.PUBLIC_DESIGN,
+                credits_used=40,
+                status=studio_status,
+                metadata_={"kind": "park"},
+            )
+        )
+        await db.commit()
+        assert (await jobs.budget.public_budget(db, user))["class_available"] == 0
+        quote = await history(f.project.id, Response(), user, db)
+        assert quote["budget"]["remaining"] == 1000 and quote["modes"]["standard"] == 380
+        request_id = uuid.uuid4()
+        args = f.project.id, request_id, 380, brief.model_dump_json(), [], user, db
+        job = await submit(*args)
+        assert job["stage"] == "queued" and (await submit(*args))["id"] == job["id"]
+        send.assert_called_once()
+        assert user.render_credits == 620
+        quote = await history(f.project.id, Response(), user, db)
+        assert quote["budget"]["remaining"] == 620 and quote["budget"]["pending"] == 380
+        assert (await jobs.budget.public_budget(db, user))["pending"] == 380
+        row = await jobs.locked(db, job["id"])
+        await jobs.settle(db, row, "failed", [{"units": 150000, "usage": {"input_tokens": 100, "output_tokens": 10}}])
+        quote = await history(f.project.id, Response(), user, db)
+        assert user.render_credits == 1000 and quote["budget"]["remaining"] == 997
+        assert quote["budget"]["pending"] == 0
+        assert (await jobs.budget.public_budget(db, user))["class_available"] == 0
+        reset = await jobs.budget.public_budget(db, user, quote["budget"]["resets"], architecture=True)
+        assert reset["class_available"] == 1000
+
+
+async def test_admin_pool_serializes_competing_accounts_and_isolates_overruns(isolated, monkeypatch):
+    f = isolated
+    configure_pilot(monkeypatch, 380)
+    metadata = {"architecture": {"project": str(f.project.id)}}
+    async with f.sessions() as db:
+        users = [
+            User(id=uuid.uuid4(), email=f"{uuid.uuid4()}@test.invalid", role=role, full_name="QA", render_credits=600)
+            for role in ("admin", "cofounder")
+        ]
+        db.add_all(users)
+        await db.commit()
+
+    async def reserve(user):
+        async with f.sessions() as db:
+            try:
+                row = await jobs.budget.reserve_public(db, user, 380, uuid.uuid4(), metadata)
+                await db.commit()
+                return row.id
+            except HTTPException as exc:
+                assert exc.status_code == 403 and "monthly" in exc.detail
+                return None
+
+    ids = await asyncio.gather(*(reserve(user) for user in users))
+    assert ids.count(None) == 1
+    async with f.sessions() as db:
+        row = await jobs.locked(db, next(key for key in ids if key))
+        row.status = "overrun"
+        row.credits_used = 1
+        await db.commit()
+        assert (await jobs.budget.public_budget(db, users[0]))["class_available"] == 40
+        state = await jobs.budget.public_budget(db, users[0], architecture=True)
+        assert state["overrun"] and state["class_available"] == 0
+
+
+async def test_admin_pool_requires_role_and_personal_credits(isolated, monkeypatch):
+    configure_pilot(monkeypatch)
+    async with isolated.sessions() as db:
+        user = await db.get(User, isolated.user.id)
+        metadata = {"architecture": {"project": str(isolated.project.id)}}
+        for role, balance in (("editor", 900), ("admin", 379)):
+            user.role = role
+            user.render_credits = balance
+            await db.commit()
+            with pytest.raises(HTTPException) as error:
+                await jobs.budget.reserve_public(db, user, 380, uuid.uuid4(), metadata)
+            assert error.value.status_code == 403 and user.render_credits == balance

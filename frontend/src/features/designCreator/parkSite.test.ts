@@ -10,6 +10,7 @@ import type { Group, Mesh } from 'three';
 import { fittedSite } from './parkSite';
 import { parkLayout } from './parkLayout';
 import { clearance } from './parkFrame';
+import { composePark } from './hybridPark';
 import { defaults, type ParkPlan } from './design';
 import { defaultLandscape } from './landscape';
 const ll = ([x, z]: number[]) => [-114 + x / (111320 * Math.cos((51 * Math.PI) / 180)), 51 - z / 111320];
@@ -136,4 +137,14 @@ it('uses the facing sidewalk instead of cutting across a vehicle lane', () => {
   expect(p.site?.approaches[0]?.kind).toBe('sidewalk');
   expect(p.site?.approaches[0].arrival[1]).toBeLessThan(29);
   expect(parkLayout(design, p).entries.length).toBeGreaterThan(0);
+});
+
+it('keeps a nearby approach open in a drawn Hybrid memorial park', () => {
+  const d = composePark(design, 'memorial');
+  const frame = fittedSite(park, [site, park, pathAt(-17)])!;
+  const fit = parkLayout(d, frame);
+  expect(fit.entries).toHaveLength(1);
+  expect(fit.links.length).toBe(1);
+  for (const t of fit.trees) expect(clearance(t, fit.links[0])).toBeLessThan(-1.4);
+  for (const [x, z] of fit.seats) expect(clearance([x, z], fit.links[0])).toBeLessThan(-0.94);
 });
