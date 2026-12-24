@@ -5153,7 +5153,7 @@ export function GlobeSitePlannerMap({
               of the zone-overlay group like the building models. Trees and
               benches stay render-only so they cannot collide with paths. */}
           <group name="siteforge-direct3d-park" userData={direct3DProposalUserData('park')}>
-            <StudioParks zones={connectedSceneZones} terrainHeight={modelDatum} />
+            <StudioParks zones={connectedSceneZones} terrainHeight={modelDatum} capture={captureOverlaysHidden} />
             <GlobeParkKitLayer zones={terraceParkZones.filter(zone => !zone.properties?.studio_design && !publicRealmTrialAsset(zone) && !hasNativePark(zone))} terrainHeight={modelDatum} />
           </group>
           <GlobePublicRealmTrialLayer zones={siteZones} terrainHeight={modelDatum} />

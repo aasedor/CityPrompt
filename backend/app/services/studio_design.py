@@ -326,7 +326,13 @@ class LandscapedPark(LandscapeSpec, ParkPlot):
     pass
 
 
-PARKS = TypeAdapter(StudioPark | LandscapedPark)
+class HybridPark7(LandscapedPark):
+    """Opt-in local layout. Keep provider and rectangular park contracts unchanged."""
+
+    hybrid7: Literal["memorial", "parterre", "promenade", "pond", "commons"]
+
+
+PARKS = TypeAdapter(StudioPark | LandscapedPark | HybridPark7)
 
 
 def check_park_outline(points):
@@ -385,6 +391,8 @@ def validate_studio_zone(zone_type, properties, coordinates):
         east = 111320 * math.cos(math.radians(sum(p[1] for p in ring) / len(ring)))
         check_park_outline([((p[0] - ring[0][0]) * east, (p[1] - ring[0][1]) * 111320) for p in ring])
         return
+    if isinstance(park, HybridPark7):
+        raise ValueError("Draw a park boundary before using Hybrid RLASM 7.0.")
     # Existing rectangular parks keep their original dimensional contract.
     ring = list(coordinates)
     if len(ring) == 5 and ring[0][:2] == ring[-1][:2]:

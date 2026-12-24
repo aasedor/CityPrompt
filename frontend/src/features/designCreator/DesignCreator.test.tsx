@@ -542,6 +542,7 @@ it('starts from a drawn site and saves only after reviewing the park', async () 
     draw = vi.fn(),
     save = vi.fn();
   const first = render(<DesignCreator {...p} kind="park" onDrawPark={draw} />);
+  expect(screen.getByText(/five editable Hybrid RLASM 7.0 designs/)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: /Draw park boundary/ }));
   expect(draw).toHaveBeenCalledOnce();
   expect(p.onPark).not.toHaveBeenCalled();
@@ -623,4 +624,31 @@ it('edits a placed park in place and keeps the footprint fixed', async () => {
   await waitFor(() => expect(p.onClose).toHaveBeenCalledTimes(1));
   expect(save).toHaveBeenCalledWith({ ...defaults.park, trees: 12 });
   expect(p.onPark).not.toHaveBeenCalled();
+});
+
+it('applies Hybrid 7.0 locally and saves the resized polygon only on placement', async () => {
+  const p = props(),
+    save = vi.fn();
+  const coordinates = [
+    [-114, 51],
+    [-113.999, 51],
+    [-113.999, 51.0004],
+    [-113.9996, 51.0006],
+    [-114, 51.0004],
+  ];
+  const parcel = parkFrame(coordinates);
+  if (typeof parcel === 'string') throw Error(parcel);
+  render(<DesignCreator {...p} kind="park" parcel={parcel} boundary={{ coordinates }} onUpdatePark={save} />);
+  expect(screen.getByRole('group', { name: /Hybrid RLASM 7.0/ })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Maple pond' }));
+  fireEvent.click(screen.getByRole('button', { name: '125%' }));
+  fireEvent.click(screen.getByRole('button', { name: '75%' }));
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Place park' }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const [recipe, outline] = save.mock.calls[0];
+  expect(recipe).toMatchObject({ kind: 'park', hybrid7: 'pond', centre: 'pond', pathWidth: 2 });
+  expect(outline).toHaveLength(coordinates.length);
+  expect((outline[1][0] - outline[0][0]) / (coordinates[1][0] - coordinates[0][0])).toBeCloseTo(0.75, 6);
+  expect(api.post).not.toHaveBeenCalled();
 });

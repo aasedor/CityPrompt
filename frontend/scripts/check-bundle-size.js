@@ -4,7 +4,7 @@
  *
  * Regression budgets measured from the 2026-08 clean-release build:
  * - Initial app shell: < 600 KiB
- * - Total JS bundle: < 8.25 MiB + 64 KiB for the November detail catalogue
+ * - Total JS bundle: < 8.25 MiB + 96 KiB for catalogue data + 16 KiB for drawn parks
  * - Largest individual chunk: < 3.5 MiB
  * - Total CSS: < 192 KiB (October 2026 landing/catalogue interface baseline)
  *
@@ -30,7 +30,9 @@ const BUDGETS = {
   // November 2026: native park batches 1-3 and the rail streets add about 41 KiB
   // of packed registry data. The merged map-enabled build measured 8,522.4 KiB
   // before park batch 3; reserve 32 KiB more, again without other limit changes.
-  totalJs: 8.25 * 1024 * 1024 + 96 * 1024,
+  // The five procedural park layouts bring the map-enabled build to 8,550.8 KiB.
+  // Allow 16 KiB above the previous total. Shell, chunk and route limits stay fixed.
+  totalJs: 8.25 * 1024 * 1024 + 112 * 1024,
   maxChunkJs: 3.5 * 1024 * 1024,
   // October release: 150.8 KiB application/landing + 37.8 KiB lazy Mapbox CSS.
   // Retain the implemented interface; test-source exclusion saved only 30 bytes.
