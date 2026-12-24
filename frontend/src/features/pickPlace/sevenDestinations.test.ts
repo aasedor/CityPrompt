@@ -43,3 +43,23 @@ it('keeps all seven unavailable in production even with the trial flag', async (
   const { CIVIC_DESTINATION_ASSETS } = await import('./civicDestinations');
   expect(CIVIC_DESTINATION_ASSETS).toEqual([]);
 });
+
+it('reopens the original market and lagoon without silently upgrading their models or rides', async () => {
+  vi.stubEnv('VITE_CIVIC_DESTINATIONS', '1');
+  vi.resetModules();
+  const { default: history } = await import('@/data/civicTrialHistory.json');
+  const { civicDestinationForZone } = await import('./civicDestinations');
+  const { civicSlideRoutes } = await import('./civicSlides');
+  const { nativeBuildingUrl } = await import('./nativeBuildingContract');
+  expect(history).toHaveLength(2);
+  for (const old of history) {
+    const zone = { properties: {
+      pick_place_asset: old.id, pick_place_model_revision: old.revision,
+      development_selected_variant_id: old.variant,
+    } };
+    expect(trial.find(row => row.id === old.id)?.revision).not.toBe(old.revision);
+    expect(civicDestinationForZone(zone)?.structureUrl).toBe(old.structureUrl);
+    expect(nativeBuildingUrl(zone)).toBe(old.lodUrls['0']);
+    expect(civicSlideRoutes(old.id, old.revision)).toHaveLength(old.title === 'Lantern Lagoon' ? 7 : 0);
+  }
+});

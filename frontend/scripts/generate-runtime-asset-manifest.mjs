@@ -250,13 +250,17 @@ for (const entry of validation.entries) {
     references.set(entry.local_url, new Set([sourcePath(validationPath)]));
   }
 }
-// Only the seven matching release candidates are provided with the isolated trial.
-const civicPath = resolve(sourceRoot, 'data/civicTrial.json');
-for (const row of JSON.parse(readFileSync(civicPath, 'utf8'))) {
-  for (const url of [row.thumbnail, ...Object.values(row.lodUrls), row.structureUrl, ...row.modules.map(item => item.url)]) {
-    if (!url) continue;
-    if (!url.startsWith('/civic-destinations/') || url.includes('..')) throw new Error('Invalid civic URL');
-    references.set(url, new Set([sourcePath(civicPath)]));
+// Keep saved local placements on their original geometry and profile revisions.
+for (const name of ['civicTrial', 'civicTrialHistory']) {
+  const civicPath = resolve(sourceRoot, 'data', name + '.json');
+  for (const row of JSON.parse(readFileSync(civicPath, 'utf8'))) {
+    for (const url of [row.thumbnail, ...Object.values(row.lodUrls), row.structureUrl, ...row.modules.map(item => item.url)]) {
+      if (!url) continue;
+      if (!url.startsWith('/civic-destinations/') || url.includes('..')) throw new Error('Invalid civic URL');
+      const sources = references.get(url) ?? new Set();
+      sources.add(sourcePath(civicPath));
+      references.set(url, sources);
+    }
   }
 }
 const urlPattern = /\/(?:archetypes|assets|entourage|families|images|park-kits|park-skins|landscape-pilots|street-kits|native-park-assets)\/[^\s"'`<>)\]}]+/g;

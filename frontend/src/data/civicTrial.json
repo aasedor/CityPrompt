@@ -60,7 +60,7 @@
       {
         "id": "public-realm",
         "title": "Plaza and winter market",
-        "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/ce61a883330fe0bd/public-realm.glb"
+        "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/11b4bc8dc3cdc70d/public-realm.glb"
       },
       {
         "id": "planting",
@@ -110,24 +110,24 @@
     "description": "An L-shaped food hall with 36 stalls, a sheltered courtyard and two housing wings above active street fronts.",
     "dimensionsM": [
       111.8,
-      76.597,
+      76.615,
       27.71
     ],
     "siteAreaM2": 24000,
-    "revision": "1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d",
+    "revision": "92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9",
     "thumbnail": "/civic-destinations/thumbnails/cc882b2a78f049ccf47d3865291cc08d09d3facc51a0e788bc26b4220425e149.png",
     "lodUrls": {
-      "0": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/1b91795d890a4267/lod0.glb",
-      "1": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/c34234581592e5a5/lod1.glb",
-      "2": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/a58869cb074cc1da/lod2.glb",
+      "0": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/92ef648ba9fa155f/lod0.glb",
+      "1": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/6a2a7dbaff42c251/lod1.glb",
+      "2": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/dea41fb99bd70e6c/lod2.glb",
       "3": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/1a9b16a8837a0433/lod3.glb"
     },
-    "structureUrl": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/659d335a14ee7288/structure.glb",
+    "structureUrl": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/ea105824e8fdbfa7/structure.glb",
     "modules": [
       {
         "id": "public-realm",
         "title": "Sheltered market court and winter canopies",
-        "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/91377a2c2b51f8a4/public-realm.glb"
+        "url": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/4ff6c4ed6e6d42e5/public-realm.glb"
       },
       {
         "id": "planting",
@@ -220,7 +220,7 @@
       {
         "id": "public-realm",
         "title": "Market square and vendor shelters",
-        "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/d8faaa11db1ee0d2/public-realm.glb"
+        "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/91b41365636273ca/public-realm.glb"
       },
       {
         "id": "planting",
@@ -275,15 +275,15 @@
       34.75
     ],
     "siteAreaM2": 47880.0,
-    "revision": "07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4",
+    "revision": "0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e",
     "thumbnail": "/civic-destinations/thumbnails/dd24d198e421b77d220cc41b7f2051a5e1f8cd87cf1b81b3f08b5f1db6772678.png",
     "lodUrls": {
-      "0": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/07f7ae8c5145a44a/lod0.glb",
-      "1": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/65ccfb1b5e00f90a/lod1.glb",
-      "2": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/2d378ef66a3b997a/lod2.glb",
-      "3": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/faf3ea200429c53c/lod3.glb"
+      "0": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/0425be91cdc9d1c2/lod0.glb",
+      "1": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/929d33ff18bbb826/lod1.glb",
+      "2": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/5252f90d5a3ed0bd/lod2.glb",
+      "3": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/3af5502bc538cbbf/lod3.glb"
     },
-    "structureUrl": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/d975e625d8950c97/structure.glb",
+    "structureUrl": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/fe613ea4d769ceed/structure.glb",
     "modules": [
       {
         "id": "public-realm",
@@ -408,168 +408,168 @@
           10.653
         ],
         [
-          23.6,
-          14.031
+          23.47856,
+          14.13814
         ],
         [
-          24.577,
-          17.302
+          23.99419,
+          17.90402
         ],
         [
-          25.672,
-          20.452
+          24.29202,
+          22.10175
         ],
         [
-          26.879,
-          23.467
+          24.51165,
+          26.71701
         ],
         [
-          28.194,
-          26.334
+          24.91249,
+          31.48273
         ],
         [
-          29.612,
-          29.041
+          25.7843,
+          35.88943
         ],
         [
-          31.125,
-          31.576
+          27.31958,
+          39.33959
         ],
         [
-          32.727,
-          33.929
+          29.45808,
+          41.55086
         ],
         [
-          34.412,
-          36.09
+          31.79761,
+          43.09032
         ],
         [
-          36.173,
-          38.048
+          34.20989,
+          44.1315
         ],
         [
-          38.001,
-          39.797
+          36.62217,
+          44.79942
         ],
         [
-          39.889,
-          41.328
+          38.99167,
+          45.20381
         ],
         [
-          41.83,
-          42.634
+          41.29902,
+          45.43271
         ],
         [
-          43.813,
-          43.711
+          43.53694,
+          45.55423
         ],
         [
-          45.832,
-          44.553
+          45.71438,
+          45.61091
         ],
         [
-          47.878,
-          45.157
+          47.84295,
+          45.6334
         ],
         [
-          49.941,
-          45.521
+          49.9366,
+          45.641
         ],
         [
           52.013,
           45.642
         ],
         [
-          54.085,
-          45.521
+          54.0894,
+          45.64107
         ],
         [
-          56.148,
-          45.157
+          56.18307,
+          45.63352
         ],
         [
-          58.193,
-          44.553
+          58.3106,
+          45.61077
         ],
         [
-          60.212,
-          43.711
+          60.48802,
+          45.55405
         ],
         [
-          62.196,
-          42.634
+          62.72706,
+          45.43299
         ],
         [
-          64.136,
-          41.328
+          65.03324,
+          45.20357
         ],
         [
-          66.024,
-          39.797
+          67.40272,
+          44.79917
         ],
         [
-          67.853,
-          38.048
+          69.81628,
+          44.1318
         ],
         [
-          69.613,
-          36.09
+          72.22726,
+          43.09013
         ],
         [
-          71.298,
-          33.929
+          74.56679,
+          41.55072
         ],
         [
-          72.901,
-          31.576
+          76.74155,
+          39.41104
         ],
         [
-          74.414,
-          29.041
+          78.65235,
+          36.62397
         ],
         [
-          75.831,
-          26.334
+          80.22596,
+          33.22987
         ],
         [
-          77.146,
-          23.467
+          81.43548,
+          29.35592
         ],
         [
-          78.354,
-          20.452
+          82.30475,
+          25.17494
         ],
         [
-          79.448,
-          17.302
+          82.88921,
+          20.85667
         ],
         [
-          80.426,
-          14.031
+          83.26054,
+          16.5319
         ],
         [
-          81.281,
-          10.653
+          83.48005,
+          12.28272
         ],
         [
-          82.011,
-          7.181
+          83.60056,
+          8.14638
         ],
         [
-          82.613,
-          3.632
+          83.66046,
+          4.13416
         ],
         [
-          83.084,
-          0.02
+          83.68548,
+          0.23406
         ],
         [
-          83.422,
-          -3.64
+          83.69297,
+          -3.57618
         ],
         [
-          83.625,
-          -7.331
+          83.69327,
+          -7.32299
         ],
         [
           83.693,

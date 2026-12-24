@@ -1,3 +1,4 @@
+import history from '@/data/civicTrialHistory.json';
 import trial from '@/data/civicTrial.json';
 import registry from '@/data/localWaterparks.json';
 import type { SiteZone, SiteZoneProperties } from '@/types';
@@ -22,7 +23,8 @@ export interface CivicDestination {
 // The checked geometry lives in the local Civic Destinations review package.
 const enabled = import.meta.env.DEV && import.meta.env.VITE_CIVIC_DESTINATIONS === '1';
 const current: CivicDestination[] = enabled ? trial as unknown as CivicDestination[] : [];
-const previous: CivicDestination[] = enabled ? registry.previousRevisions as CivicDestination[] : [];
+const previous: CivicDestination[] = enabled
+  ? [...history, ...registry.previousRevisions] as unknown as CivicDestination[] : [];
 
 export function hasCivicDestinationIdentity(zone: Pick<SiteZone, 'properties'>): boolean {
   const id = zone.properties?.pick_place_asset;
