@@ -652,3 +652,94 @@ it('applies Hybrid 7.0 locally and saves the resized polygon only on placement',
   expect((outline[1][0] - outline[0][0]) / (coordinates[1][0] - coordinates[0][0])).toBeCloseTo(0.75, 6);
   expect(api.post).not.toHaveBeenCalled();
 });
+
+it.each([false, true])(
+  'uses a photo to generate an editable drawn park, starting from a preset %s',
+  async (preset) => {
+    const p = props(),
+      save = vi.fn();
+    const coordinates = [
+      [-114, 51],
+      [-113.999, 51],
+      [-113.999, 51.0004],
+      [-114, 51.0004],
+    ];
+    const parcel = parkFrame(coordinates);
+    if (typeof parcel === 'string') throw Error(parcel);
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        enabled: true,
+        park_generation: true,
+        park_landscape: true,
+        park_research_available: true,
+        public_credits: true,
+        model: 'gpt-6.3-astra',
+        funded: true,
+        maximum: 40,
+        pending: 0,
+        available: 80,
+      },
+    });
+    vi.mocked(referenceColours).mockResolvedValue(['#cccccc']);
+    const urls = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:garden');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const outline = Array.from({ length: 32 }, (_, i) => 52 + i);
+    try {
+      vi.mocked(api.post).mockImplementationOnce(async (_, body) => {
+        const input = JSON.parse(String((body as FormData).get('design')));
+        return {
+          data: {
+            design: {
+              ...input,
+              centre: 'rill',
+              path: 'curved',
+              trees: 11,
+              benches: 3,
+              colour: '#cba584',
+              landscape: { ...defaultLandscape, outline },
+            },
+            charged: 9,
+          },
+        } as never;
+      });
+      render(
+        <DesignCreator {...p} kind="park" parcel={parcel} boundary={{ coordinates }} onUpdatePark={save} />,
+      );
+      if (preset) fireEvent.click(screen.getByRole('button', { name: 'Maple pond' }));
+      fireEvent.click(screen.getByRole('button', { name: /Design from a photo/ }));
+      const submit = await screen.findByRole('button', { name: 'Submit · up to 40 credits' });
+      expect(api.get).toHaveBeenCalledWith(expect.stringContaining('studio-quote?kind=park'));
+      const file = new File(['garden'], 'green.png', { type: 'image/png' });
+      await userEvent.upload(screen.getByLabelText('Reference photos'), file);
+      expect(await screen.findByRole('checkbox', { name: /Find more views/ })).not.toBeChecked();
+      expect(api.post).not.toHaveBeenCalled();
+      expect(submit).toHaveTextContent('Generate from photo · up to 40 credits');
+      fireEvent.click(submit);
+      expect(await screen.findByText('Custom design')).toBeVisible();
+      expect(api.post).toHaveBeenCalledTimes(1);
+      const sent = vi.mocked(api.post).mock.calls[0][1] as FormData;
+      expect(sent.getAll('photos')).toHaveLength(1);
+      expect(sent.get('landscape')).toBe('true');
+      expect(sent.has('research')).toBe(false);
+      expect(sent.has('park_outline')).toBe(true);
+      expect(JSON.parse(String(sent.get('design')))).not.toHaveProperty('hybrid7');
+      expect(save).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: '75%' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Place park' }));
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+      const [recipe, ring] = save.mock.calls[0];
+      expect(recipe).toMatchObject({
+        hybrid7: 'custom',
+        centre: 'rill',
+        trees: 11,
+        benches: 3,
+        landscape: { outline },
+      });
+      expect(ring).toHaveLength(4);
+      expect(api.post).toHaveBeenCalledTimes(1);
+    } finally {
+      urls.mockRestore();
+      revoke.mockRestore();
+    }
+  },
+);

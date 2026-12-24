@@ -13,7 +13,7 @@ import type { Point } from '@/features/designCreator/landscape';
 
 // Test host only. No production connections, map tiles, authentication or paid operations.
 api.defaults.adapter = async (config) => {
-  if (config.method === 'get' && config.url?.endsWith('studio-quote'))
+  if (config.method === 'get' && config.url?.endsWith('studio-quote?kind=park'))
     return { config, status: 200, statusText: 'OK', headers: {}, data: { enabled: false } };
   throw new Error('This local test has no hosted services');
 };

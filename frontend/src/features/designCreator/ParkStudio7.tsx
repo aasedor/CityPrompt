@@ -36,11 +36,13 @@ export function useBoundaryDraft(
 export function ParkStudio7({
   active,
   choose,
+  choosePhoto,
   draft,
   canResize,
   locked,
 }: {
-  active?: ParkStyle;
+  active?: ParkStyle | 'custom';
+  choosePhoto: () => void;
   choose: (style: ParkStyle | undefined) => void;
   draft: ReturnType<typeof useBoundaryDraft>;
   canResize: boolean;
@@ -53,9 +55,16 @@ export function ParkStudio7({
     >
       <legend className="px-1 text-sm font-bold">Hybrid RLASM 7.0 · park designs</legend>
       <p className="my-2 text-xs">
-        Choose a starting design, then adjust its size, paths and planting. No AI credits required.
+        Choose a free preset or use AI to design from your own image. You can edit either result.
       </p>
       <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={choosePhoto}
+          className="rounded-lg bg-emerald-900 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+        >
+          Design from a photo · AI
+        </button>
         {(Object.keys(parkStyles) as ParkStyle[]).map((key) => (
           <button
             key={key}
@@ -72,6 +81,7 @@ export function ParkStudio7({
       </div>
       {active && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          {active === 'custom' && <strong>Custom design</strong>}
           {canResize && (
             <>
               <span className="font-semibold">Boundary dimensions</span>

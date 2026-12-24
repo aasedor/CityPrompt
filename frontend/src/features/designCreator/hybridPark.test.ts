@@ -214,3 +214,27 @@ it('replans every style on every outline with independent axis changes', () => {
     }
   }
 }, 30000);
+
+it('builds distinct geometry from custom landscape fields on the same boundary', () => {
+  const trial = scaleBoundary(onMap(parkTrials[0].vertices), 1);
+  if (typeof trial === 'string') throw Error(trial);
+  const source = composePark(defaults.park as ParkPlan, 'parterre');
+  const plan: ParkPlan = {
+    ...source,
+    hybrid7: 'custom',
+    centre: 'rill',
+    path: 'curved',
+    trees: 11,
+    benches: 3,
+    landscape: { ...source.landscape!, outline: Array.from({ length: 32 }, (_, i) => 51 + i) },
+  };
+  const a = designModel(plan, trial.frame);
+  const b = designModel({ ...plan, centre: 'pavilion', path: 'loop', trees: 5 }, trial.frame);
+  try {
+    expect(a.userData.landscape).toBe('custom');
+    expect(positions(a).map((p) => p.length)).not.toEqual(positions(b).map((p) => p.length));
+  } finally {
+    disposeModel(a);
+    disposeModel(b);
+  }
+});

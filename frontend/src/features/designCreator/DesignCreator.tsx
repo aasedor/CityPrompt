@@ -218,6 +218,7 @@ export function DesignCreator({
   const [sampling, sample] = useState(false);
   const [colours, palette] = useState<string[]>([]);
   const [photos, setPhotos] = useState<File[]>([]);
+  const [photoDesign, setPhotoDesign] = useState(false);
   const [mode, setMode] = useState<'manual' | 'generate' | 'revise'>('manual');
   const [manual, showManual] = useState(!!initial);
   const [sizeEdited, setSizeEdited] = useState(false);
@@ -235,6 +236,7 @@ export function DesignCreator({
     setEditing(false);
   }, []);
   const photoInput = useRef<HTMLInputElement>(null);
+  const promptBox = useRef<HTMLDivElement>(null);
   const clearPhotos = () => {
     if (photoInput.current) photoInput.current.value = '';
     setPhotos([]);
@@ -482,6 +484,7 @@ export function DesignCreator({
     }
   }
   const hybrid = d.kind === 'park' && d.hybrid7;
+  const freePreset = hybrid && hybrid !== 'custom' && !photoDesign;
   const valid = validDesign(d);
   return (
     <StudioDialog
@@ -508,7 +511,8 @@ export function DesignCreator({
             Draw park boundary on map
           </button>
           <p className="mt-2">
-            Draw a boundary to try five editable Hybrid RLASM 7.0 designs for free. Skip this step for a rectangular park.
+            Draw a boundary to design from a photo with AI or try five editable Hybrid RLASM 7.0 designs for
+            free. Skip this step for a rectangular park.
           </p>
         </div>
       )}
@@ -518,9 +522,11 @@ export function DesignCreator({
             Drawn park · {Math.round(parcel.area).toLocaleString()} m² · {parcel.ring.length} corners
           </strong>
           <br />
-          {hybrid
+          {freePreset
             ? 'This design fits your drawn site and uses no AI credits.'
-            : 'Choose a design below for free. If you use AI instead, it receives a diagram of nearby paths and footprints without coordinates or project names.'}
+            : hybrid === 'custom' && review
+              ? 'Your custom design is ready. Adjust the layout for free before placing it.'
+              : 'AI uses your image and a diagram of this site to design paths, planting and a centrepiece. Uploading is free. Review the credit limit before submitting.'}
           {parcel.site && (
             <details className="mt-2">
               <summary className="cursor-pointer font-semibold">View site diagram</summary>
@@ -565,7 +571,15 @@ export function DesignCreator({
           draft={draft}
           canResize={!!boundary}
           locked={busy || saving || sampling}
+          choosePhoto={() => {
+            setPhotoDesign(true);
+            showPrompt(true);
+            photoInput.current?.click();
+          }}
           choose={(style) => {
+            setPhotoDesign(false);
+            clearPhotos();
+            showPrompt(false);
             if (style) set(composePark(d, style));
             else {
               const copy = { ...d };
@@ -574,7 +588,7 @@ export function DesignCreator({
               draft.changeScale(1);
             }
             setSource('loaded');
-            setMode('manual');
+            if (style) setMode('manual');
             showManual(true);
             remember(undefined);
             say('');
@@ -844,45 +858,43 @@ export function DesignCreator({
               Editing this park in place. To change its size, start a copy from Create park.
             </p>
           )}
-          {!editing &&
-            (!onUpdatePark || (parcel && !initial)) &&
-            library.length > 0 && (
-              <label className={label}>
-                Start from a saved design
-                <select
-                  aria-label="Start from a saved design"
-                  disabled={sampling}
-                  className={field}
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value !== '') {
-                      const chosen = library[Number(e.target.value)];
-                      set(
-                        parcel && d.kind === 'park' && chosen.kind === 'park'
-                          ? { ...chosen, width: d.width, depth: d.depth }
-                          : chosen,
-                      );
-                      draft.changeScale(1);
-                      setSource('loaded');
-                      showManual(!isSculpted(chosen));
-                      showPrompt(false);
-                      remember(undefined);
-                      clearPhotos();
-                      setBrief('');
-                      say('Editing a copy. Existing placements stay unchanged.');
-                      fail('');
-                    }
-                  }}
-                >
-                  <option value="">Choose a copy to edit</option>
-                  {library.map((t, i) => (
-                    <option key={i} value={i}>
-                      {t.name} · {t.width} × {t.depth} m · {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+          {!editing && (!onUpdatePark || (parcel && !initial)) && library.length > 0 && (
+            <label className={label}>
+              Start from a saved design
+              <select
+                aria-label="Start from a saved design"
+                disabled={sampling}
+                className={field}
+                value=""
+                onChange={(e) => {
+                  if (e.target.value !== '') {
+                    const chosen = library[Number(e.target.value)];
+                    set(
+                      parcel && d.kind === 'park' && chosen.kind === 'park'
+                        ? { ...chosen, width: d.width, depth: d.depth }
+                        : chosen,
+                    );
+                    draft.changeScale(1);
+                    setSource('loaded');
+                    showManual(!isSculpted(chosen));
+                    showPrompt(false);
+                    remember(undefined);
+                    clearPhotos();
+                    setBrief('');
+                    say('Editing a copy. Existing placements stay unchanged.');
+                    fail('');
+                  }
+                }}
+              >
+                <option value="">Choose a copy to edit</option>
+                {library.map((t, i) => (
+                  <option key={i} value={i}>
+                    {t.name} · {t.width} × {t.depth} m · {i + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {!editing && (settings || isTower(d)) && (
             <label className={label}>
               Design name
@@ -894,7 +906,7 @@ export function DesignCreator({
               />
             </label>
           )}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div ref={promptBox} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             {review && (
               <div className="space-y-2 text-sm">
                 <h3 className="font-bold">Review your model</h3>
@@ -959,7 +971,7 @@ export function DesignCreator({
                 </div>
               )}
               <details
-                hidden={start || !!hybrid}
+                hidden={start || !!freePreset}
                 className={quick ? '-order-1 text-sm' : 'mt-2 text-sm'}
                 open={quick || undefined}
               >
@@ -998,6 +1010,7 @@ export function DesignCreator({
                       const samples = await Promise.all(files.map(referenceColours));
                       palette([...new Set(samples.flat())]);
                       setPhotos(files);
+                      if (parcel) promptBox.current?.scrollIntoView?.({ block: 'nearest' });
                       say(quick ? '' : 'Photos added. You can pick a colour or keep your current finish.');
                     } catch {
                       clearPhotos();
@@ -1043,7 +1056,7 @@ export function DesignCreator({
                 )}
               </details>
             </div>
-            {!hybrid && (
+            {!freePreset && (
               <StudioSuggestion
                 start={start}
                 sizeEdited={sizeEdited}
@@ -1051,7 +1064,7 @@ export function DesignCreator({
                 parcel={parcel}
                 review={review}
                 onReady={setMode}
-                sampling={sampling}
+                sampling={sampling || !!draft.problem}
                 editing={editing}
                 mark={mark}
                 cancelEdit={endEdit}

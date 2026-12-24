@@ -26,7 +26,7 @@ def test_park7_is_bounded_and_requires_a_drawn_zone():
     planting = dict(outline=[100] * 8, hedge="border", hedgeHeight=42, treeForm="natural", palette="formal")
     recipe = dict(park, hybrid7="memorial", landscape=planting)
     props = dict(studio_park_outline=True, studio_design=recipe)
-    for style in STYLES:
+    for style in (*STYLES, "custom"):
         validate_studio_zone("green_space", dict(props, studio_design=dict(recipe, hybrid7=style)), shape)
     with pytest.raises(ValueError, match="boundary"):
         validate_studio_zone("green_space", dict(studio_design=recipe), shape)
@@ -60,10 +60,15 @@ async def test_exported_park7_drafts_through_zone_api(isolated):
     app.dependency_overrides[get_current_user] = owner
     url = f"/site-zones/projects/{isolated.project.id}/zones"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        for style in STYLES:
+        for style in (*STYLES, "custom"):
             zone_id = None
             for factor in (100, 75, 125, 100):
-                data = json.loads((Path(folder) / f"{style}-{factor}.json").read_text())
+                source = "pond" if style == "custom" else style
+                data = json.loads((Path(folder) / f"{source}-{factor}.json").read_text())
+                if style == "custom":
+                    recipe = data["properties"]["studio_design"]
+                    recipe.update(hybrid7="custom", centre="rill", benches=3, trees=11)
+                    recipe["landscape"]["outline"] = list(range(51, 83))
                 if zone_id is None:
                     response = await client.post(url, json=data)
                     assert response.status_code == 201, response.text[:350]

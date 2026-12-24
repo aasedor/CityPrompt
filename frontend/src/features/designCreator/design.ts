@@ -82,7 +82,7 @@ export function detailedCopy(d: BuildingPlan): DetailedBuilding {
 export type ParkPlan = Plot & {
   version: 1;
   kind: 'park';
-  hybrid7?: ParkStyle;
+  hybrid7?: ParkStyle | 'custom';
   centre: (typeof layouts)[number] | (typeof waterFeatures)[number] | (typeof artworks)[number];
   landscape?: Landscape;
   trees: number;
@@ -219,7 +219,7 @@ export function validDesign(value: unknown): value is Design {
     (d.kind !== 'park' ||
       !d.landscape ||
       typeof d.hybrid7 !== 'string' ||
-      !Object.prototype.hasOwnProperty.call(parkStyles, d.hybrid7))
+      (d.hybrid7 !== 'custom' && !Object.prototype.hasOwnProperty.call(parkStyles, d.hybrid7)))
   )
     return false;
   return d.kind === 'building'

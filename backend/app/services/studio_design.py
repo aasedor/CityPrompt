@@ -329,7 +329,7 @@ class LandscapedPark(LandscapeSpec, ParkPlot):
 class HybridPark7(LandscapedPark):
     """Opt-in local layout. Keep provider and rectangular park contracts unchanged."""
 
-    hybrid7: Literal["memorial", "parterre", "promenade", "pond", "commons"]
+    hybrid7: Literal["memorial", "parterre", "promenade", "pond", "commons", "custom"]
 
 
 PARKS = TypeAdapter(StudioPark | LandscapedPark | HybridPark7)

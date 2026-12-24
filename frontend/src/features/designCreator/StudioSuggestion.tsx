@@ -4,6 +4,7 @@ import { CreatorProgress } from './CreatorProgress';
 import { useAuthStore } from '@/store';
 import type { Mark } from './mark';
 import type { Landscape } from './landscape';
+import { parkStyles } from './hybridPark';
 import {
   defaults,
   fitsCourt,
@@ -149,7 +150,7 @@ export function StudioSuggestion({
   const [change, setChange] = useState('');
   const [receipt, setReceipt] = useState<{ design: Design; research?: Research; estimated: string[] }>();
   const [search, setSearch] = useState(false);
-  const [automaticSearch, setAutomaticSearch] = useState(true);
+  const [automaticSearch, setAutomaticSearch] = useState(!parcel);
   const retryPhotos = useRef<File[] | undefined>(undefined);
   const [google, setGoogle] = useState(false);
   const [refresh, update] = useState(0);
@@ -159,7 +160,7 @@ export function StudioSuggestion({
   useEffect(() => {
     let current = true;
     api
-      .get<Quote>(path + 'quote')
+      .get<Quote>(path + 'quote' + (design.kind === 'park' ? '?kind=park' : ''))
       .then(({ data }) => {
         if (!current) return;
         setOffline(false);
@@ -178,17 +179,17 @@ export function StudioSuggestion({
     return () => {
       current = false;
     };
-  }, [path, student, refresh]);
+  }, [path, student, refresh, design.kind]);
   useEffect(() => {
     if (retryPhotos.current && retryPhotos.current !== photos) {
-      setAutomaticSearch(true);
+      setAutomaticSearch(!parcel);
       retryPhotos.current = undefined;
     }
     setPhotoRetry(false);
     sendPhotos(false);
     setSearch(false);
     setGoogle(false);
-  }, [photos]);
+  }, [photos, parcel]);
   useEffect(() => {
     setSuggestForm(false);
     setSearch(false);
@@ -208,7 +209,7 @@ export function StudioSuggestion({
     onReady?.(!available ? 'manual' : sculpt && quote?.revision_available ? 'revise' : 'generate');
   }, [available, sculpt, quote?.revision_available, onReady]);
   if (!quote?.enabled)
-    return start ? (
+    return start || parcel ? (
       <p role="status" className="mt-3 text-sm text-slate-700">
         {offline
           ? 'Could not check credits. Reopen the creator to try again or use the free manual controls.'
@@ -291,7 +292,9 @@ export function StudioSuggestion({
         data.append('marked_view', mark.image);
         data.append('target', JSON.stringify(mark.target));
       }
-      data.append('design', JSON.stringify(request));
+      // The provider accepts editable landscape fields. The renderer is selected locally.
+      const input = request.kind === 'park' && request.hybrid7 ? { ...request, hybrid7: undefined } : request;
+      data.append('design', JSON.stringify(input));
       data.append('maximum', String(quote.maximum));
       data.append('model', model);
       if (allowForm) data.append('suggest_form', 'true');
@@ -329,7 +332,7 @@ export function StudioSuggestion({
       if (
         !validDesign(draft) ||
         draft.kind !== design.kind ||
-        (landscape && (draft.kind !== 'park' || !draft.landscape)) ||
+        (landscape && (draft.kind !== 'park' || !draft.landscape || draft.hybrid7)) ||
         draft.version !== design.version ||
         (isSculpted(draft) || (match && isTower(draft))) !== sculpt ||
         (!allowForm && !sculpt && isCourt(draft) !== isCourt(design)) ||
@@ -352,9 +355,22 @@ export function StudioSuggestion({
             ? landmark.trim().slice(0, 64)
             : '';
         const resultDesign =
-          draft.kind === 'building' && draft.name === defaults.building.name && title
-            ? { ...draft, name: title }
-            : draft;
+          landscape &&
+          parcel &&
+          draft.kind === 'park' &&
+          (selected.length || (design.kind === 'park' && design.hybrid7))
+            ? {
+                ...draft,
+                hybrid7: 'custom' as const,
+                name:
+                  draft.name === defaults.park.name ||
+                  Object.values(parkStyles).some((name) => name === draft.name)
+                    ? title || 'Custom park'
+                    : draft.name,
+              }
+            : draft.kind === 'building' && draft.name === defaults.building.name && title
+              ? { ...draft, name: title }
+              : draft;
         setReceipt({ design: resultDesign, research: result.data.research, estimated });
         const done =
           resultDesign.kind === 'building' && quote.save_to_library && onLibraryResult
@@ -658,7 +674,9 @@ export function StudioSuggestion({
                   : 'A previous suggestion is pending. Ask your instructor to check it before trying again.'
                 : !quote.funded
                   ? quote.public_credits
-                    ? 'The monthly site limit for AI creation has been reached.'
+                    ? design.kind === 'park'
+                      ? 'The monthly park allowance cannot cover another design.'
+                      : 'The monthly site limit for AI creation has been reached.'
                     : 'Class funding unavailable.'
                   : !enough
                     ? 'Insufficient credits.'
@@ -691,9 +709,11 @@ export function StudioSuggestion({
                   ? 'Submit without search'
                   : editing
                     ? 'Submit change'
-                    : available
-                      ? 'Submit'
-                      : 'Get suggestion') +
+                    : landscape && parcel && selected.length
+                      ? 'Generate from photo'
+                      : available
+                        ? 'Submit'
+                        : 'Get suggestion') +
                 ' · up to ' +
                 quote.maximum +
                 ' credits'}
