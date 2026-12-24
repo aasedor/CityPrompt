@@ -1,6 +1,6 @@
 # Generate Building · admin pilot
 
-In an owned project, open **Design → Buildings → Generate Building**. This pilot runs alongside the existing Studio creator. The server checks the signed-in admin or cofounder role, active account and project ownership. A shared editor cannot submit a job, fetch files or browse its private history. A placed GLB and thumbnail follow the usual project permissions. No catalogue or database migration is involved.
+In an owned project, open **Design → Generate Building** directly on the toolbar. The legacy building creator is retired for everyone. Existing models remain available in saved projects. The server checks the signed-in admin or cofounder role, active account and project ownership. A shared editor cannot submit a job, fetch files or browse its private history. A placed GLB and thumbnail follow the usual project permissions. No catalogue or database migration is involved.
 
 ## What the pilot does
 
@@ -16,7 +16,7 @@ Keep the existing API, image worker and static site. Configure the following opt
 
 | Service | Settings |
 | --- | --- |
-| API | `ASTRA_BUILDING_ENABLED=1`, `ASTRA_BUILDING_CREDIT_CAP=380`. Keep the existing shared `STUDIO_PUBLIC_MONTHLY_CREDITS` limit and account credit checks. |
+| API | `ASTRA_BUILDING_ENABLED=1`, `ASTRA_BUILDING_CREDIT_CAP=380`. Set `ASTRA_BUILDING_MONTHLY_CREDITS=1000` for one shared admin and cofounder allowance per UTC month. It defaults to zero. Keep the separate `STUDIO_PUBLIC_MONTHLY_CREDITS` park allowance and account credit checks unchanged. |
 | Image worker | `ASTRA_WORKER_BLENDER=1`, `ASTRA_BUILDING_ENABLED=1`, `ASTRA_BUILDING_CREDIT_CAP=380`. Rebuild the Docker image for the worker flag to take effect. |
 | Frontend | `VITE_ASTRA_BUILDING_GENERATOR=1`. The build only forwards this public switch. |
 

@@ -122,7 +122,7 @@ it.each([false, true])(
   },
 );
 
-it('keeps both creators behind the switch and preserves Import building', () => {
+it('keeps park creation behind the switch, retires new legacy buildings and preserves imports', () => {
   const palette = (
     <PlacementPalette
       projectId="p1"
@@ -145,7 +145,7 @@ it('keeps both creators behind the switch and preserves Import building', () => 
   vi.stubEnv('VITE_DESIGN_CREATOR', '1');
   render(palette);
   expect(screen.getByText('Create park')).toBeVisible();
-  expect(screen.getByText('Create building')).toBeVisible();
+  expect(screen.queryByText('Create building')).toBeNull();
 });
 
 it('starts a funded creator with just the reference, brief and submit, with no default building to place', async () => {

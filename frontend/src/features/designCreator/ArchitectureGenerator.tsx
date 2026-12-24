@@ -23,7 +23,24 @@ type Job = {
   pending?: boolean;
   score?: number;
 };
-type History = { modes: Record<string, number>; research: boolean; jobs: Job[] };
+type BuildingBudget = {
+  limit: number;
+  remaining: number;
+  available: number;
+  pending: number;
+  overrun: boolean;
+  resets: string;
+};
+type History = { modes: Record<string, number>; research: boolean; jobs: Job[]; budget?: BuildingBudget };
+
+function budgetWarning(budget: BuildingBudget | undefined, cost: number | undefined) {
+  if (!budget || !cost) return '';
+  if (budget.pending) return 'A previous creation is pending. Check its status before submitting again.';
+  if (budget.overrun) return 'Building generation is paused for a cost review.';
+  if (budget.remaining < cost) return 'The monthly building allowance cannot cover this quality level.';
+  if (budget.available < cost) return 'Your account needs at least ' + cost + ' credits for this quality level.';
+  return '';
+}
 const stages: Record<string, string> = {
   queued: 'Queued',
   analysing: 'Analysing references',
@@ -117,6 +134,8 @@ export default function ArchitectureGenerator({
   const running = history?.jobs.find(active);
   const runningId = running?.id;
   const cost = history?.modes[quality];
+  const budget = history?.budget;
+  const warning = budgetWarning(budget, cost);
   const refresh = useCallback(async () => {
     const { data } = await api.get<History>(url);
     setHistory(data);
@@ -152,7 +171,7 @@ export default function ArchitectureGenerator({
   };
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!cost || busy || running) return;
+    if (!cost || busy || running || warning) return;
     const form = new FormData(event.currentTarget);
     const body = new FormData();
     const files = form
@@ -323,6 +342,24 @@ export default function ArchitectureGenerator({
         {history && !Object.keys(history.modes).length && (
           <p>Generation is currently unavailable. Saved buildings are still accessible.</p>
         )}
+        {budget && !!cost && !running && (
+          <div className="space-y-1 rounded-lg bg-slate-100 px-3 py-2">
+            <p className="font-semibold">
+              Admin building allowance · {budget.remaining.toLocaleString('en-CA')} of{' '}
+              {budget.limit.toLocaleString('en-CA')} credits remaining
+            </p>
+            <p>
+              Shared across admins and cofounders. Resets {budget.resets.slice(0, 10)} UTC.
+              Your account has {budget.available.toLocaleString('en-CA')} credits.
+            </p>
+            {warning && <p role="alert" className="font-semibold text-amber-950">{warning}</p>}
+            {warning && !error && (
+              <button type="button" className="underline" onClick={() => void refresh().catch(reportError)}>
+                Refresh allowance
+              </button>
+            )}
+          </div>
+        )}
         {running && <div role="status">{list?.[0]}</div>}
         {history && Object.keys(history.modes).length > 0 && !running && (
           <form onSubmit={start} className="space-y-4">
@@ -478,7 +515,7 @@ export default function ArchitectureGenerator({
                   ))}
                 </select>
               </label>
-              <button className={primary} disabled={!cost || busy}>
+              <button className={primary} disabled={!cost || busy || !!warning}>
                 {busy ? 'Submitting…' : 'Generate · up to ' + cost + ' credits'}
               </button>
             </div>

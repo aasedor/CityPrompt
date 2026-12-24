@@ -100,8 +100,11 @@ async def history(
         .order_by(ApiUsageLog.created_at.desc())
         .limit(20)
     )
+    budget = await studio_budget.public_budget(db, user, architecture=True)
+    budget["remaining"] = budget.pop("class_available")
     return {
-        "modes": jobs.limits() if studio_budget.public_limit() else {},
+        "budget": budget,
+        "modes": jobs.limits() if studio_budget.architecture_limit() else {},
         "research": os.getenv("ASTRA_BUILDING_RESEARCH") == "1",
         "jobs": [await details(db, row) for row in rows],
     }
@@ -140,7 +143,7 @@ async def submit(
             raise ValueError()
     except ValueError as exc:
         raise HTTPException(422, "Check the selected mode, source and dimensions.") from exc
-    maximum = jobs.limits().get(parsed.quality) if studio_budget.public_limit() else None
+    maximum = jobs.limits().get(parsed.quality) if studio_budget.architecture_limit() else None
     if not maximum or quote != maximum:
         raise HTTPException(409, "Creation is off or the estimate changed. Refresh first.")
     refs = []

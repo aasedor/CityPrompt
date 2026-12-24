@@ -37,8 +37,8 @@ def limits():
         os.getenv("ASTRA_BUILDING_ENABLED") != "1"
         or not get_settings().openai_api_key
         or get_settings().classroom_release
-        # Only the API admits jobs and checks the shared monthly allowance.
-        or (os.getenv("ASTRA_WORKER_BLENDER") != "1" and not budget.public_limit())
+        # The API admits jobs against the separate monthly building allowance.
+        or (os.getenv("ASTRA_WORKER_BLENDER") != "1" and not budget.architecture_limit())
     ):
         return {}
     return {k: min(ceiling, amount) for k, (_, amount) in MODES.items() if ceiling >= amount}
