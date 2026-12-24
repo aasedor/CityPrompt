@@ -1,3 +1,5 @@
+import { hybridGarden } from './hybridGarden';
+import type { ParkLod } from './hybridLandmarks';
 import * as T from 'three';
 import type { ParkFrame } from './parkFrame';
 import { fittedPark, landscapedPark, waterColour } from './landscapeGeometry';
@@ -313,9 +315,13 @@ function legacyPlanting(p: Parts, d: ParkPlan, cx: number, cz: number) {
       }
 }
 
-export function designModel(d: Design, parcel?: ParkFrame) {
+export function designModel(d: Design, parcel?: ParkFrame, lod: ParkLod = 0) {
   if (!validDesign(d)) throw new Error('Check the design dimensions and options.');
   const parts = new Parts();
+  if (d.kind === 'park' && d.hybrid7) {
+    if (!parcel) throw new Error('Draw a park boundary before using Hybrid RLASM 7.0.');
+    return hybridGarden(parts, d, parcel, lod);
+  }
   if (d.kind === 'park' && parcel) fittedPark(parts, d, parcel, (r) => parkCentre(parts, d, r));
   else if (d.kind === 'park') park(parts, d);
   else building(parts, d);

@@ -1,3 +1,4 @@
+import { wingWalks } from './parkWings';
 import clipping from 'polygon-clipping';
 import type { ParkPlan } from './design';
 import type { Point } from './landscape';
@@ -80,6 +81,12 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
     const side = (sign: number) =>
       span(97).map((i) => {
         const u = lo - 1 + ((hi - lo + 2) * i) / 96;
+        if (d.hybrid7 && bend) {
+          // Measure the path width normal to its centreline, including through bends.
+          const slope = (offset(u + 0.001) - offset(u - 0.001)) / 0.002;
+          const delta = (half * sign) / Math.hypot(1, slope);
+          return axis(u - delta * slope, offset(u) + delta);
+        }
         return axis(u, offset(u) + half * sign);
       });
     const strip = [...side(1), ...side(-1).reverse()];
@@ -111,6 +118,8 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
       }
     }
   }
+  const wings = d.hybrid7 ? wingWalks(ring, walks, half, apron) : [];
+  walks.push(...wings);
   // Join a pedestrian landing to the first connected walk. Never run a
   // connector through the pool or out the other side of a concave parcel.
   const links: Point[][] = [];
@@ -137,8 +146,20 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
       break;
     }
   }
-  const free = ([x, z]: Point, r: number) => links.every((link) => clearance([x, z], link) < -r);
+  const reserved = wings.length ? links.concat(wings) : links;
+  const free = ([x, z]: Point, r: number) => reserved.every((link) => clearance([x, z], link) < -r);
   for (let i = seats.length - 1; i >= 0; i--) if (!free([seats[i][0], seats[i][1]], 0.95)) seats.splice(i, 1);
+  if (d.hybrid7) {
+    // Check all walks, not only the parent strip. Tangents can turn into a seat.
+    for (let i = seats.length - 1; i >= 0; i--) {
+      const [x, z] = seats[i];
+      if (
+        walks.some((w) => clearance([x, z], w) > -0.49) ||
+        seats.slice(0, i).some(([a, b]) => Math.hypot(a - x, b - z) < 1.7)
+      )
+        seats.splice(i, 1);
+    }
+  }
   // Keep paired alleys beside the main promenade. On tight sites prefer
   // planting area over an interior row and use the outer edge for specimens.
   const avenue = d.trees >= 4 && frame.clearance > 12 && d.path !== 'curved';
@@ -148,7 +169,7 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
         const fit = (space: number) =>
-          planting(ring, sx, sz, gap, space, apron + 0.35, avenue ? rowZ + 1.6 : gap, links);
+          planting(ring, sx, sz, gap, space, apron + 0.35, avenue ? rowZ + 1.6 : gap, reserved);
         const bed = (d.trees && fit(3.15)) || fit(0.48);
         if (!bed) continue;
         // Repeat scrolls along a long terrace instead of stretching one motif.
@@ -183,6 +204,7 @@ export function parkLayout(d: ParkPlan, frame: ParkFrame) {
           pair.some(
             (p) =>
               !free(p, 1.5) ||
+              (d.hybrid7 && (walks.some((w) => clearance(p, w) > -1.5) || Math.hypot(...p) < apron + 1.5)) ||
               clearance(p, ring) < 1.55 ||
               seats.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < 2.35),
           )

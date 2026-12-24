@@ -1755,9 +1755,11 @@ export function ProjectViewPage() {
         {id && drawnPark?.project===id &&
           <Suspense fallback={<p role="status">Opening creator…</p>}>
             <DesignCreator projectId={id} kind="park" parcel={withParkSite(drawnPark.parcel,drawnPark.coordinates,siteZones)}
+              boundary={{coordinates:drawnPark.coordinates}}
               zones={siteZones} onClose={()=>setDrawnPark(null)} onBuilding={()=>{}} onPark={()=>{}}
-              onUpdatePark={async park=>{
-                const {coordinates,height}=drawnPark;
+              onUpdatePark={async (park,resized)=>{
+                const {height}=drawnPark;
+                const coordinates=resized??drawnPark.coordinates;
                 const problem=placementProblem(coordinates,siteZones,siteBoundaryForFootprint(siteZones,coordinates),undefined);
                 if(problem){toast.error(problem);throw new Error(problem);}
                 const zone=await createZone.mutateAsync({coordinates,zone_type:'green_space',
@@ -1769,11 +1771,16 @@ export function ProjectViewPage() {
           <Suspense fallback={<p role="status">Opening creator…</p>}>
             <DesignCreator key={selectedZone.id} projectId={id} kind={selectedDesign.kind} initial={selectedDesign}
               parcel={fittedSite(selectedZone,siteZones)}
+              boundary={selectedZone.properties?.studio_park_outline?{coordinates:selectedZone.coordinates,zoneId:selectedZone.id}:undefined}
               zones={siteZones} onClose={()=>setCreatorZone(null)}
-              onUpdatePark={selectedDesign.kind==='park'?async park=>{
-                await updateZone.mutateAsync({zoneId:selectedZone.id,data:{name:park.name,properties:{
+              onUpdatePark={selectedDesign.kind==='park'?async (park,resized)=>{
+                if(resized) {
+                  const problem=placementProblem(resized,siteZones,siteBoundaryForFootprint(siteZones,resized),selectedZone.id);
+                  if(problem){toast.error(problem);throw new Error(problem);}
+                }
+                await updateZone.mutateAsync({zoneId:selectedZone.id,data:{...(resized?{coordinates:resized}:{}),name:park.name,properties:{
                   ...selectedZone.properties,studio_design:park,map_label:park.name,
-                }},previousData:{name:selectedZone.name,properties:selectedZone.properties}});
+                }},previousData:{...(resized?{coordinates:selectedZone.coordinates}:{}),name:selectedZone.name,properties:selectedZone.properties}});
               }:undefined}
               onPark={park=>{setCreatorZone(null);closeObjectProperties();setPlacementDraft(parkPlacementDraft(park));}}
               onBuilding={model=>{setCreatorZone(null);closeObjectProperties();setPlacementDraft(generatedPlacementDraft(model));}}/>

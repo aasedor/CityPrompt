@@ -3,6 +3,8 @@
   "entry": [
     "public/sw.js",
     "scripts/benchmark-building-view.mjs",
+    "scripts/hybrid-park-qa/{qa,lab,sheet,validate}.mjs",
+    "scripts/hybrid-park-qa/{inspect.ts,lab.tsx}",
     "src/trials/junctions/viewer.ts",
     "src/trials/junctions/fourWayViewer.ts",
     "src/dev/NeighborhoodParkPilotReview.tsx",
