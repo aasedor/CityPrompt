@@ -16,7 +16,7 @@ Keep the existing API, image worker and static site. Configure the following opt
 
 | Service | Settings |
 | --- | --- |
-| API | `ASTRA_BUILDING_ENABLED=1`, `ASTRA_BUILDING_CREDIT_CAP=380`. Set `ASTRA_BUILDING_MONTHLY_CREDITS=1000` for one shared admin and cofounder allowance per UTC month. It defaults to zero. Keep the separate `STUDIO_PUBLIC_MONTHLY_CREDITS` park allowance and account credit checks unchanged. |
+| API | `ASTRA_BUILDING_ENABLED=1`, `ASTRA_BUILDING_CREDIT_CAP=380`. Set `ASTRA_BUILDING_MONTHLY_CREDITS=1000` for one shared admin and cofounder allowance per UTC month. It defaults to zero. Set `STUDIO_PARK_MONTHLY_CREDITS=1000` for a separate park allowance. Existing public design edits use `STUDIO_PUBLIC_MONTHLY_CREDITS`. All paid requests still require personal credits. |
 | Image worker | `ASTRA_WORKER_BLENDER=1`, `ASTRA_BUILDING_ENABLED=1`, `ASTRA_BUILDING_CREDIT_CAP=380`. Rebuild the Docker image for the worker flag to take effect. |
 | Frontend | `VITE_ASTRA_BUILDING_GENERATOR=1`. The build only forwards this public switch. |
 
