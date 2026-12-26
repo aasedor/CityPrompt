@@ -7,7 +7,7 @@
  * recentered (base at ground), swizzled Y-up -> Z-up, contain-fit scaled to
  * the parcel, yawed to the footprint's long axis + rotation_degrees.
  *
- * The camera-nearest generated buildings use their complete GLBs. Every
+ * The camera-nearest generated buildings use their distance-selected GLBs. Every
  * remaining building, plus any detailed GLB that is loading or fails, uses a
  * terrain-seated exact-footprint massing mesh. The zone prism is suppressed
  * only once one of those 3D representations has actually mounted.
@@ -100,6 +100,8 @@ interface GlobeBuildingModelsLayerProps {
   zones: SiteZone[];
   /** Exact server-claimed buildings editable by Direct 3D. */
   direct3DProposalBuildingIds?: ReadonlySet<string>;
+  /** Only active media captures and 360° pins require all proposals at LOD0. */
+  pinProposalDetail?: boolean;
   /** Site-level elevation fallback (from the map's elevation fetch). */
   terrainHeight: number;
   /** Authoritative prepared-site datum; overrides legacy per-zone elevations. */
@@ -350,8 +352,14 @@ function BuildingModelInstance({
 
   const terrain = (foundation.contact.status === 'ready' ? foundation.contact.anchorHeight : null) ?? preparedSiteTerrainHeight
     ?? resolveZoneTerrainHeight(sampledTerrain, storedTerrain, fallbackTerrainHeight);
+  // Readiness follows the mounted asset, never the requested camera tier.
+  // A reduced model can still be selectable while the source mesh loads.
+  const source = building.lod_urls?.['0']?.trim() || building.model_url;
   const modelUserData = proposalForDirect3D
-    ? { ...direct3DBuildingInstanceUserData(building, zone), captureReadyBuildingId: building.id }
+    ? {
+      ...direct3DBuildingInstanceUserData(building, zone),
+      captureReadyBuildingId: source && modelUrl === resolveApiFileUrl(source) ? building.id : undefined,
+    }
     : DIRECT_3D_CAPTURE_CONTEXT_USER_DATA;
 
   return (
@@ -550,6 +558,7 @@ export function GlobeBuildingModelsLayer({
   buildings,
   zones,
   direct3DProposalBuildingIds,
+  pinProposalDetail = false,
   terrainHeight,
   preparedSiteTerrainHeight = null,
   onLoadedIdsChange,
@@ -628,38 +637,36 @@ export function GlobeBuildingModelsLayer({
     const distanceSquaredFor = (entry: typeof entries[number]) => (
       entryWorldPositions.get(entry.building.id)?.distanceToSquared(cameraPosition) ?? Infinity
     );
-    const selection = partitionGeneratedBuildingLodWithPins(
-      entries,
-      distanceSquaredFor,
-      (entry) => direct3DProposalBuildingIds?.has(entry.building.id) ?? false,
-    );
+    const isPinned = (entry: typeof entries[number]) =>
+      pinProposalDetail && Boolean(direct3DProposalBuildingIds?.has(entry.building.id));
+    const selection = partitionGeneratedBuildingLodWithPins(entries, distanceSquaredFor, isPinned);
     const ids = new Set(selection.detailed.map((entry) => entry.building.id));
     const modelUrls = new Map<string, string>();
     for (const entry of selection.detailed) {
       const distance = Math.sqrt(distanceSquaredFor(entry));
-      const capturePinned = direct3DProposalBuildingIds?.has(entry.building.id) ?? false;
       const resolved = resolveGeneratedBuildingLodUrl(
         entry.building.lod_urls,
         entry.building.model_url,
         distance,
-        capturePinned,
+        isPinned(entry),
       );
       if (resolved) modelUrls.set(entry.building.id, resolveApiFileUrl(resolved.url));
     }
     return { ids, modelUrls };
-  }, [direct3DProposalBuildingIds, entries, entryWorldPositions]);
+  }, [direct3DProposalBuildingIds, entries, entryWorldPositions, pinProposalDetail]);
   const [detailedIds, setDetailedIds] = useState<Set<string>>(() => new Set());
   const [selectedModelUrls, setSelectedModelUrls] = useState<Map<string, string>>(() => new Map());
   const [availableModelUrls, setAvailableModelUrls] = useState<Set<string>>(() => new Set());
-  const lodFrameRef = useRef(0);
+  const lodElapsed = useRef(0);
   useEffect(() => {
     const next = selectDetailedState(camera.position);
     setDetailedIds(next.ids);
     setSelectedModelUrls(next.modelUrls);
   }, [camera, selectDetailedState]);
-  useFrame(() => {
-    lodFrameRef.current += 1;
-    if (lodFrameRef.current % 60 !== 0) return;
+  useFrame((_, delta) => {
+    lodElapsed.current += delta;
+    if (lodElapsed.current < 0.25) return;
+    lodElapsed.current = 0;
     const next = selectDetailedState(camera.position);
     setDetailedIds((previous) => (setsEqual(previous, next.ids) ? previous : next.ids));
     setSelectedModelUrls((previous) => (
@@ -669,25 +676,23 @@ export function GlobeBuildingModelsLayer({
 
   useEffect(() => {
     let cancelled = false;
-    const urls = [...new Set(entries.flatMap(({ building }) => (
-      [building.model_url, ...Object.values(building.lod_urls ?? {})]
-        .filter((value): value is string => Boolean(value))
-        .map((url) => resolveApiFileUrl(url))
-    )))].filter(Boolean);
-    setAvailableModelUrls(new Set());
-    void Promise.all(urls.map(async (url) => ({
-      url,
-      available: await modelAssetAvailable(url),
-    }))).then((results) => {
-      if (cancelled) return;
-      setAvailableModelUrls(new Set(
-        results.filter(({ available }) => available).map(({ url }) => url),
-      ));
+    // Check only the active tiers. A slow URL must not hold up unrelated
+    // buildings, and camera movement must not clear already mounted assets.
+    const urls = new Set(selectedModelUrls.values());
+    setAvailableModelUrls(previous => {
+      const retained = new Set([...previous].filter(url => urls.has(url)));
+      return retained.size === previous.size ? previous : retained;
     });
+    for (const url of urls) {
+      void modelAssetAvailable(url).then(available => {
+        if (cancelled || !available) return;
+        setAvailableModelUrls(previous => previous.has(url) ? previous : new Set(previous).add(url));
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, [entries]);
+  }, [selectedModelUrls]);
 
   useEffect(() => {
     onLoadedIdsChange(loadedIds);
@@ -765,7 +770,7 @@ export function GlobeBuildingModelsLayer({
           );
         }
         return (
-          <SilentModelBoundary key={building.id} fallback={massing}>
+          <SilentModelBoundary key={`${building.id}:${modelUrl}`} fallback={massing}>
             <Suspense fallback={massing}>
               <BuildingModelInstance
                 building={building}

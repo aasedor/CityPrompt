@@ -5246,6 +5246,7 @@ export function GlobeSitePlannerMap({
                 buildings={meshyBuildings}
                 zones={siteZones}
                 direct3DProposalBuildingIds={direct3DProposalBuildingIds}
+                pinProposalDetail={capturing || pinned}
                 terrainHeight={modelDatum}
                 preparedSiteTerrainHeight={preparedSiteTerrainHeight}
                 onLoadedIdsChange={handleModeledIdsChange}
@@ -5261,6 +5262,7 @@ export function GlobeSitePlannerMap({
                 LEGO recipes retain priority when a fallback is upgraded. */}
             {buildingModelsVisible && legoLayerBuildings.length > 0 && (
               <GlobeLegoAssemblyLayer
+                captureActive={captureOverlaysHidden}
                 key={`lego-models-${buildingLayerRecoveryGeneration}`}
                 buildings={legoLayerBuildings}
                 zones={siteZones}

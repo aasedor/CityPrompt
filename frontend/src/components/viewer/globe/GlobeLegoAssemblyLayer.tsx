@@ -21,6 +21,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -40,6 +41,7 @@ import { getActiveSiteBoundary } from '@/utils/siteBoundary';
 import type { NativeEntranceHit } from '@/features/pickPlace/pickBuildingEntrance';
 import { supportsNativeEntranceStepPick } from '@/features/pickPlace/pedestrianConnections';
 import type { LegoAssemblyRecipe } from '@/features/legoAssembly/legoAssemblyApi';
+import { nativeClayDetailController } from './nativeClayLod';
 import { centreNativeClayClone, isArchitecturalClayPlan, isNativeClayPlan } from '@/features/legoAssembly/nativeClayPlacement';
 import { prepareBuildingOnlyScene } from '@/features/legoAssembly/buildingOnlyScene';
 import { buildingWalkRevision } from '@/features/legoAssembly/buildingWalking';
@@ -159,6 +161,7 @@ interface GlobeLegoAssemblyLayerProps {
   buildings: Building[];
   zones: SiteZone[];
   /** Exact server-claimed buildings editable by Direct 3D. */
+  captureActive?: boolean;
   direct3DProposalBuildingIds?: ReadonlySet<string>;
   /** Site-level elevation fallback (from the map's elevation fetch). */
   terrainHeight: number;
@@ -422,6 +425,7 @@ function LegoStackInstance({
   selected,
   proposalForDirect3D,
   onBuildingClick,
+  forceFullDetail,
   incompleteFallback,
 }: {
   building: Building;
@@ -438,6 +442,7 @@ function LegoStackInstance({
   selected: boolean;
   proposalForDirect3D: boolean;
   onBuildingClick?: (buildingId: string, hit?: NativeEntranceHit, phase?: 'pointerdown') => void;
+  forceFullDetail: boolean;
   incompleteFallback: ReactNode;
 }) {
   // One suspension point for the whole stack: all distinct module GLBs load
@@ -495,6 +500,13 @@ function LegoStackInstance({
       })
       .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
   }, [maxAnisotropy, preserveSourceMaterials, recipe, sceneByUrl, urls, zone, landscapeGround, building]);
+  const updateDetail = useMemo(() => isNativeClayPlan(recipe)
+    ? nativeClayDetailController(modules.map(({ cloned }) => cloned))
+    : undefined, [modules, recipe]);
+  useLayoutEffect(() => {
+    if (forceFullDetail) updateDetail?.(0, true);
+    return () => updateDetail?.(0, true);
+  }, [forceFullDetail, updateDetail]);
   useEffect(() => retainPreparedModuleResources(modules), [modules]);
   const detailedReady = isCompleteLegoModuleStack(recipe.instances.length, modules.length);
   const authoredPlot = preservesAuthoredPlotAxes(zone?.properties) ? authoredHomePlotFrame(ring) : undefined;
@@ -590,6 +602,7 @@ function LegoStackInstance({
     if (stackRef.current) {
       stackRef.current.getWorldPosition(stackWorldPositionRef.current);
       const distance = camera.position.distanceTo(stackWorldPositionRef.current);
+      updateDetail?.(distance, forceFullDetail);
       if (!preserveSourceMaterials) {
         const nextLod = resolveArchitecturalGlazingLod(distance, glazingLodRef.current);
         if (nextLod !== glazingLodRef.current) {
@@ -688,6 +701,7 @@ function LegoStackInstance({
 export function GlobeLegoAssemblyLayer({
   buildings,
   zones,
+  captureActive = false,
   direct3DProposalBuildingIds,
   terrainHeight,
   onLoadedIdsChange,
@@ -1001,6 +1015,7 @@ export function GlobeLegoAssemblyLayer({
                 selected={selectionOutlineVisible && selectedBuildingId === building.id}
                 proposalForDirect3D={direct3DProposalBuildingIds?.has(building.id) ?? false}
                 onBuildingClick={onBuildingClick}
+                forceFullDetail={captureActive || selectedBuildingId === building.id}
                 incompleteFallback={massing}
               />
             </Suspense>
