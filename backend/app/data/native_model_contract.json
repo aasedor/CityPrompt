@@ -1445,6 +1445,97 @@
       "current": true
     },
     {
+      "asset_id": "civic_destination_cloudline",
+      "variant_id": "civic_aquatic_cloudline",
+      "revision": "d09a43737dfc42a6349b8d523a0ab9f35f42737a2dc0e95ab66e5d8e71851766",
+      "dimensions_m": [
+        79.84,
+        59.287,
+        30.426
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
+      "asset_id": "civic_destination_bow_lantern_market",
+      "variant_id": "civic_market_bow_lantern",
+      "revision": "3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7",
+      "dimensions_m": [
+        96.23,
+        66.4,
+        22.205
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
+      "asset_id": "civic_destination_junction_court_market",
+      "variant_id": "civic_market_junction_court",
+      "revision": "92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9",
+      "dimensions_m": [
+        111.8,
+        76.615,
+        27.71
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
+      "asset_id": "civic_destination_rail_yards_exchange",
+      "variant_id": "civic_market_rail_yards",
+      "revision": "cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b",
+      "dimensions_m": [
+        105.51,
+        67.55,
+        18.8
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
+      "asset_id": "civic_destination_lantern_lagoon",
+      "variant_id": "civic_waterpark_lantern_lagoon",
+      "revision": "0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e",
+      "dimensions_m": [
+        168.255,
+        142.196,
+        34.75
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
+      "asset_id": "civic_destination_station_springs",
+      "variant_id": "civic_waterpark_station_springs",
+      "revision": "8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20",
+      "dimensions_m": [
+        126.275,
+        94.33,
+        35.25
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
+      "asset_id": "civic_destination_winterlight_cove",
+      "variant_id": "civic_waterpark_winterlight",
+      "revision": "b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3",
+      "dimensions_m": [
+        180.092,
+        124.086,
+        31.665
+      ],
+      "storeys": null,
+      "fixed": true,
+      "current": true
+    },
+    {
       "asset_id": "trial_sandstone_civic",
       "variant_id": "sandstone_romanesque_revival",
       "revision": "calgary-sandstone-heritage-clay-v007",
