@@ -10,8 +10,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('finds all three fitted trial buildings in the civic group and recalls their exact models', async () => {
-  vi.stubEnv('VITE_CIVIC_DESTINATIONS', '1');
+it('finds all three waterparks in the civic group and recalls their exact models', async () => {
   vi.resetModules();
   const { filterCanonicalChoices } = await import('./canonicalCatalogue');
   const { placeAsset, placementProperties } = await import('./catalogue');
@@ -31,13 +30,14 @@ it('finds all three fitted trial buildings in the civic group and recalls their 
   expect(nativeBuildingUrl({ properties: { ...placed, pick_place_model_revision: 'unknown' } })).toBeUndefined();
 });
 
-it.each([[true, '0'], [false, '1']] as const)('keeps the trial out of discovery with dev=%s and flag=%s', async (dev, flag) => {
-  vi.stubEnv('DEV', dev);
-  vi.stubEnv('VITE_CIVIC_DESTINATIONS', flag);
+it('shows the released hotel while excluding unhosted local revisions in production', async () => {
+  vi.stubEnv('DEV', false);
   vi.resetModules();
   const { filterCanonicalChoices } = await import('./canonicalCatalogue');
   const { nativeBuildingUrl } = await import('./nativeBuildingContract');
-  expect(filterCanonicalChoices('building', 'station springs')).toEqual([]);
-  expect(nativeBuildingUrl({ properties: { pick_place_asset: station, development_selected_variant_id: variant,
-    pick_place_model_revision: current, validation_native_url: '/saved.glb' } })).toBeUndefined();
+  expect(filterCanonicalChoices('building', 'station springs')).toHaveLength(1);
+  const properties = { pick_place_asset: station, development_selected_variant_id: variant,
+    pick_place_model_revision: current, validation_native_url: '/saved.glb' };
+  expect(nativeBuildingUrl({ properties })).toContain(current);
+  expect(nativeBuildingUrl({ properties: { ...properties, pick_place_model_revision: previous } })).toBeUndefined();
 });

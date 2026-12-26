@@ -29,6 +29,7 @@ const runtimePrefixes = Object.freeze([
   '/park-skins/',
   '/street-kits/',
   '/native-park-assets/',
+  '/civic-destinations/',
 ]);
 const sourceExtensions = new Set(['.html', '.js', '.json', '.ts', '.tsx']);
 // License text ships beside models; normalize it too for Windows/Linux parity.
@@ -247,6 +248,19 @@ const validation = JSON.parse(readFileSync(validationPath, 'utf8'));
 for (const entry of validation.entries) {
   if (entry.standalone_native === true && entry.binding === 'native-runtime') {
     references.set(entry.local_url, new Set([sourcePath(validationPath)]));
+  }
+}
+// Keep saved local placements on their original geometry and profile revisions.
+for (const name of ['civicTrial', 'civicTrialHistory']) {
+  const civicPath = resolve(sourceRoot, 'data', name + '.json');
+  for (const row of JSON.parse(readFileSync(civicPath, 'utf8'))) {
+    for (const url of [row.thumbnail, ...Object.values(row.lodUrls), row.structureUrl, ...row.modules.map(item => item.url)]) {
+      if (!url) continue;
+      if (!url.startsWith('/civic-destinations/') || url.includes('..')) throw new Error('Invalid civic URL');
+      const sources = references.get(url) ?? new Set();
+      sources.add(sourcePath(civicPath));
+      references.set(url, sources);
+    }
   }
 }
 const urlPattern = /\/(?:archetypes|assets|entourage|families|images|park-kits|park-skins|landscape-pilots|street-kits|native-park-assets)\/[^\s"'`<>)\]}]+/g;

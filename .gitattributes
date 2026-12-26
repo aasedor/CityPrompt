@@ -222,3 +222,6 @@ tools/clay_student_residence_tower/integration/independent-review.md -text white
 
 # Exact reviewed catalogue pilot models (rebuilt byte-for-byte from build.py; SHA-256 locked in evidence/independent-review-v*.json).
 tools/catalogue_*_pilot/integration/*.glb filter=lfs diff=lfs merge=lfs -text
+
+frontend/public/civic-destinations/**/*.glb filter=lfs diff=lfs merge=lfs -text
+frontend/public/civic-destinations/**/*.png filter=lfs diff=lfs merge=lfs -text

@@ -2928,5 +2928,47 @@
       "bees",
       "prairie"
     ]
+  },
+  "civic_destination_cloudline": {
+    "label": "Cloudline Aquatic Centre",
+    "description": "Swimming pools and spectator seating under a curved, cable-supported roof.",
+    "styleIds": ["civic_modernism_rec"],
+    "searchTags": ["swimming", "pool", "natatorium", "aquatic", "centre"]
+  },
+  "civic_destination_bow_lantern_market": {
+    "label": "Bow Lantern Market",
+    "description": "A copper and timber public market with forty fitted stalls, mezzanine dining, and a covered winter market at the front plaza.",
+    "styleIds": ["contemporary"],
+    "searchTags": ["food", "hall", "farmers", "market"]
+  },
+  "civic_destination_junction_court_market": {
+    "label": "Junction Court Market",
+    "description": "An L-shaped food hall with 36 stalls, a sheltered courtyard and two housing wings above active street fronts.",
+    "styleIds": ["contemporary_urban"],
+    "searchTags": ["mixed", "use", "housing", "food", "hall", "market"]
+  },
+  "civic_destination_rail_yards_exchange": {
+    "label": "Rail Yards Exchange",
+    "description": "Five northlight shed roofs, a civic clock porch and 34 stalls meet a square designed for a year-round street market.",
+    "styleIds": ["daylight_factory"],
+    "searchTags": ["industrial", "market", "hall", "sawtooth", "roof"]
+  },
+  "civic_destination_lantern_lagoon": {
+    "label": "Lantern Lagoon",
+    "description": "Two glazed domes house pools and slides. A low pavilion marks the entrance.",
+    "styleIds": ["contemporary"],
+    "searchTags": ["indoor", "waterpark", "water", "parks", "slides", "lagoon"]
+  },
+  "civic_destination_station_springs": {
+    "label": "Station Springs Hotel & Waterpark",
+    "description": "An eight-storey civic hotel overlooks a north-lit stepped aquatic hall, raised beach and three winter entrances.",
+    "styleIds": ["contemporary_urban"],
+    "searchTags": ["indoor", "waterpark", "water", "parks", "slides", "hotel"]
+  },
+  "civic_destination_winterlight_cove": {
+    "label": "Winterlight Cove",
+    "description": "A bronze-framed indoor resort with a wave beach, seven slide routes and a quieter lagoon and thermal wing.",
+    "styleIds": ["contemporary"],
+    "searchTags": ["indoor", "waterpark", "water", "parks", "slides", "wave", "pool"]
   }
 }

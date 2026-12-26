@@ -323,6 +323,8 @@
     "src/data/cataloguePresentation.json",
     "src/data/catalogueStoreyEstimates.json",
     "src/data/catalogueTeaching.json",
+    "src/data/civicTrial.json",
+    "src/data/civicTrialHistory.json",
     "src/data/classroomExpansion.json",
     "src/data/classroomStarter.json",
     "src/data/claudeAssetLocalTrial.json",
@@ -610,6 +612,8 @@
     "src/features/pickPlace/catalogueFit.ts",
     "src/features/pickPlace/cataloguePresentation.ts",
     "src/features/pickPlace/civicDestinations.ts",
+    "src/features/pickPlace/civicGround.ts",
+    "src/features/pickPlace/civicSlides.ts",
     "src/features/pickPlace/claudeAssetLocalTrial.ts",
     "src/features/pickPlace/claudeBuildingRelease.ts",
     "src/features/pickPlace/courtCatalogueGroups.ts",
@@ -875,10 +879,10 @@
     "src/utils/zoneIdentity.ts"
   ],
   "coverage": {
-    "explicitReferenceCount": 4315,
+    "explicitReferenceCount": 4375,
     "dynamicCollectionCount": 7,
-    "requiredFileCount": 6099,
-    "requiredLogicalBytes": 13277761981,
+    "requiredFileCount": 6159,
+    "requiredLogicalBytes": 13387565501,
     "missingReferenceCount": 0
   },
   "explicitReferences": [
@@ -24883,6 +24887,492 @@
         "src/components/viewer/globe/landscapeKitProfiles.ts"
       ],
       "logicalBytes": 356719
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/11b4bc8dc3cdc70d/public-realm.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 177036,
+      "lfsOid": "11b4bc8dc3cdc70d7f02a1ffbcbf47ebcf08b14f252f2dcf369e70f3cdf1a7ab"
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/1a5aec9017f2ad5b/lod2.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 18416,
+      "lfsOid": "1a5aec9017f2ad5bf79a67b3be778574a2379789a202e52cbc30600716abf1ad"
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/3668b80f215d5225/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 3271160,
+      "lfsOid": "3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7"
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/481474a4967b5f61/lod3.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 14124,
+      "lfsOid": "481474a4967b5f610c88b7a0a8102e9cdbe8fcc1e95ece4ac944dd41c69b0945"
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/97f1456ca878ea27/planting.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 893196,
+      "lfsOid": "97f1456ca878ea27fea025f0ca1b4dd7628345fb08c77197968a393665bd9693"
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/a59636df9800835e/lod1.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 610904,
+      "lfsOid": "a59636df9800835ecbbed008f5a8b7ad4378178f022a79c6d998a7d0bca1384e"
+    },
+    {
+      "url": "/civic-destinations/bow-lantern-market/3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7/dd5e881177d157b4/structure.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 703344,
+      "lfsOid": "dd5e881177d157b48ed17fe3647ca5bbd33cd242c57e680d23a4c05fc5b14000"
+    },
+    {
+      "url": "/civic-destinations/cloudline-aquatic-centre/d09a43737dfc42a6349b8d523a0ab9f35f42737a2dc0e95ab66e5d8e71851766/d09a43737dfc42a6/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 3467564,
+      "lfsOid": "d09a43737dfc42a6349b8d523a0ab9f35f42737a2dc0e95ab66e5d8e71851766"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/1a9b16a8837a0433/lod3.glb",
+      "sources": [
+        "src/data/civicTrial.json",
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 7444,
+      "lfsOid": "1a9b16a8837a0433605e7f53198c65be1c6f2433fb4282dee82a6a939cd4f80f"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/1b91795d890a4267/lod0.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 4851768,
+      "lfsOid": "1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/5af83e6d78b97d1f/planting.glb",
+      "sources": [
+        "src/data/civicTrial.json",
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 163880,
+      "lfsOid": "5af83e6d78b97d1f43b08c337434e5943f7b2e82a9e08a6c53e747a3388cea88"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/659d335a14ee7288/structure.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 2219964,
+      "lfsOid": "659d335a14ee7288bcadb4ec22b713bfa56b18832638d3f8a243bd57317ffbc5"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/91377a2c2b51f8a4/public-realm.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 21240,
+      "lfsOid": "91377a2c2b51f8a46e045ef54e904c5629d0889f0f98eb97363a4aba3c4915c4"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/a58869cb074cc1da/lod2.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 880428,
+      "lfsOid": "a58869cb074cc1da780d45dd9a67729ee35b7f47fc307be376a937d88bee50b0"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/1b91795d890a42672091b3ad97a88546c5dd0bb2a44c145e168f22671973275d/c34234581592e5a5/lod1.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 2243944,
+      "lfsOid": "c34234581592e5a53199601224dad173bb3f4294c1acd3c4f46fe1ccd50eb763"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/4ff6c4ed6e6d42e5/public-realm.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 23636,
+      "lfsOid": "4ff6c4ed6e6d42e52f7f92f4e083c004298035bdf5dbbf5561ec23210db5fc34"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/6a2a7dbaff42c251/lod1.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 2243944,
+      "lfsOid": "6a2a7dbaff42c251db49b242397ee9974e22b6f7d2e49d29c7b238697a3ffd15"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/92ef648ba9fa155f/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 4851768,
+      "lfsOid": "92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/dea41fb99bd70e6c/lod2.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 880428,
+      "lfsOid": "dea41fb99bd70e6cb1838235a5881a3e3a36b8d5d1856736fc2397c2cb9b486e"
+    },
+    {
+      "url": "/civic-destinations/junction-court-market/92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9/ea105824e8fdbfa7/structure.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 2219964,
+      "lfsOid": "ea105824e8fdbfa72f82a461d91a687a5cee7e081c18f6bb4649e2e6030122d9"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/0425be91cdc9d1c2/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 8956052,
+      "lfsOid": "0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/3af5502bc538cbbf/lod3.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 148432,
+      "lfsOid": "3af5502bc538cbbfb2f3c5f31f251e04fd70ccd0310ca1f7ae701ceab3d6b361"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/5252f90d5a3ed0bd/lod2.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 388320,
+      "lfsOid": "5252f90d5a3ed0bd3b3c3e9b5ae65fb17f042034ead6529406abea0eedffb47a"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/929d33ff18bbb826/lod1.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 1385672,
+      "lfsOid": "929d33ff18bbb82699c1409861967ab71e75d40bfc3afc7c3f10208925cf2248"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e/fe613ea4d769ceed/structure.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 3642928,
+      "lfsOid": "fe613ea4d769ceede0aafe2d4c8b3f9e62521e4988c2c92f78a7b54858ffcaa7"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/07f7ae8c5145a44a/lod0.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 8956064,
+      "lfsOid": "07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/2d378ef66a3b997a/lod2.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 388300,
+      "lfsOid": "2d378ef66a3b997a063fc455e22b0dcba8ed1bc7c5c5e4ee8b5ee1b7f08b0d6e"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/38a6a93e59ca723a/public-realm.glb",
+      "sources": [
+        "src/data/civicTrial.json",
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 51960,
+      "lfsOid": "38a6a93e59ca723abf56b052adc1e784f667b68de3794405661696ac35a0f1c8"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/65ccfb1b5e00f90a/lod1.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 1385664,
+      "lfsOid": "65ccfb1b5e00f90a32f0081c8d6e1eb07386fcfeda82830b0fa52f1f8e0d85a4"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/d1dc2ba672ce4ecf/planting.glb",
+      "sources": [
+        "src/data/civicTrial.json",
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 853112,
+      "lfsOid": "d1dc2ba672ce4ecfa515d9392a51436798301b75818f9d57fd021ca904b6feb1"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/d975e625d8950c97/structure.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 3642900,
+      "lfsOid": "d975e625d8950c973d7a7045dd3dac5886336b3687e18bc1e6676d13c59af3e5"
+    },
+    {
+      "url": "/civic-destinations/lantern-lagoon/07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4/faf3ea200429c53c/lod3.glb",
+      "sources": [
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 148420,
+      "lfsOid": "faf3ea200429c53c0cbcc41b7b31176aa751a9d07caf89f50b20b6ccaaf63d62"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/06b981aebdec02e5/planting.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 163904,
+      "lfsOid": "06b981aebdec02e56929459f4cb9a7d3e8b693de87dc6b2f692049bc355593dc"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/2b8c94cb63868c7d/structure.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 576096,
+      "lfsOid": "2b8c94cb63868c7dd4815d8b03bc881a94653f094a154c2b99a0fb5d59818ea2"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/56e4dde9d21956d2/lod2.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 274496,
+      "lfsOid": "56e4dde9d21956d2cccf6d7d0ad396b9573d8148532450457bcedbdaaef985c9"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/5df3643f52bff91c/lod1.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 599628,
+      "lfsOid": "5df3643f52bff91c3cc240a8f5a06336de749d08ac4e651391c6345cbb071930"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/7c8d92f838d66239/lod3.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 8280,
+      "lfsOid": "7c8d92f838d662395529a570063e0adf474696befd264fc71d1d7b615d0f22f9"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/91b41365636273ca/public-realm.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 22320,
+      "lfsOid": "91b41365636273caf91d17aaf94971fd2069e290757d7e73814011597c6417be"
+    },
+    {
+      "url": "/civic-destinations/rail-yards-exchange/cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b/cfebbdef84f6ad5b/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 3055524,
+      "lfsOid": "cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/1d66f4479e4d3351/lod3.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 194428,
+      "lfsOid": "1d66f4479e4d3351deab40fd3fd2a2efad9783a8e21f90cfe3789ab35546b9f0"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/38f11dc653ca0def/public-realm.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 138640,
+      "lfsOid": "38f11dc653ca0def4402a87bc9b70b90ec12b193d22328949bdc7d14afb27c06"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/3c19e29da57e4252/structure.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 3667308,
+      "lfsOid": "3c19e29da57e4252a5351219f5beb19120972ef0de44060a66e5f276b0952da5"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/4e5d4d58a2c3aab7/lod1.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 1382752,
+      "lfsOid": "4e5d4d58a2c3aab77de181b8bdb99e8ce6126d12d619b031a54dd44258e6d74b"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/6433ef84b618b714/planting.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 681056,
+      "lfsOid": "6433ef84b618b714e84fdcb8a7d68512f9193c29f4bc698c89b058a87569618f"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/8d230f2a33944c5a/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 8907160,
+      "lfsOid": "8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20"
+    },
+    {
+      "url": "/civic-destinations/station-springs/8d230f2a33944c5a64126b565e844a9f973d0f363079a49beab3297875846f20/fe883969c020c7bf/lod2.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 643552,
+      "lfsOid": "fe883969c020c7bfd52f94626f75595ab7f09d1e6139736f994bbcd27adb50f8"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/4b1ca9794d51d43dea3c93fe3648048c4c2934e9f8b1b3803d87de07a648e838.png",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 759771,
+      "lfsOid": "4b1ca9794d51d43dea3c93fe3648048c4c2934e9f8b1b3803d87de07a648e838"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/5256518103840a646a5a20e8b6cdc8a176e192d71b420e95249756670e34e13f.png",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 674893,
+      "lfsOid": "5256518103840a646a5a20e8b6cdc8a176e192d71b420e95249756670e34e13f"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/cc4d9be3d13e712c7af986a31aca7ea8579be588892fe042cacda9d76df7090f.png",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 749305,
+      "lfsOid": "cc4d9be3d13e712c7af986a31aca7ea8579be588892fe042cacda9d76df7090f"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/cc882b2a78f049ccf47d3865291cc08d09d3facc51a0e788bc26b4220425e149.png",
+      "sources": [
+        "src/data/civicTrial.json",
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 696240,
+      "lfsOid": "cc882b2a78f049ccf47d3865291cc08d09d3facc51a0e788bc26b4220425e149"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/dd24d198e421b77d220cc41b7f2051a5e1f8cd87cf1b81b3f08b5f1db6772678.png",
+      "sources": [
+        "src/data/civicTrial.json",
+        "src/data/civicTrialHistory.json"
+      ],
+      "logicalBytes": 760983,
+      "lfsOid": "dd24d198e421b77d220cc41b7f2051a5e1f8cd87cf1b81b3f08b5f1db6772678"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/df86f7952e539e3c1dae8ab8bd29743fefe8d8a20826e4dc000f67fa633e3910.png",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 702025,
+      "lfsOid": "df86f7952e539e3c1dae8ab8bd29743fefe8d8a20826e4dc000f67fa633e3910"
+    },
+    {
+      "url": "/civic-destinations/thumbnails/e864978f5113e73baf1e4dd1b287436c62b062f5424e66c2cb51b46da5b054e7.png",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 754891,
+      "lfsOid": "e864978f5113e73baf1e4dd1b287436c62b062f5424e66c2cb51b46da5b054e7"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/059b5f51f9754b77/lod3.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 246992,
+      "lfsOid": "059b5f51f9754b77eda2984304936d30a3556e79cc757211611b9e743e45c826"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/09bb0040e0e24109/public-realm.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 312724,
+      "lfsOid": "09bb0040e0e241095aed952db4ab2ee8f7ef3d379473ad08fe4628351410b8cf"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/3fdea67934200cdb/lod2.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 518664,
+      "lfsOid": "3fdea67934200cdb855bd3142d206bbd04570f35167b80b254aa530a9347011a"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/b88e32fb53b01227/lod0.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 14004600,
+      "lfsOid": "b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/ca9c8a055bac71c4/structure.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 6369256,
+      "lfsOid": "ca9c8a055bac71c412ac3e99cec09348898f691617d410fbb124a7d9293cec51"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/eaae4fbec8d918d6/lod1.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 1938676,
+      "lfsOid": "eaae4fbec8d918d64847ab0637b6011bcd32bda17709961b7811539b8a2e1111"
+    },
+    {
+      "url": "/civic-destinations/winterlight-cove/b88e32fb53b012274b005b213fce5aed898a51c2c1d98f69d4126a5595e989f3/f3161d1ed0fcc9cc/planting.glb",
+      "sources": [
+        "src/data/civicTrial.json"
+      ],
+      "logicalBytes": 1287380,
+      "lfsOid": "f3161d1ed0fcc9cc35744255a64aff1f70979cf7002fafb8afd16724c8fe78aa"
     },
     {
       "url": "/families/adaptive-reuse-warehouse-lofts/elevation.jpg",

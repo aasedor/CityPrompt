@@ -2272,7 +2272,7 @@
       ]
     ],
     "assumption": "Assumes indoor aquatic recreation.",
-    "revision": "07f7ae8c5145a44a348b5bd7af9fe888ef7f717ae40229cb00d28ca346cc06f4",
+    "revision": "0425be91cdc9d1c2b6a2f93c5ad374aea7b0acc0bfaaee828920f1a6c21c7b8e",
     "classification": {
       "basis": "teaching",
       "evidence": "Lantern Lagoon (civic_destination_lantern_lagoon). Use assumed for screening."
@@ -2295,5 +2295,52 @@
       "evidence": "Station Springs Hotel & Waterpark (civic_destination_station_springs). Use assumed for screening."
     },
     "siteReview": "Check whether the waterpark is a separate public facility."
+  },
+  "civic_aquatic_cloudline": {
+    "components": [
+      [
+        "Indoor Recreation Facility"
+      ]
+    ],
+    "assumption": "Assumes indoor aquatic recreation.",
+    "revision": "d09a43737dfc42a6349b8d523a0ab9f35f42737a2dc0e95ab66e5d8e71851766",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Cloudline Aquatic Centre has indoor pools and spectator seating. Use assumed for screening."
+    },
+    "siteReview": "Review spectator capacity and event access."
+  },
+  "civic_market_bow_lantern": {
+    "form": "Public market",
+    "components": [],
+    "assumption": "A copper and timber public market with forty fitted stalls, mezzanine dining, and a covered winter market at the front plaza.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Bow Lantern Market is a market concept. Specific vendor uses remain unconfirmed."
+    },
+    "review": "Confirm vendor activities and food service before selecting uses.",
+    "revision": "3668b80f215d5225194eec510b5321e27ebf73e8ffbbe7dd5de185165a784cb7"
+  },
+  "civic_market_junction_court": {
+    "form": "Public market with housing",
+    "components": [],
+    "assumption": "An L-shaped food hall with 36 stalls, a sheltered courtyard and two housing wings above active street fronts.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Junction Court Market is a market concept. Specific vendor uses remain unconfirmed."
+    },
+    "review": "Confirm housing, retail and food service uses separately.",
+    "revision": "92ef648ba9fa155f89abf446737f33341773d22ea69abbdd9b0d10c730b532d9"
+  },
+  "civic_market_rail_yards": {
+    "form": "Public market",
+    "components": [],
+    "assumption": "Five northlight shed roofs, a civic clock porch and 34 stalls meet a square designed for a year-round street market.",
+    "classification": {
+      "basis": "teaching",
+      "evidence": "Rail Yards Exchange is a market concept. Specific vendor uses remain unconfirmed."
+    },
+    "review": "Confirm vendor activities and food service before selecting uses.",
+    "revision": "cfebbdef84f6ad5bb4615c66770e624cae083c78068e0ee18af9b85ab9429a9b"
   }
 }

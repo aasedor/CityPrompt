@@ -1,3 +1,4 @@
+import civic from '@/data/civicTrial.json';
 import { describe, expect, it } from 'vitest';
 import { nativeStreetPilot, placeNativeStreetModules } from './nativeStreetPilot';
 import { buildNativeStreetProgram, type NativeStreetProgram } from './nativeStreetProgram';
@@ -27,8 +28,8 @@ describe('three additional native street programs', () => {
     const buildingReleaseIds = new Set([
       ...CLAUDE_BUILDING_RELEASE_ASSETS.map(a => a.id), ...standalone.map(entry => entry.placement_id),
     ]);
-    expect(buildings.filter(a => !buildingReleaseIds.has(a.id))).toHaveLength(79 + LOCAL_TOWER_ASSETS.length);
-    expect(buildings).toHaveLength(79 + LOCAL_TOWER_ASSETS.length + buildingReleaseIds.size);
+    expect(buildings.filter(a => !buildingReleaseIds.has(a.id))).toHaveLength(79 + LOCAL_TOWER_ASSETS.length + civic.length);
+    expect(buildings).toHaveLength(79 + LOCAL_TOWER_ASSETS.length + civic.length + buildingReleaseIds.size);
     expect(CATALOGUE_ASSETS.filter(a => a.kind === 'object' && a.zoneType === 'green_space' && a.model.method !== 'fixed_public_realm_v1' && !a.properties.court_only_native)).toHaveLength(51);   // + stormwater pond and park batches 1 to 4
     expect(CATALOGUE_ASSETS.filter(a => a.kind === 'object' && a.properties.court_only_native).map(a => a.model.variantId).sort()).toEqual([
       'court_only_basketball_v1', 'court_only_beach_volleyball_v1', 'court_only_pickleball_v1', 'court_only_tennis_v1',

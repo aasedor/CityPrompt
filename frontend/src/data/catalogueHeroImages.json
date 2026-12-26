@@ -242,5 +242,12 @@
   "native-park:student_prairie_sports_complex_v1--native-v1": "/archetypes/openspaces/sports-field-complex/variant_0.png",
   "native-park:student_creekside_mini_golf_v1--native-v1": "/archetypes/openspaces/mini-golf-putting-course/variant_3.png",
   "native-park:student_boulder_block_park_v1--native-v1": "/archetypes/openspaces/outdoor-climbing-bouldering-wall/variant_0.png",
-  "native-park:student_prairie_pollinator_meadow_v1--native-v1": "/archetypes/openspaces/pollinator-meadow-wildflower-garden/variant_1.png"
+  "native-park:student_prairie_pollinator_meadow_v1--native-v1": "/archetypes/openspaces/pollinator-meadow-wildflower-garden/variant_1.png",
+  "civic_destination_cloudline": "/civic-destinations/thumbnails/cc4d9be3d13e712c7af986a31aca7ea8579be588892fe042cacda9d76df7090f.png",
+  "civic_destination_bow_lantern_market": "/civic-destinations/thumbnails/df86f7952e539e3c1dae8ab8bd29743fefe8d8a20826e4dc000f67fa633e3910.png",
+  "civic_destination_junction_court_market": "/civic-destinations/thumbnails/cc882b2a78f049ccf47d3865291cc08d09d3facc51a0e788bc26b4220425e149.png",
+  "civic_destination_rail_yards_exchange": "/civic-destinations/thumbnails/5256518103840a646a5a20e8b6cdc8a176e192d71b420e95249756670e34e13f.png",
+  "civic_destination_lantern_lagoon": "/civic-destinations/thumbnails/dd24d198e421b77d220cc41b7f2051a5e1f8cd87cf1b81b3f08b5f1db6772678.png",
+  "civic_destination_station_springs": "/civic-destinations/thumbnails/e864978f5113e73baf1e4dd1b287436c62b062f5424e66c2cb51b46da5b054e7.png",
+  "civic_destination_winterlight_cove": "/civic-destinations/thumbnails/4b1ca9794d51d43dea3c93fe3648048c4c2934e9f8b1b3803d87de07a648e838.png"
 }

@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei';
 import { EastNorthUpFrame } from '3d-tiles-renderer/r3f';
 import type { SiteZone } from '@/types';
 import { nativeBuildingUrl } from '@/features/pickPlace/nativeBuildingContract';
+import { civicGroundProfile, mountCivicWalkGround } from '@/features/pickPlace/civicGround';
 import { civicDestinationForZone, hasCivicDestinationIdentity, type CivicDestination } from '@/features/pickPlace/civicDestinations';
 import { civicViewForDistance, useCivicDistance, CivicDestinationModules, type CivicModule } from './civicDestinationView';
 import { isLocalTeachingBuilding } from '@/features/pickPlace/nativeBuildingRouting';
@@ -66,6 +67,7 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
   destination?: CivicDestination;
 }) {
   const frameRef = useRef<THREE.Group>(null);
+  const moduleFrameRef = useRef<THREE.Group>(null);
   const gl = useThree(state => state.gl);
   const extendLoader = useMemo(() => createKtx2LoaderExtension(gl), [gl]);
   const { scene } = useGLTF(url, true, true, extendLoader);
@@ -91,7 +93,7 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
   const [lng, lat] = computeCentroid(zone.coordinates);
   const yaw = rectangleDimensions(zone.coordinates).degrees * Math.PI / 180;
   const footprints = useMemo(() => {
-    if (!destination) return reviewBuildingFootprints(buildingOnly.clone, yaw);
+    if (!destination?.footprint.length) return reviewBuildingFootprints(buildingOnly.clone, yaw);
     const cos = Math.cos(yaw), sin = Math.sin(yaw);
     return destination.footprint.map(ring => ring.map(([x, y]): [number, number] => [x * cos - y * sin, x * sin + y * cos]));
   }, [buildingOnly, yaw, destination]);
@@ -141,9 +143,15 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
     const source = model.children[0];
     if (contact.status !== 'ready' || !source) return;
     const inspect = mountBuildingInspection(rendererId, zone, source);
+    const profile = destination && civicGroundProfile(destination.id, destination.revision);
+    if (profile && frameRef.current) {
+      const unmount = mountCivicWalkGround(zone, frameRef.current, profile, yaw, moduleFrameRef.current,
+        destination.lodUrls['0'] === url);
+      return () => { unmount(); inspect(); };
+    }
     const walk = mountModelBuildingWalking(rendererId, zone, source, url);
     return () => { walk(); inspect(); };
-  }, [model, zone, contact, rendererId, url]);
+  }, [model, zone, contact, rendererId, url, destination, yaw]);
   const storedTerrain = Number(zone.properties?.terrain_elevation_m);
   const height = displayContact.status === 'ready' ? displayContact.anchorHeight : preparedLevel
     ?? resolveZoneTerrainHeight(null, Number.isFinite(storedTerrain) ? storedTerrain : null, terrainHeight);
@@ -168,7 +176,7 @@ function BuildingGLB({ url, zone, zones, terrainHeight, onGroundingIssue, onBuil
         }}>
         <group name="review-building-loaded" userData={userData}
           rotation={[Math.PI / 2, 0, 0]} dispose={null}><primitive object={model}/>
-          {modules && destination && <group position={[-destination.origin[0], -destination.origin[1], -destination.origin[2]]}>
+          {modules && destination && <group ref={moduleFrameRef} position={[-destination.origin[0], -destination.origin[1], -destination.origin[2]]}>
             <CivicDestinationModules modules={modules}/>
           </group>}
         </group>

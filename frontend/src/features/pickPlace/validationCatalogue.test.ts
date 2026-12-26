@@ -1,3 +1,4 @@
+import civic from '@/data/civicTrial.json';
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE_ASSETS, isPlaceable, validateRegistry, validationAssetsForBuild, validationEntriesForBuild } from './assetRegistry';
 import { CANONICAL_CHOICES, CLASSROOM_CHOICES } from './canonicalCatalogue';
@@ -53,6 +54,13 @@ describe('exact local validation catalogue', () => {
       const coords=rectangleAt([-114.1,51.0],a.width,a.depth);
       expect(resizeRectangleCorner(coords,0,[-114.2,51.2],a)).toEqual(coords);
       if (a.properties.validation_native_url && a.nativeDimensions) {
+        // The civic GLBs include their own prepared site. Their placement
+        // rectangle must match that site exactly, with no second plot margin.
+        if (civic.some(row => row.id === a.id)) {
+          expect(a.preparedLevelOnly).toBe(true);
+          expect([a.width, a.depth]).toEqual(a.nativeDimensions.slice(0, 2));
+          continue;
+        }
         expect(a.width).toBeGreaterThan(a.nativeDimensions[0]);
         expect(a.depth).toBeGreaterThan(a.nativeDimensions[1]);
       }

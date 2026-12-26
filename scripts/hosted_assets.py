@@ -132,7 +132,8 @@ def common_public_paths(tracked: set[str]) -> set[str]:
     """Files used outside the catalogue, including dynamically composed editor URLs."""
     prefixes = ("frontend/public/policy-maps/", "frontend/public/render-style-examples/",
                 "frontend/public/assets/", "frontend/public/entourage/", "frontend/public/images/",
-                "frontend/public/park-skins/", "frontend/public/street-section-art/")
+                "frontend/public/park-skins/", "frontend/public/street-section-art/",
+                "frontend/public/civic-destinations/")
     return {path for path in tracked if path.startswith(prefixes)
             or (path.startswith("frontend/public/") and path.count("/") == 2)}
 

@@ -14,6 +14,17 @@ from scripts.hosted_assets import DETAIL_MANIFESTS
 
 
 class HostedAssetsTests(unittest.TestCase):
+    def test_civic_picker_models_and_historical_revisions_are_hosted(self):
+        from scripts.hosted_assets import common_public_paths
+        hosted = common_public_paths(RepositoryAssets(ROOT).tracked)
+        for registry in ("civicTrial", "civicTrialHistory"):
+            models = json.loads((ROOT / f"frontend/src/data/{registry}.json").read_text(encoding="utf-8"))
+            for row in models:
+                urls = [row["thumbnail"], row["structureUrl"], *row["lodUrls"].values(),
+                        *(item["url"] for item in row["modules"])]
+                for url in filter(None, urls):
+                    self.assertIn("frontend/public" + url, hosted, url)
+
     def test_cross_section_art_is_required_even_when_reusing_a_packet(self):
         from scripts.hosted_assets import common_public_paths
         sources = RepositoryAssets(ROOT)

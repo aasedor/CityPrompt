@@ -1,3 +1,4 @@
+import civic from '@/data/civicTrial.json';
 import { describe, expect, it } from 'vitest';
 import { CANONICAL_CHOICES, filterCanonicalChoices, resolveCatalogueRoster } from '@/features/pickPlace/canonicalCatalogue';
 import { CATALOGUE_ASSETS, MODULAR_BRIDGE_ASSETS, hasDrawnBridgeReplacement } from '@/features/pickPlace/assetRegistry';
@@ -122,7 +123,7 @@ describe('historical planning interpretation', () => {
       { id: 'postwar', label: 'Postwar expansion · c. 1945–1975' },
     ]);
     expect(availableEras([bungalow], 'street_pathway')).toEqual([]);
-    expect(Object.keys(historyData.lessons)).toHaveLength(221 + standaloneRelease.length);
+    expect(Object.keys(historyData.lessons)).toHaveLength(221 + standaloneRelease.length + civic.length);
     expect(CANONICAL_CHOICES.filter(choice => !historyForChoice(choice))
       .flatMap(choice => choice.placements.map(asset => asset.id)).sort())
       .toEqual(MODULAR_BRIDGE_ASSETS.map(asset => asset.id).sort());
@@ -169,6 +170,12 @@ describe('historical planning interpretation', () => {
       expect(planningIds(choice)).toEqual([]);
       expect(catalogueStyleIds(choice)).toEqual([]);
     }
+  });
+
+  it.each(civic)('retains exact civic identity without an invented era for $title', row => {
+    expect(historyForChoice(choiceFor(row.id))).toMatchObject({
+      status: 'review', lesson: { modelRevision: row.revision, eraIds: [], constructionYear: null },
+    });
   });
 
   it.each(standaloneRelease)('holds historical interpretation for $placement_id', entry => {
