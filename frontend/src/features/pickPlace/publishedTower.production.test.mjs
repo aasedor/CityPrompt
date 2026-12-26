@@ -7,6 +7,13 @@ const choiceId = 'building:glass_tower_podium_modern:glass_tower_twisted';
 // Explicitly authorized additions after the original tower-only release.
 // Keep the original fingerprints below unchanged for every older placement.
 const approvedBuildingIds = [
+  'civic_destination_cloudline',
+  'civic_destination_bow_lantern_market',
+  'civic_destination_junction_court_market',
+  'civic_destination_rail_yards_exchange',
+  'civic_destination_lantern_lagoon',
+  'civic_destination_station_springs',
+  'civic_destination_winterlight_cove',
   'claude_climbing_crucible_v004', 'claude_climbing_overhang_v007', 'claude_climbing_reef_v009',
   'claude_sandstone_clock_tower_v006', 'claude_fire_station_v010', 'claude_hospital_v006',
   'claude_student_residence_v004',

@@ -46,16 +46,25 @@ export function civicLayerVisible(properties: SiteZoneProperties | undefined, id
 
 export function civicPlacementAsset(row: CivicDestination): PlaceAsset {
   const [width, depth, height] = row.dimensionsM;
+  // Count the tallest occupied wing. Pool decks and ride platforms do not
+  // repeat as floors. These are fixed assemblies, including the market galleries.
+  const storeys = row.variant === 'civic_market_junction_court' || row.variant === 'civic_waterpark_station_springs'
+    ? 8 : row.variant.startsWith('civic_market_') || row.variant === 'civic_aquatic_cloudline' ? 2 : 1;
   const market = row.variant.startsWith('civic_market_');
   const use = market ? 'Public market' : row.variant.startsWith('civic_waterpark_') ? 'Indoor waterpark' : 'Aquatic centre';
   return {
     id: row.id, kind: 'object', zoneType: 'building', label: row.title,
     description: `${use}. ${row.description}`, thumbnail: row.thumbnail,
-    definitionVersion: 1, readiness: 'pilot', reshapeMode: 'fixed_native',
+    definitionVersion: 1, readiness: 'ready', reshapeMode: 'fixed_native',
     model: { variantId: row.variant, revision: row.revision, method: 'RLASM 6.1 civic destination' },
     calgaryGuide: { groupId: market ? 'shops' : 'civic', basis: 'design_reference' },
     width, depth, minWidth: width, minDepth: depth, maxWidth: width, maxDepth: depth,
     maxSize: Math.max(width, depth), nativeDimensions: row.dimensionsM,
+    storeyProgram: {
+      id: row.variant + '-fixed-storeys-v001', mode: 'fixed_authored_assembly',
+      nativeStoreys: storeys, minStoreys: storeys, maxStoreys: storeys,
+      podiumStoreys: storeys, podiumHeightM: height, repeatedStoreyHeightM: 0, roofHeightM: 0,
+    },
     standaloneNative: true, preparedLevelOnly: true, referenceLotAreaM2: row.siteAreaM2,
     reshapeDescription: 'Move or rotate this fixed-size building on a prepared level site.',
     properties: {

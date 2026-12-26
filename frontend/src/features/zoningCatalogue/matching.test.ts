@@ -1,3 +1,4 @@
+import civic from '@/data/civicTrial.json';
 import { describe, expect, it } from 'vitest';
 import { BUILDING_PROGRAMS, DISTRICT_RULES, matchBuilding, matchCatalogue, parseDesignation } from './matching';
 import { ZONING_CATALOGUE_BUILDINGS } from './ZoningCatalogueCard';
@@ -21,7 +22,7 @@ describe('catalogue zoning screening', () => {
   it('retains every reviewed exact building programme while adding only the explicit release cohort', () => {
     expect(ZONING_CATALOGUE_BUILDINGS).toHaveLength(34 + OCTOBER_BUILDING_ASSETS.length + COMMUNITY_BUILDING_ASSETS.length
       + FINAL_FIVE_BUILDING_ASSETS.length + CLAUDE_FIVE_TRIAL_ASSETS.length + PARKADE_BUILDING_ASSETS.length
-      + CLAUDE_BUILDING_RELEASE_ASSETS.length + LOCAL_TOWER_ASSETS.length + texturedRelease.length);
+      + CLAUDE_BUILDING_RELEASE_ASSETS.length + LOCAL_TOWER_ASSETS.length + texturedRelease.length + civic.length);
     for (const asset of ZONING_CATALOGUE_BUILDINGS) {
       expect(BUILDING_PROGRAMS[asset.model.variantId]).toMatchObject({ revision: asset.model.revision });
     }
