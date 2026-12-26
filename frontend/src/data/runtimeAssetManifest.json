@@ -165,6 +165,7 @@
     "src/components/viewer/globe/modelRenderZones.ts",
     "src/components/viewer/globe/modularBridgeProgram.ts",
     "src/components/viewer/globe/nativeBridgeSources.ts",
+    "src/components/viewer/globe/nativeClayLod.ts",
     "src/components/viewer/globe/nativeStreetAssets.ts",
     "src/components/viewer/globe/nativeStreetInstances.ts",
     "src/components/viewer/globe/nativeStreetJunction.ts",
