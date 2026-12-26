@@ -11,7 +11,7 @@ export interface CivicSlideRoute {
 }
 
 const routes: { id: string; revision: string; routes: CivicSlideRoute[] }[] =
-  import.meta.env.DEV ? JSON.parse(profiles) : [];
+  JSON.parse(profiles);
 
 export function civicSlideRoutes(id: string, revision: string): CivicSlideRoute[] {
   return routes.find(row => row.id === id && row.revision === revision)?.routes ?? [];

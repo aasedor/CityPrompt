@@ -7,7 +7,6 @@ afterEach(() => {
 });
 
 it('recalls all seven exact civic and market placements without a private library', async () => {
-  vi.stubEnv('VITE_CIVIC_DESTINATIONS', '1');
   vi.resetModules();
   const { filterCanonicalChoices } = await import('./canonicalCatalogue');
   const { catalogueStyleIds } = await import('./catalogueFacets');
@@ -36,16 +35,23 @@ it('recalls all seven exact civic and market placements without a private librar
   }
 });
 
-it('keeps all seven unavailable in production even with the trial flag', async () => {
+it('ships exactly the approved destinations and their walking data in production', async () => {
   vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_CIVIC_DESTINATIONS', '1');
   vi.resetModules();
   const { CIVIC_DESTINATION_ASSETS } = await import('./civicDestinations');
-  expect(CIVIC_DESTINATION_ASSETS).toEqual([]);
+  const { civicSlideRoutes } = await import('./civicSlides');
+  const { civicGroundProfile } = await import('./civicGround');
+  expect(CIVIC_DESTINATION_ASSETS.map(asset => asset.label)).toEqual([
+    'Cloudline Aquatic Centre', 'Bow Lantern Market', 'Junction Court Market',
+    'Rail Yards Exchange', 'Lantern Lagoon', 'Station Springs Hotel & Waterpark', 'Winterlight Cove',
+  ]);
+  for (const row of trial) {
+    if (row.modules.length) expect(civicGroundProfile(row.id, row.revision)).toBeDefined();
+    expect(civicSlideRoutes(row.id, row.revision)).toHaveLength(row.variant.startsWith('civic_waterpark_') ? 7 : 0);
+  }
 });
 
 it('reopens the original market and lagoon without silently upgrading their models or rides', async () => {
-  vi.stubEnv('VITE_CIVIC_DESTINATIONS', '1');
   vi.resetModules();
   const { default: history } = await import('@/data/civicTrialHistory.json');
   const { civicDestinationForZone } = await import('./civicDestinations');
@@ -61,5 +67,27 @@ it('reopens the original market and lagoon without silently upgrading their mode
     expect(civicDestinationForZone(zone)?.structureUrl).toBe(old.structureUrl);
     expect(nativeBuildingUrl(zone)).toBe(old.lodUrls['0']);
     expect(civicSlideRoutes(old.id, old.revision)).toHaveLength(old.title === 'Lantern Lagoon' ? 7 : 0);
+  }
+});
+
+it('honours saved layer edits and pins capture detail for every layered destination', async () => {
+  const { civicDestinationForZone } = await import('./civicDestinations');
+  const { civicViewForDistance } = await import('@/components/viewer/globe/civicDestinationView');
+  for (const row of trial.filter(item => item.modules.length)) {
+    const properties = {
+      pick_place_asset: row.id, pick_place_model_revision: row.revision,
+      development_selected_variant_id: row.variant,
+      civic_destination_layers: { interior: false, planting: false },
+    };
+    const zone = JSON.parse(JSON.stringify({ properties }));
+    const model = civicDestinationForZone(zone)!;
+    const partial = civicViewForDistance(model, zone, 5000, true);
+    expect(partial.url).toBe(row.structureUrl);
+    expect(partial.modules.map(module => module.id)).toEqual(['public-realm']);
+    zone.properties.civic_destination_layers = {};
+    expect(civicViewForDistance(model, zone, 5000).modules).toEqual([]);
+    const full = civicViewForDistance(model, zone, 5000, true);
+    expect(full.url).toBe(row.lodUrls['0']);
+    expect(full.modules).toEqual(row.modules);
   }
 });

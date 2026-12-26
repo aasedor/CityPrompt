@@ -32,7 +32,9 @@ const BUDGETS = {
   // before park batch 3; reserve 32 KiB more, again without other limit changes.
   // The five procedural park layouts bring the map-enabled build to 8,550.8 KiB.
   // Allow 16 KiB above the previous total. Shell, chunk and route limits stay fixed.
-  totalJs: 8.25 * 1024 * 1024 + 112 * 1024,
+  // Seven civic destinations add model metadata, measured floor triangles
+  // and slide paths. Keep the initial shell, route and chunk limits fixed.
+  totalJs: 8.25 * 1024 * 1024 + (112 + 224) * 1024,
   maxChunkJs: 3.5 * 1024 * 1024,
   // October release: 150.8 KiB application/landing + 37.8 KiB lazy Mapbox CSS.
   // Retain the implemented interface; test-source exclusion saved only 30 bytes.

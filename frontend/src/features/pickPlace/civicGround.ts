@@ -19,7 +19,7 @@ export interface CivicGroundProfile {
   ramps: { layer: string; triangles: Triangle[] }[];
 }
 
-const measured: CivicGroundProfile[] = import.meta.env.DEV ? JSON.parse(profiles) : [];
+const measured: CivicGroundProfile[] = JSON.parse(profiles);
 
 export function civicGroundProfile(id: unknown, revision: unknown) {
   return measured.find(row => row.id === id && row.revision === revision);

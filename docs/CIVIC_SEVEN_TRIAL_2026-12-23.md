@@ -1,6 +1,6 @@
-# Seven civic destinations · release rehearsal
+# Seven civic destinations
 
-This development trial uses deployment-version b576b8bdfe. Run Vite locally with VITE_CIVIC_DESTINATIONS=1. Production excludes the seven even with that flag set. Keep the trial separate from the joint release pending acceptance.
+The seven reviewed revisions were approved for the joint release with the generator changes in PRs #74 and #75. The production picker uses the approved catalogue directly. Only historical placements can resolve earlier Junction Court and Lantern Lagoon revisions. Unhosted waterpark experiments remain development-only.
 
 [Review files and current models](https://drive.google.com/drive/folders/1NpyaqfJycf5U9qzvX0FY2VqYGdEC1_Lt) include the picker images, metadata, SHA-256 list, source captures, independent reviews and browser results. Models.zip contains current assets only. Use the Git history and registry for older placements.
 
@@ -20,10 +20,10 @@ Use prepared level ground and native dimensions. Markets appear in Retail, Offic
 
 - Seven picker placements retained their revisions and dimensions. Six rotations persisted. All three final market approach and return tests passed, including the Rail Yards rerun after a lost position. Independent review confirmed front and rear ramp profiles within 0.01 mm at sampled sections. Junction's side court has a separate 4 mm rounding difference.
 - The central doorway retest at Winterlight supersedes an off-axis approach. All 21 slide paths passed, including seven reruns after correcting the Lantern Lagoon enclosure. Screenshots are local browser evidence.
-- 216 tests in 13 suites passed. TypeScript and the production build with public copying disabled passed. The gated build used 8454.6 KiB of 8544 KiB. The hydrated manifest verified 6,159 runtime records. Reproduce with a complete public directory.
+- 239 frontend tests passed across 14 suites, including production discovery, saved layer edits, full and partial capture selection, and historical resolution. TypeScript passed. All 22 hosted asset tests passed.
+- The combined runtime manifest has 6,159 required records. The hosted packet includes 50 current files and 10 additional historical dependencies. Two superseded plaza files were excluded.
+- The combined build reserves an additional 224 KiB of total JavaScript for the seven catalogue entries, measured walking surfaces and ride paths. The initial shell, individual chunks, route isolation and CSS limits remain unchanged.
 
-## Before activation
+## Deployment verification
 
-Obtain human acceptance of these visual revisions and existing picker illustrations. Check editing after reopening, layer toggles and partial captures in the release configuration. Confirm supported ground placement and historical compatibility. Review Cloudline performance at full detail. Keep unrelated candidates excluded.
-
-Regenerate the combined runtime manifest with the generator source inputs. Measure the activated full-feature build and run joint release checks before the release owner deploys. The gated build does not measure the cost of activation.
+Verify that the deployed frontend, API and worker use the approved merge. Check the seven picker entries, image and GLB responses against the catalogue, including the saved historical models. Local walkthroughs do not establish production availability.
